@@ -119,10 +119,178 @@ final class CostReport
      */
     public function build(Container $container, array $params, ItemScope $scope): array
     {
+        return $this->report(
+            $this->baseQuery($container, $params, $scope),
+            (string) $params['group_by'],
+            $container,
+            $params,
+        );
+    }
+
+    /**
+     * Rapporten över FLERA containrar, issue 1805 ·
+     * [[ADR-0103 Finances över hela kontot]] Riktning 4. Samma parametrar och
+     * samma svarsform som `build()`, plus `container` (ULID:er som snävar in
+     * `$scopes`) och `group_by=container`.
+     *
+     * Kategorier och taggar hör till EN container: `category`, `tags` och
+     * `group_by=category`/`tag` gäller bara när exakt en container är kvar
+     * efter `container`. Annars ignoreras filtren och grupperingen blir
+     * `container`. Radmängden är `rowSet()` + `applyScope()` som överallt
+     * annars — ingen egen formulering av vilka rader som räknas.
+     *
+     * @param  array<int, ItemScope>  $scopes  container_id → omfång, bara de containrar rapporten får räkna
+     * @param  array<string, mixed>  $params
+     * @return array{group_by: string, period: ?string, groups: list<array{key: mixed, totals: list<array<string, mixed>>}>, totals: list<array<string, mixed>>}
+     */
+    public function buildForContainers(array $scopes, array $params): array
+    {
+        $scopes = $this->narrow($scopes, $params);
+        $single = $this->singleContainer($scopes);
+
         $groupBy = (string) $params['group_by'];
 
+        if ($single === null && in_array($groupBy, ['category', 'tag'], true)) {
+            $groupBy = 'container';
+        }
+
+        return $this->report($this->containersQuery($scopes, $params, $single), $groupBy, $single, $params);
+    }
+
+    /**
+     * Jämförelsen mot föregående period över flera containrar — `comparison()`
+     * med `buildForContainers()` som rapport.
+     *
+     * @param  array<int, ItemScope>  $scopes
+     * @param  array<string, mixed>  $params
+     * @return list<array{currency: string, current: int, previous: int|null, percent: int|null}>
+     */
+    public function comparisonForContainers(array $scopes, array $params): array
+    {
+        return $this->compare(
+            $params,
+            fn (array $p): array => $this->buildForContainers($scopes, $p),
+        );
+    }
+
+    /**
+     * Den fasta summeringen över flera containrar, issue 1805 (ADR-0103
+     * Riktning 3): per valuta `expense`, `income` och `net` som `summary()`,
+     * och en nedbrytning PER CONTAINER som bara räknar utgifter, så att
+     * bitarna summerar till `amount` bredvid (ADR-0102 Riktning 5).
+     *
+     * @param  array<int, ItemScope>  $scopes  container_id → omfång
+     * @return array{totals: list<array<string, mixed>>, breakdown: list<array{key: mixed, totals: list<array<string, mixed>>}>}
+     */
+    public function financesForContainers(array $scopes): array
+    {
+        return $this->summariseByContainer($this->summaryQuery($scopes));
+    }
+
+    /**
+     * *I år* över flera containrar, samma form som `financesForContainers()`.
+     * Årtalet kommer ur anroparen av samma skäl som i `yearForContainer()`.
+     *
+     * @param  array<int, ItemScope>  $scopes
+     * @return array{totals: list<array<string, mixed>>, breakdown: list<array{key: mixed, totals: list<array<string, mixed>>}>}
+     */
+    public function yearForContainers(array $scopes, string $year): array
+    {
+        $query = $this->summaryQuery($scopes)
+            ->whereDate('item_transaction.incurred_on', '>=', "{$year}-01-01")
+            ->whereDate('item_transaction.incurred_on', '<=', "{$year}-12-31");
+
+        return $this->summariseByContainer($query);
+    }
+
+    /**
+     * Radmängden för listan över flera containrar: samma fråga som
+     * `buildForContainers()` räknar ur, med filtren applicerade. Riktningen
+     * (`kind`) läggs av anroparen.
+     *
+     * @param  array<int, ItemScope>  $scopes
+     * @param  array<string, mixed>  $params
+     */
+    public function rowsForContainers(array $scopes, array $params): Builder
+    {
+        $scopes = $this->narrow($scopes, $params);
+
+        return $this->containersQuery($scopes, $params, $this->singleContainer($scopes));
+    }
+
+    /**
+     * Snävar in omfången till de containrar `container` (ULID:er) pekar på. En
+     * ULID utanför `$scopes` ger ingenting — inget fel, och aldrig en
+     * container rapporten inte fick räkna.
+     *
+     * @param  array<int, ItemScope>  $scopes
+     * @param  array<string, mixed>  $params
+     * @return array<int, ItemScope>
+     */
+    private function narrow(array $scopes, array $params): array
+    {
+        $ulids = array_values(array_filter((array) ($params['container'] ?? []), 'is_string'));
+
+        if ($ulids === []) {
+            return $scopes;
+        }
+
+        $ids = Container::query()->whereIn('ulid', $ulids)->pluck('id')->all();
+
+        return array_intersect_key($scopes, array_flip($ids));
+    }
+
+    /**
+     * @param  array<int, ItemScope>  $scopes
+     */
+    private function singleContainer(array $scopes): ?Container
+    {
+        if (count($scopes) !== 1) {
+            return null;
+        }
+
+        return Container::query()->find(array_key_first($scopes));
+    }
+
+    /**
+     * @param  array<int, ItemScope>  $scopes  redan insnävade
+     * @param  array<string, mixed>  $params
+     */
+    private function containersQuery(array $scopes, array $params, ?Container $single): Builder
+    {
+        $query = $this->summaryQuery($scopes);
+
+        if (! empty($params['item'])) {
+            $query->where('item.ulid', $params['item']);
+        }
+
+        // Kategori och tagg hör till en container: utan exakt en container
+        // ignoreras de. En kategori som inte finns i den containern ger inget
+        // filter (ADR-0103: ett värde som inte går att läsa är inget filter).
+        if ($single !== null && ! empty($params['category'])) {
+            $category = $single->categories()->where('ulid', $params['category'])->first();
+
+            if ($category !== null) {
+                $query->whereIn('item.category_id', $this->resolveCategoryDescendants->handle($category));
+            }
+        }
+
+        if ($single !== null && ! empty($params['tags'])) {
+            $this->applyTags($query, $params['tags'], $single);
+        }
+
+        $this->applyCommonFilters($query, $params);
+
+        return $query;
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     * @return array{group_by: string, period: ?string, groups: list<array{key: mixed, totals: list<array<string, mixed>>}>, totals: list<array<string, mixed>>}
+     */
+    private function report(Builder $base, string $groupBy, ?Container $container, array $params): array
+    {
         $kind = (string) ($params['kind'] ?? self::MODE_ALL);
-        $base = $this->baseQuery($container, $params, $scope);
 
         if ($kind !== self::MODE_ALL) {
             $base->where('item_transaction.kind', $kind);
@@ -131,8 +299,9 @@ final class CostReport
         $groups = match ($groupBy) {
             'item' => $this->groupByItem($base, $kind),
             'supplier' => $this->groupBySupplier($base, $kind),
-            'category' => $this->groupByCategory($base, $container, $kind),
+            'category' => $this->groupByCategory($base, $container ?? throw new \LogicException('group_by=category kräver en container.'), $kind),
             'tag' => $this->groupByTag($base, $kind),
+            'container' => $this->groupByContainer($base, $kind),
             'period' => $this->groupByPeriod($base, (string) $params['period'], $kind),
             default => throw new \LogicException("Okänd group_by: {$groupBy}."),
         };
@@ -185,6 +354,19 @@ final class CostReport
      */
     public function comparison(Container $container, array $params, ItemScope $scope): array
     {
+        return $this->compare(
+            $params,
+            fn (array $p): array => $this->build($container, $p, $scope),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     * @param  \Closure(array<string, mixed>): array{totals: list<array<string, mixed>>}  $build
+     * @return list<array{currency: string, current: int, previous: int|null, percent: int|null}>
+     */
+    private function compare(array $params, \Closure $build): array
+    {
         $from = $params['from'] ?? null;
         $to = $params['to'] ?? null;
 
@@ -198,13 +380,13 @@ final class CostReport
         $length = (int) $start->diffInDays($end) + 1;
         $previousTo = $start->copy()->subDay();
 
-        $current = $this->build($container, array_merge($params, ['group_by' => 'item']), $scope)['totals'];
+        $current = $build(array_merge($params, ['group_by' => 'item']))['totals'];
 
-        $previous = $this->build($container, array_merge($params, [
+        $previous = $build(array_merge($params, [
             'group_by' => 'item',
             'from' => $previousTo->copy()->subDays($length - 1)->toDateString(),
             'to' => $previousTo->toDateString(),
-        ]), $scope)['totals'];
+        ]))['totals'];
 
         // Netto när `kind=all`, annars den valda riktningen (ADR-0102).
         $kind = (string) ($params['kind'] ?? self::MODE_ALL);
@@ -470,21 +652,44 @@ final class CostReport
         }
 
         if (! empty($params['tags'])) {
-            $tagIds = Tag::whereIn('ulid', $params['tags'])
-                ->where('container_id', $container->id)
-                ->pluck('id')
-                ->all();
-
-            foreach ($tagIds as $tagId) {
-                $query->whereExists(function (Builder $exists) use ($tagId): void {
-                    $exists->selectRaw('1')
-                        ->from('item_tag')
-                        ->whereColumn('item_tag.item_id', 'item.id')
-                        ->where('item_tag.tag_id', $tagId);
-                });
-            }
+            $this->applyTags($query, $params['tags'], $container);
         }
 
+        $this->applyCommonFilters($query, $params);
+
+        return $query;
+    }
+
+    /**
+     * `tags[]` med OCH: raden måste bära varje tagg. Okända ULID:er räknas
+     * inte (samma som före issue 1805).
+     *
+     * @param  array<int, mixed>  $tags
+     */
+    private function applyTags(Builder $query, array $tags, Container $container): void
+    {
+        $tagIds = Tag::whereIn('ulid', $tags)
+            ->where('container_id', $container->id)
+            ->pluck('id')
+            ->all();
+
+        foreach ($tagIds as $tagId) {
+            $query->whereExists(function (Builder $exists) use ($tagId): void {
+                $exists->selectRaw('1')
+                    ->from('item_tag')
+                    ->whereColumn('item_tag.item_id', 'item.id')
+                    ->where('item_tag.tag_id', $tagId);
+            });
+        }
+    }
+
+    /**
+     * Motpart och datumspann, gemensamma för en och flera containrar.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    private function applyCommonFilters(Builder $query, array $params): void
+    {
         // `counterparty` ersätter `supplier`, som tas emot som alias.
         $counterparty = $params['counterparty'] ?? $params['supplier'] ?? null;
 
@@ -502,8 +707,50 @@ final class CostReport
         if (($params['to'] ?? null) !== null) {
             $query->whereDate('item_transaction.incurred_on', '<=', $params['to']);
         }
+    }
 
-        return $query;
+    /**
+     * @return array{totals: list<array<string, mixed>>, breakdown: list<array{key: mixed, totals: list<array<string, mixed>>}>}
+     */
+    private function summariseByContainer(Builder $base): array
+    {
+        return [
+            'totals' => $this->totals($base, self::MODE_SUMMARY),
+            'breakdown' => $this->groupByContainer($this->onlyExpenses(clone $base)),
+        ];
+    }
+
+    /**
+     * Per container, issue 1805: en grupp per container med `{ulid, name}` som
+     * nyckel. Joinen mot `container` läggs här och inte i `rowSet()`, som de
+     * andra frågorna delar utan den.
+     *
+     * @return list<array{key: mixed, totals: list<array<string, mixed>>}>
+     */
+    private function groupByContainer(Builder $base, string $mode = self::MODE_PLAIN): array
+    {
+        $rows = (clone $base)
+            ->join('container', 'container.id', '=', 'item_transaction.container_id')
+            ->selectRaw('container.id AS container_id, container.ulid AS container_ulid, container.name AS container_name')
+            ->selectRaw('item_transaction.currency AS currency')
+            ->selectRaw($this->aggregateSql())
+            ->groupBy('container.id', 'container.ulid', 'container.name', 'item_transaction.currency')
+            ->get();
+
+        $buckets = [];
+
+        foreach ($rows as $row) {
+            $id = (int) $row->container_id;
+            $buckets[$id] ??= [
+                'key' => ['ulid' => $row->container_ulid, 'name' => $row->container_name],
+                'name' => $row->container_name,
+                'ulid' => $row->container_ulid,
+                'currencies' => [],
+            ];
+            $this->addToBucket($buckets[$id], $row);
+        }
+
+        return $this->formatGroups($buckets, $mode);
     }
 
     /**
