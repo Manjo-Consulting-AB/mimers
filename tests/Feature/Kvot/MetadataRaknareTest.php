@@ -449,10 +449,7 @@ it('migreringen fyller i betalaren enligt reglerna', function () {
         DB::table('schedule_occurrence')->update(['billed_account_id' => null]);
 
         $migrering = require base_path('database/migrations/2026_11_15_030000_add_metadata_bytes_and_billed_account_id.php');
-        // Den frysta ifyllningen talar om `cost_entry` (issue 1784).
-        Schema::rename('item_transaction', 'cost_entry');
         $migrering->backfillBilledAccounts();
-        Schema::rename('cost_entry', 'item_transaction');
 
         expect($medFörfattare->fresh()->billed_account_id)->toBe($författare->id);
         expect($utanFörfattare->fresh()->billed_account_id)->toBe($ägare->id);
@@ -491,10 +488,7 @@ it('migreringen räknar fram metadata_bytes för alla konton, och skapar en rad 
         UsageCounter::factory()->create(['account_id' => $tomt->id, 'metadata_bytes' => 99]);
 
         $migrering = require base_path('database/migrations/2026_11_15_030000_add_metadata_bytes_and_billed_account_id.php');
-        // Den frysta ifyllningen talar om `cost_entry` (issue 1784).
-        Schema::rename('item_transaction', 'cost_entry');
         $migrering->backfillMetadataBytes();
-        Schema::rename('cost_entry', 'item_transaction');
 
         expect(metadataByte($konto))->toBe($väntat);
         // Kontot utan räknade rader finns inte i summorna och rörs inte.
