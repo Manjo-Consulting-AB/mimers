@@ -15,7 +15,6 @@ use App\Models\ScheduleOccurrence;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /*
  * Issue 1460 · Migreringen 2026_11_15_030000 fyller i `metadata_bytes` med
@@ -123,10 +122,7 @@ it('ifyllningen ger samma byte som förut för tabellerna som fanns 2026-11-15',
         + (3 + 4 + 256)              // item_transaction
         + (3 + 8 + 1 + 256);         // loan
 
-    // Den frysta ifyllningen talar om `cost_entry` (issue 1784).
-    Schema::rename('item_transaction', 'cost_entry');
     frystMigreringen()->backfillMetadataBytes();
-    Schema::rename('cost_entry', 'item_transaction');
 
     expect(frystByte($konto))->toBe($väntat);
 });
@@ -152,10 +148,7 @@ it('ifyllningen räknar ingen rad i tabellerna som kom efter migreringen', funct
     ]);
     ContainerTemplate::factory()->forAccount($ny)->create(['name' => 'mall', 'content' => []]);
 
-    // Den frysta ifyllningen talar om `cost_entry` (issue 1784).
-    Schema::rename('item_transaction', 'cost_entry');
     frystMigreringen()->backfillMetadataBytes();
-    Schema::rename('cost_entry', 'item_transaction');
 
     expect(DB::table('usage_counter')->where('account_id', $ny->id)->exists())->toBeFalse();
 });

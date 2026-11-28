@@ -138,7 +138,8 @@ return new class extends Migration
 
     public function backfillBilledAccounts(): void
     {
-        foreach (['item', 'cost_entry'] as $table) {
+        foreach (['item', 'cost_entry'] as $frozen) {
+            $table = $this->physical($frozen);
             DB::statement("UPDATE {$table} SET billed_account_id = COALESCE(created_by_account_id, {$this->ownerOf($table)}) WHERE billed_account_id IS NULL");
         }
 
@@ -210,7 +211,7 @@ return new class extends Migration
 
                     $totals[(int) $row->payer_id] = ($totals[(int) $row->payer_id] ?? 0) + $bytes;
                 }
-            }, "{$table}.id", 'id');
+            }, "{$this->physical($table)}.id", 'id');
         }
 
         return $totals;
@@ -227,7 +228,7 @@ return new class extends Migration
     {
         $columns = self::TEXT_COLUMNS[$table];
 
-        if ($table === 'cost_entry' && Schema::hasColumn('cost_entry', 'counterparty')) {
+        if ($table === 'cost_entry' && Schema::hasColumn($this->physical('cost_entry'), 'counterparty')) {
             return ['description', 'counterparty'];
         }
 
@@ -240,11 +241,12 @@ return new class extends Migration
      * ägare, `schedule_occurrence` går genom schemat och itemet, `schedule`
      * och `loan` genom itemet, och resten bär `container_id` själva.
      */
-    private function countedQuery(string $table): Builder
+    private function countedQuery(string $frozen): Builder
     {
+        $table = $this->physical($frozen);
         $text = array_map(
             fn (string $column): string => "{$table}.{$column}",
-            $this->textColumns($table),
+            $this->textColumns($frozen),
         );
 
         if ($table === 'container') {
@@ -273,6 +275,23 @@ return new class extends Migration
             "{$table}.billed_account_id as payer_id",
             ...$text,
         ]);
+    }
+
+    /**
+     * Tabellens namn i schemat som finns. `cost_entry` döptes om till
+     * `item_transaction` av 2026_11_28_000000 (issue 1784); den frysta listan
+     * bär det gamla namnet. På en färsk databas kör den här migreringen före
+     * namnbytet och läser `cost_entry`; ett prov som kör ifyllningen mot det
+     * färdiga schemat får `item_transaction` utan att döpa om tabellen, vilket
+     * på MariaDB hade varit DDL som committar provets rader.
+     */
+    private function physical(string $table): string
+    {
+        if ($table === 'cost_entry' && ! Schema::hasTable('cost_entry')) {
+            return 'item_transaction';
+        }
+
+        return $table;
     }
 
     public function down(): void
