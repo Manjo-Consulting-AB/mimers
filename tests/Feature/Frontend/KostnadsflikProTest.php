@@ -931,12 +931,12 @@ it('filterfältet submittar querysträngen mot samma rutt', function () {
 
     $vy = File::get(resource_path('js/components/TransactionFilterBar.vue'));
 
-    expect($vy)->toContain('router.get(`/containers/${props.containerUlid}/costs`')
+    expect($vy)->toContain('router.get(props.containerUlid === null ? \'/finances\' : `/containers/${props.containerUlid}/costs`')
         ->toContain('onStart:')
         ->toContain('onFinish:')
         ->toContain("t('container.costs.filter_all')")
-        ->toContain('options.items.length > 0')
-        ->toContain('options.suppliers.length > 0');
+        ->toContain('itemChoices.length > 0')
+        ->toContain('supplierChoices.length > 0');
 
     // Sidnumreringen behåller filtret: en `?page=2` utan period hade tyst
     // bytt fråga mitt i en listning.

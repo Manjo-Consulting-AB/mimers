@@ -543,6 +543,11 @@ return [
         'heading' => 'Finances',
         'container' => 'Container',
         'donut' => 'Expenses by container',
+        'filter_container' => 'Containers',
+        'breakdown_container' => 'By container',
+        'breakdown_category' => 'By category',
+        'excluded_one' => ':count container isn\'t in the report because its owner doesn\'t have Pro',
+        'excluded' => ':count containers aren\'t in the report because their owner doesn\'t have Pro',
         'empty' => 'There are no transactions in your containers yet.',
     ],
 

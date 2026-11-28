@@ -45,16 +45,28 @@ import { useTranslations } from '../composables/useTranslations.js';
  * `container.costs.*` och `common.pending.default`.
  */
 const props = defineProps({
-    containerUlid: { type: String, required: true },
+    /* Containerns ULID på fliken; null på `/finances` (issue 1807), där containern är ett filter. */
+    containerUlid: { type: String, default: null },
     /* Filtret så som servern tillämpade det: { from, to, item, category, supplier }. */
     filter: { type: Object, required: true },
-    /* Alternativen: { items, categories, suppliers }, alla redan omfångsfiltrerade. */
+    /* Alternativen: { items, categories, suppliers, containers? }, alla redan omfångsfiltrerade. */
     options: { type: Object, required: true },
 });
 
 const { t } = useTranslations();
 
-const categories = computed(() => categoryOptions(props.options.categories));
+const categories = computed(() => categoryOptions(props.options.categories ?? []));
+const itemChoices = computed(() => props.options.items ?? []);
+const supplierChoices = computed(() => props.options.suppliers ?? []);
+
+/* Containerfältet finns bara på `/finances` (ADR-0103 Riktning 4). */
+const containerChoices = computed(() => (props.containerUlid === null ? (props.options.containers ?? []) : []));
+const containers = ref([]);
+
+/* Kategorin hör till EN container: på fliken alltid, på `/finances` bara med exakt en vald. */
+const showCategory = computed(() => (
+    categories.value.length > 0 && (props.containerUlid !== null || containers.value.length === 1)
+));
 
 const from = ref('');
 const to = ref('');
@@ -80,6 +92,7 @@ watch(
         category.value = filter.category ?? '';
         supplier.value = filter.counterparty ?? filter.supplier ?? '';
         kind.value = filter.kind ?? 'all';
+        containers.value = [...(filter.container ?? [])];
     },
     { immediate: true, deep: true },
 );
@@ -108,7 +121,11 @@ function apply() {
         params.item = item.value;
     }
 
-    if (category.value !== '') {
+    if (containers.value.length > 0) {
+        params.container = containers.value;
+    }
+
+    if (showCategory.value && category.value !== '') {
         params.category = category.value;
     }
 
@@ -121,7 +138,7 @@ function apply() {
         params.kind = kind.value;
     }
 
-    router.get(`/containers/${props.containerUlid}/costs`, params, {
+    router.get(props.containerUlid === null ? '/finances' : `/containers/${props.containerUlid}/costs`, params, {
         preserveState: true,
         preserveScroll: true,
         onStart: () => { pending.value = true; },
@@ -138,6 +155,7 @@ function clear() {
     category.value = '';
     supplier.value = '';
     kind.value = 'all';
+    containers.value = [];
 
     apply();
 }
@@ -174,6 +192,28 @@ function clear() {
             >
         </label>
 
+        <!-- Containrar (issue 1807 · ADR-0103 Riktning 4): flerval som
+             skickar `container[]`. Bara på `/finances`. -->
+        <label
+            v-if="containerChoices.length > 0"
+            for="cost-filter-container"
+            class="flex min-w-0 flex-col gap-1 text-meta font-medium text-ink"
+        >
+            {{ t('finances.filter_container') }}
+            <select
+                id="cost-filter-container"
+                v-model="containers"
+                name="container[]"
+                multiple
+                :disabled="pending"
+                class="min-h-11 max-w-full rounded-control border border-border bg-surface px-3 font-normal text-ink"
+            >
+                <option v-for="choice in containerChoices" :key="choice.ulid" :value="choice.ulid">
+                    {{ choice.name }}
+                </option>
+            </select>
+        </label>
+
         <!-- Riktningen (issue 1782 · ADR-0102 § Riktning 6): All, Expenses
              eller Income. Förvalet är All, och valet skickas som `kind`. -->
         <label for="cost-filter-kind" class="flex flex-col gap-1 text-meta font-medium text-ink">
@@ -194,7 +234,7 @@ function clear() {
         <!-- Kategorin: samma trädväljare som itemlistans filterrad, byggd ur
              samma flata lista. Ingen kategori i containern, inget fält. -->
         <label
-            v-if="categories.length > 0"
+            v-if="showCategory"
             for="cost-filter-category"
             class="flex flex-col gap-1 text-meta font-medium text-ink"
         >
@@ -217,7 +257,7 @@ function clear() {
              på: filtret är läsning, och itemväljaren bakom *Lägg till kostnad*
              är en annan fråga med en annan grind. -->
         <label
-            v-if="options.items.length > 0"
+            v-if="itemChoices.length > 0"
             for="cost-filter-item"
             class="flex flex-col gap-1 text-meta font-medium text-ink"
         >
@@ -230,7 +270,7 @@ function clear() {
                 class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
             >
                 <option value="">{{ t('container.costs.filter_all') }}</option>
-                <option v-for="choice in options.items" :key="choice.ulid" :value="choice.ulid">
+                <option v-for="choice in itemChoices" :key="choice.ulid" :value="choice.ulid">
                     {{ choice.name }}
                 </option>
             </select>
@@ -239,7 +279,7 @@ function clear() {
         <!-- Leverantören: containerns egna värden, ur samma lista som
              kostnadsformulärets autocomplete. -->
         <label
-            v-if="options.suppliers.length > 0"
+            v-if="supplierChoices.length > 0"
             for="cost-filter-supplier"
             class="flex flex-col gap-1 text-meta font-medium text-ink"
         >
@@ -252,7 +292,7 @@ function clear() {
                 class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
             >
                 <option value="">{{ t('container.costs.filter_all') }}</option>
-                <option v-for="namn in options.suppliers" :key="namn" :value="namn">
+                <option v-for="namn in supplierChoices" :key="namn" :value="namn">
                     {{ namn }}
                 </option>
             </select>
