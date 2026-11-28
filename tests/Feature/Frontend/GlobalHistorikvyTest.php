@@ -81,7 +81,8 @@ it('sidopanelen har History mellan Documents och Search', function () {
     $history = array_search('history', $nycklar, true);
     $search = array_search('search', $nycklar, true);
 
-    expect($history)->toBe($documents + 1)
+    // `finances` står mellan dokumenten och historiken (issue 1806).
+    expect($history)->toBe($documents + 2)
         ->and($search)->toBe($history + 1);
 
     // Raderna som RITAS: `rows` ur `partKeys`, i den ordning de staplas.
@@ -96,7 +97,7 @@ it('sidopanelen har History mellan Documents och Search', function () {
     $ritadHistory = array_search('history', $rader, true);
     $ritadSearch = array_search('search', $rader, true);
 
-    expect($ritadHistory)->toBe($ritadDocuments + 1)
+    expect($ritadHistory)->toBe($ritadDocuments + 2)
         ->and($ritadSearch)->toBe($ritadHistory + 1);
 
     // Etiketten slås upp i katalogen och är sidans eget ord; en rad utan

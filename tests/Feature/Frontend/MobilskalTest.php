@@ -164,6 +164,7 @@ it('visar samma sektioner i samma ordning ur samma data i menyn som i sidopanele
         // står sedan 2026-10-17 efter containrarna. Provet listar skalets rader
         // och fälls av en rad som glöms i katalogen, med flit.
         'documents',
+        'finances',
         // Den globala historiken kom med M30 · issue 272 (Beslut 1): raden står
         // före sökningen — historiken spänner över varje
         // container användaren når, samma plats fliken har inuti en container.

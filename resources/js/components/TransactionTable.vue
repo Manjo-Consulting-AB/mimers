@@ -48,8 +48,14 @@ const props = defineProps({
      * item: {ulid, name}}`. `supplier` är nullbar och ritas då inte alls.
      */
     rows: { type: Array, required: true },
-    /* Containerns ULID — itemets adress kräver båda leden. */
-    containerUlid: { type: String, required: true },
+    /*
+     * Containerns ULID — itemets adress kräver båda leden. Saknas den (sidan
+     * över flera containrar, issue 1806) bär varje rad sin egen i
+     * `row.container.ulid`.
+     */
+    containerUlid: { type: String, default: null },
+    /* Ritar kolumnen *Container* (issue 1806). Containerns egen flik ritar den inte. */
+    showContainer: { type: Boolean, default: false },
     /* ULID:en på raden som just skrevs; den får `bg-accent-soft` (issue 1170). */
     highlight: { type: String, default: null },
 });
@@ -61,7 +67,7 @@ const locale = computed(() => page.props.locale);
 
 /* Itemets kostnadsflik: samma två ULID:n och samma `?tab=` som itemvyns egen
    flikrad bygger (issue 168). */
-const itemUrl = (row) => `/containers/${props.containerUlid}/items/${row.item.ulid}?tab=costs`;
+const itemUrl = (row) => `/containers/${row.container?.ulid ?? props.containerUlid}/items/${row.item.ulid}?tab=costs`;
 
 const amount = (row) => formatSignedAmount(row.amount, row.currency, row.kind);
 
@@ -86,6 +92,9 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                 </th>
                 <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
                     {{ t('container.costs.item') }}
+                </th>
+                <th v-if="showContainer" scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                    {{ t('finances.container') }}
                 </th>
                 <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
                     {{ t('container.costs.supplier') }}
@@ -120,6 +129,10 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                     >
                         {{ row.item.name }}
                     </Link>
+                </td>
+
+                <td v-if="showContainer" class="py-1 pr-4 text-body text-ink-muted">
+                    {{ row.container?.name }}
                 </td>
 
                 <!-- Leverantören är nullbar ([[ADR-0016 Kostnadsregistrering]]):

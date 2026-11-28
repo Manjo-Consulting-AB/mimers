@@ -36,6 +36,7 @@ use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExportDownloadController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\FileDeliveryController;
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\HeartbeatController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HelpFeedbackController;
@@ -248,6 +249,16 @@ Route::post('/inbox/attachments/delete', [InboxController::class, 'destroyAttach
 Route::get('/documents', DocumentController::class)
     ->middleware('auth')
     ->name('documents');
+
+/*
+ * Issue 1806 · Finances över hela kontot, se App\Http\Controllers\FinanceController
+ * och [[ADR-0103 Finances över hela kontot]] Riktning 1: containerns flik
+ * *Finances* över varje container användaren når. Bara `auth`, som
+ * `/documents`.
+ */
+Route::get('/finances', FinanceController::class)
+    ->middleware('auth')
+    ->name('finances');
 
 /*
  * M30 (testarnas fynd 2026-10-09) · Den globala historiken, se
