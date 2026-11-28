@@ -24,7 +24,9 @@ return [
     | Värdet cachas av config:cache per release, vilket är rätt.
     */
 
-    'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',
+    'version' => is_file(base_path('VERSION'))
+        ? (trim((string) file_get_contents(base_path('VERSION'))) ?: 'dev')
+        : 'dev',
 
     /*
     |--------------------------------------------------------------------------
