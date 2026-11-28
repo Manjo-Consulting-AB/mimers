@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import BrandMark from '../components/BrandMark.vue';
 import CreateButton from '../components/CreateButton.vue';
 import CreateMenu from '../components/CreateMenu.vue';
 import FlashMessage from '../components/FlashMessage.vue';
@@ -413,7 +414,7 @@ onBeforeUnmount(() => {
             class="shell-tone hidden bg-shell text-ink md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:gap-2 md:overflow-y-auto md:px-4 md:py-4"
         >
             <Link href="/" class="inline-flex min-h-11 items-center px-2 text-lg font-semibold">
-                {{ t('common.brand') }}
+                <BrandMark tone="light" />
             </Link>
 
             <!--
@@ -538,7 +539,7 @@ onBeforeUnmount(() => {
                     <div id="shell-topbar" class="contents"></div>
 
                     <!-- Märket, så länge ingen container har tagit raden. -->
-                    <p v-if="!topbarClaimed" class="text-title font-semibold">{{ t('common.brand') }}</p>
+                    <p v-if="!topbarClaimed" class="text-title font-semibold"><BrandMark tone="light" /></p>
 
                     <!-- Gästen har ingen flikrad (den är mål för en inloggad) och
                          behöver ändå en väg in. -->

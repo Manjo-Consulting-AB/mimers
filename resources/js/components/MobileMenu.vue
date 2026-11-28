@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
+import BrandMark from './BrandMark.vue';
 import ShellContainerList from './ShellContainerList.vue';
 import ShellSections from './ShellSections.vue';
 import StorageQuota from './StorageQuota.vue';
@@ -114,7 +115,7 @@ function onClosed() {
         <div class="flex h-full w-full">
             <aside class="flex h-full w-72 max-w-[85%] flex-col gap-2 overflow-y-auto bg-surface p-4">
                 <div class="flex items-center justify-between gap-2">
-                    <p class="text-lg font-semibold">{{ t('common.brand') }}</p>
+                    <p class="text-lg font-semibold"><BrandMark /></p>
 
                     <button
                         type="button"

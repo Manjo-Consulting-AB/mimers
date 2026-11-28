@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import AppLayout from '../layouts/AppLayout.vue';
+import BrandMark from '../components/BrandMark.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 defineOptions({ layout: AppLayout });
@@ -28,7 +29,7 @@ const user = computed(() => usePage().props.auth.user);
     <Head :title="t('common.brand')" />
 
     <div class="py-12 text-center">
-        <h1 class="text-3xl font-semibold">{{ t('common.brand') }}</h1>
+        <h1 class="text-3xl font-semibold"><BrandMark /></h1>
         <p class="mt-3 text-slate-600">{{ t('common.tagline') }}</p>
 
         <Link
