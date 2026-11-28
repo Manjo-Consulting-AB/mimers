@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Actions\Transaction;
+
+use App\Models\ItemTransaction;
+use App\Models\User;
+use App\Support\Access\ItemScope;
+use App\Support\Transaction\CostReport;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+/**
+ * Transaktionsraderna över flera containrar, en sida i taget — underlaget för
+ * tabellen på `/finances` (issue 1805 · [[ADR-0103 Finances över hela
+ * kontot]] Riktning 3).
+ *
+ * Radmängden är `CostReport::rowsForContainers()`, alltså exakt den fråga
+ * rapporten räknar ur — omfånget per container, levande items, filtren och
+ * regeln att kategori bara gäller med exakt en container. Raden har
+ * `ListContainerCosts`s form plus `container: {ulid, name}`. Femtio rader per
+ * sida, nyast först, med `id` fallande som andrasortering.
+ *
+ * `$scopes` är det anroparen får visa: den fria tabellen får `all`, en fråga
+ * med filter får `reportable` (ADR-0103 Riktning 5). Den här klassen avgör
+ * inte vilket.
+ */
+final class ListAccessibleTransactions
+{
+    public const PER_PAGE = 50;
+
+    public function __construct(private readonly CostReport $report) {}
+
+    /**
+     * @param  array<int, ItemScope>  $scopes  container_id → omfång
+     * @param  array<string, mixed>  $filters
+     */
+    public function handle(User $user, array $scopes, array $filters = []): LengthAwarePaginator
+    {
+        $query = $this->report->rowsForContainers($scopes, $filters)
+            ->join('container', 'container.id', '=', 'item_transaction.container_id');
+
+        if (in_array($filters['kind'] ?? null, [ItemTransaction::KIND_EXPENSE, ItemTransaction::KIND_INCOME], true)) {
+            $query->where('item_transaction.kind', $filters['kind']);
+        }
+
+        $pages = $query
+            ->select([
+                'item_transaction.ulid',
+                'item_transaction.incurred_on',
+                'item_transaction.description',
+                'item_transaction.counterparty',
+                'item_transaction.kind',
+                'item_transaction.quantity',
+                'item_transaction.amount',
+                'item_transaction.currency',
+                'item.ulid as item_ulid',
+                'item.name as item_name',
+                'container.ulid as container_ulid',
+                'container.name as container_name',
+            ])
+            ->orderByDesc('item_transaction.incurred_on')
+            ->orderByDesc('item_transaction.id')
+            ->paginate(self::PER_PAGE);
+
+        return $pages->through(static fn (object $row): array => [
+            'ulid' => (string) $row->ulid,
+            'incurred_on' => substr((string) $row->incurred_on, 0, 10),
+            'description' => (string) $row->description,
+            'supplier' => $row->counterparty === null ? null : (string) $row->counterparty,
+            'counterparty' => $row->counterparty === null ? null : (string) $row->counterparty,
+            'kind' => (string) $row->kind,
+            'quantity' => $row->quantity === null ? null : (string) $row->quantity,
+            'amount' => (int) $row->amount,
+            'currency' => (string) $row->currency,
+            'item' => ['ulid' => (string) $row->item_ulid, 'name' => (string) $row->item_name],
+            'container' => ['ulid' => (string) $row->container_ulid, 'name' => (string) $row->container_name],
+        ]);
+    }
+}
