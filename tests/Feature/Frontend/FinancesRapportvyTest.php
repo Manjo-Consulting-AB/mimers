@@ -120,6 +120,19 @@ it('har ett containerfält som skickar container[] och visar kategorin bara med 
         ->toContain("props.containerUlid === null ? '/finances'");
 });
 
+it('ritar riktning och period på /finances utan alternativ från servern', function () {
+    $filterrad = File::get(resource_path('js/components/TransactionFilterBar.vue'));
+
+    // Arkitektsvaret på #1807: FinanceController skickar ingen filterOptions än,
+    // så riktning (`kind`) och period (`from`, `to`) måste ritas utan villkor.
+    foreach (['<label for="cost-filter-from"', '<label for="cost-filter-to"', '<label for="cost-filter-kind"'] as $tagg) {
+        $start = strpos($filterrad, $tagg);
+        expect($start)->not->toBeFalse();
+        $slut = strpos($filterrad, '>', (int) $start);
+        expect(substr($filterrad, (int) $start, (int) $slut - (int) $start))->not->toContain('v-if');
+    }
+});
+
 it('är sidan utan vågrät rullning på smal skärm', function () {
     $sida = finrapportSida();
     $filterrad = File::get(resource_path('js/components/TransactionFilterBar.vue'));

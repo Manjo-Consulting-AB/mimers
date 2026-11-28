@@ -27,7 +27,11 @@ defineOptions({ layout: AppLayout });
  * **`report`** är `null` när ingen container ingår i rapporten, och då ritas
  * uppgraderingsytan i stället för filterraden. Filtret läses ur `report.filter`,
  * aldrig ur adressen. Containerfältets alternativ är de containrar som bär
- * utgifter (`byContainer`), den enda lista sidan har.
+ * utgifter (`byContainer`), den enda lista sidan har. Källan är tillfällig
+ * (arkitektsvaret på #1807): containrar med bara intäkter saknas, och
+ * containrar utanför rapporten går att välja men ger ett tomt urval. En
+ * uppföljning ger FinanceController en `filterOptions`; fram till dess ritar
+ * filterraden bara container, riktning och period.
  *
  * Tabellen ritar kolumnen *Container*, och varje rad länkar till itemets
  * kostnadsflik i radens egen container.
