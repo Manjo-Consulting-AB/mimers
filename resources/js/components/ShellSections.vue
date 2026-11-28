@@ -40,11 +40,11 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Etiketten slås upp ur `nav.<key>`** och kommer aldrig ur en sträng här
  * ([[ADR-0013 Språk och i18n]]): texten formuleras på servern och slås bara
  * upp på klienten, precis som `container.nav.<key>` i ContainerLayout.
- * Undantaget är raden för inställningarna (issue 163): dess text är
- * användarens namn — data ur den delade proppen och ingen mening — och nyckeln
- * `nav.settings` bor kvar som radens `title`, bara där, eftersom den är det
- * enda som säger vad raden GÖR. Grannradernas `title` hade bara upprepat deras
- * synliga text och gett dem en tooltip ingen beställt.
+ * Det gäller också raden för inställningarna (issue 1822): den bar förut
+ * användarens namn (issue 163), men en testare som fick instruktionen "gå till
+ * Settings" hittade inget sådant ord i menyn, eftersom sidan heter Settings.
+ * Raden bär därför `nav.settings` som alla andra rader, och ingen rad har en
+ * `title`: den hade bara upprepat den synliga texten.
  *
  * **Varje rad bär en ikon ur den slutna listan** (issue 289 ·
  * [[ADR-0057 Ikoner och typsnitt]] § 1). Rollen står i `allSections` bredvid
@@ -194,14 +194,13 @@ function isCurrent(section) {
                 v-if="user"
                 :href="section.href"
                 prefetch
-                :title="section.key === 'settings' ? t('nav.settings') : undefined"
                 :aria-current="isCurrent(section) ? 'page' : undefined"
                 class="inline-flex min-h-11 items-center gap-2 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                 :class="['w-full', isCurrent(section) ? 'bg-shell-active text-white' : 'hover:bg-shell-active/50']"
             >
                 <UiIcon :name="section.icon" class="shrink-0" />
 
-                {{ section.key === 'settings' ? user.name : t(`nav.${section.key}`) }}
+                {{ t(`nav.${section.key}`) }}
 
                 <!--
                     Antalet står till höger om raden (M27 · issue 245). Det

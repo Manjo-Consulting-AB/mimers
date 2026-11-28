@@ -184,22 +184,17 @@ it('har en väg till inställningarna i navigeringen för en inloggad och ingen 
 });
 
 /*
- * Issue 163 · Namnet i stället för ordet. Raden *Settings* i skalets
- * navigering bar ordet *Settings*, och den inloggade användarens namn stod som
- * en egen, oklickbar text bredvid. Namnet är data och ordet tog plats ingen
- * behövde: raden ritar nu namnet som sin text och pekar fortfarande på
- * `/settings`. Raden står kvar i `sections` på samma plats, och båda ytorna —
- * sidhuvudet över `md:` och sidomenyn under — ritas av samma komponent, så
- * ordningen är oförändrad.
+ * Issue 1822 (ersätter issue 163) · Ordet i stället för namnet. Raden längst
+ * ned i skalets navigering visade användarens namn medan sidan den leder till
+ * heter *Settings*, och en testare hittade inget sådant ord i menyn. Raden bär
+ * nu `nav.settings` som alla andra rader. Båda ytorna — sidopanelen över `md:`
+ * och sidomenyn under — ritas av samma komponent.
  *
- * Klart när: namnet är länkens text och ordet *Settings* inte är det, namnet
- * ritas inte längre som en egen text utanför länken, länken bär `nav.settings`
- * som `title`, nyckeln finns kvar med värdet `Settings`, och en gäst ser
- * varken länken eller något namn.
+ * Klart när: etiketten slås upp ur `nav.<key>` för alla rader, `user.name`
+ * finns inte i komponenten, ingen rad har en `title`, raden pekar på
+ * `/settings` och ritas bara för en inloggad, och `nav.settings` är `Settings`.
  */
-it('visar användarens namn som länken till inställningarna', function () {
-    withoutVite();
-
+it('visar ordet ur nav.settings som länken till inställningarna', function () {
     // Gästen prövas FÖRST, som i provet ovanför: actingAs() sätter guardens
     // användare för resten av testet, och därefter är varje anrop inloggat.
     get('/about')->assertOk()->assertInertia(
@@ -214,16 +209,9 @@ it('visar användarens namn som länken till inställningarna', function () {
     $start = (int) strpos($sektioner, 'v-for="section in sections"');
     $raden = substr($sektioner, $start, (int) strpos($sektioner, '</li>', $start) - $start);
 
-    // Namnet är radens text. Grannarna väljer sin etikett ur nyckeln, och
-    // raden för inställningarna väljer `user.name` i stället — ingen ny
-    // översättningsnyckel, för namnet är data och inte text.
-    expect($raden)->toContain('{{ section.key === \'settings\' ? user.name : t(`nav.${section.key}`) }}');
-
-    // Ordet *Settings* är därför INTE radens text, men nyckeln bär vad raden
-    // GÖR, och länken får den som `title` — bara inställningsraden, så att
-    // grannarna inte får en tooltip de aldrig haft. Ingen `aria-label`, som
-    // hade ersatt det synliga namnet.
-    expect($raden)->toContain(':title="section.key === \'settings\' ? t(\'nav.settings\') : undefined"')
+    // Etiketten slås upp ur nyckeln för ALLA rader, utan specialfall.
+    expect($raden)->toContain('{{ t(`nav.${section.key}`) }}')
+        ->and($raden)->not->toContain('title')
         ->and($raden)->not->toContain('aria-label');
 
     // Målet är oförändrat, och raden ritas bara för en inloggad användare:
@@ -233,14 +221,11 @@ it('visar användarens namn som länken till inställningarna', function () {
         ->and($sektioner)->toContain("{ key: 'settings', href: '/settings', icon: 'settings', matchPrefix: true }")
         ->and($sektioner)->toContain('const user = computed(() => page.props.auth.user)');
 
-    // Namnet ritas på ETT ställe i filen — i länkens etikett — och inte i en
-    // egen rad: `<li>`-raden med namnet i en `<span>` är borta.
-    expect(substr_count($sektioner, 'user.name'))->toBe(1)
-        ->and($raden)->not->toContain('<span')
-        ->and($sektioner)->not->toContain('text-slate-600');
+    // Namnet ritas inte i komponenten alls.
+    expect($sektioner)->not->toContain('user.name')
+        ->and($raden)->not->toContain('<span');
 
-    // Nyckeln finns kvar med ordet ur katalogen: den bär fortfarande vad raden
-    // gör, och två befintliga prov läser den.
+    // Nyckeln har ordet ur katalogen.
     expect(trans('ui.nav.settings', [], 'en'))->toBe('Settings');
 
     // Och namnet kommer ur den delade proppen, inte ur en egen fråga på
