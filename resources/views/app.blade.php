@@ -26,6 +26,7 @@
             <meta name="robots" content="{{ $meta['robots'] }}">
         @endif
 
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @inertiaHead
     </head>

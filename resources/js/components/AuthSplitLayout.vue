@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import BrandMark from './BrandMark.vue';
 import FlashMessage from './FlashMessage.vue';
 import UiIcon from './UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -106,7 +107,7 @@ const loginImage = loginImages[Math.floor(Math.random() * loginImages.length)];
 
             <div class="absolute inset-0 bg-shell/70" aria-hidden="true"></div>
 
-            <p class="relative text-lg font-semibold uppercase tracking-[0.3em]">{{ t('common.brand') }}</p>
+            <p class="relative text-lg font-semibold uppercase tracking-[0.3em]"><BrandMark tone="light" /></p>
 
             <div class="relative">
                 <p class="text-4xl font-semibold">
@@ -140,7 +141,7 @@ const loginImage = loginImages[Math.floor(Math.random() * loginImages.length)];
             <FlashMessage />
 
             <div class="w-full max-w-md rounded-card border border-border bg-surface p-8 shadow-sm">
-                <p class="text-center text-lg font-semibold">{{ t('common.brand') }}</p>
+                <p class="flex justify-center text-lg font-semibold"><BrandMark /></p>
 
                 <slot />
             </div>
