@@ -91,22 +91,22 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
     <table class="mt-4 w-full border-collapse text-left">
         <thead>
             <tr class="border-b border-border">
-                <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.date') }}
                 </th>
-                <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.description') }}
                 </th>
-                <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.item') }}
                 </th>
-                <th v-if="showContainer" scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th v-if="showContainer" scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('finances.container') }}
                 </th>
-                <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.supplier') }}
                 </th>
-                <th scope="col" class="py-2 text-right text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 text-right text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.amount') }}
                 </th>
             </tr>
@@ -118,7 +118,7 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                 :key="row.ulid"
                 :class="['border-b border-border', highlight !== null && row.ulid === highlight ? 'bg-accent-soft' : '']"
             >
-                <td class="py-1 pr-4 text-body text-ink-muted">
+                <td :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
                     <time :datetime="row.incurred_on">{{ date(row) }}</time>
                 </td>
 
@@ -148,7 +148,7 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                     <template v-if="row.counterparty ?? row.supplier">{{ row.counterparty ?? row.supplier }}</template>
                 </td>
 
-                <td class="py-1 text-right text-body text-ink">
+                <td :class="['py-1 text-right text-body text-ink', wrap]">
                     {{ amount(row) }}
                     <!-- Märkt med text, inte bara färg (issue 1781). -->
                     <span v-if="row.kind === 'income'" class="block text-meta text-ink-muted">

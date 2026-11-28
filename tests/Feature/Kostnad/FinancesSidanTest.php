@@ -196,6 +196,8 @@ it('ritar containerns flik oförändrad och bryter långa namn på 375 px', func
     // Utan show-container är wrap tom sträng: inga nya klasser på fliken.
     expect($tabell)->toContain("props.showContainer ? '[overflow-wrap:anywhere]' : ''")
         ->toContain('<td v-if="showContainer"');
+    // Rubrikcellerna bryts också, annars rullar sexkolumnstabellen på 375 px.
+    expect(preg_match_all('/<th [^>]*:class="\[[^"]*, wrap\]"/', $tabell))->toBe(6);
     expect(str_contains($flik, 'show-container'))->toBeFalse();
 
     // Sidan använder tabellen med kolumnen men inget overflow-x (GenomgangTest).
