@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import { formatAmount } from './TransactionDonut.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -10,9 +11,10 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Summeringen svarar på frågan *vad har jag lagt ut den här månaden?*** —
  * rubriken *Costs*, perioden *This month* och en rad per valuta med valutan
  * utskriven. Den är ingen rapport: ingen donut, ingen nedbrytning per
- * container, ingen förklaring och ingen ingång. Ingenting här går att klicka
- * på, för den fasta summeringen är fri medan vägen vidare är Pro
- * ([[ADR-0038 Gränsen för Pro i kostnaderna]] § Beslut).
+ * container och ingen förklaring. Hela ytan är en länk till `/finances`
+ * ([[ADR-0103 Finances över hela kontot]] Riktning 7); summeringen är fri
+ * och rapporten på sidan är Pro, så länken leder alltid dit, även utan
+ * kostnader i månaden på sidan.
  *
  * **Komponenten räknar ingenting och frågar ingenting.** `totals` kommer
  * färdigsummerad ur App\Actions\Dashboard\HeroFigures — samma form som
@@ -63,9 +65,11 @@ const toneClasses = computed(() => TONES[props.tone] ?? TONES.surface);
 </script>
 
 <template>
-    <section
+    <Link
         v-if="props.totals.length"
-        class="rounded-card border px-4 py-3"
+        href="/finances"
+        :aria-label="t('hero.costs.link')"
+        class="block rounded-card border px-4 py-3"
         :class="toneClasses.box"
     >
         <h2 class="text-title font-semibold" :class="toneClasses.heading">
@@ -86,5 +90,5 @@ const toneClasses = computed(() => TONES[props.tone] ?? TONES.surface);
                 </span>
             </li>
         </ul>
-    </section>
+    </Link>
 </template>

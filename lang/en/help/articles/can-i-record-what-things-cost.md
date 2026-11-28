@@ -3,7 +3,7 @@ id: can-i-record-what-things-cost
 title: "Can I record what things cost or earn?"
 type: faq
 category: containers-and-items
-updated: "2026-11-27"
+updated: "2026-11-28"
 order: 70
 keywords: []
 related: []
@@ -19,3 +19,5 @@ Three examples:
 A credit invoice is recorded as a negative expense.
 
 Pro and Pro+ also include reports that help you see expenses, income and the net across an entire container.
+
+The Finances page (`/finances`) collects the money across all the containers you can reach. Everyone sees the totals, the donut and the table of entries for free. The report across several containers is a Pro feature, and it follows each container's own account: a container shared with you is included in the report only when its owner has Pro. Containers left out still show in the free part. You can open the page from the cost summary on your dashboard.

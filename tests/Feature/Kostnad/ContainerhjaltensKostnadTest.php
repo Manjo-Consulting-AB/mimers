@@ -32,7 +32,7 @@ use function Pest\Laravel\withoutVite;
  *    och när `view` nekas, och beräknas inte vid en partiell omladdning som
  *    inte ber om den.
  * 6. Utan kostnadsrader i månaden ritar hjälten ingen `HeroCosts`.
- * 7. Summeringen går inte att klicka på och länkar inte till kostnadsfliken.
+ * 7. Summeringen är en länk till `/finances` (issue 1808) och länkar inte till kostnadsfliken.
  *
  * Källkodsproven läser formen, som i grannfilerna: komponenten ritas i
  * webbläsaren och går inte att rendera här. Kommentarerna rensas bort först,
@@ -413,7 +413,7 @@ it('ritar ingen HeroCosts utan kostnadsrader i månaden', function () {
     expect($hjalten)->toMatch('#<HeroCosts\b[^>]*v-if="monthCosts\.length"#s')
         ->and($hjalten)->toContain('page.props.containerMonthCosts ?? []');
 
-    expect($summeringen)->toMatch('/<section\s+v-if="props\.totals\.length"/s');
+    expect($summeringen)->toMatch('/<Link\s+v-if="props\.totals\.length"/s');
 
     Carbon::setTestNow();
 });
@@ -421,31 +421,19 @@ it('ritar ingen HeroCosts utan kostnadsrader i månaden', function () {
 // --- friheten --------------------------------------------------------------
 
 /*
- * Klart när: summeringen i containerns hjälte går inte att klicka på.
- *
- * Den fasta summeringen är fri ([[ADR-0038 Gränsen för Pro i kostnaderna]]
- * § Beslut — *Containerns kostnadssumma*), men vägen vidare in i rapporten är
- * Pro. Därför finns ingen klickhanterare, ingen `<Link>` runt summeringen och
- * ingen adress till kostnadsfliken i hjälten.
+ * Klart när: summeringen är en länk till `/finances` med en `aria-label`
+ * (issue 1808 · [[ADR-0103 Finances över hela kontot]] Riktning 7). Den leder
+ * inte till containerns kostnadsflik.
  */
-it('har ingen klickhanterare och ingen väg till kostnadsfliken', function () {
+it('länkar till /finances och inte till kostnadsfliken', function () {
     $hjalten = containerhjaltUtanKommentarer(File::get(resource_path('js/components/ContainerHero.vue')));
     $summeringen = containerhjaltUtanKommentarer(File::get(resource_path('js/components/HeroCosts.vue')));
 
     expect($hjalten)->not->toContain('/costs')
         ->and($hjalten)->not->toContain('@click');
 
-    // Summeringen står utanför hjältens två länkar — den första länken
-    // omsluter bara itembrickan.
-    preg_match('#<Link\b[^>]*>.*?</Link>#s', $hjalten, $lank);
-
-    expect($lank[0] ?? '')->not->toBe('')
-        ->and($lank[0])->not->toContain('<HeroCosts');
-
-    // Och komponenten själv bär ingen ingång.
-    expect($summeringen)->not->toContain('<a ')
-        ->and($summeringen)->not->toContain('<Link')
+    expect($summeringen)->toContain('href="/finances"')
+        ->and($summeringen)->toContain(':aria-label="t(\'hero.costs.link\')"')
         ->and($summeringen)->not->toContain('<button')
-        ->and($summeringen)->not->toContain('@click')
-        ->and($summeringen)->not->toContain('router');
+        ->and($summeringen)->not->toContain('@click');
 });

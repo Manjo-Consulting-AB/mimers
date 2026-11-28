@@ -67,6 +67,7 @@ return [
         'costs' => [
             'heading' => 'Costs',
             'month' => 'This month',
+            'link' => 'Costs this month, open all finances',
         ],
     ],
 
