@@ -56,6 +56,15 @@ Tonys beslut 2026-11-18, efter en diskussion samma dag. Tony antog riktningarna 
 - *Rättslig spärr.* Under en spärr på ägarkontot raderas inga versioner, varken av taket, av ett sänkt värde eller av en full kvot. Listan visar bara så många som taket tillåter. Allt annat fungerar som vanligt, så att spärren inte syns ([[ADR-0043 Tre loggar]] § Rättslig spärr).
 - *Export* bär inte versionerna i första steget.
 
+## Tillägg 2026-11-28: exporten bär versionerna
+
+Exportsidan och hjälpartikeln lovade att containerexporten innehåller historiken, men exporten bar varken versionerna eller kostnaderna. Tony beslutade 2026-11-28 att punkten *Export* i Riktning 6 inte längre gäller: containerexporten bär itemens versioner, och därmed också kontoexportens containermappar.
+
+- Exporten bär det som fliken *History* visar: de nyaste versionerna, högst det tak som gäller för containern. Taket 0 ger inga versioner, och rader som ligger kvar under en rättslig spärr följer inte med utöver taket.
+- Bara det beställaren når följer med. Versionerna hör till itemet (Riktning 5), så omfånget är detsamma som för itemen i exporten.
+- Kostnaderna och intäkterna ([[ADR-0102 Transaktioner på items]]) och itemets nuvarande anteckning följer med i samma steg. `audit_log` följer inte med ([[ADR-0043 Tre loggar]]).
+- Byggs i issue 538 i [[M102 Historiken i exporten]].
+
 ## Konsekvenser
 
 - Ny tabell `item_version`, två nya kolumner (`account.versioning_max_versions`, `container.versioning_max_versions`) och en ny räknad tabell i `MetadataSize` och `CountedRows`, med `billed_account_id` som betalare.
