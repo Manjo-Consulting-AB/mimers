@@ -323,6 +323,47 @@ def test_grinden_foljer_prov_som_skriver_sokvagen_under_resources_js():
     assert traff == "resources/js/components/FlashMessage.vue", traff
 
 
+def _kor_main(filer, gren="docs/foo", kropp=""):
+    """Kör main() med andrade_filer() ersatt; ger (exit, stdout)."""
+    original = o.andrade_filer
+    o.andrade_filer = lambda bas: list(filer)
+    miljo = {"PR_BODY": kropp, "HEAD_REF": gren, "BASE_SHA": "x"}
+    gammalt = {k: os.environ.get(k) for k in miljo}
+    os.environ.update(miljo)
+    stdout = sys.stdout
+    sys.stdout = ut = io.StringIO()
+    try:
+        kod = o.main()
+    finally:
+        sys.stdout = stdout
+        o.andrade_filer = original
+        for k, v in gammalt.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    return kod, ut.getvalue()
+
+
+def test_kod_utan_issue_pa_annan_gren_faller():
+    kod, ut = _kor_main(["resources/js/x.vue", "docs/a.md"])
+    assert kod == 1, kod
+    assert "::error" in ut, ut
+
+
+def test_docs_och_github_utan_issue_ger_varning():
+    kod, ut = _kor_main(["docs/a.md", ".github/x.yml", ".claude/s.json", "AGENTS.md", "CLAUDE.md"])
+    assert kod == 0, kod
+    assert "::warning" in ut and "::error" not in ut, ut
+
+
+def test_varje_kodkatalog_faller():
+    for katalog in ("app", "bootstrap", "config", "database", "lang",
+                    "public", "resources", "routes", "tests"):
+        kod, _ = _kor_main([f"{katalog}/x.php"])
+        assert kod == 1, katalog
+
+
 if __name__ == "__main__":
     testfunktioner = [
         (namn, func) for namn, func in sorted(globals().items())

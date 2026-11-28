@@ -131,6 +131,13 @@ STANGER = re.compile(r"\b(clos(?:e|es|ed)|fix(?:|es|ed)|resolv(?:e|es|ed)|stäng
 # issue-NN-kort-namn accepteras också: den står i M0-M1:s grennamn, och regexet är
 # det enda som avgör om en PR utan Closes-rad ska fällas eller släppas igenom.
 IMPLEMENTATIONSGREN = re.compile(r"^(?:feature/)?issue-\d+")
+
+# Kodkatalogerna: en ändring här kräver en issue och en Closes-rad, oavsett
+# grennamn. docs/, .github/, .claude/ och rotens AGENTS.md/CLAUDE.md gör det inte.
+KODKATALOGER = (
+    "app/", "bootstrap/", "config/", "database/", "lang/",
+    "public/", "resources/", "routes/", "tests/",
+)
 TOMT = {"_No response_", "_Inget svar_"}
 
 # Issue 30 (PR #186) byggde app/Models/Notification.php med sju TYPE_*-konstanter
@@ -739,6 +746,38 @@ def hitta_issue(kropp_pr: str, gren: str) -> tuple[str | None, str]:
     return None, "saknas-process"
 
 
+def diffbas_for(bas: str) -> tuple[str, bool]:
+    """Basen att diffa mot, och om den ska skrivas som `bas HEAD` (tvåpunkt).
+
+    På en merge-ref är HEAD^1 mains spets - se kommentaren i main(). Finns ingen
+    andra förälder faller den tillbaka på BASE_SHA.
+    """
+    if subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", "HEAD^2"],
+        capture_output=True,
+        text=True,
+    ).returncode == 0:
+        return "HEAD^1", True
+    return bas, False
+
+
+def andrade_filer(bas: str) -> list[str]:
+    """Alla filer PR:en ändrar, utan filtrering. -z: valvets filnamn bär å/ä/ö."""
+    diffbas, tvapunkt = diffbas_for(bas)
+    ut = subprocess.run(
+        ["git", "diff", "--name-only", "-z"]
+        + ([diffbas, "HEAD"] if tvapunkt else [f"{diffbas}...HEAD"]),
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return [f for f in ut.split("\0") if f]
+
+
+def kodfiler(filer: list[str]) -> list[str]:
+    return [f for f in filer if f.startswith(KODKATALOGER)]
+
+
 def main() -> int:
     kropp_pr = os.environ.get("PR_BODY") or ""
     repo = os.environ.get("GITHUB_REPOSITORY") or ""
@@ -757,6 +796,24 @@ def main() -> int:
         )
         return 1
     if status == "saknas-process":
+        try:
+            kod = kodfiler(andrade_filer(bas))
+        except (subprocess.CalledProcessError, OSError) as fel:
+            notis(
+                "error",
+                f"Grenen `{gren or 'okänd'}` refererar ingen issue och diffen gick inte "
+                f"att läsa ({fel}) - kan inte utesluta att PR:en ändrar kod.",
+            )
+            return 1
+        if kod:
+            notis(
+                "error",
+                f"Grenen `{gren or 'okänd'}` ändrar kod ({', '.join(kod[:5])}"
+                f"{' m.fl.' if len(kod) > 5 else ''}) men refererar ingen issue. "
+                "Kod kräver en issue och en `Closes #NN` i PR-kroppen, oavsett grennamn. "
+                "Skriv issuen först.",
+            )
+            return 1
         notis(
             "warning",
             f"Grenen `{gren or 'okänd'}` refererar ingen issue - omfångsrutan hoppas över. "
@@ -924,16 +981,7 @@ def main() -> int:
     # `HEAD^1 HEAD` exakt det PR:en tillför utöver main just nu. Finns ingen andra
     # förälder - lokal körning, eller en checkout av head i stället för merge-refen -
     # faller kontrollen tillbaka på BASE_SHA, som då är rätt bas.
-    if subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", "HEAD^2"],
-        capture_output=True,
-        text=True,
-    ).returncode == 0:
-        diffbas = "HEAD^1"
-        tvapunkt = True
-    else:
-        diffbas = bas
-        tvapunkt = False
+    diffbas, tvapunkt = diffbas_for(bas)
 
     # -z, inte radbrytningar: valvets filnamn bär både mellanslag ("docs/00 Index.md")
     # och å/ä/ö, och utan -z styckar en whitespace-split de förra medan git C-citerar
@@ -946,17 +994,7 @@ def main() -> int:
     # omfångsruta. Filtreras bort här i stället för att jagas fil för fil i
     # .gitignore, som redan visat sig inte hålla när en spårad kopia smyger
     # tillbaka (se docs/Process/Lärdomar.md).
-    andrade = [
-        f
-        for f in subprocess.run(
-            ["git", "diff", "--name-only", "-z"]
-            + ([diffbas, "HEAD"] if tvapunkt else [f"{diffbas}...HEAD"]),
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.split("\0")
-        if f and not f.startswith(".claude/")
-    ]
+    andrade = [f for f in andrade_filer(bas) if not f.startswith(".claude/")]
 
     # In scope vinner över Out of scope. Rutan är en positiv lista, och `Out of
     # scope` är oftast löptext som förklarar vad som *inte* ingår - och som därför
