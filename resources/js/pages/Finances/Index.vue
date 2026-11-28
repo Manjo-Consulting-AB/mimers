@@ -2,8 +2,11 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
+import TransactionCategoryBreakdown from '../../components/TransactionCategoryBreakdown.vue';
 import TransactionDonut, { formatAmount } from '../../components/TransactionDonut.vue';
+import TransactionFilterBar from '../../components/TransactionFilterBar.vue';
 import TransactionTable from '../../components/TransactionTable.vue';
+import TransactionTimeChart from '../../components/TransactionTimeChart.vue';
 import UiCard from '../../components/UiCard.vue';
 import UiStat from '../../components/UiStat.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -11,7 +14,8 @@ import { useTranslations } from '../../composables/useTranslations.js';
 defineOptions({ layout: AppLayout });
 
 /*
- * Finances över hela kontot — den fria halvan, se issue 1806 · [[ADR-0103
+ * Finances över hela kontot — rapportvyn ritas ur `report` (issue 1807 ·
+ * ADR-0103 Riktning 4, 5 och 7), den fria halvan är issue 1806 · [[ADR-0103
  * Finances över hela kontot]] Riktning 3. Samma innehåll som containerns flik
  * (`Containers/Costs.vue`), men över varje container användaren når.
  *
@@ -20,9 +24,17 @@ defineOptions({ layout: AppLayout });
  * och aldrig en summa över två; nettoraden ritas bara när det finns intäkter.
  * Brickorna och donuten är fasta och påverkas inte av ett filter.
  *
- * **`report` ritas inte här** — proppen kommer med, men rapportens yta bygger
- * issue 535. Tabellen ritar kolumnen *Container*, och varje rad länkar till
- * itemets kostnadsflik i radens egen container.
+ * **`report`** är `null` när ingen container ingår i rapporten, och då ritas
+ * uppgraderingsytan i stället för filterraden. Filtret läses ur `report.filter`,
+ * aldrig ur adressen. Containerfältets alternativ är de containrar som bär
+ * utgifter (`byContainer`), den enda lista sidan har. Källan är tillfällig
+ * (arkitektsvaret på #1807): containrar med bara intäkter saknas, och
+ * containrar utanför rapporten går att välja men ger ett tomt urval. En
+ * uppföljning ger FinanceController en `filterOptions`; fram till dess ritar
+ * filterraden bara container, riktning och period.
+ *
+ * Tabellen ritar kolumnen *Container*, och varje rad länkar till itemets
+ * kostnadsflik i radens egen container.
  */
 const props = defineProps({
     /* Total per valuta: `[{currency, amount, count, income, net}]`. */
@@ -35,11 +47,26 @@ const props = defineProps({
     year: { type: Number, required: true },
     /* En sida rader (paginatorn), med `container` på varje rad. */
     rows: { type: Object, required: true },
-    /* Rapportens proppar, eller null. Ritas först i issue 535. */
+    /* `{filter, period, breakdown, comparison, excluded}`, eller null utan rapport. */
     report: { type: Object, default: null },
 });
 
 const { t } = useTranslations();
+
+const filterOptions = computed(() => ({
+    containers: props.byContainer.map((group) => group.key),
+}));
+
+const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
+
+/* En tårtbit länkar bara för en användare med rapport; `container[]` ersätter filtret. */
+const sliceHref = computed(() => (
+    props.report === null
+        ? null
+        : (ulid) => `/finances?container[]=${ulid}`
+));
+
+const byContainerBreakdown = computed(() => props.report?.breakdown?.group_by === 'container');
 
 const hasRows = computed(() => props.rows.data.length > 0);
 const hasCosts = computed(() => props.totals.length > 0);
@@ -96,9 +123,64 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
                 :totals="totals"
                 :breakdown="byContainer"
                 :label="t('container.costs.total')"
+                :slice-href="sliceHref"
             />
         </UiCard>
     </div>
+
+    <p
+        v-if="report && report.excluded > 0"
+        role="status"
+        class="mt-6 text-meta text-ink-muted"
+    >
+        {{ t(report.excluded === 1 ? 'finances.excluded_one' : 'finances.excluded', { count: report.excluded }) }}
+    </p>
+
+    <div
+        v-if="report === null"
+        class="mt-6 rounded-card border border-border bg-surface-sunken p-4 text-body text-ink"
+    >
+        <p>{{ t('container.costs.upgrade') }}</p>
+    </div>
+
+    <template v-else>
+        <TransactionFilterBar :filter="report.filter" :options="filterOptions" />
+
+        <div v-if="report.comparison.length > 0" class="mt-4">
+            <p class="text-meta text-ink-subtle">{{ t('container.costs.comparison') }}</p>
+
+            <ul class="mt-1 flex flex-wrap gap-4">
+                <li v-for="row in report.comparison" :key="row.currency" class="text-body text-ink">
+                    <span class="font-semibold">{{ formatAmount(row.current, row.currency) }}</span>
+
+                    <span v-if="row.percent !== null" class="ml-2 text-ink-muted">
+                        {{ t('container.costs.comparison_percent', { percent: signedPercent(row.percent) }) }}
+                    </span>
+                </li>
+            </ul>
+        </div>
+
+        <div v-if="report.period.groups.length > 0" class="mt-8">
+            <UiCard>
+                <template #heading>{{ t('container.costs.chart') }}</template>
+
+                <TransactionTimeChart :groups="report.period.groups" :totals="report.period.totals" />
+            </UiCard>
+        </div>
+
+        <div v-if="report.breakdown.groups.length > 0" class="mt-8">
+            <UiCard>
+                <template #heading>
+                    {{ t(byContainerBreakdown ? 'finances.breakdown_container' : 'finances.breakdown_category') }}
+                </template>
+
+                <TransactionCategoryBreakdown
+                    :totals="report.breakdown.totals"
+                    :groups="report.breakdown.groups"
+                />
+            </UiCard>
+        </div>
+    </template>
 
     <div class="mt-8">
         <h2 class="text-title font-semibold text-ink">{{ t('finances.heading') }}</h2>
