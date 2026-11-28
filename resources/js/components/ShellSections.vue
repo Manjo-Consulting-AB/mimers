@@ -22,7 +22,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  * resources/js/layouts/settingsSections.js, med samma `nav.transfers` som förut
  * — menyn användaren når via avataren. Rutten `/transfers` är oförändrad.
  *
- * **Ordningen är listans**, `dashboard, tasks, inbox, documents, containers,
+ * **Ordningen är listans**, `dashboard, tasks, inbox, documents, finances, containers,
  * search, settings`, samma ord som sidorna de leder till. Sedan issue 653
  * ritar en yta bara en del av listan: `part` väljer vilka nycklar som ritas, och
  * sidopanelen staplar delarna i mockupens ordning ([[ADR-0050
@@ -127,6 +127,9 @@ const allSections = [
     // Den globala dokumentlistan (M28 · issue 255 · Beslut 1): etiketten är
     // sidans eget ord (`documents.heading`).
     { key: 'documents', href: '/documents', icon: 'documents' },
+    // Finances över hela kontot (issue 1806 · ADR-0103 Riktning 1): raden står
+    // direkt efter dokumenten, på samma sätt som containerns flik.
+    { key: 'finances', href: '/finances', icon: 'cost' },
     // Den globala historiken (M30 · issue 272 · Beslut 1): raden står före
     // sökningen — historiken spänner över varje container användaren når —
     // och etiketten är sidans eget ord (`history.heading`).
@@ -159,7 +162,7 @@ const allSections = [
  */
 const partKeys = {
     'top': ['dashboard'],
-    'rows': ['inbox', 'tasks', 'containers', 'documents', 'history', 'search'],
+    'rows': ['inbox', 'tasks', 'containers', 'documents', 'finances', 'history', 'search'],
     'trash': ['help', 'trash'],
     'account': ['settings'],
 };

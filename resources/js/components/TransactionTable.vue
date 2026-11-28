@@ -48,8 +48,14 @@ const props = defineProps({
      * item: {ulid, name}}`. `supplier` är nullbar och ritas då inte alls.
      */
     rows: { type: Array, required: true },
-    /* Containerns ULID — itemets adress kräver båda leden. */
-    containerUlid: { type: String, required: true },
+    /*
+     * Containerns ULID — itemets adress kräver båda leden. Saknas den (sidan
+     * över flera containrar, issue 1806) bär varje rad sin egen i
+     * `row.container.ulid`.
+     */
+    containerUlid: { type: String, default: null },
+    /* Ritar kolumnen *Container* (issue 1806). Containerns egen flik ritar den inte. */
+    showContainer: { type: Boolean, default: false },
     /* ULID:en på raden som just skrevs; den får `bg-accent-soft` (issue 1170). */
     highlight: { type: String, default: null },
 });
@@ -61,7 +67,7 @@ const locale = computed(() => page.props.locale);
 
 /* Itemets kostnadsflik: samma två ULID:n och samma `?tab=` som itemvyns egen
    flikrad bygger (issue 168). */
-const itemUrl = (row) => `/containers/${props.containerUlid}/items/${row.item.ulid}?tab=costs`;
+const itemUrl = (row) => `/containers/${row.container?.ulid ?? props.containerUlid}/items/${row.item.ulid}?tab=costs`;
 
 const amount = (row) => formatSignedAmount(row.amount, row.currency, row.kind);
 
@@ -71,6 +77,13 @@ const unitLine = (row) => {
 
     return parts === null ? null : t('item.cost.row_unit_price', parts);
 };
+/*
+ * Med kolumnen Container är tabellen bredare. Långa namn får brytas var som
+ * helst så att sidan inte rullar i sidled på 375 px (overflow-x är förbjudet).
+ * Containerns egen flik (utan showContainer) ritar som förut.
+ */
+const wrap = computed(() => (props.showContainer ? '[overflow-wrap:anywhere]' : ''));
+
 const date = (row) => formatDateOnly(row.incurred_on, locale.value);
 </script>
 
@@ -78,19 +91,22 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
     <table class="mt-4 w-full border-collapse text-left">
         <thead>
             <tr class="border-b border-border">
-                <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.date') }}
                 </th>
-                <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.description') }}
                 </th>
-                <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.item') }}
                 </th>
-                <th scope="col" class="py-2 pr-4 text-meta font-medium text-ink-subtle">
+                <th v-if="showContainer" scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
+                    {{ t('finances.container') }}
+                </th>
+                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.supplier') }}
                 </th>
-                <th scope="col" class="py-2 text-right text-meta font-medium text-ink-subtle">
+                <th scope="col" :class="['py-2 text-right text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.amount') }}
                 </th>
             </tr>
@@ -102,18 +118,18 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                 :key="row.ulid"
                 :class="['border-b border-border', highlight !== null && row.ulid === highlight ? 'bg-accent-soft' : '']"
             >
-                <td class="py-1 pr-4 text-body text-ink-muted">
+                <td :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
                     <time :datetime="row.incurred_on">{{ date(row) }}</time>
                 </td>
 
-                <td class="py-1 pr-4 text-body text-ink">{{ row.description }}</td>
+                <td :class="['py-1 pr-4 text-body text-ink', wrap]">{{ row.description }}</td>
 
                 <!--
                     Itemet är en länk och inte bara ett namn: en kostnad hör
                     till ett item, och den som undrar vad raden gällde ska
                     komma dit den ändras — itemets kostnadsflik (168).
                 -->
-                <td class="py-1 pr-4">
+                <td :class="['py-1 pr-4', wrap]">
                     <Link
                         :href="itemUrl(row)"
                         class="inline-flex min-h-11 items-center text-body text-accent hover:underline"
@@ -122,13 +138,17 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                     </Link>
                 </td>
 
+                <td v-if="showContainer" :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
+                    {{ row.container?.name }}
+                </td>
+
                 <!-- Leverantören är nullbar ([[ADR-0016 Kostnadsregistrering]]):
                     en rad utan leverantör ritar ingen cell med tom text. -->
-                <td class="py-1 pr-4 text-body text-ink-muted">
+                <td :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
                     <template v-if="row.counterparty ?? row.supplier">{{ row.counterparty ?? row.supplier }}</template>
                 </td>
 
-                <td class="py-1 text-right text-body text-ink">
+                <td :class="['py-1 text-right text-body text-ink', wrap]">
                     {{ amount(row) }}
                     <!-- Märkt med text, inte bara färg (issue 1781). -->
                     <span v-if="row.kind === 'income'" class="block text-meta text-ink-muted">

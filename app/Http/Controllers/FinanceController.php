@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Transaction\ListAccessibleTransactions;
+use App\Actions\Transaction\ResolveFinanceScopes;
+use App\Http\Requests\Transaction\FinanceFilterRequest;
+use App\Models\User;
+use App\Support\Access\ItemScope;
+use App\Support\Transaction\CostReport;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Finances över hela kontot — `GET /finances`, issue 1806 · [[ADR-0103
+ * Finances över hela kontot]] Riktning 1–5.
+ *
+ * Containerns flik *Finances* över varje container användaren når, på samma
+ * sätt som `/documents` är dokumentfliken över allt. Grinden är `auth` och
+ * inget mer: en användare utan containrar får tomma summor.
+ *
+ * **Kontrollern räknar ingenting** ([[ADR-0024 Tunna controllers och
+ * actions]]). Urvalet kommer ur ResolveFinanceScopes, summorna ur CostReport
+ * och raderna ur ListAccessibleTransactions (issue 1805).
+ *
+ * **Den fria halvan** — `totals`, `yearTotals`, `byContainer`, `year` — räknas
+ * över `all` och läser aldrig querysträngen, så brickorna och donuten är
+ * desamma med och utan filter. Året räknas i användarens tidszon, som i
+ * ContainerCostController.
+ *
+ * **Rapporten** följer ContainerCostController::report(). Är `reportable`
+ * tom är `report` `null` och querysträngen läses aldrig: ett filter ger
+ * varken fel eller 403 (Riktning 5). Annars är nedbrytningen per container,
+ * eller per kategori när exakt en container är vald (CostReport avgör), och
+ * perioden är innevarande månad när ingen gräns är vald.
+ *
+ * **`rows`:** utan filter hela `all`; med filter bara `reportable`, så att ett
+ * filter aldrig når en container vars ägare inte betalat för rapporten.
+ */
+class FinanceController extends Controller
+{
+    public function __invoke(
+        Request $request,
+        ResolveFinanceScopes $resolveScopes,
+        CostReport $report,
+        ListAccessibleTransactions $listTransactions,
+    ): Response {
+        $user = $request->user();
+
+        $scopes = $resolveScopes->handle($user);
+
+        $year = Carbon::now($user->preferredTimezone())->format('Y');
+
+        $finances = $report->financesForContainers($scopes['all']);
+
+        $filter = $scopes['reportable'] === []
+            ? []
+            : app(FinanceFilterRequest::class)->validated();
+
+        $reportData = $scopes['reportable'] === []
+            ? null
+            : $this->report($report, $scopes['reportable'], $scopes['excluded'], $user, $filter);
+
+        $filtered = $reportData !== null && $this->isFiltered($filter);
+
+        return Inertia::render('Finances/Index', [
+            'totals' => $finances['totals'],
+            'yearTotals' => $report->yearForContainers($scopes['all'], $year)['totals'],
+            'byContainer' => $finances['breakdown'],
+            'year' => (int) $year,
+            // withQueryString: sidlänkarna bär exakt det som står i adressen,
+            // inte rapportens förvalda månad (annars byter sida 2 fråga).
+            'rows' => ($filtered
+                ? $listTransactions->handle($user, $scopes['reportable'], $this->rowFilter($reportData['filter']))
+                : $listTransactions->handle($user, $scopes['all']))->withQueryString(),
+            'report' => $reportData,
+        ]);
+    }
+
+    /**
+     * Är något filter satt? `kind=all` är förvalet och räknas inte.
+     *
+     * @param  array<string, mixed>  $filter
+     */
+    private function isFiltered(array $filter): bool
+    {
+        foreach ($filter as $key => $value) {
+            if ($value === null || $value === '' || $value === []) {
+                continue;
+            }
+
+            if ($key === 'kind' && $value === 'all') {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $applied
+     * @return array<string, mixed>
+     */
+    private function rowFilter(array $applied): array
+    {
+        return array_filter($applied, static fn (mixed $value): bool => $value !== null && $value !== []);
+    }
+
+    /**
+     * @param  array<int, ItemScope>  $scopes  bara `reportable`
+     * @param  array<string, mixed>  $filter
+     * @return array<string, mixed>
+     */
+    private function report(CostReport $report, array $scopes, int $excluded, User $user, array $filter): array
+    {
+        $from = $filter['from'] ?? null;
+        $to = $filter['to'] ?? null;
+
+        if ($from === null && $to === null) {
+            $month = Carbon::now($user->preferredTimezone());
+
+            $from = $month->copy()->startOfMonth()->toDateString();
+            $to = $month->copy()->endOfMonth()->toDateString();
+        }
+
+        $kind = $filter['kind'] ?? 'all';
+        $counterparty = $filter['counterparty'] ?? $filter['supplier'] ?? null;
+        $containers = array_values((array) ($filter['container'] ?? []));
+
+        $params = array_filter([
+            'from' => $from,
+            'to' => $to,
+            'item' => $filter['item'] ?? null,
+            'category' => $filter['category'] ?? null,
+            'counterparty' => $counterparty,
+        ], static fn (?string $value): bool => $value !== null);
+
+        if ($containers !== []) {
+            $params['container'] = $containers;
+        }
+
+        // Som på fliken: grafen följer riktningen, nedbrytningen och
+        // jämförelsen räknar bara utgifter.
+        $period = $report->buildForContainers($scopes, $params + ['kind' => $kind, 'group_by' => 'period', 'period' => 'month']);
+        $params['kind'] = 'expense';
+        $breakdown = $report->buildForContainers($scopes, $params + ['group_by' => 'category']);
+
+        return [
+            'filter' => [
+                'from' => $from,
+                'to' => $to,
+                'item' => $params['item'] ?? null,
+                'category' => $params['category'] ?? null,
+                'supplier' => $counterparty,
+                'counterparty' => $counterparty,
+                'kind' => $kind,
+                'container' => $containers,
+            ],
+            'period' => $period,
+            'breakdown' => $breakdown,
+            'comparison' => $report->comparisonForContainers($scopes, $params),
+            'excluded' => $excluded,
+        ];
+    }
+}

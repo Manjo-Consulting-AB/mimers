@@ -74,6 +74,7 @@ it('ger varje sektionsrad en ikon ur samma lista som raden', function () {
         'tasks' => 'tasks',
         'containers' => 'container',
         'documents' => 'documents',
+        'finances' => 'cost',
         'history' => 'history',
         'search' => 'search',
         'settings' => 'settings',

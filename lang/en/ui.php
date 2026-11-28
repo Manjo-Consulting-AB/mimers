@@ -166,6 +166,9 @@ return [
         // documents tab has inside a container ([[ADR-0050 Desktopdesignen]]
         // § 4) — and its label is the page's own word (`documents.heading`).
         'documents' => 'Documents',
+        // Finances across the whole account, see issue 1806 · ADR-0103: the
+        // row sits directly after the documents.
+        'finances' => 'Finances',
         'containers' => 'Containers',
         // The way into the global history, see M30 · issue 272: the row sits
         // after the containers and before the search — the history covers
@@ -527,6 +530,20 @@ return [
             // without this sentence a 422 would pass in silence.
             'delete_error' => 'It could not be deleted.',
         ],
+    ],
+
+    /*
+     * Finances across the whole account, see issue 1806 · [[ADR-0103 Finances
+     * över hela kontot]]. The totals, the tile labels and the table's words
+     * are the container tab's (`container.costs.*`); only what is new lives
+     * here.
+     */
+    'finances' => [
+        'title' => 'Finances',
+        'heading' => 'Finances',
+        'container' => 'Container',
+        'donut' => 'Expenses by container',
+        'empty' => 'There are no transactions in your containers yet.',
     ],
 
     /*

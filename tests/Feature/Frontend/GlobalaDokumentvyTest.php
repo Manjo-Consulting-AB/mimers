@@ -69,7 +69,7 @@ it('sidopanelen har Documents mellan Containers och History', function () {
     $history = array_search('history', $nycklar, true);
 
     expect($documents)->toBe($containers + 1)
-        ->and($history)->toBe($documents + 1);
+        ->and($history)->toBe($documents + 2);
 
     // Raderna som RITAS: `rows` ur `partKeys`, i den ordning de staplas.
     preg_match("/'rows': \[([^\]]+)\]/", $skal, $rad);
@@ -84,7 +84,7 @@ it('sidopanelen har Documents mellan Containers och History', function () {
     $ritadHistory = array_search('history', $rader, true);
 
     expect($ritadDocuments)->toBe($ritadContainers + 1)
-        ->and($ritadHistory)->toBe($ritadDocuments + 1);
+        ->and($ritadHistory)->toBe($ritadDocuments + 2);
 
     // Etiketten slås upp i katalogen och är sidans eget ord; en rad utan
     // översättning renderas som sin egen nyckel, `nav.documents`.
@@ -170,4 +170,20 @@ it('filtret står i adressen', function () {
         // svaret är på väg.
         ->toContain('onStart:')
         ->toContain('onFinish:');
+});
+
+/*
+ * Issue 1806 · ADR-0103 Riktning 1: raden *Finances* står direkt efter
+ * *Documents* och har nyckeln `nav.finances`.
+ */
+it('har raden Finances direkt efter Documents', function () {
+    $skal = File::get(resource_path('js/components/ShellSections.vue'));
+
+    preg_match_all("/key: '([a-z0-9_]+)', href: '([^']+)'/", $skal, $traffar, PREG_SET_ORDER);
+
+    $nycklar = array_column($traffar, 1);
+
+    expect(array_search('finances', $nycklar, true))->toBe(array_search('documents', $nycklar, true) + 1)
+        ->and($skal)->toContain("href: '/finances'")
+        ->and(__('ui.nav.finances'))->toBe('Finances');
 });
