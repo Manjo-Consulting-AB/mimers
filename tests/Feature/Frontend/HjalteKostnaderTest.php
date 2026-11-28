@@ -121,22 +121,21 @@ it('ritar rubriken, perioden och en rad per valuta med valutan utskriven', funct
 });
 
 /*
- * Klart när: ingen donut, ingen `<a>`, `<Link>` eller `<button>` och ingen
- * klickhanterare.
- *
- * Summeringen är en fast yta enligt [[ADR-0038 Gränsen för Pro i
- * kostnaderna]] § Beslut: talet är synligt och gratis, och vägen vidare —
- * rapporten — är Pro. Därför finns ingen ingång här.
+ * Klart när: ingen donut, ingen knapp och ingen klickhanterare, men en
+ * `<Link>` till `/finances` med en `aria-label` (issue 1808 · [[ADR-0103
+ * Finances över hela kontot]] Riktning 7).
  */
-it('har ingen donut, ingen länk, ingen knapp och ingen klickhanterare', function () {
+it('har ingen donut, ingen knapp och ingen klickhanterare, men en länk till /finances', function () {
     $summeringen = hjalkostUtanKommentarer(File::get(resource_path('js/components/HeroCosts.vue')));
 
     expect($summeringen)->not->toContain('<TransactionDonut');
     expect($summeringen)->not->toContain('<a ');
-    expect($summeringen)->not->toContain('<Link');
     expect($summeringen)->not->toContain('<button');
     expect($summeringen)->not->toContain('@click');
     expect($summeringen)->not->toContain('router');
+    expect($summeringen)->toContain('<Link');
+    expect($summeringen)->toContain('href="/finances"');
+    expect($summeringen)->toContain(':aria-label="t(\'hero.costs.link\')"');
 });
 
 /*
@@ -166,7 +165,7 @@ it('får färdiga totaler och gör ingen begäran', function () {
 it('ritar ingenting alls med tomma totaler', function () {
     $summeringen = hjalkostUtanKommentarer(File::get(resource_path('js/components/HeroCosts.vue')));
 
-    expect($summeringen)->toMatch('/<section\s+v-if="props\.totals\.length"/s');
+    expect($summeringen)->toMatch('/<Link\s+v-if="props\.totals\.length"/s');
 });
 
 // --- siffrorna -------------------------------------------------------------
