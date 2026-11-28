@@ -26,10 +26,8 @@ defineOptions({ layout: AppLayout });
  *
  * **`report`** är `null` när ingen container ingår i rapporten, och då ritas
  * uppgraderingsytan i stället för filterraden. Filtret läses ur `report.filter`,
- * aldrig ur adressen.
- *
- * Containerfältets alternativ är de containrar som bär utgifter
- * (`byContainer`), den enda lista sidan har.
+ * aldrig ur adressen. Containerfältets alternativ är de containrar som bär
+ * utgifter (`byContainer`), den enda lista sidan har.
  *
  * Tabellen ritar kolumnen *Container*, och varje rad länkar till itemets
  * kostnadsflik i radens egen container.
