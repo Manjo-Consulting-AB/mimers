@@ -141,3 +141,64 @@ it('grupperar nedbrytningen per container med två valda och per kategori med en
             ->where('report.filter.from', '2026-06-01')
             ->where('report.filter.to', '2026-06-30'));
 });
+
+it('låter sida 2 utan filter ha samma summor och hela all, utan from i länken', function () {
+    [$user, $konto] = finsidaAnvandare(true);
+    $fri = Account::factory()->create();
+    $fri->users()->attach($user, ['role' => 'member']);
+    $pro = Container::factory()->for($konto, 'account')->create();
+    $gratis = Container::factory()->for($fri, 'account')->create();
+
+    foreach (range(1, 60) as $i) {
+        finsidaRad($pro, $user, ['incurred_on' => '2026-01-10']);
+    }
+
+    foreach (range(1, 30) as $i) {
+        finsidaRad($gratis, $user, ['incurred_on' => '2026-01-10']);
+    }
+
+    $sida1 = actingAs($user)->get('/finances')->viewData('page')['props'];
+    $sida2 = actingAs($user)->get('/finances?page=2')->viewData('page')['props'];
+
+    expect($sida1['rows']['total'])->toBe(90)
+        ->and($sida2['rows']['total'])->toBe(90)
+        ->and($sida2['rows']['data'])->toHaveCount(40)
+        ->and($sida2['totals'])->toBe($sida1['totals'])
+        ->and($sida1['rows']['next_page_url'])->toContain('page=2')
+        ->and($sida1['rows']['next_page_url'])->not->toContain('from')
+        ->and($sida2['rows']['prev_page_url'])->not->toContain('from');
+
+    $med = actingAs($user)->get('/finances?from=2026-01-01&to=2026-01-31')->viewData('page')['props'];
+
+    expect($med['rows']['total'])->toBe(60)
+        ->and($med['rows']['next_page_url'])->toContain('from=2026-01-01');
+});
+
+it('ritar sidlänkarna ur paginatorn och markerar Finances i menyn', function () {
+    $sida = file_get_contents(resource_path('js/pages/Finances/Index.vue'));
+    $meny = file_get_contents(resource_path('js/components/ShellSections.vue'));
+
+    expect($sida)->toContain('rows.prev_page_url')->toContain('rows.next_page_url');
+    expect(str_contains($sida, 'pageUrl'))->toBeFalse();
+
+    // Markeringen: aria-current och aktiv bakgrund följer isCurrent, som
+    // jämför sektionens href med sökvägen — /finances är alltså markerad där.
+    expect($meny)->toContain("href: '/finances'")
+        ->toContain('currentPath.value === section.href')
+        ->toContain("aria-current=\"isCurrent(section) ? 'page' : undefined\"");
+});
+
+it('ritar containerns flik oförändrad och bryter långa namn på 375 px', function () {
+    $tabell = file_get_contents(resource_path('js/components/TransactionTable.vue'));
+    $sida = file_get_contents(resource_path('js/pages/Finances/Index.vue'));
+    $flik = file_get_contents(resource_path('js/pages/Containers/Costs.vue'));
+
+    // Utan show-container är wrap tom sträng: inga nya klasser på fliken.
+    expect($tabell)->toContain("props.showContainer ? '[overflow-wrap:anywhere]' : ''")
+        ->toContain('<td v-if="showContainer"');
+    expect(str_contains($flik, 'show-container'))->toBeFalse();
+
+    // Sidan använder tabellen med kolumnen men inget overflow-x (GenomgangTest).
+    expect($sida)->toContain('<TransactionTable v-else :rows="rows.data" show-container />');
+    expect(str_contains($sida, 'overflow-x'))->toBeFalse();
+});

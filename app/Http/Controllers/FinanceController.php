@@ -70,9 +70,11 @@ class FinanceController extends Controller
             'yearTotals' => $report->yearForContainers($scopes['all'], $year)['totals'],
             'byContainer' => $finances['breakdown'],
             'year' => (int) $year,
-            'rows' => $filtered
+            // withQueryString: sidlänkarna bär exakt det som står i adressen,
+            // inte rapportens förvalda månad (annars byter sida 2 fråga).
+            'rows' => ($filtered
                 ? $listTransactions->handle($user, $scopes['reportable'], $this->rowFilter($reportData['filter']))
-                : $listTransactions->handle($user, $scopes['all']),
+                : $listTransactions->handle($user, $scopes['all']))->withQueryString(),
             'report' => $reportData,
         ]);
     }

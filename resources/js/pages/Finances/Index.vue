@@ -44,29 +44,6 @@ const { t } = useTranslations();
 const hasRows = computed(() => props.rows.data.length > 0);
 const hasCosts = computed(() => props.totals.length > 0);
 const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0) !== 0));
-
-/*
- * Sidnumreringen bygger relativa länkar och tar med rapportens filter, så att
- * en sida två inte byter fråga (samma regel som på containerns flik).
- */
-const FILTER_KEYS = ['from', 'to', 'item', 'category', 'counterparty', 'kind'];
-
-const pageUrl = (page) => {
-    const params = new URLSearchParams({ page: String(page) });
-    const filter = props.report?.filter;
-
-    for (const key of FILTER_KEYS) {
-        if (filter?.[key] && ! (key === 'kind' && filter[key] === 'all')) {
-            params.set(key, filter[key]);
-        }
-    }
-
-    for (const ulid of filter?.container ?? []) {
-        params.append('container[]', ulid);
-    }
-
-    return `/finances?${params.toString()}`;
-};
 </script>
 
 <template>
@@ -138,7 +115,7 @@ const pageUrl = (page) => {
         >
             <Link
                 v-if="rows.prev_page_url"
-                :href="pageUrl(rows.current_page - 1)"
+                :href="rows.prev_page_url"
                 preserve-scroll
                 class="inline-flex min-h-11 items-center text-accent hover:underline"
             >
@@ -151,7 +128,7 @@ const pageUrl = (page) => {
 
             <Link
                 v-if="rows.next_page_url"
-                :href="pageUrl(rows.current_page + 1)"
+                :href="rows.next_page_url"
                 preserve-scroll
                 class="inline-flex min-h-11 items-center text-accent hover:underline"
             >

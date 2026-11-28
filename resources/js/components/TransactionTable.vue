@@ -77,6 +77,13 @@ const unitLine = (row) => {
 
     return parts === null ? null : t('item.cost.row_unit_price', parts);
 };
+/*
+ * Med kolumnen Container är tabellen bredare. Långa namn får brytas var som
+ * helst så att sidan inte rullar i sidled på 375 px (overflow-x är förbjudet).
+ * Containerns egen flik (utan showContainer) ritar som förut.
+ */
+const wrap = computed(() => (props.showContainer ? '[overflow-wrap:anywhere]' : ''));
+
 const date = (row) => formatDateOnly(row.incurred_on, locale.value);
 </script>
 
@@ -115,14 +122,14 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                     <time :datetime="row.incurred_on">{{ date(row) }}</time>
                 </td>
 
-                <td class="py-1 pr-4 text-body text-ink">{{ row.description }}</td>
+                <td :class="['py-1 pr-4 text-body text-ink', wrap]">{{ row.description }}</td>
 
                 <!--
                     Itemet är en länk och inte bara ett namn: en kostnad hör
                     till ett item, och den som undrar vad raden gällde ska
                     komma dit den ändras — itemets kostnadsflik (168).
                 -->
-                <td class="py-1 pr-4">
+                <td :class="['py-1 pr-4', wrap]">
                     <Link
                         :href="itemUrl(row)"
                         class="inline-flex min-h-11 items-center text-body text-accent hover:underline"
@@ -131,13 +138,13 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                     </Link>
                 </td>
 
-                <td v-if="showContainer" class="py-1 pr-4 text-body text-ink-muted">
+                <td v-if="showContainer" :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
                     {{ row.container?.name }}
                 </td>
 
                 <!-- Leverantören är nullbar ([[ADR-0016 Kostnadsregistrering]]):
                     en rad utan leverantör ritar ingen cell med tom text. -->
-                <td class="py-1 pr-4 text-body text-ink-muted">
+                <td :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
                     <template v-if="row.counterparty ?? row.supplier">{{ row.counterparty ?? row.supplier }}</template>
                 </td>
 
