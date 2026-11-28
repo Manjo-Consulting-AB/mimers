@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="154" height="166" viewBox="0 0 154 166"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Mimers symbol – light</title>
+  <desc id="desc">White geometric M with a blue droplet, for dark backgrounds.</desc>
+  <path d="M0 0 L77 66 L154 0 L154 166 L132 166 L132 46 L77 94 L22 46 L22 166 L0 166 Z" fill="#FFFFFF"/>
+  <path d="M77 98 C72 108 56 127 56 140 C56 153 65 163 77 163 C89 163 98 153 98 140 C98 127 82 108 77 98 Z" fill="#368FD8"/>
+</svg>
