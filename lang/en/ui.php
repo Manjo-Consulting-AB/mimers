@@ -6506,4 +6506,23 @@ return [
             ],
         ],
     ],
+
+    /*
+     * Issue 546 · `owners:notify` — meddelandet till kontots ägare om nya
+     * underbiträden, ett intrång eller en tjänst som läggs ned eller säljs
+     * ([[ADR-0104 Säkerhetslöften]] § 6, § 5, § 8–9). Ämnet kommer ur
+     * `kind`, aldrig ur filen. Meddelandena är rättsliga och har ingen
+     * avregistreringslänk.
+     */
+    'owners_notice' => [
+        'subject' => [
+            'subprocessor' => 'Changes to Mimers subprocessors',
+            'incident' => 'Security notice from Mimers',
+            'service' => 'Important information about Mimers',
+        ],
+        'effective' => 'The change takes effect on :date.',
+        'subprocessors_link' => 'Current subprocessors',
+        'dpa_link' => 'Data processing agreement',
+        'footer' => 'This is an important account and security notice. It is sent to every account owner and cannot be turned off.',
+    ],
 ];
