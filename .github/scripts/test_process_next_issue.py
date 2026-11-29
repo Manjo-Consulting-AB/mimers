@@ -1505,6 +1505,53 @@ def test_rott_pa_basen_lagger_inte_tradet_i_tmp():
     assert "cp -al" in skript
 
 
+def test_rensa_phpstan_cache_raderar_katalogen_och_tolererar_saknad():
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as rot:
+        cache = os.path.join(rot, "phpstan")
+        os.makedirs(os.path.join(cache, "cache", "ab"))
+        with open(os.path.join(cache, "cache", "ab", "post.php"), "wb") as f:
+            f.write(b"x" * 1024)
+        ut = io.StringIO()
+        with contextlib.redirect_stdout(ut):
+            p.rensa_phpstan_cache(cache)
+        assert not os.path.exists(cache)
+        assert "Rensade PHPStan-cachen" in ut.getvalue()
+        ut = io.StringIO()
+        with contextlib.redirect_stdout(ut):
+            p.rensa_phpstan_cache(cache)  # saknas: inget fel, inget skrivs
+        assert ut.getvalue() == ""
+
+
+def test_rensa_phpstan_cache_kastar_inte_vid_fel():
+    import contextlib
+    import io
+    import tempfile
+    riktig = p.shutil.rmtree
+
+    def trasig(*a, **k):
+        raise OSError("nekad")
+    with tempfile.TemporaryDirectory() as rot:
+        cache = os.path.join(rot, "phpstan")
+        os.makedirs(cache)
+        p.shutil.rmtree = trasig
+        ut = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(ut):
+                p.rensa_phpstan_cache(cache)
+        finally:
+            p.shutil.rmtree = riktig
+    assert "Kunde inte rensa" in ut.getvalue()
+
+
+def test_rensa_phpstan_cache_anropas_efter_usage_fore_paborjar():
+    kropp = _funktionskropp("process_next_issue")
+    assert kropp.index("usage_ok_to_proceed(") < kropp.index("rensa_phpstan_cache(") < kropp.index("🚀 Påbörjar")
+    assert "rensa_phpstan_cache(" not in _kalla("process_next_issue.py").split('if __name__ == "__main__":')[1]
+
+
 def test_stadningen_kors_for_varje_bana():
     huvud = open(p.__file__).read().split('if __name__ == "__main__":')[1]
     assert huvud.index("stada_bastrad()") < huvud.index('sys.argv[1] == "--resume-pr"')
