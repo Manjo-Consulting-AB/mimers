@@ -16,4 +16,5 @@
 return [
     'totp_required' => 'Enter the code from your authenticator app.',
     'totp_invalid' => 'That code is not valid. Try again.',
+    'passkey_failed' => 'That passkey could not be used.',
 ];

@@ -6,6 +6,7 @@ use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
 use Webauthn\AttestationStatement\AttestationStatementSupportManager;
 use Webauthn\AttestationStatement\NoneAttestationStatementSupport;
+use Webauthn\AuthenticatorAssertionResponseValidator;
 use Webauthn\AuthenticatorAttestationResponseValidator;
 use Webauthn\CeremonyStep\CeremonyStepManagerFactory;
 use Webauthn\Denormalizer\WebauthnSerializerFactory;
@@ -75,6 +76,20 @@ final class PasskeyCeremony
         $factory->setAllowedOrigins([$this->origin()]);
 
         return AuthenticatorAttestationResponseValidator::create($factory->creationCeremony());
+    }
+
+    /**
+     * Inloggningens kontroller (issue 550): challenge, origin, rpId-hash,
+     * användarverifiering, signatur och räknare. Räknaren är bibliotekets
+     * standard och fäller även ett oförändrat värde när något av dem är över
+     * noll — strängare än "lägre än", med flit: en klonad nyckel ger just det.
+     */
+    public function assertionValidator(): AuthenticatorAssertionResponseValidator
+    {
+        $factory = new CeremonyStepManagerFactory;
+        $factory->setAllowedOrigins([$this->origin()]);
+
+        return AuthenticatorAssertionResponseValidator::create($factory->requestCeremony());
     }
 
     private function attestationSupport(): AttestationStatementSupportManager

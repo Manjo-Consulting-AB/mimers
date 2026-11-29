@@ -662,6 +662,9 @@ return [
             'forgot' => 'Forgot your password?',
             'no_account' => 'Don\'t have an account?',
             'submit' => 'Log in',
+            // Issue 550 · the passkey button on /login, see [[ADR-0105 Passkeys]] § 2.
+            'passkey' => 'Sign in with passkey',
+            'passkey_failed' => 'That passkey could not be used.',
 
             // Issue 263 · den privata betan, se [[ADR-0055 Inbjudningskoder
             // och stängd registrering]] § 1. Rubriken ritas bara i läget
@@ -1979,6 +1982,7 @@ return [
             'password' => 'Password',
             'magic_link' => 'Magic link',
             'api_token' => 'API token',
+            'passkey' => 'Passkey',
         ],
         'unknown_device' => 'Unknown device',
         'unknown_group' => 'Unknown',

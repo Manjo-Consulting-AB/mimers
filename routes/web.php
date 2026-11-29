@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\MagicLinkLoginController;
 use App\Http\Controllers\Auth\MagicLinkRequestController;
+use App\Http\Controllers\Auth\PasskeyLoginController;
 use App\Http\Controllers\Auth\RecoveryCodeController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\TotpController;
@@ -527,6 +528,18 @@ Route::middleware('guest')->group(function () {
      */
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])
         ->name('login.create');
+
+    /*
+     * Issue 550 · Inloggning med passkey, se [[ADR-0105 Passkeys]] § 2 och
+     * App\Http\Controllers\Auth\PasskeyLoginController. Alternativen utan
+     * `allowCredentials`, sedan svaret. Takgränsen räknas i controllern mot
+     * lösenordsinloggningens IP-nyckel: `throttle:login` nycklar på e-posten,
+     * som svaret inte bär.
+     */
+    Route::post('/login/passkey/options', [PasskeyLoginController::class, 'options'])
+        ->name('login.passkey.options');
+    Route::post('/login/passkey', [PasskeyLoginController::class, 'store'])
+        ->name('login.passkey');
 
     /*
      * Issue 5 · Magic link. throttle:login återanvänds rakt av på
