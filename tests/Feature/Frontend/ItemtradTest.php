@@ -984,8 +984,9 @@ it('gör hela itemraden klickbar genom namnlänkens yta och låter fällknappen 
         ->toContain('after:absolute after:inset-0');
 
     // Länkytan har ett positionerat block inne i raden som inte är `tr`
-    // (WebKit låter inte en tabellrad förankra den).
-    expect($rad)->toContain('<td class="relative py-1 pr-4 text-body md:static">');
+    // (WebKit låter inte en tabellrad förankra den), i alla bredder.
+    expect($rad)->toContain('<td class="relative py-1 pr-4 text-body">');
+    expect(str_contains($rad, 'md:static'))->toBeFalse();
 
     // Länken är den som bär ytan, och knappen står över den.
     $lank = substr($rad, (int) strpos($rad, '<Link'));
