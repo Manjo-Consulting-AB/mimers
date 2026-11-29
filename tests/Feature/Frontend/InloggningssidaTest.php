@@ -166,7 +166,7 @@ it('behåller formulärets fält och beteende', function () {
     $kod = inloggningskalla();
 
     foreach ([
-        'autocomplete="email"',
+        'autocomplete="email webauthn"',
         'autocomplete="current-password"',
         'autocomplete="one-time-code"',
         'codeRequested',

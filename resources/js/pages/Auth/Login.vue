@@ -1,8 +1,9 @@
 <script setup>
-import { computed, nextTick } from 'vue';
+import { computed, nextTick, onMounted } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthSplitLayout from '../../components/AuthSplitLayout.vue';
 import FormField from '../../components/FormField.vue';
+import { usePasskey } from '../../composables/usePasskey.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from './useErrorFocus.js';
 
@@ -103,6 +104,17 @@ defineProps({
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
 
+/*
+ * Issue 550 · Inloggning med passkey, se [[ADR-0105 Passkeys]] § 2 och
+ * composables/usePasskey.js. Knappen ritas bara när webbläsaren har
+ * `window.PublicKeyCredential`; lösenordet och mail-länken står kvar. Felet
+ * är ett enda, vad som än gick snett. E-postfältet bär `webauthn` i
+ * `autocomplete` så att webbläsarens autofyll kan erbjuda passkeys där.
+ */
+const passkey = usePasskey();
+
+onMounted(() => passkey.startConditional());
+
 const form = useForm({
     email: '',
     password: '',
@@ -161,7 +173,7 @@ function submit() {
                     :aria-describedby="describedBy"
                     type="email"
                     name="email"
-                    autocomplete="email"
+                    autocomplete="email webauthn"
                     required
                     class="w-full rounded-control border border-border px-3 py-2"
                 >
@@ -215,6 +227,18 @@ function submit() {
                 {{ form.processing ? t('common.pending.default') : t('auth.login.submit') }}
             </button>
         </form>
+
+        <div v-if="passkey.supported" class="mt-4">
+            <button
+                type="button"
+                :disabled="passkey.pending.value"
+                class="inline-flex min-h-11 w-full items-center justify-center rounded border border-border px-4 font-medium disabled:opacity-50"
+                @click="passkey.signIn(t('auth.login.passkey_failed'))"
+            >
+                {{ t('auth.login.passkey') }}
+            </button>
+            <p v-if="passkey.error.value" role="alert" class="mt-2 text-body text-danger">{{ passkey.error.value }}</p>
+        </div>
 
         <!--
             Den privata betan, se Beslut 4. Bara i läget
