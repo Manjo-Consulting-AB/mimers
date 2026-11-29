@@ -627,6 +627,35 @@ def stada_bastrad(kataloger=None, nu=None):
             shutil.rmtree(sokvag, ignore_errors=True)
 
 
+def rensa_phpstan_cache(katalog=None):
+    """Raderar PHPStans cache i /tmp innan kön börjar på en ny issue.
+
+    /tmp på agentmaskinen är tmpfs, alltså RAM, och PHPStans tmpDir är förvalet
+    sys_get_temp_dir()/phpstan. Varje worktree har egna absoluta sökvägar, så
+    ingen gammal post återanvänds och cachen växer bara: på ett dygn nådde den
+    714 MB i en container med 2 GB, och earlyoom dödade kön (#1840, #1876).
+    Att förlora cachen kostar inget - den byggs om i den nya worktreen.
+
+    Får aldrig kasta: ett fel loggas och körningen fortsätter. Saknas
+    katalogen görs ingenting och inget skrivs.
+    """
+    katalog = katalog or os.path.join(tempfile.gettempdir(), "phpstan")
+    try:
+        if not os.path.isdir(katalog):
+            return
+        storlek = 0
+        for rot, _, filer in os.walk(katalog):
+            for fil in filer:
+                try:
+                    storlek += os.lstat(os.path.join(rot, fil)).st_size
+                except OSError:
+                    pass
+        shutil.rmtree(katalog, ignore_errors=True)
+        print(f"  🧹 Rensade PHPStan-cachen i /tmp ({round(storlek / (1024 * 1024))} MB)")
+    except Exception as e:
+        print(f"  ⚠️ Kunde inte rensa PHPStan-cachen i {katalog}: {e}")
+
+
 def sviten_ar_rod_pa_basen(worktree_path):
     """Kör testsviten på baskommiten, utan någon av försökets ändringar.
 
@@ -3102,6 +3131,8 @@ def process_next_issue(issue_number=None):
 
     if not usage_ok_to_proceed():
         sys.exit(0)
+
+    rensa_phpstan_cache()
 
     print(f"\n==================================================")
     print(f" Påbörjar arbete med Issue #{issue_num}: {issue_title} (risk_class: {risk_class})")
