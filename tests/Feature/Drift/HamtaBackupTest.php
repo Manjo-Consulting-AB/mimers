@@ -20,7 +20,7 @@ use RecursiveIteratorIterator;
  * Ett grönt test här bevisar inte att kedjan fungerar mot den riktiga servern
  * eller det riktiga repot: det kräver en utrullad VPS och hör hemma i
  * issue 44. Det bevisar att kontraktet — verbens namn, ssh-flaggor, att
- * raderingsflaggan inte finns, stämpelfilernas format, larmvägarna — inte
+ * att --delete alltid åtföljs av --backup-dir, stämpelfilernas format, larmvägarna — inte
  * tyst försvinner vid en senare refaktorering.
  */
 
@@ -132,6 +132,28 @@ SH
 if [ "${MIMERS_TEST_RSYNC_RC:-0}" != 0 ]; then
   echo 'stub: rsync misslyckades' >&2
   exit "${MIMERS_TEST_RSYNC_RC}"
+fi
+# Härmar --delete --backup --backup-dir när testet pekar ut en lokal källa:
+# filer i målet som saknas i källan flyttas till backup-katalogen med samma
+# relativa sökväg. Utan MIMERS_TEST_KALLA görs ingenting.
+if [ -n "${MIMERS_TEST_KALLA:-}" ]; then
+  delete=0
+  backupdir=""
+  for a in "$@"; do
+    case "$a" in
+      --delete) delete=1 ;;
+      --backup-dir=*) backupdir="${a#--backup-dir=}" ;;
+    esac
+    dest="$a"
+  done
+  if [ "$delete" = 1 ] && [ -n "$backupdir" ]; then
+    ( cd "$dest" && find . -type f | sed 's|^\./||' ) | while IFS= read -r rel; do
+      if [ ! -e "$MIMERS_TEST_KALLA/$rel" ]; then
+        mkdir -p "$backupdir/$(dirname "$rel")"
+        mv "$dest/$rel" "$backupdir/$rel"
+      fi
+    done
+  fi
 fi
 SH
     );
@@ -476,7 +498,7 @@ it('tar bort den temporära dumpfilen när dumpen avbryts', function () {
     expect(hamtaBackupFiler($scenarie['tmpdir']))->toBe([]);
 });
 
-it('synkar filerna med rsync -a, utan raderingsflagga, och skriver stämpeln', function () {
+it('synkar filerna med rsync -a, --delete och --backup-dir, och skriver stämpeln', function () {
     $scenarie = hamtaBackupScenarie();
     [$kod, $stdout, $stderr] = hamtaBackupKor($scenarie, 'filer');
 
@@ -501,15 +523,79 @@ it('synkar filerna med rsync -a, utan raderingsflagga, och skriver stämpeln', f
     expect($capture)->toContain('BatchMode=yes');
     expect($capture)->toContain('UserKnownHostsFile='.$scenarie['env']['SSH_KNOWN_HOSTS']);
 
-    expect($capture)->not->toContain('--delete');
+    // Aldrig --delete utan --backup-dir: en radering får inte nå backupen.
+    $raderade = dirname($scenarie['filer']).'/raderade/'.gmdate('Y-m-d');
+    expect($capture)->toContain('ARG <--delete>');
+    expect($capture)->toContain('ARG <--backup>');
+    expect($capture)->toContain('ARG <--backup-dir='.$raderade.'>');
+    expect($capture)->not->toContain('--delete-after');
     expect(hamtaBackupLarmAntal($capture))->toBe(0);
     hamtaBackupStampelOk($scenarie, 'filer');
 });
 
-it('innehåller inte strängen --delete någonstans i skriptet', function () {
+it('använder --delete bara tillsammans med --backup-dir i skriptet', function () {
     $skript = file_get_contents(base_path('deploy/drift/hamta-backup.sh'));
 
-    expect($skript)->not->toContain('--delete');
+    expect(substr_count($skript, '--delete'))->toBe(substr_count($skript, '--backup-dir'));
+    expect($skript)->toContain('--delete --backup --backup-dir=');
+});
+
+it('flyttar en fil som saknas på källan till raderade/<dagens datum>/ i stället för att radera den', function () {
+    $scenarie = hamtaBackupScenarie();
+    $kalla = $scenarie['bas'].'/kalla';
+    mkdir($kalla, 0777, true);
+    file_put_contents($kalla.'/en-fil.txt', "innehåll\n");
+    mkdir($scenarie['filer'].'/ab/cd', 0777, true);
+    file_put_contents($scenarie['filer'].'/ab/cd/raderad.bin', 'bilaga');
+
+    [$kod, , $stderr] = hamtaBackupKor($scenarie, 'filer', ['MIMERS_TEST_KALLA' => $kalla]);
+
+    expect($kod)->toBe(0, $stderr);
+    $raderade = $scenarie['bas'].'/raderade';
+    $dag = gmdate('Y-m-d');
+
+    expect(hamtaBackupFiler($scenarie['filer']))->toBe(['en-fil.txt']);
+    expect(hamtaBackupFiler($raderade))->toBe([$dag.'/ab/cd/raderad.bin']);
+    expect(file_get_contents($raderade.'/'.$dag.'/ab/cd/raderad.bin'))->toBe('bilaga');
+    // raderade/ ligger bredvid FILES_DIR, inte i den.
+    expect(is_dir($scenarie['filer'].'/raderade'))->toBeFalse();
+    hamtaBackupStampelOk($scenarie, 'filer');
+});
+
+it('gallrar raderade/-kataloger äldre än 365 dagar och lämnar yngre och andra namn orörda', function () {
+    $scenarie = hamtaBackupScenarie();
+    $raderade = $scenarie['bas'].'/raderade';
+    $gammal = gmdate('Y-m-d', strtotime('-366 days'));
+    $granse = gmdate('Y-m-d', strtotime('-365 days'));
+    $ung = gmdate('Y-m-d', strtotime('-30 days'));
+    foreach ([$gammal, $granse, $ung, 'inte-ett-datum', '2020-13-xx'] as $namn) {
+        mkdir($raderade.'/'.$namn, 0777, true);
+        file_put_contents($raderade.'/'.$namn.'/f.bin', $namn);
+    }
+    // Namnet är datumet, inte mtime: en gammal katalog med färsk mtime gallras,
+    // en ung med gammal mtime gallras inte.
+    touch($raderade.'/'.$gammal, time());
+    touch($raderade.'/'.$ung, strtotime('-800 days'));
+
+    [$kod, , $stderr] = hamtaBackupKor($scenarie, 'filer');
+
+    expect($kod)->toBe(0, $stderr);
+    expect(is_dir($raderade.'/'.$gammal))->toBeFalse();
+    expect(is_dir($raderade.'/'.$granse))->toBeTrue();
+    expect(is_dir($raderade.'/'.$ung))->toBeTrue();
+    expect(is_dir($raderade.'/inte-ett-datum'))->toBeTrue();
+    expect(is_dir($raderade.'/2020-13-xx'))->toBeTrue();
+});
+
+it('gallrar inte raderade/ när rsync misslyckas', function () {
+    $scenarie = hamtaBackupScenarie();
+    $gammal = $scenarie['bas'].'/raderade/'.gmdate('Y-m-d', strtotime('-400 days'));
+    mkdir($gammal, 0777, true);
+
+    [$kod] = hamtaBackupKor($scenarie, 'filer', ['MIMERS_TEST_RSYNC_RC' => '5']);
+
+    expect($kod)->toBe(5);
+    expect(is_dir($gammal))->toBeTrue();
 });
 
 it('larmar när rsync misslyckas och skriver ingen stämpel', function () {
@@ -548,6 +634,8 @@ it('tar en månatlig restic-snapshot av FILES_DIR med taggen arkiv och skriver s
         expect($capture)->toContain($forvantad);
     }
 
+    // raderade/ ligger utanför FILES_DIR och följer inte med i snapshoten.
+    expect($capture)->not->toContain('raderade');
     expect(hamtaBackupLarmAntal($capture))->toBe(0);
     hamtaBackupStampelOk($scenarie, 'arkiv');
 });
