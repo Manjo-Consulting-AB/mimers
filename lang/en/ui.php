@@ -1362,6 +1362,7 @@ return [
         'two_factor' => [
             'owner_not_enrolled' => 'Set up two-factor authentication yourself before you require it from others.',
             'required_by_sharing' => 'Two-factor authentication is required for the people you share with, so you cannot turn it off. Remove the requirement first.',
+            'last_strong_method' => 'You require two-factor authentication or a passkey from the people you share with, so you cannot remove your last one. Remove the requirement first.',
         ],
 
         // The ownership transfer's domain errors on the web, see issue 67b
@@ -2805,10 +2806,10 @@ return [
         // A container that requires two-factor, seen by a member without it
         // (ADR-0092, issue 449): the name, a lock and these two lines.
         'locked' => [
-            'requires' => 'Requires two-factor authentication',
-            'turn_on' => 'Turn on two-factor',
+            'requires' => 'Requires two-factor authentication or a passkey',
+            'turn_on' => 'Set up two-factor or a passkey (Settings → Security)',
             'title' => 'Locked container',
-            'aria' => ':name — requires two-factor authentication',
+            'aria' => ':name — requires two-factor authentication or a passkey',
         ],
 
         // Ingen `kind`-etikett sedan issue 84 · [[ADR-0036 Containerns art]]:
@@ -5980,16 +5981,16 @@ return [
 
         // Issue 450 · [[ADR-0092 Tvåfaktor som krav för delade containrar]].
         'two_factor' => [
-            'account_label' => 'Require two-factor authentication for everyone I share with',
-            'account_needs_own' => 'Turn on two-factor authentication for yourself first — then you can require it from the people you share with.',
-            'container_label' => 'Require two-factor authentication to open this container',
-            'container_needs_own' => 'Turn on two-factor authentication for yourself first (Settings → Security).',
+            'account_label' => 'Require two-factor authentication or a passkey for everyone I share with',
+            'account_needs_own' => 'Turn on two-factor authentication or add a passkey for yourself first — then you can require it from the people you share with.',
+            'container_label' => 'Require two-factor authentication or a passkey to open this container',
+            'container_needs_own' => 'Turn on two-factor authentication or add a passkey for yourself first (Settings → Security). A passkey counts only in a session you signed in to with a passkey.',
             'required_for_all' => 'Required for all your containers',
             'confirm_heading' => 'Require two-factor authentication?',
             'confirm_body' => 'These people have no two-factor authentication and lose access right away:',
             'confirm_action' => 'Require two-factor',
-            'lacking' => 'No two-factor — can\'t open',
-            'invite_note' => 'The person you invite needs two-factor authentication to open this container.',
+            'lacking' => 'No two-factor or passkey — can\'t open',
+            'invite_note' => 'The person you invite needs two-factor authentication or a passkey to open this container.',
         ],
 
         'frozen' => 'The account is frozen and cannot change levels. Revoking an access still works.',

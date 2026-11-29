@@ -131,6 +131,7 @@ class SecurityController extends Controller
                     ->values()
                     ->all(),
                 'blocking' => TwoFactorRequirement::requirementsOf($user),
+                'ownerEnrolled' => TwoFactorRequirement::satisfiedBy($user),
             ],
 
             // Lösenordsformulärets andra läge, se issue 129: en användare
@@ -143,6 +144,7 @@ class SecurityController extends Controller
             'hasPassword' => $user->password_hash !== null,
 
             'totpEnabled' => $user->totp_confirmed_at !== null,
+            'hasPasskey' => $user->passkeys()->exists(),
             'totpConfirmedAt' => $user->totp_confirmed_at?->toDateString(),
 
             // Oförbrukade rader, inte antalet utfärdade: en kod som använts

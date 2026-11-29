@@ -7,6 +7,7 @@ use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\User;
 use App\Support\Access\AccessLevel;
+use App\Support\Auth\TwoFactorRequirement;
 
 /**
  * Behörighet till en container, se [[Konton och åtkomst]] §
@@ -448,7 +449,7 @@ class ContainerPolicy
         // Tvåfaktorkravet (ADR-0092): en grant ger ingenting i en container
         // som kräver tvåfaktor när mottagaren saknar den. Ägarkontots
         // medlemmar tar inte den här vägen och berörs inte.
-        if (! $user->hasConfirmedTwoFactor() && $container->requiresTwoFactor()) {
+        if (! TwoFactorRequirement::satisfiedBy($user) && $container->requiresTwoFactor()) {
             return false;
         }
 

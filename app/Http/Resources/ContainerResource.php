@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Container;
 use App\Models\User;
+use App\Support\Auth\TwoFactorRequirement;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -82,7 +83,7 @@ class ContainerResource extends JsonResource
      */
     public static function isLocked(Container $container, User $user, array $accountIds): bool
     {
-        return ! $user->hasConfirmedTwoFactor()
+        return ! TwoFactorRequirement::satisfiedBy($user)
             && $container->requiresTwoFactor()
             && ! in_array($container->account_id, $accountIds, true);
     }

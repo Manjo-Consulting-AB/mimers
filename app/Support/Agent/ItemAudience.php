@@ -5,6 +5,8 @@ namespace App\Support\Agent;
 use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\Item;
+use App\Models\User;
+use App\Support\Auth\TwoFactorRequirement;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -218,11 +220,14 @@ final class ItemAudience
         $grantees = array_values(array_unique(array_merge($userIds, $fromAccounts)));
 
         if ($grantees !== [] && $container->requiresTwoFactor()) {
-            $grantees = DB::table('user')
+            // Avsiktligt bara TOTP: mottagarmängden gäller andra användare än den
+            // inloggade och får inte bero på den aktuella förfrågan.
+            $grantees = User::query()
                 ->whereIn('id', $grantees)
-                ->whereNotNull('totp_confirmed_at')
-                ->pluck('id')
-                ->map(fn ($id): int => (int) $id)
+                ->get()
+                ->filter(fn (User $user): bool => TwoFactorRequirement::satisfiedByTotp($user))
+                ->map(fn (User $user): int => (int) $user->id)
+                ->values()
                 ->all();
         }
 
