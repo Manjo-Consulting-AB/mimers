@@ -21,7 +21,7 @@ use function Pest\Laravel\withoutVite;
  * § Konsekvenser).
  *
  * Hjälparna har prefixet `falt` — Pest lägger alla testfiler i samma
- * namnrymd. faltKontext() ligger i FaltCrudTest.php.
+ * namnrymd. faltKontext() ligger i tests/Support/Delade/Falt.php.
  */
 
 it('skickar en utloggad besökare till inloggningen', function () {

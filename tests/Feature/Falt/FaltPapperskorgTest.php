@@ -18,7 +18,7 @@ use function Pest\Laravel\postJson;
  * § Riktning 3 och app/Actions/Trash/**.
  *
  * Hjälparna har prefixet `falt` — Pest lägger alla testfiler i samma
- * namnrymd. faltKontext() och faltGastHeaders() ligger i FaltCrudTest.php.
+ * namnrymd. faltKontext() och faltGastHeaders() ligger i tests/Support/Delade/Falt.php.
  */
 
 it('ett borttaget containerfält syns i containerns papperskorg som en field-post', function () {

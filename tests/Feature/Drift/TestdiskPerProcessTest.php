@@ -6,6 +6,15 @@ it('ger varje testprocess en egen rot för Storage::fake', function () {
     $disk = Storage::fake('local');
     $root = $disk->path('');
 
+    // Under `artisan test --parallel` sätter paratest token och Pest.php rör
+    // den inte; annars är token processens PID (issue 1880).
+    if (getenv('LARAVEL_PARALLEL_TESTING')) {
+        expect($_SERVER['TEST_TOKEN'])->not->toBeEmpty()
+            ->and($root)->toContain('_test_'.$_SERVER['TEST_TOKEN']);
+
+        return;
+    }
+
     expect($root)->toContain('_test_pid'.getmypid())
         ->and($root)->not->toContain('_test_pid'.(getmypid() + 1));
 });
@@ -27,7 +36,9 @@ it('tar bort processens diskkatalog när processen avslutas', function () {
             ["'pid999999'", var_export(dirname(__DIR__, 3), true)],
             $m[0],
         );
-    exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code));
+    // Underprocessen ärver paratests TEST_TOKEN under --parallel, och då
+    // hoppar blocket över sig självt. Rensa miljön så att blocket körs.
+    exec('env -u TEST_TOKEN -u LARAVEL_PARALLEL_TESTING '.escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($code));
 
     expect(is_dir($dir))->toBeFalse();
 });

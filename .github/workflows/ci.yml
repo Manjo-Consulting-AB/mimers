@@ -139,9 +139,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           if [ "$DOCS_ONLY" != "true" ]; then
-            # --parallel avstängt tills hjälparna som delas mellan testfiler
-            # bor i tests/Support (issue 1878).
-            composer test
+            php .github/scripts/testforutsattningar.php
+            php artisan config:clear --ansi
+            php artisan test --parallel
             exit 0
           fi
           PROV=$(grep -rlE "['\"]docs[/'\"]" tests --include='*Test.php' | xargs -r -n1 basename | sed 's/\.php$//' | sort | paste -sd'|')

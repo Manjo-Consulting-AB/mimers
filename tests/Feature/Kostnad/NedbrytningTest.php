@@ -24,8 +24,8 @@ use function Pest\Laravel\getJson;
  *
  * Grinden och den fasta ändpunkten (ingen plangrind, ingen parameter) prövas
  * i FastSummeringTest.php; här prövas nedbrytningen. Hjälparna summaItem(),
- * summaKostnad(), summaGrant() och summaFrågor() är deklarerade där och
- * delas mellan filerna — Pest har en global namnrymd för testfilerna.
+ * summaKostnad(), summaGrant() och summaFrågor() ligger i
+ * tests/Support/Delade/Summering.php, som Pest.php läser in (issue 1880).
  * kontoMedMedlem() är global i tests/Support/Testhjalpare.php.
  */
 
