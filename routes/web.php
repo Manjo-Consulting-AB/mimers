@@ -66,6 +66,7 @@ use App\Http\Controllers\Settings\AccountExportController;
 use App\Http\Controllers\Settings\AgentController;
 use App\Http\Controllers\Settings\EmailChangeController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
+use App\Http\Controllers\Settings\PasskeyController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\PlanController;
 use App\Http\Controllers\Settings\ProfileAvatarController;
@@ -734,6 +735,23 @@ Route::middleware('auth')->group(function () {
     // Issue 450 · tvåfaktorkravet på kontot, sparat direkt (ADR-0092).
     Route::patch('/settings/security/require-two-factor', [SecurityController::class, 'updateRequireTwoFactor'])
         ->name('settings.security.require-two-factor');
+
+    /*
+     * Issue 549 · Passkeys, se App\Http\Controllers\Settings\PasskeyController
+     * och [[ADR-0105 Passkeys]]. Två steg för att lägga till (alternativen,
+     * sedan svaret; alternativen bakom inloggningens begränsare, för koden är
+     * ett gissningsbart värde), och ta bort och byta namn på personens egna rader. En
+     * annans `ulid` ger 404. Inloggningen med passkey är issue 550.
+     */
+    Route::post('/settings/security/passkeys/options', [PasskeyController::class, 'options'])
+        ->middleware(BindsPasswordChangeThrottleToUser::class)
+        ->name('settings.security.passkeys.options');
+    Route::post('/settings/security/passkeys', [PasskeyController::class, 'store'])
+        ->name('settings.security.passkeys.store');
+    Route::patch('/settings/security/passkeys/{ulid}', [PasskeyController::class, 'update'])
+        ->name('settings.security.passkeys.update');
+    Route::delete('/settings/security/passkeys/{ulid}', [PasskeyController::class, 'destroy'])
+        ->name('settings.security.passkeys.destroy');
 
     /*
      * Issue 129 · Lösenordsbytet, se App\Http\Controllers\Settings\

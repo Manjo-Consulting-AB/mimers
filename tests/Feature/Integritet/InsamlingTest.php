@@ -190,6 +190,7 @@ it('sammanställer en nyckel per källa, not_included och händelsen action', fu
         'password_change',
         'user_deletion',
         'dismissed_tip',
+        'passkey',
         'overview_panel',
         'recent_visit',
         'attachment_open',

@@ -381,6 +381,17 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
+     * Personens passkeys (issue 549 · [[ADR-0105 Passkeys]]). Högst
+     * `Passkey::MAX_PER_USER`.
+     *
+     * @return HasMany<Passkey, $this>
+     */
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(Passkey::class);
+    }
+
+    /**
      * Se [[ADR-0013 Språk och i18n]] § Konsekvenser: "användarens locale
      * åsidosätter kontots." Är `locale` satt på användaren används den
      * rakt av.

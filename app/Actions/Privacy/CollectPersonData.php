@@ -148,6 +148,7 @@ class CollectPersonData
             'password_change' => $this->passwordChange($userId),
             'user_deletion' => $this->userDeletion($userId),
             'dismissed_tip' => $this->rows('dismissed_tip', 'user_id', $userId),
+            'passkey' => $this->passkeys($userId),
             'overview_panel' => $this->rows('overview_panel', 'user_id', $userId),
             'recent_visit' => $this->rows('recent_visit', 'user_id', $userId),
             'attachment_open' => $this->rows('attachment_open', 'user_id', $userId),
@@ -160,6 +161,26 @@ class CollectPersonData
             'agent_rules_revision' => $this->rows('agent_rules_revision', 'user_id', $userId),
             'not_included' => $this->notIncluded(),
         ];
+    }
+
+    /**
+     * Personens passkeys: namn, `created_at` och `last_used_at`
+     * ([[ADR-0105 Passkeys]] § 4, issue 549). Nyckelmaterialet — credential-id,
+     * publik nyckel, räknare och aaguid — följer aldrig med, och inte
+     * löpnumret heller; kolumnerna väljs uttryckligen så att en ny kolumn
+     * inte hamnar här av misstag.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function passkeys(int $userId): array
+    {
+        return DB::table('passkey')
+            ->where('user_id', $userId)
+            ->orderBy('id')
+            ->get(['name', 'created_at', 'last_used_at'])
+            ->map(fn (object $row): array => (array) $row)
+            ->values()
+            ->all();
     }
 
     /**
