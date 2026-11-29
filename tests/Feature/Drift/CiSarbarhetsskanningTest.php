@@ -39,12 +39,15 @@ it('lägger inget nytt jobb i ci.yml och ingen semgrepignore', function () {
     expect(file_exists(base_path('.semgrepignore')))->toBeFalse();
 });
 
-it('bevakar composer, npm och github-actions varje vecka via dependabot version 2', function () {
+it('bevakar composer, npm och github-actions dagligen med fem PR:er och en grupp för minor och patch', function () {
     $fil = file_get_contents(base_path('.github/dependabot.yml'));
 
     expect($fil)->toMatch('/^version: 2$/m');
     foreach (['composer', 'npm', 'github-actions'] as $ekosystem) {
-        expect($fil)->toMatch('/- package-ecosystem: '.$ekosystem.'\n    directory: \/\n    schedule:\n      interval: weekly\n    open-pull-requests-limit: 2\n/');
+        expect($fil)->toMatch('/- package-ecosystem: '.$ekosystem.'\n    directory: \/\n    schedule:\n      interval: daily\n    open-pull-requests-limit: 5\n    groups:\n      [\w-]+:\n        applies-to: version-updates\n        update-types:\n          - minor\n          - patch\n/');
     }
     expect(substr_count($fil, 'package-ecosystem:'))->toBe(3);
+    expect(str_contains($fil, 'weekly'))->toBeFalse();
+    expect(str_contains($fil, "applies-to: security-updates\n"))->toBeFalse();
+    expect($fil)->toContain('ADR-0104');
 });
