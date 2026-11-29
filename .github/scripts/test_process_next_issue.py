@@ -908,6 +908,114 @@ def test_klassa_ci_fel():
     assert p.klassa_ci_fel([("test", None)]) == "annat"
 
 
+# =====================================================================
+# Issue 1876: granskningen väntar in CI, rött CI går tillbaka till implementeraren
+# =====================================================================
+
+def test_plan_for_rott_ci():
+    omf, tes = ("test", p.CI_STEG_OMFANG), ("test", p.CI_STEG_TESTER)
+    assert p.plan_for_rott_ci([omf]) == ("arkitekt",)
+    assert p.plan_for_rott_ci([tes]) == ("kor_om", "atgarda")
+    # Blandningen från PR #1874.
+    assert p.plan_for_rott_ci([omf, tes]) == ("arkitekt", "atgarda")
+    assert p.plan_for_rott_ci([omf, ("test", "Statisk analys")]) == ("arkitekt", "atgarda")
+    assert p.plan_for_rott_ci([tes, ("test", "Pint")]) == ("atgarda",)
+    assert p.plan_for_rott_ci([("test", "Statisk analys")]) == ("atgarda",)
+    assert p.plan_for_rott_ci([("test", None)]) == ("atgarda",)
+    assert p.plan_for_rott_ci([]) == ()
+
+
+def test_formatera_ci_fynd_tar_med_steg_felrader_och_logg():
+    text = p.formatera_ci_fynd(
+        [("test", p.CI_STEG_TESTER), ("test", p.CI_STEG_OMFANG)],
+        ["app/Foo.php ligger utanför rutan"],
+        [("test", "rad 1\nFAILED Tests\\FooTest\nsista raden")],
+    )
+    assert p.CI_STEG_TESTER in text and p.CI_STEG_OMFANG in text
+    assert "app/Foo.php ligger utanför rutan" in text
+    assert "FAILED Tests" in text and "sista raden" in text
+    assert "--parallel" in text and "seriellt" in text
+
+
+def test_formatera_ci_fynd_haller_sig_under_gransen_med_lang_logg():
+    lang = "x" * 50000 + "SLUTRADEN"
+    text = p.formatera_ci_fynd([("test", p.CI_STEG_TESTER)], [], [("test", lang), ("lint", lang)])
+    assert len(text) <= p.CI_FYND_GRANS + 500
+    assert "SLUTRADEN" in text
+    assert "utelämnade" in text
+
+
+def test_formatera_ci_fynd_ar_aldrig_tom():
+    text = p.formatera_ci_fynd([], [], [])
+    assert text.strip()
+    assert "gick inte att läsa" in text
+
+
+def test_granskningen_vantar_in_ci_fore_diffen_och_forsta_granskningen():
+    kropp = _funktionskropp("granska_och_merga")
+    assert "vanta_in_ci(" in kropp and "atgarda_rott_ci(" in kropp
+    assert kropp.index("vanta_in_ci(") < kropp.index("run_review(")
+    assert kropp.index("atgarda_rott_ci(") < kropp.index('gh", "pr", "diff"')
+    assert kropp.index("vanta_in_ci(") < kropp.index("atgarda_rott_ci(")
+
+
+def test_atgarda_rott_ci_kollar_inte_godkannandet_men_mergesparren_gor():
+    assert "review:approved" not in _funktionskropp("atgarda_rott_ci")
+    assert "review:approved" in _funktionskropp("hantera_mergesparr")
+
+
+def test_hantera_mergesparr_anvander_atgarda_rott_ci_och_saknar_egen_annat_gren():
+    kropp = _funktionskropp("hantera_mergesparr")
+    assert "atgarda_rott_ci(" in kropp
+    assert "klassa_ci_fel(" not in kropp
+    assert 'typ ==' not in kropp
+    # Uppföljningsgranskningen efter ett omtag ligger före mergen.
+    assert kropp.index("uppfoljning=True") < kropp.rindex("merga_om_tillatet(")
+
+
+def test_fix_loopen_med_ci_verifiering_granskar_inte():
+    import inspect
+    assert inspect.signature(p.run_findings_fix_loop).parameters["verifiering"].default == "granskning"
+    kropp = _funktionskropp("run_findings_fix_loop")
+    ci = kropp[kropp.index('if verifiering == "ci":'):kropp.index("new_diff =")]
+    assert "vanta_in_ci(pushed_sha)" in ci
+    assert "run_review(" not in ci
+    assert "ci_fynd(pushed_sha)" in ci
+
+
+def test_atgarda_rott_ci_beteende_med_monkeypatch():
+    """Blandningen från PR #1874 går arkitekt -> åtgärd, och en grön CI efter
+    arkitekten hoppar över åtgärden."""
+    omf, tes = ("test", p.CI_STEG_OMFANG), ("test", p.CI_STEG_TESTER)
+    anrop = []
+    sparat = {n: getattr(p, n) for n in (
+        "pr_head", "misslyckade_ci_steg", "arkitektsvar_pa_oppen_fraga", "beviljar_undantag",
+        "vanta_in_ci", "run_findings_fix_loop", "ci_fynd", "send_pushover",
+        "sviten_ar_rod_pa_basen", "stanna_pa_rod_bas")}
+    try:
+        p.pr_head = lambda pr: "a" * 40
+        p.misslyckade_ci_steg = lambda sha: ([omf, tes], ["fel"])
+        p.arkitektsvar_pa_oppen_fraga = lambda *a, **kw: (anrop.append("arkitekt"), ("svar", False))[1]
+        p.beviljar_undantag = lambda svar: True
+        p.send_pushover = lambda *a, **kw: None
+        p.ci_fynd = lambda sha: "fynd"
+        p.sviten_ar_rod_pa_basen = lambda wt: (False, "b" * 40, "")
+        p.run_findings_fix_loop = lambda *a, **kw: (anrop.append(("atgarda", kw.get("verifiering"))), (True, ""))[1]
+
+        lagen = iter(["rod", "gron"])
+        p.vanta_in_ci = lambda sha: next(lagen)
+        assert p.atgarda_rott_ci("1", "issue", "2", "kropp", "gren", "/wt") is True
+        assert anrop == ["arkitekt", ("atgarda", "ci")]
+
+        anrop.clear()
+        lagen = iter(["gron"])
+        assert p.atgarda_rott_ci("1", "issue", "2", "kropp", "gren", "/wt") is True
+        assert anrop == ["arkitekt"]
+    finally:
+        for n, v in sparat.items():
+            setattr(p, n, v)
+
+
 def test_mergesparren_forsoker_atgarda_innan_den_eskalerar():
     """PR #522: spärren gick rakt till eskalera() och låste kön, fast det enda
     röda var omfångsgrinden. Åtgärdsförsöket ska ligga före beskedet."""
@@ -1078,10 +1186,10 @@ def test_ci_lases_bara_per_commit():
 def test_mergesparren_eskalerar_inte_okand_som_rott():
     """Tomma steg på HEAD och CI som inte är rött ska vänta in och pröva igen,
     och eskaleringstexten får bara säga rött när CI är det."""
-    kropp = _funktionskropp("hantera_mergesparr")
-    okand = kropp.index('typ == "okand"')
-    assert "ci_lage(head_sha)" in kropp[okand:okand + 200]
-    assert "merga_om_tillatet(pr_number)" in kropp[okand:okand + 900]
+    kropp = _funktionskropp("atgarda_rott_ci")
+    tom = kropp.index("if not plan:")
+    assert 'ci_lage(head_sha) == "rod"' in kropp[tom:tom + 600]
+    assert "vanta_in_ci(head_sha)" in kropp[tom:tom + 900]
     kalla = _kalla()
     assert 'CI blev rött."' not in kalla
     assert 'CI blev rött.",' not in kalla

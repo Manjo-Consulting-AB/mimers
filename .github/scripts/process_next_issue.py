@@ -1259,7 +1259,8 @@ def skriv_atgardsvarv_i_kropp(pr_number, varv, modell, head_fore, issue_body, wo
         print(f"  ⚠ Kunde inte skriva åtgärdsvarvet i PR-kroppen: {fel}. Fortsätter.")
 
 
-def run_findings_fix_loop(issue_body, pr_number, branch_name, worktree_path, findings, fragor=""):
+def run_findings_fix_loop(issue_body, pr_number, branch_name, worktree_path, findings, fragor="",
+                          verifiering="granskning"):
     """
     Åtgärdar `findings` (Opus ursprungliga fynd, eller en tidigare
     Sonnet-avvisning), testar, committar, pushar till den befintliga PR:en,
@@ -1282,16 +1283,23 @@ def run_findings_fix_loop(issue_body, pr_number, branch_name, worktree_path, fin
     avgjort (atgarda_arkitektsvar(), resume_pr(), Opus-svarsbanan i
     los_fraga_och_merga()); bara huvudflödets anrop i STEG 5 skickar något annat.
 
+    `verifiering="ci"` är för rött CI (atgarda_rott_ci()): fynden kommer från CI,
+    och efter pushen verifierar CI på den nya commiten i stället för Sonnet -
+    `gron` är löst, `rod` ger nästa varv med CI:s nya fynd, allt annat olöst.
+    Förvalet "granskning" är dagens beteende för alla andra anrop.
+
     Returnerar (resolved: bool, findings: str) - findings är den senaste
     avvisningstexten om inte löst, annars oförändrad.
     """
     varv = atgardsvarv_for(BYGGARE)
     for round_num, (agent_namn, modell) in enumerate(varv, start=1):
         print(f" -> Åtgärdsvarv {round_num}/{len(varv)} ({agent_namn})...")
+        kalla_text = ("CI på din egen lösning på detta issue" if verifiering == "ci"
+                      else "en kodgranskning av din egen lösning på detta issue")
         fix_prompt = (
-            f"Åtgärda följande fynd från en kodgranskning av din egen lösning på detta issue:\n\n"
+            f"Åtgärda följande fynd från {kalla_text}:\n\n"
             f"{issue_body}\n\n"
-            f"Granskningens fynd att åtgärda:\n{findings}\n\n"
+            f"{'CI:s' if verifiering == 'ci' else 'Granskningens'} fynd att åtgärda:\n{findings}\n\n"
             f"Ändra koden i arbetsträdet så att varje fynd är löst. Uppfinn inget nytt - lös "
             f"bara det som listas.\n\n"
             f"Gäller ett fynd PR-kroppen: redigera bara de avsnitt fyndet nämner. "
@@ -1350,6 +1358,17 @@ def run_findings_fix_loop(issue_body, pr_number, branch_name, worktree_path, fin
         pushed_sha = run_cmd(["git", "rev-parse", "HEAD"], cwd=worktree_path).stdout.strip()
         if not wait_for_pr_head(pr_number, pushed_sha, worktree_path):
             print(f"  ⚠ PR:ens head hann inte synka mot commit {pushed_sha[:8]} - läser diffen ändå.")
+
+        if verifiering == "ci":
+            lage = vanta_in_ci(pushed_sha)
+            print(f"  CI på {pushed_sha[:8]} efter varv {round_num}: {lage}.")
+            if lage == "gron":
+                return True, findings
+            if lage == "rod":
+                findings = ci_fynd(pushed_sha)
+                continue
+            return False, (f"CI på {pushed_sha[:8]} blev aldrig klart (läge: {lage}) efter varv "
+                           f"{round_num}. Loopen kan inte avgöra om felen är lösta.\n\n{findings}")
 
         # Slutvarvet är en ny granskning, inte en efterlevnadskontroll. Tidigare
         # fick Sonnet bara fynden plus diffen och frågan "är samtliga fynd
@@ -2727,6 +2746,177 @@ def klassa_ci_fel(steg):
     return "annat"
 
 
+CI_FYND_GRANS = 6000
+
+
+def plan_for_rott_ci(steg):
+    """Vilken väg rött CI tar, som ordnad tupel. Ren funktion över samma `steg`
+    som klassa_ci_fel() får.
+
+    "arkitekt" - omfångsgrinden föll: ett beslut för arkitekten, inte ett kodfel.
+    "kor_om"   - teststeget föll: sviten var grön lokalt, så kör om en gång.
+    "atgarda"  - implementeraren får CI:s fel och rättar.
+
+    Varje steg körs bara om CI fortfarande är rött efter det förra (se
+    atgarda_rott_ci()). Tom tupel: inga lästa steg, och inget att åtgärda.
+    """
+    if not steg:
+        return ()
+    namn = {stegnamn for _, stegnamn in steg}
+    if namn == {CI_STEG_OMFANG}:
+        return ("arkitekt",)
+    if namn == {CI_STEG_TESTER}:
+        return ("kor_om", "atgarda")
+    if CI_STEG_OMFANG in namn:
+        return ("arkitekt", "atgarda")
+    return ("atgarda",)
+
+
+def formatera_ci_fynd(steg, anteckningar, loggar):
+    """Fyndtexten implementeraren får när CI är rött. Ren funktion.
+
+    `steg` och `anteckningar` kommer från misslyckade_ci_steg(), `loggar` är en
+    lista (jobbnamn, loggtext). Loggutdragen kortas med kapa_felutskrift() så att
+    hela texten håller sig kring CI_FYND_GRANS tecken. Texten är aldrig tom: går
+    inget att läsa säger den det.
+    """
+    delar = [
+        "Fynden kommer från CI, inte från en kodgranskning. CI kör `artisan test --parallel` "
+        "(ADR-0107) medan den lokala sviten körs seriellt: ett prov som är grönt lokalt och "
+        "rött i CI delar troligen tillstånd mellan processer (databas, filer, klocka, "
+        "statiska variabler).",
+    ]
+    if steg:
+        delar.append("Fallerade steg:\n" + "\n".join(
+            f"- {check}: {stegnamn or '(checken föll utan ett enskilt steg)'}" for check, stegnamn in steg))
+    rader = [a.strip() for a in anteckningar if a and a.strip()]
+    if rader:
+        delar.append("Felrader (::error):\n" + "\n".join(f"- {kapa_felutskrift(r, 300)}" for r in rader[:30]))
+    loggar = [(namn, text) for namn, text in loggar if text and text.strip()]
+    if not steg and not rader and not loggar:
+        delar.append("Det gick inte att läsa något ur CI: varken fallerade steg, felrader eller "
+                     "loggar. Kör sviten själv och leta efter vad som skiljer miljöerna åt.")
+    kvar = CI_FYND_GRANS - sum(len(d) for d in delar)
+    if loggar:
+        per_logg = max(400, kvar // len(loggar))
+        for namn, text in loggar:
+            delar.append(f"Logg ur jobbet {namn}:\n```\n{kapa_felutskrift(text.strip(), per_logg)}\n```")
+    return "\n\n".join(delar)
+
+
+def fallerade_jobb(sha):
+    """(id, namn) för varje check-run på `sha` som inte är grön. Felar mot tom lista."""
+    try:
+        res = run_cmd(["gh", "api", f"repos/{GH_REPO}/commits/{sha}/check-runs?per_page=100"],
+                      cwd=REPO_ROOT)
+        return [(c["id"], c.get("name"))
+                for c in senaste_per_namn(json.loads(res.stdout).get("check_runs") or [])
+                if c.get("conclusion") not in ("success", "skipped", "neutral")]
+    except Exception as e:
+        print(f"?? Kunde inte läsa vilka CI-jobb som föll: {e}")
+        return []
+
+
+def ci_fynd(sha):
+    """Fyndtexten för ett omtag efter rött CI på `sha`: stegen, felraderna och ett
+    loggutdrag per fallerat jobb. Formen ligger i formatera_ci_fynd()."""
+    steg, anteckningar = misslyckade_ci_steg(sha)
+    loggar = []
+    for jobb_id, namn in fallerade_jobb(sha):
+        log = run_cmd(["gh", "api", f"repos/{GH_REPO}/actions/jobs/{jobb_id}/logs"],
+                      check=False, cwd=REPO_ROOT)
+        if log.returncode == 0:
+            loggar.append((namn, log.stdout))
+    return formatera_ci_fynd(steg, anteckningar, loggar)
+
+
+def pr_head(pr_number):
+    return run_cmd(["gh", "pr", "view", pr_number, "--json", "headRefOid", "-q", ".headRefOid"],
+                   check=False, cwd=REPO_ROOT).stdout.strip()
+
+
+def rod_efter_omtag_orsak(pr_number):
+    """Eskaleringens orsak när CI fortfarande inte är grönt efter omtaget."""
+    head_sha = pr_head(pr_number)
+    steg, _ = misslyckade_ci_steg(head_sha) if head_sha else ([], [])
+    lista = ", ".join(sorted({f"{check}/{stegnamn or '-'}" for check, stegnamn in steg}))
+    if lista:
+        return f"CI fortfarande rött efter omtaget: {lista}"
+    return "CI blev inte grönt efter omtaget (inga fallerade steg gick att läsa)"
+
+
+def atgarda_rott_ci(issue_num, issue_body, pr_number, pr_body, branch_name, worktree_path):
+    """Åtgärdar rött CI på PR:ens huvud efter planen i plan_for_rott_ci().
+    Returnerar True om CI på huvudet är grönt efteråt.
+
+    Utbruten ur hantera_mergesparr() så att granskningsbanan kan köra samma väg
+    FÖRE granskningen (PR #1874: Sonnet godkände medan CI körde, och CI blev rött i
+    två steg som ingen väg skickade tillbaka till implementeraren). Kontrollen av
+    godkännandeetiketten hör till hantera_mergesparr() och följer inte med hit -
+    före granskningen är PR:en inte godkänd än.
+
+    Varje steg i planen körs bara om CI fortfarande är rött efter det förra. Är
+    planen tom gäller den gamla vägen: vänta in CI och svara grön/inte grön.
+    """
+    head_sha = pr_head(pr_number)
+    if not head_sha:
+        return False
+    steg, anteckningar = misslyckade_ci_steg(head_sha)
+    plan = plan_for_rott_ci(steg)
+    print(f"--> Rött CI: plan {plan or '(tom)'} för {steg}.")
+
+    if not plan:
+        # Inga lästa steg. Är CI inte rött är det något annat än ett fel som
+        # spärrat (PR #1413: CI hann inte starta) - vänta in det.
+        if ci_lage(head_sha) == "rod":
+            return False
+        print(f"--> CI på {head_sha[:8]} är inte rött - väntar in det.")
+        return vanta_in_ci(head_sha) == "gron"
+
+    lage = "rod"
+    for i, atgard in enumerate(plan):
+        if i and lage != "rod":
+            break
+        if atgard == "arkitekt":
+            send_pushover(f"🏛️ Issue #{issue_num}: omfångsgrinden fällde PR #{pr_number} - frågar arkitekten.")
+            svar, kraver_kodandring = arkitektsvar_pa_oppen_fraga(
+                issue_body, pr_number, pr_body, worktree_path,
+                "Opus 5 - arkitektsvar på omfångsgrinden",
+                underlag_fran_ci="\n".join(anteckningar[:30]) or "(grinden lämnade inga felrader)",
+            )
+            # arkitektsvar_pa_oppen_fraga() har redan kört om CI om svaret beviljade.
+            if beviljar_undantag(svar):
+                pass
+            elif kraver_kodandring:
+                resolved, _ = run_findings_fix_loop(issue_body, pr_number, branch_name, worktree_path, svar)
+                if not resolved:
+                    return False
+            else:
+                return False
+        elif atgard == "kor_om":
+            run_cmd(["gh", "pr", "comment", pr_number, "--body",
+                     "### CI körs om en gång\nTeststeget i CI föll, men sviten var grön lokalt "
+                     "före pushen. Det pekar på något i CI:s miljö eller klocka snarare än i koden "
+                     "(se PR #522). De fallerade jobben körs om en gång; faller de igen får "
+                     "implementeraren CI:s fel."], cwd=REPO_ROOT)
+            send_pushover(f"🔁 Issue #{issue_num}: teststeget föll i CI på PR #{pr_number} men var grönt lokalt - kör om en gång.")
+            kor_om_ci(pr_number)
+        else:
+            # En röd bas förklarar bara ett rött teststeg.
+            if CI_STEG_TESTER in {stegnamn for _, stegnamn in steg}:
+                rod, bas_sha, bas_utskrift = sviten_ar_rod_pa_basen(worktree_path)
+                if rod:
+                    stanna_pa_rod_bas(issue_num, worktree_path, branch_name, bas_sha, bas_utskrift)
+            send_pushover(f"🔁 Issue #{issue_num}: CI rött på PR #{pr_number}, startar omtag hos implementeraren.")
+            resolved, _ = run_findings_fix_loop(issue_body, pr_number, branch_name, worktree_path,
+                                                ci_fynd(head_sha), verifiering="ci")
+            if not resolved:
+                return False
+        head_sha = pr_head(pr_number) or head_sha
+        lage = vanta_in_ci(head_sha)
+    return lage == "gron"
+
+
 def mergesparr_orsak(pr_number):
     """Eskaleringens orsakstext, läst ur CI-läget på PR:ens HEAD.
 
@@ -2738,7 +2928,9 @@ def mergesparr_orsak(pr_number):
                        check=False, cwd=REPO_ROOT).stdout.strip()
     lage = ci_lage(head_sha) if head_sha else "olasbar"
     if lage == "rod":
-        return "CI blev rött"
+        steg, _ = misslyckade_ci_steg(head_sha)
+        lista = ", ".join(sorted({f"{check}/{stegnamn or '-'}" for check, stegnamn in steg}))
+        return f"CI blev rött ({lista})" if lista else "CI blev rött"
     return (f"mergespärren slog till fast CI inte är rött (CI-läge på HEAD: {lage}) - "
             "se cron-loggen")
 
@@ -2754,60 +2946,32 @@ def hantera_mergesparr(issue_num, issue_body, pr_number, pr_body, branch_name, w
     undantag för. Frågan nådde aldrig arkitekten, eftersom granskaren satt
     `fraga:besvarad`.
 
-    Två sorters rött åtgärdas, ett försök var:
-
-      - Omfångsgrinden: arkitekten får frågeavsnittet och grindens felrader. Ett
-        beviljat undantag kör om CI; ett svar som kräver kodändring går genom
-        åtgärdsloopen. Sedan en ny merge-prövning.
-      - Teststeget: kör om de fallerade jobben EN gång. Sviten var grön lokalt,
-        så rött i CI pekar på miljön eller klockan. Faller den igen är det
-        riktigt, och går till Tony.
-
-    Allt annat - och en PR utan `review:approved` - går till Tony som förut.
+    Själva åtgärden bor i atgarda_rott_ci(), som granskningsbanan också kör före
+    granskningen. Här ligger bara det som hör till ett godkännande: en PR utan
+    `review:approved` går till Tony som förut, och har åtgärden ändrat PR:ens huvud
+    efter den granskade commiten granskas ändringen en gång till innan mergen.
     """
     if not har_label(pr_number, "review:approved"):
         return False
-    head_sha = run_cmd(["gh", "pr", "view", pr_number, "--json", "headRefOid", "-q", ".headRefOid"],
-                       check=False, cwd=REPO_ROOT).stdout.strip()
-    steg, anteckningar = misslyckade_ci_steg(head_sha) if head_sha else ([], [])
-    typ = klassa_ci_fel(steg)
-    print(f"--> Mergespärren: CI-felet klassat som '{typ}' ({steg}).")
-
-    if typ == "okand" and head_sha and ci_lage(head_sha) != "rod":
-        # Inga fallerade steg och CI inte rött: spärren slog till av något annat
-        # än rött CI - oftast att CI inte hunnit starta eller bli klar på en ny
-        # commit (PR #1413). Vänta in och pröva mergen en gång till i stället
-        # för att eskalera ett rött CI som inte finns.
-        print(f"--> CI på {head_sha[:8]} är inte rött - väntar in och prövar mergen igen.")
-        return merga_om_tillatet(pr_number)
-
-    if typ == "omfang":
-        send_pushover(f"🏛️ Issue #{issue_num}: omfångsgrinden fällde PR #{pr_number} - frågar arkitekten.")
-        svar, kraver_kodandring = arkitektsvar_pa_oppen_fraga(
-            issue_body, pr_number, pr_body, worktree_path,
-            "Opus 5 - arkitektsvar på omfångsgrinden",
-            underlag_fran_ci="\n".join(anteckningar[:30]) or "(grinden lämnade inga felrader)",
-        )
-        # arkitektsvar_pa_oppen_fraga() har redan kört om CI om svaret beviljade.
-        if beviljar_undantag(svar):
-            return merga_om_tillatet(pr_number)
-        if kraver_kodandring:
-            resolved, _ = run_findings_fix_loop(issue_body, pr_number, branch_name, worktree_path, svar)
-            return resolved and merga_om_tillatet(pr_number)
+    head_fore = pr_head(pr_number)
+    if not atgarda_rott_ci(issue_num, issue_body, pr_number, pr_body, branch_name, worktree_path):
         return False
-
-    if typ == "tester":
-        run_cmd(["gh", "pr", "comment", pr_number, "--body",
-                 "### CI körs om en gång\nTeststeget i CI föll, men sviten var grön lokalt "
-                 "före pushen. Det pekar på något i CI:s miljö eller klocka snarare än i koden "
-                 "(se PR #522). De fallerade jobben körs om en gång; faller de igen går PR:en "
-                 "till Tony."], cwd=REPO_ROOT)
-        send_pushover(f"🔁 Issue #{issue_num}: teststeget föll i CI på PR #{pr_number} men var grönt lokalt - kör om en gång.")
-        if kor_om_ci(pr_number) is None:
-            return False
-        return merga_om_tillatet(pr_number)
-
-    return False
+    head_efter = pr_head(pr_number)
+    if head_efter and head_efter != head_fore:
+        print(f"--> Omtaget ändrade huvudet ({head_fore[:8]} -> {head_efter[:8]}) - uppföljningsgranskning före mergen.")
+        wait_for_pr_head(pr_number, head_efter, worktree_path)
+        diff = run_cmd(["gh", "pr", "diff", pr_number], cwd=worktree_path).stdout
+        godkand, granskning, _ = run_review(
+            "sonnet",
+            bygg_granskningsprompt(issue_body, diff, uppfoljning=True, pr_number=pr_number),
+            pr_number, worktree_path, min_text=MIN_GRANSKNINGSTEXT_UPPFOLJNING,
+        )
+        granskningsspar.posta_spar(pr_number, "godkänd" if godkand else "omtag", "Sonnet 5",
+                                   f"Uppföljning efter CI-omtag\n{granskning}", repo=GH_REPO)
+        if not godkand:
+            eskalera(issue_num, pr_number, worktree_path, branch_name,
+                     "Uppföljningsgranskningen efter CI-omtaget godkände inte ändringen.")
+    return merga_om_tillatet(pr_number)
 
 
 def wait_for_pr_head(pr_number, expected_sha, cwd, tries=5, delay=2):
@@ -3422,6 +3586,16 @@ def granska_och_merga(issue_num, issue_title, issue_body, pr_number, pr_body,
 
     if pushed_sha and not wait_for_pr_head(pr_number, pushed_sha, worktree_path):
         print(f"  ⚠ PR:ens head hann inte synka mot commit {pushed_sha[:8]} - läser diffen ändå.")
+
+    # Granskningen väntar in CI (issue 1876, ADR-0026 uppföljning 2026-11-29): PR
+    # #1874 godkändes medan CI körde och blev sedan rött i två steg som ingen väg
+    # skickade tillbaka till implementeraren. Rött CI är ett omtag hos
+    # implementeraren, inte ett fynd för Tony. Före diffen nedan: ändrar omtaget
+    # huvudet ska granskningen läsa det nya huvudets diff.
+    ci_sha = pushed_sha or pr_head(pr_number)
+    if ci_sha and vanta_in_ci(ci_sha) == "rod":
+        if not atgarda_rott_ci(issue_num, issue_body, pr_number, pr_body, branch_name, worktree_path):
+            eskalera(issue_num, pr_number, worktree_path, branch_name, rod_efter_omtag_orsak(pr_number))
     pr_diff = run_cmd(["gh", "pr", "diff", pr_number], cwd=worktree_path).stdout
 
     # Engångsnollställning av ARKITEKTFRAGA_BESVARAD för den här körningen,
