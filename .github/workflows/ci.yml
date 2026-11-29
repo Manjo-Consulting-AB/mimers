@@ -90,9 +90,31 @@ jobs:
         if: steps.omfang.outputs.docs_only != 'true'
         run: npm run build
 
+      # Bara PR:ens filer prövas (ADR-0107 Riktning 5). Ändras pint.json eller
+      # composer.lock kan regeluppsättningen ha ändrats för hela kodbasen, och
+      # då körs `composer lint` i stället. Samma diff som i steget ovan.
       - name: Kodstandard
         if: steps.omfang.outputs.docs_only != 'true'
-        run: composer lint
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(pint\.json|composer\.lock)$'; then
+            echo "pint.json eller composer.lock ändrad: hela kodbasen prövas."
+            composer lint
+          else
+            vendor/bin/pint --test --diff="$BASE_SHA"
+          fi
+
+      # PHPStans resultatcache (tmpDir är /tmp/phpstan, phpstan.neon sätter
+      # inget). Uppvärmd av mariadb.yml på main: en cache som sparas här kan
+      # bara läsas av samma PR (ADR-0107 Riktning 4).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.omfang.outputs.docs_only != 'true'
+        with:
+          path: /tmp/phpstan
+          key: phpstan-${{ hashFiles('composer.lock', 'phpstan.neon') }}-${{ github.sha }}
+          restore-keys: |
+            phpstan-${{ hashFiles('composer.lock', 'phpstan.neon') }}-
 
       - name: Statisk analys
         if: steps.omfang.outputs.docs_only != 'true'

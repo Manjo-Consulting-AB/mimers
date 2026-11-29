@@ -124,16 +124,21 @@ it('har versionskommentar efter SHA:n på varje uses-rad', function () {
     }
 });
 
-it('pekar de fyra åtgärderna på de granskade SHA:erna', function () {
+it('pekar åtgärderna på de granskade SHA:erna', function () {
     $forvantat = [
         'actions/checkout' => '3d3c42e5aac5ba805825da76410c181273ba90b1',
+        'actions/cache' => '55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
         'actions/setup-node' => '949feb2413d6458794dcd2491c4babbbce0c15c1',
         'actions/upload-artifact' => 'cf430e030ddbb5b0abf93d22962f4752f3646cd9',
         'shivammathur/setup-php' => 'eb7c497e18156a6bbabfef1d3a82760b9eda3962',
     ];
+    $anvanda = [];
     foreach (arbetsflodesUsesRader() as [$fil, $rad]) {
         preg_match('/uses:\s*(\S+)@([0-9a-f]{40})/', $rad, $m);
         expect($forvantat)->toHaveKey($m[1]);
         expect($m[2])->toBe($forvantat[$m[1]], "{$fil}: {$rad}");
+        $anvanda[$m[1]] = true;
     }
+    // Issue 1871: PHPStans cache kräver actions/cache i arbetsflödena.
+    expect($anvanda)->toHaveKey('actions/cache');
 });
