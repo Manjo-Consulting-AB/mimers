@@ -20,7 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  * **Global middleware, inte route-middleware.** `.well-known`-rutterna
  * registreras av `laravel/mcp` och `oauth/authorize` av Passport; att hänga
  * grinden på var och en hade varit fem ställen att glömma den dag en rutt
- * tillkommer. Path-listan är den enda förteckningen.
+ * tillkommer. Path-listan är den enda förteckningen. `/.well-known/security.txt`
+ * hör inte till MCP och undantas (M103).
  */
 class EnsureMcpEnabled
 {
@@ -29,7 +30,7 @@ class EnsureMcpEnabled
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! config('mcp.enabled') && $request->is(
+        if (! config('mcp.enabled') && ! $request->is('.well-known/security.txt') && $request->is(
             '.well-known/*',
             'oauth/authorize',
             'oauth/register',

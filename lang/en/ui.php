@@ -6331,6 +6331,7 @@ return [
             'sharing' => 'Sharing & Permissions',
             'agents' => 'AI Agents',
             'business' => 'Business & Partnerships',
+            'security' => 'Security & Vulnerabilities',
             'other' => 'Other',
         ],
         'errors' => [

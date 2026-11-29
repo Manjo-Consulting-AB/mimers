@@ -61,6 +61,7 @@ use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\ScheduleDependencyController;
 use App\Http\Controllers\ScheduleOccurrenceController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SecurityTxtController;
 use App\Http\Controllers\Settings\AccountExportController;
 use App\Http\Controllers\Settings\AgentController;
 use App\Http\Controllers\Settings\EmailChangeController;
@@ -397,6 +398,14 @@ foreach (['about', 'privacy', 'terms', 'subprocessors', 'refund-policy'] as $inf
  * svarar JSON, så begränsaren ger API-höljet och inte den inbyggda
  * omdirigeringen till ett formulär.
  */
+/*
+ * security.txt (RFC 9116), see App\Http\Controllers\SecurityTxtController.
+ * Served by a route because `Expires` must move with the clock. Outside
+ * `auth` and `guest`.
+ */
+Route::get('/.well-known/security.txt', SecurityTxtController::class)
+    ->name('security-txt');
+
 Route::get('/contact', [ContactController::class, 'create'])
     ->name('contact');
 

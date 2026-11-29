@@ -40,6 +40,7 @@ defineOptions({ layout: AppLayout });
 
 const props = defineProps({
     categories: { type: Array, required: true },
+    category: { type: String, default: null },
     rendered_at: { type: String, required: true },
     name: { type: String, default: null },
     email: { type: String, default: null },
@@ -48,7 +49,7 @@ const props = defineProps({
 const { t } = useTranslations();
 
 const form = ref({
-    category: '',
+    category: props.category ?? '',
     message: '',
     name: '',
     email: '',
