@@ -60,10 +60,17 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * **Hela raden är klickbar** (issue 343 · [[ADR-0068 Itemets sida och
  * skapandet]] § 16). Namnets `Link` bär en `::after` som täcker raden
- * (`tr` är `relative`), så ett klick var som helst landar på samma adress som
+ * (`tr` är `relative` från `md:`), så ett klick var som helst landar på samma adress som
  * namnet och tangentbordet och skärmläsaren har samma väg som förut. Ingen
  * `@click` på raden: ett klickbart element utan tabbstopp är det GenomgangTest
  * förbjuder. Fällknappen ligger över ytan med `z-10` och behåller sitt klick.
+ * `tr relative` räcker inte i WebKit (alla webbläsare på iOS): en tabellrad blir
+ * inte innehållande block för en absolut ättling, så `::after` lade sig mot
+ * en förfader utanför tabellen och täckte sidan, sökfältet med. Namncellen
+ * (`td`) är därför `relative` under `md:` — där är den enda synliga cellen och
+ * hela raden förblir klickbar. Från `md:` är den `static` och `tr` förankrar
+ * ytan över hela raden i Chromium och Firefox; WebKit gör där bara namncellen
+ * klickbar, vilket är godtaget.
  *
  * **Länken bär vägen i querysträngen**, precis som `ItemStructureTree` gör:
  * ett klick på ett led landar på samma förekomst och inte på en godtycklig.
@@ -425,7 +432,7 @@ function isMatch(node) {
                 class="relative border-b border-border hover:bg-surface-sunken"
                 :class="['group', highlight !== null && row.node.ulid === highlight ? 'bg-accent-soft' : '']"
             >
-                <td class="py-1 pr-4 text-body">
+                <td class="relative py-1 pr-4 text-body md:static">
                     <div class="flex items-center gap-1" :style="{ paddingLeft: `${row.depth * 20}px` }">
                         <!--
                             Fällknappens kolumn är lika bred på varje rad
