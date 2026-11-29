@@ -1,5 +1,7 @@
 <?php
 
+// rott-pa-basen: flyttade hjälpare utan testfall (issue 1880), inget att pröva mot basen.
+
 use App\Models\Item;
 use App\Models\ScheduleOccurrence;
 use Illuminate\Testing\TestResponse;
