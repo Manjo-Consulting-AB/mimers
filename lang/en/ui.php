@@ -718,6 +718,7 @@ return [
                 'about' => 'About Mimers',
                 'privacy' => 'Privacy policy',
                 'terms' => 'Terms of use',
+                'security' => 'Security',
                 'refund_policy' => 'Refund policy',
                 'contact' => 'Contact',
                 'help' => 'Help',
@@ -6316,6 +6317,10 @@ return [
         'dpa' => [
             'title' => 'Data Processing Agreement',
             'description' => 'The data processing agreement under GDPR Article 28 between Mimers and its customers.',
+        ],
+        'security' => [
+            'title' => 'Security',
+            'description' => 'How Mimers protects your information, who can access it and how to report a vulnerability.',
         ],
         'refund-policy' => [
             'title' => 'Refund policy',
