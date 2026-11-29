@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import SettingsLayout from '../../layouts/SettingsLayout.vue';
 import FormField from '../../components/FormField.vue';
@@ -8,6 +8,7 @@ import HelpLink from '../../components/HelpLink.vue';
 import PasswordForm from '../../components/PasswordForm.vue';
 import TwoFactorRequirementToggle from '../../components/TwoFactorRequirementToggle.vue';
 import TotpQrCode from '../../components/TotpQrCode.vue';
+import UiButton from '../../components/UiButton.vue';
 import UiListRow from '../../components/UiListRow.vue';
 import UserDeletionForm from '../../components/UserDeletionForm.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -75,6 +76,8 @@ const props = defineProps({
     totpUri: { type: String, default: null },
     recoveryCodes: { type: Array, default: null },
     logins: { type: Array, required: true },
+    /* Aktiva webbsessioner (ADR-0104 § 2): `key` är SHA-256 av sessions-id:t, aldrig id:t. */
+    sessions: { type: Array, required: true },
     deletion: { type: Object, required: true },
     /* Tvåfaktorkravet på kontot (issue 450, ADR-0092); null utan eget konto. */
     sharing: { type: Object, default: null },
@@ -145,6 +148,29 @@ function generateRecoveryCodes() {
 // en rad utan enhetsnamn är en rad vi inte kunde namnge — inte en trasig rad.
 function deviceLabel(login) {
     return login.device_name ?? t('settings.security.logins.unknown_device');
+}
+
+// Raden bär nyckeln (hashen) och inget annat om sessionen; Delete skickar den
+// tillbaka. Den aktuella sessionen har ingen knapp.
+const revokingKey = ref(null);
+
+function revokeSession(session) {
+    revokingKey.value = session.key;
+    router.delete(`/settings/security/sessions/${session.key}`, {
+        preserveScroll: true,
+        onStart: () => {
+            revokingKey.value = session.key;
+        },
+        onFinish: () => {
+            revokingKey.value = null;
+        },
+    });
+}
+
+function sessionSubtitle(session) {
+    return session.network
+        ? t('settings.security.sessions.network', { group: session.network })
+        : null;
 }
 
 function outcomeLabel(login) {
@@ -360,6 +386,48 @@ function outcomeLabel(login) {
 
                 <template #meta>
                     <time :datetime="login.created_at">{{ eventDate(login.created_at).text }}</time>
+                </template>
+            </UiListRow>
+        </ul>
+    </section>
+
+    <!--
+        Aktiva sessioner, ADR-0104 § 2. Raderna är `sessions` ur
+        SecurityController: nyckeln är hashen av sessions-id:t, IP-gruppen är
+        pseudonymen och aldrig adressen. Delete finns på varje rad utom den
+        aktuella.
+    -->
+    <section class="mt-8 flex max-w-lg flex-col gap-4">
+        <h3 class="text-lg font-semibold">{{ t('settings.security.sessions.heading') }}</h3>
+
+        <p class="text-sm text-slate-700">
+            {{ t('settings.security.sessions.agents_note') }}
+            <Link href="/settings/agents" class="underline">{{ t('settings.security.sessions.agents_link') }}</Link>
+        </p>
+
+        <ul class="flex flex-col">
+            <UiListRow v-for="session in props.sessions" :key="session.key">
+                <template #title>
+                    {{ deviceLabel(session) }}
+                    <span v-if="session.current" class="ml-2 text-meta text-ink-muted">
+                        {{ t('settings.security.sessions.this_device') }}
+                    </span>
+                </template>
+
+                <template #subtitle>
+                    {{ sessionSubtitle(session) }}
+                    <time :datetime="session.last_activity">{{ eventDate(session.last_activity).text }}</time>
+                </template>
+
+                <template v-if="!session.current" #meta>
+                    <UiButton
+                        variant="secondary"
+                        size="compact"
+                        :pending="revokingKey === session.key"
+                        @click="revokeSession(session)"
+                    >
+                        {{ t('settings.security.sessions.delete') }}
+                    </UiButton>
                 </template>
             </UiListRow>
         </ul>

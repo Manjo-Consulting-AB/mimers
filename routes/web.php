@@ -72,6 +72,7 @@ use App\Http\Controllers\Settings\ProfileAvatarController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProfileHeroController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\SessionController;
 use App\Http\Controllers\Settings\StorageController;
 use App\Http\Controllers\Settings\TaskPreferenceController;
 use App\Http\Controllers\Settings\TemplateController as SettingsTemplateController;
@@ -724,6 +725,11 @@ Route::middleware('auth')->group(function () {
      */
     Route::get('/settings/security', SecurityController::class)
         ->name('settings.security');
+
+    // ADR-0104 § 2 · logga ut en annan webbsession. Nyckeln är sessions-id:ts
+    // SHA-256, aldrig id:t självt.
+    Route::delete('/settings/security/sessions/{hash}', [SessionController::class, 'destroy'])
+        ->name('settings.security.sessions.destroy');
 
     // Issue 450 · tvåfaktorkravet på kontot, sparat direkt (ADR-0092).
     Route::patch('/settings/security/require-two-factor', [SecurityController::class, 'updateRequireTwoFactor'])

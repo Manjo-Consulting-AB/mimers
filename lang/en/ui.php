@@ -1789,6 +1789,20 @@ return [
             ],
 
             /*
+             * Aktiva sessioner, se [[ADR-0104 Säkerhetslöften]] § 2. One row
+             * per web session the user has; `Delete` signs that device out.
+             * The device name reuses `logins.unknown_device` as its fallback.
+             */
+            'sessions' => [
+                'heading' => 'Active sessions',
+                'this_device' => 'This device',
+                'delete' => 'Delete',
+                'network' => 'IP group :group ·',
+                'agents_note' => 'Connected agents are not listed here; they have their own page.',
+                'agents_link' => 'Manage agents',
+            ],
+
+            /*
              * Personraderingen, se [[M22 Redo för testare]] § 145,
              * [[ADR-0045 Radering av konto och person]] § Beslut 3 och
              * resources/js/components/UserDeletionForm.vue.
