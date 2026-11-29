@@ -1,6 +1,6 @@
 # ADR-0023 TOTP-bibliotek
 
-**Status:** Antagen 2026-08-24 · [[ADR-index]]
+**Status:** Antagen 2026-08-24 · Ändrad av [[ADR-0105 Passkeys]] på punkten om att Fortify drar in `laravel/passkeys`, som ingen efterfrågat · [[ADR-index]]
 
 Fattat inför issue 6a, som blockerades av att valet inte var gjort. Kompletterar [[ADR-0011 Autentisering]], som beslutade *att* TOTP ska finnas men inte *hur*.
 

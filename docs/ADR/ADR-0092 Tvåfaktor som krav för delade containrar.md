@@ -1,6 +1,6 @@
 # ADR-0092 Tvåfaktor som krav för delade containrar
 
-**Status:** Antagen 2026-11-22 · Bygger vidare på [[ADR-0003 Åtkomstmodell]], [[ADR-0011 Autentisering]] och [[ADR-0087 MCP-server för agenter]] · [[ADR-index]]
+**Status:** Antagen 2026-11-22 · Bygger vidare på [[ADR-0003 Åtkomstmodell]], [[ADR-0011 Autentisering]] och [[ADR-0087 MCP-server för agenter]] · Ändrad av [[ADR-0105 Passkeys]] på punkten om vad som uppfyller kravet · [[ADR-index]]
 
 Tonys beslut 2026-11-22. Tony svarade på sex frågor samma dag; svaren är besluten nedan. Tony godkände § 1 (ägarens egen tvåfaktor), § 7 (flaggan följer med) och § 9 den 2026-11-22.
 
