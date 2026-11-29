@@ -60,10 +60,22 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * **Hela raden är klickbar** (issue 343 · [[ADR-0068 Itemets sida och
  * skapandet]] § 16). Namnets `Link` bär en `::after` som täcker raden
- * (`tr` är `relative`), så ett klick var som helst landar på samma adress som
- * namnet och tangentbordet och skärmläsaren har samma väg som förut. Ingen
- * `@click` på raden: ett klickbart element utan tabbstopp är det GenomgangTest
- * förbjuder. Fällknappen ligger över ytan med `z-10` och behåller sitt klick.
+ * (förankrad i namncellen, se nedan), så ett klick var som helst landar på
+ * samma adress som namnet och tangentbordet och skärmläsaren har samma väg
+ * som förut. Ingen `@click` på raden: ett klickbart element utan tabbstopp
+ * är det GenomgangTest förbjuder. Fällknappen ligger över ytan med `z-10`
+ * och behåller sitt klick.
+ * `tr relative` räcker inte i WebKit (alla webbläsare på iOS, även Safari på
+ * iPad och dator): en tabellrad blir inte innehållande block för en absolut
+ * ättling, så `::after` lade sig mot en förfader utanför tabellen och täckte
+ * sidan, sökfältet med. Tabellceller blir det däremot i alla motorer. Namncellen
+ * (`td`) är därför `relative` på alla bredder och förankrar ytan i alla motorer.
+ * Under `md:` är den den enda synliga cellen, så hela raden är klickbar. Från
+ * `md:` är bara namncellen klickbar, i alla motorer: det är en medveten
+ * regression mot förut i Chromium och Firefox på dator. Ett `relative` på `tr`
+ * eller ett `max-md:relative` på cellen skulle lämna WebKit utan förankring från
+ * `md:` (iPad i liggande läge, Safari på Mac), så sidan hade täckts igen.
+ * `tr` bär därför ingen position alls; ett `relative` där vore verkningslöst.
  *
  * **Länken bär vägen i querysträngen**, precis som `ItemStructureTree` gör:
  * ett klick på ett led landar på samma förekomst och inte på en godtycklig.
@@ -422,10 +434,10 @@ function isMatch(node) {
             -->
             <template v-for="row in visibleRows" :key="row.key">
             <tr
-                class="relative border-b border-border hover:bg-surface-sunken"
+                class="border-b border-border hover:bg-surface-sunken"
                 :class="['group', highlight !== null && row.node.ulid === highlight ? 'bg-accent-soft' : '']"
             >
-                <td class="py-1 pr-4 text-body">
+                <td class="relative py-1 pr-4 text-body">
                     <div class="flex items-center gap-1" :style="{ paddingLeft: `${row.depth * 20}px` }">
                         <!--
                             Fällknappens kolumn är lika bred på varje rad
