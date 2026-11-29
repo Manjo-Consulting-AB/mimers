@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Account;
 use App\Models\Container;
 use App\Models\LegalHold;
 use App\Models\User;
@@ -44,76 +43,6 @@ use function Pest\Laravel\withoutVite;
  * PersonraderingTest — Pests funktioner är globala och hela sviten körs i en
  * process.
  */
-
-/**
- * Ett konto med personen som enda medlem — kontot som raderas.
- */
-function raderingsytaEgetKonto(User $person): Account
-{
-    $konto = Account::factory()->create();
-    $konto->users()->attach($person, ['role' => 'owner']);
-
-    return $konto;
-}
-
-/**
- * Ett konto med personen och en annan medlem — kontot som lämnas.
- */
-function raderingsytaDelatKonto(User $person): Account
-{
-    $konto = Account::factory()->create();
-    $konto->users()->attach($person, ['role' => 'member']);
-    $konto->users()->attach(User::factory()->create(), ['role' => 'owner']);
-
-    return $konto;
-}
-
-function raderingsytaContainer(Account $konto): Container
-{
-    return Container::factory()->for($konto, 'account')->create();
-}
-
-/**
- * Länken ur mejlet till kontots egen adress. Tokenet finns bara där — svaret
- * på POST bär det aldrig.
- */
-function raderingsytaLänk(User $person): string
-{
-    $url = null;
-
-    Notification::assertSentTo(
-        $person,
-        UserDeletionConfirmationNotification::class,
-        function (UserDeletionConfirmationNotification $notis) use (&$url): bool {
-            $url = $notis->url;
-
-            return true;
-        }
-    );
-
-    if ($url === null) {
-        throw new RuntimeException('Ingen bekräftelselänk hittades.');
-    }
-
-    return $url;
-}
-
-/**
- * Begär en radering och returnerar länken ur mejlet. Kastar om begäran inte
- * gick igenom — varje prov som använder hjälparen förväntar sig ett lyckat
- * utskick, och ett tyst misslyckande hade gjort provet grönt av fel skäl.
- *
- * @param  array<string, mixed>  $overrides
- */
-function raderingsytaBegär(User $person, array $overrides = []): string
-{
-    from('/settings/security')
-        ->post('/settings/delete-user', $overrides)
-        ->assertRedirect('/settings/security')
-        ->assertSessionHas('status', 'user-deletion-requested');
-
-    return raderingsytaLänk($person);
-}
 
 // --- Sidan ---------------------------------------------------------------
 

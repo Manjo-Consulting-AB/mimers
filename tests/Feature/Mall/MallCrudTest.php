@@ -8,7 +8,6 @@ use App\Models\Item;
 use App\Models\ItemField;
 use App\Models\User;
 use App\Support\Usage\MetadataSize;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -31,19 +30,6 @@ use function Pest\Laravel\postJson;
  */
 
 /**
- * Ett konto med en ägare (token) och en container.
- *
- * @return array{0: Account, 1: User, 2: array<string, string>, 3: Container}
- */
-function mallKontext(): array
-{
-    [$account, $user, $headers] = kontoMedMedlem();
-    $container = Container::factory()->for($account, 'account')->create();
-
-    return [$account, $user, $headers, $container];
-}
-
-/**
  * En token för en gäst med den nivån på containern. Gästen är alltså INTE
  * medlem i ägarkontot — det är skillnaden som gör att hon kan se containern
  * men inte äga kontots mallar.
@@ -56,76 +42,6 @@ function mallGastHeaders(Container $container, string $level): array
     beviljaAccess($container, $gast, $level, 'guest');
 
     return ['Authorization' => 'Bearer '.$gast->createToken('api')->plainTextToken];
-}
-
-/**
- * En mall på kontot med ett givet innehåll.
- *
- * @param  array<string, mixed>  $content
- */
-function mallMall(Account $account, array $content): ContainerTemplate
-{
-    return ContainerTemplate::factory()->forAccount($account)->create([
-        'content' => $content,
-    ]);
-}
-
-/**
- * Containerns kategoriträd som nästlade namn, i samma ordning som servern
- * bygger det — för att kunna jämföra en container med en annan utan att
- * jämföra löpnummer. Ett löv har ingen `children`-nyckel, precis som i
- * mallens JSON.
- *
- * @return list<array{name: string, children?: list<mixed>}>
- */
-function mallTrad(Container $container): array
-{
-    $kategorier = Category::query()
-        ->where('container_id', $container->id)
-        ->orderBy('position')
-        ->orderBy('id')
-        ->get();
-
-    return mallGrenar($kategorier, 0);
-}
-
-/**
- * @param  Collection<int, Category>  $kategorier
- * @return list<array{name: string, children?: list<mixed>}>
- */
-function mallGrenar($kategorier, int $parentId): array
-{
-    $grenar = [];
-
-    foreach ($kategorier->filter(fn (Category $kategori): bool => (int) $kategori->parent_id === $parentId) as $kategori) {
-        $gren = ['name' => $kategori->name];
-        $barn = mallGrenar($kategorier, (int) $kategori->id);
-
-        if ($barn !== []) {
-            $gren['children'] = $barn;
-        }
-
-        $grenar[] = $gren;
-    }
-
-    return $grenar;
-}
-
-/**
- * Containerns fält som rubrik och typ, i position-ordning.
- *
- * @return list<array{label: string, type: string}>
- */
-function mallFalt(Container $container): array
-{
-    return ItemField::query()
-        ->where('container_id', $container->id)
-        ->whereNull('item_id')
-        ->orderBy('position')
-        ->orderBy('id')
-        ->get()
-        ->map(fn (ItemField $field): array => ['label' => $field->label, 'type' => $field->type])
-        ->all();
 }
 
 it('sparar containerns kategoriträd och fält men inga items och inga egna fält', function () {

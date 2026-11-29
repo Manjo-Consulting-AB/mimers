@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Account;
 use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\Item;
@@ -39,21 +38,6 @@ use function Pest\Laravel\withoutVite;
  */
 
 /**
- * Ett konto med en ägare, och en container ägd av kontot.
- *
- * @return array{0: Account, 1: User, 2: Container}
- */
-function plusknappKontext(): array
-{
-    $konto = Account::factory()->create();
-    $anvandare = User::factory()->create();
-    $konto->users()->attach($anvandare, ['role' => 'owner']);
-    $container = Container::factory()->for($konto, 'account')->create();
-
-    return [$konto, $anvandare, $container];
-}
-
-/**
  * En containerbred grant till $user, på angiven nivå.
  *
  * `item_id` är null med flit: det är den containerbreda raden
@@ -70,17 +54,6 @@ function plusknappGrant(Container $container, User $user, string $niva): Contain
         'level' => $niva,
         'kind' => 'member',
         'granted_by_user_id' => User::factory()->create()->id,
-    ]);
-}
-
-/**
- * Ett item i containern, med sammanhängande `created_by_*`.
- */
-function plusknappItem(Container $container): Item
-{
-    return Item::factory()->for($container, 'container')->create([
-        'created_by_user_id' => User::factory()->create()->id,
-        'created_by_account_id' => $container->account_id,
     ]);
 }
 

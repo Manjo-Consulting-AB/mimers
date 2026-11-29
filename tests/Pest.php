@@ -23,6 +23,22 @@ pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
 
 /*
 |--------------------------------------------------------------------------
+| Hjälpare som flera testfiler delar
+|--------------------------------------------------------------------------
+|
+| Under `artisan test --parallel` laddar varje process bara sina egna
+| testfiler. En hjälpare som en annan testfil anropar bor därför i en fil
+| under tests/Support/Delade och laddas här (issue 1880). HjalparnaDelasTest
+| fäller en ny hjälpare som delas utan att flyttas.
+|
+*/
+
+foreach (glob(__DIR__.'/Support/Delade/*.php') ?: [] as $hjalpare) {
+    require_once $hjalpare;
+}
+
+/*
+|--------------------------------------------------------------------------
 | Egen katalog för de falska diskarna per testprocess
 |--------------------------------------------------------------------------
 |

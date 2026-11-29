@@ -90,7 +90,7 @@ function noDatumUppgift(Item $item, string $titel = 'Utan datum'): ScheduleOccur
  * Alla rader i svaret, i gruppernas ritningsordning — de FEM öppna grupperna,
  * med *No date* sist.
  *
- * `todovyRader()` i TodovyTest samlar de fyra daterade grupperna och lämnar
+ * `todovyRader()` i tests/Support/Delade/Todovy.php samlar de fyra daterade grupperna och lämnar
  * `no_date` utanför; den här filen behöver hela följden för att kunna pröva
  * att raden utan datum står sist och att ingen rad tappas.
  *

@@ -13,7 +13,7 @@ use function Pest\Laravel\postJson;
  * [[ADR-0089 Egna fält på items]] § Riktning 3 och 4.
  *
  * Hjälparna har prefixet `falt` — Pest lägger alla testfiler i samma
- * namnrymd. faltKontext() ligger i FaltCrudTest.php.
+ * namnrymd. faltKontext() ligger i tests/Support/Delade/Falt.php.
  */
 
 it('tillåter 25 containerfält men avvisar det 26:e med field.limit_reached', function () {

@@ -8,7 +8,6 @@ use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
-use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -64,16 +63,6 @@ afterEach(function () {
 });
 
 /**
- * En öppen förekomst i vald lista, med ett datum $dagar fram (eller bak).
- */
-function gtdFlikDaterad(Item $item, string $titel, int $dagar, ?string $lista = 'next'): ScheduleOccurrence
-{
-    [, $rad] = todovyUppgift($item, todovyDatum($dagar), $titel, ['gtd_list' => $lista]);
-
-    return $rad;
-}
-
-/**
  * En öppen förekomst i vald lista UTAN datum (ADR-0052 § 3). Schemat är
  * `none` utan `anchor_date` — den enda vägen till en odaterad rad.
  */
@@ -110,16 +99,6 @@ function gtdFlikAvbockad(Item $item, string $titel, Carbon $nar, string $lista =
         'completed_at' => $nar,
         'gtd_list' => $lista,
     ]);
-}
-
-/**
- * Schematitlarna i en grupp ur svaret.
- *
- * @return list<string>
- */
-function gtdFlikTitlar(TestResponse $svar, string $grupp): array
-{
-    return array_map(fn (array $rad): string => $rad['schedule']['title'], todovyGrupp($svar, $grupp));
 }
 
 /**
