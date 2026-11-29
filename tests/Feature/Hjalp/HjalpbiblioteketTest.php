@@ -8,7 +8,6 @@ use App\Support\Help\HelpValidator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 
 /*
  * M80 · issue 460 — hjälpbiblioteket. Innehållet i den nya formen ur

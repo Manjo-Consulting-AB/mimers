@@ -11,7 +11,6 @@ use App\Support\Notification\NotificationPreferences;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
-use RuntimeException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Email;
 

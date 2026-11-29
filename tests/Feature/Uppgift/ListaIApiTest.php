@@ -7,7 +7,6 @@ use App\Models\Item;
 use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
 use Illuminate\Support\Carbon;
-use stdClass;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;

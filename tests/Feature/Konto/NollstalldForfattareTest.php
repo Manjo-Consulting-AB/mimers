@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
-use ZipArchive;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\artisan;

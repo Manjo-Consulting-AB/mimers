@@ -1,9 +1,5 @@
 <?php
 
-use FilesystemIterator;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-
 /*
  * Issue 42a · Backupscript — serversidan hos inleed. Ett command=-låst skript,
  * deploy/drift/mimers-backup.sh, som bara kan läsa: verbet `dump` skriver en

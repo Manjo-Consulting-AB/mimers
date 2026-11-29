@@ -19,7 +19,6 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use RuntimeException;
 
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\postJson;

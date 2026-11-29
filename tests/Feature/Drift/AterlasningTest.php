@@ -1,9 +1,5 @@
 <?php
 
-use FilesystemIterator;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-
 /*
  * Issue 44 · Återläsningsrunbook och återläsningstest — sista delen av
  * driftkedjan. Två sorters tester i den här filen:

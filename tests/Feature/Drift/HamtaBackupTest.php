@@ -1,9 +1,5 @@
 <?php
 
-use FilesystemIterator;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-
 /*
  * Issue 42b · Backupskript — hämtarsidan på utvecklings-VPS:en. Ett skript,
  * deploy/drift/hamta-backup.sh, med tre verb: `dump` hämtar databasdumpen

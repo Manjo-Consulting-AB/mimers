@@ -17,7 +17,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
-use RuntimeException;
 use Symfony\Component\Mime\Address;
 
 use function Pest\Laravel\artisan;

@@ -1,9 +1,5 @@
 <?php
 
-use FilesystemIterator;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-
 /*
  * Issue 43 · Dead man's switch — vakten deploy/drift/vakt.sh som körs varje
  * timme på utvecklings-VPS:en. Ren shell plus curl; den bootar ingenting och

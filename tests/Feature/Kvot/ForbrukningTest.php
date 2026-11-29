@@ -15,7 +15,6 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\postJson;

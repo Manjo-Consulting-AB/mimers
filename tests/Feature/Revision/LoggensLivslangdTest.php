@@ -15,8 +15,6 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
-use Throwable;
 
 /*
  * Issue 107 · Händelseloggen överlever det den handlar om. Se

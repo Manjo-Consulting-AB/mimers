@@ -9,7 +9,6 @@ use App\Models\ScheduleOccurrence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;

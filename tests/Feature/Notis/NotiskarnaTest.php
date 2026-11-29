@@ -14,7 +14,6 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Throwable;
 
 /*
  * Issue 30 · Notisens utboksrad: två tabeller, två modeller och den enda

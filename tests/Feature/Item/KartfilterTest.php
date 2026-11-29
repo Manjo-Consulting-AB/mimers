@@ -9,7 +9,6 @@ use App\Models\ItemLink;
 use App\Models\Tag;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
-use Mockery;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\withoutVite;

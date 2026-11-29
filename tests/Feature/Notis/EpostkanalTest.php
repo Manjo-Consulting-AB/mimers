@@ -9,7 +9,6 @@ use App\Support\Notification\EmailChannel;
 use App\Support\Notification\UnknownNotificationTypeException;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Mail;
-use InvalidArgumentException;
 
 /*
  * Issue 32a · E-postkanalen — "Klart när", se App\Support\Notification\
