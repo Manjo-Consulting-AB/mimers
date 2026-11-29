@@ -160,17 +160,18 @@ async function saveRename(passkey) {
     }
 }
 
-function removePasskey(passkey) {
+async function removePasskey(passkey) {
     removingUlid.value = passkey.ulid;
-    router.delete(`/settings/security/passkeys/${passkey.ulid}`, {
-        preserveScroll: true,
-        onStart: () => {
-            removingUlid.value = passkey.ulid;
-        },
-        onFinish: () => {
-            removingUlid.value = null;
-        },
-    });
+    errorCode.value = null;
+
+    try {
+        await send(`/settings/security/passkeys/${passkey.ulid}`, 'DELETE');
+        router.reload({ only: ['passkeys'] });
+    } catch (error) {
+        failWith(error);
+    } finally {
+        removingUlid.value = null;
+    }
 }
 
 function lastUsed(passkey) {
