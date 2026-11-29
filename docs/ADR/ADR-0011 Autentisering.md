@@ -1,6 +1,6 @@
 # ADR-0011 Autentisering
 
-**Status:** Antagen 2026-08-03 · Ändrad av [[ADR-0020 Plattformsidentitet och frontendgräns]] på punkten om vilka domäner cookie-läget gäller · Ändrad av [[ADR-0021 Frontendteknik]] på punkten om vad webbfrontenden använder · Uppföljning 2026-09-26 om lösenordsbytet · [[ADR-index]]
+**Status:** Antagen 2026-08-03 · Ändrad av [[ADR-0020 Plattformsidentitet och frontendgräns]] på punkten om vilka domäner cookie-läget gäller · Ändrad av [[ADR-0021 Frontendteknik]] på punkten om vad webbfrontenden använder · Uppföljning 2026-09-26 om lösenordsbytet · Ändrad av [[ADR-0105 Passkeys]] på punkten om vilka vägar in som finns (en tredje) · [[ADR-index]]
 
 ## Kontext
 

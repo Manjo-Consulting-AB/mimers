@@ -90,7 +90,7 @@ En spärrad radering gör ingenting. **En aktiv prenumeration spärrar inte** �
 Kontona avgörs först, i samma transaktion: ett konto där personen är enda medlem raderas med `DeleteAccount` (med samma innehåll, kvoter och prenumeration som i livscykeln), ett konto med andra medlemmar lämnas orört och personens `account_user`-rad tas bort. Därefter, i den ordning de främmande nycklarna kräver:
 
 1. författarkolumnerna mot `user` nollställs — `item`, `attachment`, `schedule_occurrence`, `cost_entry`, `container_access` och `export` (ADR-0045 § Beslut 2); raderna är någon annans innehåll och står kvar utan avsändare,
-2. personens egna rader raderas: `account_user`, `container_access` som mottagare, `calendar_feed`, `notification` och `notification_preference`, `favorite`, `recent_visit`, `attachment_open`, `dismissed_tip`, `overview_panel`, `magic_link_token`, `totp_recovery_code`, `email_change`, `password_change`, `user_deletion`, `sessions` och `personal_access_tokens`,
+2. personens egna rader raderas: `account_user`, `container_access` som mottagare, `calendar_feed`, `notification` och `notification_preference`, `favorite`, `recent_visit`, `attachment_open`, `dismissed_tip`, `overview_panel`, `magic_link_token`, `totp_recovery_code`, `passkey`, `email_change`, `password_change`, `user_deletion`, `sessions` och `personal_access_tokens`,
 3. väntande inbjudningar och ägarbyten som personen startat dras tillbaka (`status = 'revoked'`), och författarkolumnen nollställs på dem alla — besvarade behåller sin rad,
 4. säkerhetsloggen får en rad `user.deleted`, utan e-postadressen,
 5. `user`-raden raderas **på riktigt**. Ingen mjukradering: en mjukraderad person vore en person som inte är raderad. `email` blir ledig och kan registreras igen som ett nytt konto.
@@ -190,6 +190,25 @@ En utfärdad TOTP-återställningskod, en rad per engångskod. Se [[ADR-0011 Aut
 Index: `(user_id, used_at)`.
 
 Ingen `deleted_at`: samma skäl som `magic_link_token`. En omgenerering raderar kontots hela raduppsättning och skriver en ny.
+
+## passkey
+
+En passkey som användaren registrerat för webbinloggning, en rad per nyckel. Se [[ADR-0105 Passkeys]].
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | Ingen `ulid`: raden exponeras aldrig som egen resurs i API:et |
+| user_id | FK → user, RESTRICT | Raderas med personen i `DeleteUser` |
+| credential_id | VARBINARY(1024) | Nyckelns id från enheten. Unik |
+| public_key | TEXT | Den publika nyckeln. Aldrig nyckelmaterial som kan logga in utan enheten |
+| sign_count | INT UNSIGNED | Räknaren från senaste inloggningen |
+| name | VARCHAR(60) | Användarens eget namn på nyckeln |
+| last_used_at | TIMESTAMP NULL | |
+| created_at, updated_at | | |
+
+Index: UNIQUE `(credential_id)`, `(user_id)`. Högst 10 rader per användare. Relying party-id är värden i `app.url`, så en nyckel från staging gäller inte i produktion.
+
+Ingen `deleted_at`: en borttagen passkey ska sluta fungera direkt. Raden tas med i svaret på art. 15, utan nyckelmaterial.
 
 ## dismissed_tip
 
