@@ -9,7 +9,9 @@ it('länkar versionen i sidfoten till posten på /changelog', function () {
         ->and($sidfot)->toContain("startsWith('v')")
         ->and($sidfot)->toContain(": '/changelog'")
         ->and($sidfot)->toContain(':href="versionHref"')
-        ->and(substr_count($sidfot, 'page.props.app.version'))->toBeGreaterThanOrEqual(1);
+        ->and(preg_match_all('/\{\{\s*page\.props\.app\.version\s*\}\}/', $sidfot))->toBe(1)
+        ->and($sidfot)->toMatch('/<Link :href="versionHref"[^>]*>\s*\{\{\s*page\.props\.app\.version\s*\}\}\s*<\/Link>/')
+        ->and($sidfot)->not->toMatch("/t\\('common\\.footer'[^)]*page\\.props\\.app\\.version/");
 });
 
 it('har What\'s new i båda länkraderna och läser samma nyckel', function () {
