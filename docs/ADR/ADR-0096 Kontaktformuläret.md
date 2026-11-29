@@ -1,6 +1,6 @@
 # ADR-0096 Kontaktformuläret
 
-**Status:** Antagen 2026-11-24 · Bygger vidare på [[ADR-0010 Notisarkitektur]], [[ADR-0017 Missbruksvektorer]] och [[ADR-0095 Integritetsbegäranden]] § 2 och § 6 · [[ADR-index]]
+**Status:** Antagen 2026-11-24 · Ändrad av [[ADR-0104 Säkerhetslöften]] · Bygger vidare på [[ADR-0010 Notisarkitektur]], [[ADR-0017 Missbruksvektorer]] och [[ADR-0095 Integritetsbegäranden]] § 2 och § 6 · [[ADR-index]]
 
 Tonys beslut 2026-11-24 om hur användare och utomstående når supporten. Kodarbetet ligger i [[M89 Kontaktformuläret]].
 
@@ -23,7 +23,7 @@ Sidfoten och inloggningssidan får länken *Contact* bredvid de juridiska länka
 
 ### 2. Kategorierna
 
-Tio kategorier, med nycklar på engelska. Etiketterna och hjälptexterna står i `lang/`:
+Elva kategorier, med nycklar på engelska. Etiketterna och hjälptexterna står i `lang/`:
 
 | Nyckel | Etikett |
 |---|---|
@@ -36,6 +36,7 @@ Tio kategorier, med nycklar på engelska. Etiketterna och hjälptexterna står i
 | `sharing` | Sharing & Permissions |
 | `agents` | AI Agents |
 | `business` | Business & Partnerships |
+| `security` | Security & Vulnerabilities |
 | `other` | Other |
 
 Listan finns på ett ställe i koden. Valideringen, sidan och mejlet läser den därifrån.
