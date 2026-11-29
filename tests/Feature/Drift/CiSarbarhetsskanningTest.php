@@ -27,7 +27,20 @@ it('har ett Semgrep-steg med tre regelsamlingar som inte fäller bygget', functi
         ->toContain('--config p/php')
         ->toContain('--config p/javascript')
         ->toContain('--config p/secrets')
-        ->toContain('app/ routes/ config/ resources/js/');
+        ->toContain('app/ routes/ config/ resources/js/')
+        ->toContain('--sarif-output=semgrep.sarif');
+    expect(substr_count(ciText(), 'semgrep scan'))->toBe(1);
+});
+
+it('laddar upp Semgreps SARIF även när steget misslyckats', function () {
+    $steg = ciStegBlock('Ladda upp Semgrep-rapport');
+
+    expect($steg)->toContain('github/codeql-action/upload-sarif@')
+        ->toContain('sarif_file: semgrep.sarif')
+        ->toContain('category: semgrep')
+        ->toContain('always()')
+        ->toContain("hashFiles('semgrep.sarif') != ''")
+        ->toContain("steps.omfang.outputs.docs_only != 'true'");
 });
 
 // vakt: negativt krav (inget nytt jobb, ingen .semgrepignore) som med flit är grönt på basen

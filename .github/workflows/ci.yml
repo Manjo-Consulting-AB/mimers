@@ -77,14 +77,22 @@ jobs:
           if [ "$DOCS_ONLY" != "true" ]; then npm ci; fi
 
       # Semgrep läser vår egen kod. Fäller inte bygget än: de befintliga
-      # fynden ska gås igenom först, och undantag beslutas då. Fynden syns i
-      # körningens logg. Verktyg i CI, inget beroende i composer.json/package.json.
+      # fynden ska gås igenom först, och undantag beslutas då. En körning skriver
+      # både text till loggen och SARIF, som laddas upp i nästa steg. Verktyg i CI, inget beroende i composer.json/package.json.
       - name: Semgrep
         if: steps.omfang.outputs.docs_only != 'true'
         continue-on-error: true
         run: |
           pip install semgrep
-          semgrep scan --config p/php --config p/javascript --config p/secrets app/ routes/ config/ resources/js/
+          semgrep scan --sarif-output=semgrep.sarif --config p/php --config p/javascript --config p/secrets app/ routes/ config/ resources/js/
+
+      - name: Ladda upp Semgrep-rapport
+        if: steps.omfang.outputs.docs_only != 'true' && always() && hashFiles('semgrep.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
 
       # Psalm följer indata (request, cookies, headers) till sänkor (SQL, HTML,
       # redirect, filsystem). Fäller inte bygget: fynden ska gås igenom först.
