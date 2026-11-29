@@ -2,6 +2,7 @@
 
 use App\Mail\ContactMessageMail;
 use App\Models\Account;
+use App\Models\PrivacyRequest;
 use App\Models\User;
 use App\Support\Contact\ContactCategory;
 use Illuminate\Support\Carbon;
@@ -414,4 +415,40 @@ it('har ingen engelsk copy i Contact.vue', function () {
     }
 
     expect($mall)->toContain('contact.categories.');
+});
+
+it('har kategorin security direkt före other', function () {
+    $keys = ContactCategory::KEYS;
+
+    expect($keys)->toContain('security');
+    expect(array_search('security', $keys, true))->toBe(array_search('other', $keys, true) - 1);
+});
+
+it('förväljer kategorin ur ?category= när den är känd', function () {
+    withoutVite();
+
+    get('/contact?category=security')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Contact')
+            ->where('category', 'security'));
+});
+
+it('ignorerar ett okänt ?category= utan förval', function () {
+    withoutVite();
+
+    get('/contact?category=nonsense')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Contact')
+            ->where('category', null));
+});
+
+it('skickar mejlet och öppnar inget integritetsärende för security', function () {
+    Mail::fake();
+
+    post('/contact', kontaktPayload(['category' => 'security']))->assertOk();
+
+    Mail::assertSent(ContactMessageMail::class, 1);
+    expect(PrivacyRequest::query()->count())->toBe(0);
 });

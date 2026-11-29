@@ -3,7 +3,7 @@
 namespace App\Support\Contact;
 
 /**
- * Kontaktformulärets tio kategorier — M89 ·
+ * Kontaktformulärets elva kategorier — M89 ·
  * [[ADR-0096 Kontaktformuläret]] § 2.
  *
  * **Listan finns på ett ställe.** Valideringen
@@ -34,6 +34,7 @@ final class ContactCategory
         'sharing',
         'agents',
         'business',
+        'security',
         'other',
     ];
 

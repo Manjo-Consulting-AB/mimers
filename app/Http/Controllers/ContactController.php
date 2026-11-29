@@ -71,9 +71,14 @@ class ContactController extends Controller
     public function create(Request $request): Response
     {
         $user = $request->user();
+        $requested = $request->query('category');
+        $preselected = is_string($requested) && in_array($requested, ContactCategory::keys(), true)
+            ? $requested
+            : null;
 
         return Inertia::render('Contact', [
             'categories' => ContactCategory::keys(),
+            'category' => $preselected,
             'rendered_at' => Crypt::encryptString(now()->toIso8601String()),
             'name' => $user?->name,
             'email' => $user?->email,
