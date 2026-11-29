@@ -696,6 +696,12 @@ Publiceringen är utrullningen: `production.yml` triggas på `release: published
 gh issue list --state open -L 100
 ```
 
+**1b. Ändringsloggens post är mergad.** Den publika sidan `/changelog` visar en post per release ([[ADR-0106 Ändringsloggen]]). Samla `**Användartext:**`-raderna från varje issue sedan förra taggen. Det är varje milstolpe i releasen plus issuer som bara finns i GitHub, där raden står i en kommentar. Skriv `resources/changelog/vX.Y.Z.md`, grupperad under *New*, *Improved*, *Fixed* och *For AI agents*. Raderna får jämkas så att de läses som en helhet, men de får inte skrivas om till något nytt. Har ingen issue en text blir posten den fasta raden *Maintenance and behind-the-scenes improvements.* Lägg posten i en PR och merga den före steg 2. `staging.yml` fäller bygget på en tagg som saknar sin post.
+
+```bash
+git log --oneline v0.1.0..origin/main -- resources/changelog/
+```
+
 **2. Pusha taggen — det är den som bygger staging.** Sedan 2026-09-07 kör `staging.yml` på taggen, inte på merge till `main`. Taggen skapas alltså här, utan release, och releasen publiceras först i steg 5.
 
 ```bash
