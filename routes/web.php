@@ -15,6 +15,7 @@ use App\Http\Controllers\BinderController;
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\CalendarFeedDownloadController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContainerAccessController;
 use App\Http\Controllers\ContainerAgentController;
@@ -419,6 +420,9 @@ Route::post('/contact', [ContactController::class, 'store'])
 // M78 · issue 458: hjälpsidan har egna texter (lang/{locale}/help/*.md) och en
 // egen controller. Ruttnamnet står kvar, för Login.vue länkar till /help.
 Route::get('/help', [HelpController::class, 'index'])->name('info.help');
+
+// M105 · issue 1865: ändringsloggen, ADR-0106. Utanför `auth` och `guest` som /help.
+Route::get('/changelog', [ChangelogController::class, 'index'])->name('info.changelog');
 
 // M81 · issue 466: sökningen, /help/search?q=…, som JSON (ADR-0094 § 5).
 // Rutten ligger utanför `auth` och `guest` som /help, så en besökare utan

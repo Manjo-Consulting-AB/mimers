@@ -6331,6 +6331,12 @@ return [
         ],
     ],
 
+    'changelog' => [
+        'title' => "What's new",
+        'description' => 'What changed in each release of Mimers.',
+        'empty' => 'No releases have been published yet.',
+    ],
+
     /*
      * Issue 202 · Informationssidorna — /about, /privacy, /terms och /help.
      *
