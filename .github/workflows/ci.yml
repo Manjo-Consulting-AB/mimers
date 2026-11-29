@@ -23,6 +23,8 @@ permissions:
   # Utan den ger issues-endpointen 403 för en PR, vilket ser ut som ett
   # behörighetsfel när det i själva verket är en felaktig Closes-rad.
   pull-requests: read
+  # Psalms SARIF-rapport laddas upp till Security → Code scanning.
+  security-events: write
 
 concurrency:
   group: ci-${{ github.head_ref }}
@@ -83,6 +85,22 @@ jobs:
         run: |
           pip install semgrep
           semgrep scan --config p/php --config p/javascript --config p/secrets app/ routes/ config/ resources/js/
+
+      # Psalm följer indata (request, cookies, headers) till sänkor (SQL, HTML,
+      # redirect, filsystem). Fäller inte bygget: fynden ska gås igenom först.
+      # --threads=1 för minnets skull. Rapporten laddas upp i nästa steg.
+      - name: Psalm taint-analys
+        if: steps.omfang.outputs.docs_only != 'true'
+        continue-on-error: true
+        run: vendor/bin/psalm --taint-analysis --no-progress --threads=1 --report=psalm-taint.sarif
+
+      - name: Ladda upp Psalm-rapport
+        if: steps.omfang.outputs.docs_only != 'true' && always() && hashFiles('psalm-taint.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: psalm-taint.sarif
+          category: psalm
 
       # Bygget körs före testerna: en av dem läser public/build/manifest.json
       # och bevisar därmed att artefakten faktiskt produceras.
