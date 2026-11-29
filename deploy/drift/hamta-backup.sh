@@ -35,7 +35,7 @@ VERB="${1:-}"
 anvandning() {
   echo "Användning: hamta-backup.sh dump|filer|arkiv" >&2
   echo "  dump   daglig databasdump: ssh med verbet dump, in i restic" >&2
-  echo "  filer  veckovis filsynk mot FILES_DIR (rsync, ingen raderingsflagga)" >&2
+  echo "  filer  veckovis filsynk mot FILES_DIR (rsync --backup-dir, gallring efter 365 dagar)" >&2
   echo "  arkiv  månatlig restic-snapshot av FILES_DIR" >&2
   echo "Konfigurationen läses från BACKUP_ENV (default ~/.config/mimers-backup/backup.env)." >&2
 }
@@ -178,18 +178,54 @@ verb_dump() {
   stampel dump
 }
 
+gallra_raderade() {
+  # Tar bort datumkataloger under $1 som är äldre än 365 dagar. Namnet är
+  # datumet — det är det som läses, inte mtime, som ändras av allt möjligt.
+  # Kataloger med andra namn och länkar lämnas orörda. ISO-datum jämförs som
+  # text.
+  local raderade="$1" granns kat namn
+  granns="$(date -u -d '365 days ago' '+%Y-%m-%d')" \
+    || fel 1 "filer: kunde inte räkna ut gallringsdatumet"
+  for kat in "$raderade"/*; do
+    [ -d "$kat" ] && [ ! -L "$kat" ] || continue
+    namn="$(basename "$kat")"
+    case "$namn" in
+      [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+      *) continue ;;
+    esac
+    if [[ "$namn" < "$granns" ]]; then
+      rm -rf -- "$kat" || fel 1 "filer: kunde inte gallra $namn"
+    fi
+  done
+}
+
 verb_filer() {
   diskvakt filer
 
-  # rsync, med flit utan raderingsflagga: poängen med backupen är skyddet mot
-  # buggen som raderar saker i produktion, och en sådan radering skulle
-  # annars nå backupen inom ett dygn. Låt backupen växa — filerna är
-  # innehållsadresserade och oföränderliga, så en inkrementell synk kostar
-  # bara det som tillkommit. Issue 42b § Beslut 6.
+  # rsync med --delete --backup --backup-dir, inte --delete rakt av: skyddet i
+  # [[ADR-0015 Backup]] är att en radering i produktion aldrig får nå backupen
+  # direkt, och ett rent --delete skulle låta buggen som raderar saker i
+  # produktion tömma spegeln inom en vecka. Med --backup-dir flyttas en fil som
+  # försvunnit på källan till $RADERADE/<dagens datum>/ med samma relativa
+  # sökväg i stället för att raderas. Katalogen ligger bredvid FILES_DIR och
+  # inte i den — annars skulle nästa synk se den som en fil som saknas på
+  # källan och flytta in den i sig själv. Utan gallring skulle en raderad
+  # bilaga ligga kvar för alltid; därför tas datumkataloger äldre än 365 dagar
+  # bort efter synken, så att en raderad fil som mest finns kvar i tolv
+  # månader ([[ADR-0104 Säkerhetslöften]] § 4). Issue 42b § Beslut 6.
+  local raderade dagens
+  raderade="$(dirname "${FILES_DIR%/}")/raderade"
+  dagens="$(date -u '+%Y-%m-%d')"
+  mkdir -p "$raderade" \
+    || fel 1 "filer: kunde inte skapa $raderade"
+
   "$RSYNC" -a --partial --human-readable \
+    --delete --backup --backup-dir="$raderade/$dagens" \
     -e "$RSYNC_SSH" \
     "$SSH_USER@$SSH_HOST:$REMOTE_FILES" "$FILES_DIR/" \
     || fel $? "filer: rsync avslutade med kod $?"
+
+  gallra_raderade "$raderade"
 
   stampel filer
 }
@@ -197,7 +233,8 @@ verb_filer() {
 verb_arkiv() {
   diskvakt arkiv
 
-  # Månatlig restic-snapshot av det synkade filträdet. Den ger filerna
+  # Månatlig restic-snapshot av det synkade filträdet — inte av raderade/, som
+  # ligger utanför FILES_DIR. Den ger filerna
   # kryptering, integritetskontroll och en tidsaxel som rsync-katalogen inte
   # har. Att den ligger på samma maskin som allt annat är känt — arkivnivån
   # mot en tredje leverantör byggs inte här. Issue 42b § Beslut 7.

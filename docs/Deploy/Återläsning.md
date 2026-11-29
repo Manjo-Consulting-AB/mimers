@@ -85,10 +85,18 @@ Filerna ligger i `shared/storage/files` hos inleed och är innehållsadresserade
 
 ```bash
 # Från VPS:en till produktionsservern. FILES_DIR är den synkade kopian på
-# VPS:en (nyckeln i backup.env). Utan --delete, av samma skäl som i
-# hamta-backup.sh: en återläsning ska aldrig kunna radera.
+# VPS:en (nyckeln i backup.env). Utan --delete: en återläsning ska aldrig
+# kunna radera.
 rsync -a "$FILES_DIR/" s174280@prime5.inleed.net:~/mimers/shared/storage/files/
 ```
+
+**En fil som raderats av misstag i produktion** ligger inte längre i `FILES_DIR`: veckosynken (`hamta-backup.sh filer`) kör `--delete --backup --backup-dir` och flyttar den till `raderade/<YYYY-MM-DD>/` med samma relativa sökväg. Katalogen ligger bredvid `FILES_DIR` (`$FILES_DIR/../raderade/`), och datumet är dagen för synken som flyttade filen — leta från det datum då filen försvann och framåt. Kopiera tillbaka den till produktionen på samma sätt:
+
+```bash
+rsync -a "$FILES_DIR/../raderade/<YYYY-MM-DD>/<sökväg>" s174280@prime5.inleed.net:~/mimers/shared/storage/files/<sökväg>
+```
+
+Datumkatalogerna gallras efter 365 dagar; äldre filer finns bara kvar i de månatliga snapshotarna av `FILES_DIR` (`restic restore --tag arkiv`), i högst tolv månader. En fil som raderats för gott ur tjänsten ska inte väckas igen utan att raderingen tillämpas på nytt, se avsnittet nedan ([[ADR-0104 Säkerhetslöften]] § 4).
 
 **Klar när:** en känd fils URL svarar 200 igen:
 
