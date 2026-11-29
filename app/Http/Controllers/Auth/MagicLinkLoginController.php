@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Security\NotifyNewSignIn;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ConsumeMagicLinkRequest;
@@ -79,7 +80,7 @@ class MagicLinkLoginController extends Controller
      * loggar in direkt när kontot inte har någon bekräftad tvåfaktor; annars
      * läggs väntetillståndet och användaren omdirigeras till kodsidan.
      */
-    public function confirm(ConsumeMagicLinkRequest $request, RecordSecurityEvent $recordSecurityEvent): RedirectResponse
+    public function confirm(ConsumeMagicLinkRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn): RedirectResponse
     {
         try {
             $user = $request->consume();
@@ -88,7 +89,7 @@ class MagicLinkLoginController extends Controller
         }
 
         if (! TwoFactorChallenge::isRequired($user)) {
-            return $this->completeLogin($request, $user, $recordSecurityEvent);
+            return $this->completeLogin($request, $user, $recordSecurityEvent, $notifyNewSignIn);
         }
 
         // Ett giltigt token är ett lyckat steg ett: begränsaren töms som vid ett
@@ -138,7 +139,7 @@ class MagicLinkLoginController extends Controller
      * den av App\Support\Auth\BindsMagicLinkCodeThrottleToPendingLogin innan
      * den här metoden körs, se det middlewarets docblock.
      */
-    public function store(ConsumeMagicLinkCodeRequest $request, RecordSecurityEvent $recordSecurityEvent): RedirectResponse
+    public function store(ConsumeMagicLinkCodeRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn): RedirectResponse
     {
         $user = PendingMagicLinkLogin::user($request);
 
@@ -162,7 +163,7 @@ class MagicLinkLoginController extends Controller
         // App\Support\Auth\PendingMagicLinkLogin::clear().
         PendingMagicLinkLogin::clear($request);
 
-        return $this->completeLogin($request, $user, $recordSecurityEvent);
+        return $this->completeLogin($request, $user, $recordSecurityEvent, $notifyNewSignIn);
     }
 
     /**
@@ -181,17 +182,20 @@ class MagicLinkLoginController extends Controller
         ConsumeMagicLinkRequest|ConsumeMagicLinkCodeRequest $request,
         User $user,
         RecordSecurityEvent $recordSecurityEvent,
+        NotifyNewSignIn $notifyNewSignIn,
     ): RedirectResponse {
         LoginRateLimiter::clear($request, $user->email);
 
         Auth::guard('web')->login($user);
 
-        $recordSecurityEvent->handle(
+        $signIn = $recordSecurityEvent->handle(
             action: SecurityLog::ACTION_MAGIC_LINK,
             user: $user,
             ip: $request->ip(),
             userAgent: $request->userAgent(),
         );
+
+        $notifyNewSignIn->handle($user, $signIn, NotifyNewSignIn::METHOD_MAGIC_LINK);
 
         $request->session()->regenerate();
 
