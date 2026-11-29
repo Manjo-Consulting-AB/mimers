@@ -1,12 +1,12 @@
 # ADR-0107 Snabbare CI utan att belasta agentmaskinen
-**Status:** Antagen 2026-11-29 · Gör ett undantag från [[ADR-0022 Testramverk och statisk analys]] § Konsekvenser, att composer-skripten är samma kommandon i CI och lokalt · Bygger på [[Pipeline]] § Minutbudgeten · [[ADR-index]]
+**Status:** Antagen 2026-11-29 · Ändrad 2026-11-29 (Riktning 6) · Gör ett undantag från [[ADR-0022 Testramverk och statisk analys]] § Konsekvenser, att composer-skripten är samma kommandon i CI och lokalt · Bygger på [[Pipeline]] § Minutbudgeten · [[ADR-index]]
 
 Tonys beslut 2026-11-29: CI ska gå fortare, och allt som gör den fortare görs på GitHub. Agentmaskinen kör som förut.
 
 ## Kontext
 
 - En vanlig implementations-PR tar ungefär 8½ minut i `ci.yml`. Fördelningen i PR #1861 (issue 547, 2026-11-29): *Tester* 5 min 40 s, *Kodstandard* 1 min, *Statisk analys* 1 min, allt annat tillsammans ungefär 50 s.
-- `composer test` kör sviten i två skarvar **efter varandra** (`--shard=1/2`, sedan `--shard=2/2`). Uppdelningen kom i #1475 och finns bara för att varje Composer-process ska hålla sig under `process-timeout` på 300 s. Den ger ingen fart.
+- `composer test` kör sviten i två skarvar **efter varandra** (`--shard=1/2`, sedan `--shard=2/2`). Uppdelningen kom i #1475 och finns bara för att varje Composer-process ska hålla sig under `process-timeout`, som är 900 s ([[#Riktning 6, Composers tidsgräns är 900 s|Riktning 6]]). Den ger ingen fart men ger marginal.
 - Agentmaskinen, VPS:en med kön, har 2 kärnor och 2 GB RAM ([[Pipeline]] § Om det spricker igen). Den klarar inte att köra sviten parallellt. Samma `composer test` körs där en gång före varje PR ([[AGENTS.md]] § Sessionshygien).
 - GitHubs vanliga runner för ett privat repo har 2 vCPU och 7 GB RAM. Den första kärnan står i dag oanvänd under hela testsviten.
 - Parallella körningar har redan gett falska röda: fem PR:er under M69–M99 krockade i `storage/framework/testing` ([[Lärdomar]], M69–M99-retron). Det var två helsviter som körde samtidigt, men en parallell svit krockar på samma sätt inom en enda körning.
@@ -19,7 +19,7 @@ Tonys beslut 2026-11-29: CI ska gå fortare, och allt som gör den fortare görs
 
 Steget *Tester* i `ci.yml` kör `php artisan test --parallel` direkt, i stället för `composer test`. Laravel väljer antalet processer efter runnerns kärnor. Före körningen gör steget samma förberedelser som `composer test`: `.github/scripts/testforutsattningar.php` och `config:clear`.
 
-`composer test` ändras inte. Den behåller sina två skarvar, och `TestsvitensTidsgransTest` låser dem som förut. Steget anropar `artisan` direkt och inte genom Composer, så Composers `process-timeout` gäller inte i CI.
+`composer test` ändras inte. Den behåller sina två skarvar, och `TestsvitensTidsgransTest` låser dem som förut. Steget anropar `artisan` direkt och inte genom Composer, så Composers `process-timeout` (900 s, se Riktning 6) gäller inte i CI.
 
 Steget behåller namnet `Tester`, eftersom `process_next_issue.py` läser det (`CI_STEG_TESTER`). Grenen för en ren docs-PR, som väljer prov med `--filter`, behålls som den är och körs seriellt. Detsamma gäller *Nya tester är röda på baskommiten*.
 
@@ -48,6 +48,12 @@ Cachen värms på `main` för att en PR ska få träff redan i sin första körn
 ### Riktning 5, inga nya jobb
 
 Allt ovan är steg i det jobb som redan finns, enligt [[Pipeline]] § Minutbudgeten. Sviten delas inte upp i en matris av jobb.
+
+### Riktning 6, Composers tidsgräns är 900 s
+
+`config.process-timeout` i `composer.json` är 900. Gränsen är ändlig med flit, så att en process som hänger sig dödas och kön inte står still i det oändliga. `Composer\\Config::disableProcessTimeout` används inte. Skarvarna (`--shard=1/2`, `--shard=2/2`) behålls, så att varje Composer-process har marginal även på en belastad agentmaskin. `TestsvitensTidsgransTest` låser att gränsen är exakt 900, att den inte är avstängd och att sviten är delad.
+
+Bakgrund (Tony 2026-11-29): PR #1897 (issue 552) eskalerades till Tony efter fyra åtgärdsvarv. Alla fyra var korrekta och gav en grön svit vid en körning på Claudes maskin: phpstan, hela sviten och `rott-pa-basen` var gröna. Varje varv backades ändå, eftersom Composer dödade `composer test` efter 300 s mitt i en grön svit. Utskriften slutade med enbart gröna prov, och kön läste det som "Åtgärden bröt testsviten". Skarv 1/2 tar omkring 150 s utan last. Köns worktree ligger på NFS och delar maskinen med cron-bygget, och då räckte inte marginalen. 300 s var tänkt som en tidig varning för att sviten vuxit (issue 1473/#1475), men under last ser en timeout ut som en röd svit och kostar fyra varv och en eskalering. Det är det sämsta utfallet.
 
 ## Medvetet utanför
 
