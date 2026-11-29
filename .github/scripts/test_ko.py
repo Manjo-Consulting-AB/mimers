@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Enhetstester för kön (ko/). Bara rena funktioner; inget nätanrop.
+
+    python3 .github/scripts/test_ko.py
+"""
+import os
+import sys
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import omfangsruta  # noqa: E402
+from ko import agent, ci, flode, kropp, lokalt, prompter, steg, tillstand  # noqa: E402
+from ko.konfig import ARKITEKTSVAR_MARKOR, CI_STEG_OMFANG, CI_STEG_TESTER, SPARRADE_VERKTYG  # noqa: E402
+
+FEL = []
+
+
+def fall(namn, fakt, vantat):
+    if fakt != vantat:
+        FEL.append(f"{namn}: väntade {vantat!r}, fick {fakt!r}")
+
+
+def t_(**over):
+    return {**tillstand.nytt("deepseek"), **over}
+
+
+def f_(ci="gron", ci_steg=(), pr=True, head="h1", **t):
+    return {"pr": pr, "head": head, "ci": ci, "ci_steg": set(ci_steg), "t": t_(**t)}
+
+
+# --- steg.nasta_steg: hela beslutstabellen -------------------------------
+TABELL = [
+    ("ingen PR bygger", f_(pr=False), steg.BYGG),
+    ("väntande fynd åtgärdas", f_(fynd="x"), steg.ATGARDA),
+    ("fynd går före rött CI", f_(ci="rod", ci_steg=[CI_STEG_TESTER], fynd="x"), steg.ATGARDA),
+    ("fynd utan budget till Tony", f_(fynd="x", varv=4, varv_tak=4), steg.TONY),
+    ("röd omfångsgrind frågar arkitekten", f_(ci="rod", ci_steg=[CI_STEG_OMFANG]), steg.ARKITEKT_OMFANG),
+    ("omfång + tester frågar arkitekten först", f_(ci="rod", ci_steg=[CI_STEG_OMFANG, CI_STEG_TESTER]), steg.ARKITEKT_OMFANG),
+    ("omfång redan frågat på head, tester kvar", f_(ci="rod", ci_steg=[CI_STEG_OMFANG, CI_STEG_TESTER], omfang_fragad_sha="h1"), steg.CI_TILL_FYND),
+    ("bara omfång kvar efter svaret till Tony", f_(ci="rod", ci_steg=[CI_STEG_OMFANG], omfang_fragad_sha="h1"), steg.TONY),
+    ("omfång frågat på gammal head frågas igen", f_(ci="rod", ci_steg=[CI_STEG_OMFANG], omfang_fragad_sha="h0"), steg.ARKITEKT_OMFANG),
+    ("bara tester körs om en gång", f_(ci="rod", ci_steg=[CI_STEG_TESTER]), steg.KOR_OM_CI),
+    ("tester efter omkörning blir fynd", f_(ci="rod", ci_steg=[CI_STEG_TESTER], omkord_sha="h1"), steg.CI_TILL_FYND),
+    ("annat rött blir fynd", f_(ci="rod", ci_steg=["Statisk analys"]), steg.CI_TILL_FYND),
+    ("rött utan budget till Tony", f_(ci="rod", ci_steg=["Statisk analys"], varv=4, varv_tak=4), steg.TONY),
+    ("grönt ogranskat granskas", f_(), steg.GRANSKA),
+    ("oläsbar CI granskas ändå", f_(ci="olasbar"), steg.GRANSKA),
+    ("granskad gammal head granskas om", f_(granskad_sha="h0", utfall="godkänd"), steg.GRANSKA),
+    ("godkänd och grön mergas", f_(granskad_sha="h1", utfall="godkänd"), steg.MERGA),
+    ("godkänd men CI aldrig klar till Tony", f_(ci="pagar", granskad_sha="h1", utfall="godkänd"), steg.TONY),
+    ("godkänd med fråga frågar arkitekten", f_(granskad_sha="h1", utfall="godkänd", fragor_till_arkitekt="?"), steg.ARKITEKT),
+    ("godkänd, arkitekten svarat, mergas", f_(granskad_sha="h1", utfall="godkänd", fragor_till_arkitekt="?", arkitekt_fragad=True), steg.MERGA),
+    ("eskalera frågar arkitekten", f_(granskad_sha="h1", utfall="eskalera"), steg.ARKITEKT),
+    ("eskalera igen till Tony", f_(granskad_sha="h1", utfall="eskalera", arkitekt_fragad=True), steg.TONY),
+    ("issue-fel till Tony", f_(granskad_sha="h1", utfall="issue-fel"), steg.TONY),
+    ("omtag utan fynd till Tony", f_(granskad_sha="h1", utfall="omtag"), steg.TONY),
+]
+for namn, fakta, vantat in TABELL:
+    fall(namn, steg.nasta_steg(fakta)[0], vantat)
+
+# --- budgeten: sista varvet går till nästa modell ------------------------
+fall("varv 1 byggaren", flode.modell_for_varv(t_(varv=0, varv_tak=4)), "deepseek")
+fall("varv 4 nästa modell", flode.modell_for_varv(t_(varv=3, varv_tak=4)), "sonnet")
+fall("opus har ingen över sig", flode.modell_for_varv({**t_(varv=3, varv_tak=4), "byggare": "opus"}), "opus")
+fall("byggare ur etiketter", flode.valj_byggare(["model:sonnet", "model:opus"]), "opus")
+
+# --- tillståndet överlever kommentaren, även med --> i fynden -----------
+t = t_(fynd="a --> b } --> c", varv=2)
+_, tillbaka = tillstand.tolka([{"id": 7, "body": "annat"}, {"id": 9, "body": tillstand.text(t)}])
+fall("tillstånd tur och retur", tillbaka, t)
+fall("kommentaren bär ingen -->", tillstand.text(t).count("-->"), 1)
+fall("okänd tråd", tillstand.tolka([{"id": 1, "body": "hej"}]), (None, None))
+
+# --- trådläsning ---------------------------------------------------------
+tråd = [{"body": "### Gammal notis"}, {"body": "Fråga del 1"}, {"body": "Fråga del 2"}]
+fall("människans svans", flode.manniskans_svans(tråd), "Fråga del 1\n\nFråga del 2")
+fall("svansen bryts av köns markör", flode.manniskans_svans(tråd + [{"body": "<!-- mimers-ko: notis -->\nx"}]), "")
+svar = {"svar": "Bevilja.", "kraver_kodandring": False, "undantag": ["tests/Feature/XTest.php"]}
+kommentar = prompter.arkitektkommentar("Opus - arkitektsvar på omfångsgrinden", svar, ARKITEKTSVAR_MARKOR)
+fall("omfangsruta läser undantaget", omfangsruta.undantag_ur_kommentar(kommentar), ["tests/Feature/XTest.php"])
+fall("senaste arkitektsvar", flode.senaste_arkitektsvar([{"body": kommentar}, {"body": "tack"}]), kommentar)
+fall("notis är inget arkitektsvar",
+     flode.senaste_arkitektsvar([{"body": f"{flode.NOTISMARKOR}\n### Hittade inget arkitektsvar\nx"}]), "")
+
+# --- PR-kroppen ----------------------------------------------------------
+ny = kropp.ny("12", "## Sammanfattning\n\nGjort.\n\n## Processnoteringen\n\nInget.")
+fall("Closes först", ny.splitlines()[0], "Closes #12")
+fall("felstavad rubrik lagad", "## Processnotering\n" in ny and "Processnoteringen" not in ny, True)
+fall("saknat fält synligt", "## Frågor och antaganden\n\n" + kropp.SAKNAS in ny, True)
+med = kropp.med_atgardsvarv(ny, 1, "DeepSeek", "abcdef123", ["app/X.php"], "### In scope\n\n- `tests/**`\n")
+fall("åtgärdsvarv markerar utanför rutan", "`app/X.php` (utanför In scope)" in med, True)
+ersatt = kropp.ersatt(med, "12", "## Sammanfattning\n\nNy text.")
+fall("ersatt behåller Closes", ersatt.startswith("Closes #12"), True)
+fall("ersatt behåller retro-fält", "## Processnotering\n\nInget." in ersatt, True)
+fall("ersatt behåller åtgärdsvarven sist", ersatt.rstrip().endswith("(utanför In scope)"), True)
+
+# --- CI-fynd -------------------------------------------------------------
+fall("tomt CI säger det", "Inget gick att läsa" in ci.fynd({"steg": set(), "rader": [], "loggar": []}), True)
+lang = ci.fynd({"steg": {"Tester"}, "rader": ["fel"], "loggar": [("test", "x" * 50000)]})
+fall("CI-fynd kapas", len(lang) < 8000, True)
+
+# --- övrigt --------------------------------------------------------------
+nu = datetime(2026, 11, 30, 10, 0, tzinfo=timezone.utc)
+fall("sessionsgräns med tid", agent.sessionsgransens_vantan("You've hit your session limit · resets 1:30pm (UTC)", nu), 3 * 3600 + 30 * 60 + 120)
+fall("sessionsgräns utan tid", agent.sessionsgransens_vantan("hit your usage limit", nu), 1800)
+fall("inget sessionsfel", agent.sessionsgransens_vantan("annat fel", nu), None)
+fall("peak måndag 07 UTC", agent.is_peak(datetime(2026, 11, 30, 7, tzinfo=timezone.utc)), True)
+fall("inte peak lördag", agent.is_peak(datetime(2026, 11, 28, 7, tzinfo=timezone.utc)), False)
+fall("röd main pausar samma sha", lokalt.bas_rod_paus_galler({"sha": "a", "tid": 100}, "a", 200), True)
+fall("röd main släpper ny sha", lokalt.bas_rod_paus_galler({"sha": "a", "tid": 100}, "b", 200), False)
+fall("git commit spärrad", "Bash(git commit:*)" in SPARRADE_VERKTYG and "Bash(gh:*)" in SPARRADE_VERKTYG, True)
+fall("spärren står sist i kommandot", agent._kommando("sonnet", ["--output-format", "text"])[-len(SPARRADE_VERKTYG) - 1:],
+     ["--disallowedTools", *SPARRADE_VERKTYG])
+fall("allow-radens prefix", agent._kommando("opus", [])[:6],
+     ["claude", "-p", "--model", "opus", "--permission-mode", "bypassPermissions"])
+
+if FEL:
+    print("\n".join(FEL))
+    sys.exit(1)
+print(f"test_ko: alla {len(TABELL)} stegfall och övriga prov gröna.")
