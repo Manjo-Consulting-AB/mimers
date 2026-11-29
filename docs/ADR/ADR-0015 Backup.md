@@ -1,6 +1,6 @@
 # ADR-0015 Backup
 
-**Status:** Antagen 2026-08-03 · [[ADR-index]]
+**Status:** Antagen 2026-08-03 · Ändrad av [[ADR-0104 Säkerhetslöften]] på punkten om `--delete` · [[ADR-index]]
 
 ## Kontext
 
