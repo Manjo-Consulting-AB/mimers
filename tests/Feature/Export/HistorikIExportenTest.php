@@ -14,7 +14,6 @@ use App\Support\Export\ContainerExportBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
-use ZipArchive;
 
 /*
  * Issue 538 · Historiken i exporten: item.notes, item_version och
