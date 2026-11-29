@@ -1927,6 +1927,26 @@ return [
         ],
     ],
 
+    // Mejlet vid inloggning från en ny enhet, se [[ADR-0104 Säkerhetslöften]]
+    // § 10. Transaktionellt och går inte att stänga av.
+    'new_sign_in' => [
+        'subject' => 'New sign-in to Mimers',
+        'line' => 'Someone signed in to your Mimers account from a device we have not seen in the last 12 months.',
+        'time' => 'Time (UTC): :time',
+        'device' => 'Device: :device',
+        'group' => 'IP group: :group',
+        'method' => 'Sign-in method: :method',
+        'methods' => [
+            'password' => 'Password',
+            'magic_link' => 'Magic link',
+            'api_token' => 'API token',
+        ],
+        'unknown_device' => 'Unknown device',
+        'unknown_group' => 'Unknown',
+        'not_you' => 'If this wasn\'t you, sign in, end the session and change your password under Security.',
+        'action' => 'Open security settings',
+    ],
+
     // Notification settings, see issue 65a. The type keys are the values
     // of `notification.type` (`task.due`) and are nested under `type`:
     // the key form is `notifications.type.<type>.label`, and the dot in
