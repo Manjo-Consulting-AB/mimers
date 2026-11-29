@@ -74,7 +74,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  * klickbar, i alla motorer, inte de övriga kolumnerna: det är en regression
  * mot förut i Chromium och Firefox på dator. Ett val av `md:static` skulle
  * ge hela raden där men lämna WebKit-buggen kvar från `md:`; det valet är
- * ett arkitektbeslut. `tr` behåller `relative` men styr inte ytan.
+ * ett arkitektbeslut. `tr` bär bara `md:relative`, aldrig ett naket `relative`, och styr inte ytan.
  *
  * **Länken bär vägen i querysträngen**, precis som `ItemStructureTree` gör:
  * ett klick på ett led landar på samma förekomst och inte på en godtycklig.
@@ -433,7 +433,7 @@ function isMatch(node) {
             -->
             <template v-for="row in visibleRows" :key="row.key">
             <tr
-                class="relative border-b border-border hover:bg-surface-sunken"
+                class="border-b border-border hover:bg-surface-sunken md:relative"
                 :class="['group', highlight !== null && row.node.ulid === highlight ? 'bg-accent-soft' : '']"
             >
                 <td class="relative py-1 pr-4 text-body">

@@ -980,7 +980,7 @@ it('gör hela itemraden klickbar genom namnlänkens yta och låter fällknappen 
     $slut = (int) strpos($kod, '</tr>', $start);
     $rad = substr($kod, $start, $slut - $start);
 
-    expect($rad)->toContain('class="relative border-b border-border hover:bg-surface-sunken"')
+    expect($rad)->toContain('class="border-b border-border hover:bg-surface-sunken md:relative"')
         ->toContain('after:absolute after:inset-0');
 
     // Länkytan har ett positionerat block inne i raden som inte är `tr`
