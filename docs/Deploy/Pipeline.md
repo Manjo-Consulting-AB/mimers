@@ -257,6 +257,8 @@ jobs:
 
 Stegen anropar composer-skript i stället för binärerna direkt. `composer lint` är `pint --test`, `composer analyse` är `phpstan analyse --no-progress` och `composer test` är `artisan test` — samma kommandon som [[AGENTS.md]] listar, men med ett namn som går att köra likadant lokalt. `composer fix` kör Pint utan `--test` och rättar i stället för att larma.
 
+**Tre steg kör inte composer-skripten** sedan [[M106 Snabbare CI]] ([[ADR-0107 Snabbare CI utan att belasta agentmaskinen]]). *Tester* kör `artisan test --parallel` direkt, och Laravel väljer en process per kärna på runnern. *Statisk analys* återställer PHPStans resultatcache före körningen, och cachen värms på `main` av `mariadb.yml`. *Kodstandard* kör Pint bara mot PR:ens filer, utom när PR:en ändrar `pint.json` eller `composer.lock`. Lokalt är skripten oförändrade. Agentmaskinen har 2 kärnor och 2 GB RAM och klarar inte en parallell svit, så `composer test` kör fortfarande två skarvar efter varandra. Prov som skriver under `storage/` isoleras med `ParallelTesting::token()` bara när token finns. En seriell körning beter sig alltså som förut.
+
 Extensionlistan i `setup-php` är inte kosmetik. `ext-fileinfo` är ett hårt krav från Flysystem, och testsviten kör SQLite in-memory — utan `pdo_sqlite` och `sqlite3` faller allt, och felmeddelandet pekar inte på orsaken.
 
 Testerna kör mot SQLite in-memory, konfigurerat i `phpunit.xml`. Ett `services:`-block med `mariadb:11.4` finns, men i `.github/workflows/migreringar.yml`, inte i testjobbet: det kör migreringarna och tre testfiler mot MariaDB.

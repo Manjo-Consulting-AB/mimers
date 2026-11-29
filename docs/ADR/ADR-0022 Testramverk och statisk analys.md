@@ -1,6 +1,6 @@
 # ADR-0022 Testramverk och statisk analys
 
-**Status:** Antagen 2026-08-23 · [[ADR-index]]
+**Status:** Antagen 2026-08-23 · CI kör stegen *Tester*, *Kodstandard* och *Statisk analys* utan composer-skripten sedan [[ADR-0107 Snabbare CI utan att belasta agentmaskinen]] · [[ADR-index]]
 
 Fattat under issue 1, som lämnade valet öppet med formuleringen "Pest eller PHPUnit". Kompletterar [[ADR-0001 Stack]] på den punkten.
 
@@ -58,7 +58,7 @@ Larastan framför ren PHPStan är mindre av ett vägval. Utan Eloquent-förståe
 - **Testsviten kräver att frontenden är byggd.** Ett test läser `public/build/manifest.json` för att bevisa att artefakten produceras, så CI kör `npm run build` före testerna. Lokalt gäller `composer setup` eller `npm run build` en gång.
 - **`phpunit/phpunit` står inte i `composer.json`.** Pest äger versionen — Pest 5 kräver PHPUnit 13, och skelettets pinning på `^12.5.12` var det första som sprack. Två ställen att uppdatera är ett ställe för mycket.
 - **Nivå 5 är en startpunkt, inte ett tak.** Höjningen hör hemma i en egen issue efter issue 2.
-- **`composer lint`, `composer analyse` och `composer test`** är namnen som gäller, i CI och lokalt. `composer fix` rättar formateringen i stället för att larma.
+- **`composer lint`, `composer analyse` och `composer test`** är namnen som gäller, i CI och lokalt. Undantag sedan 2026-11-29: CI kör sviten parallellt, PHPStan med cache och Pint mot diffen, medan skripten lokalt är oförändrade, se [[ADR-0107 Snabbare CI utan att belasta agentmaskinen]]. `composer fix` rättar formateringen i stället för att larma.
 - **`parseModelCastsMethod: true` i `phpstan.neon`.** Larastan läser annars aldrig modellernas `casts()`, oavsett docblock ovanför metoden — en castad kolumn typas som `string` i stället för `Carbon`. Flaggan löser hela problemet utan kodändringar i modellerna, se issue 63.
 
 ## Alternativ
