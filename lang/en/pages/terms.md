@@ -1,4 +1,4 @@
-**Last updated: 25 November 2026**
+**Last updated: 29 November 2026**
 
 These Terms of Use ("Terms") govern your access to and use of Mimers, including its website, applications, APIs and related services.
 
@@ -278,7 +278,12 @@ Where a change materially affects your rights or obligations, we will provide no
 
 If you do not agree to a material change, you may stop using Mimers and cancel your subscription. Any refund rights will be determined by applicable law and the relevant payment terms.
 
-If we decide to shut down Mimers, we will stop accepting new subscriptions and stop renewals, and let paid subscription periods run to their end before the service closes. If we have to close the service before your paid period ends, we will refund the part of the period that was not delivered, pro rata.
+If we decide to shut down Mimers:
+- We close for new registrations and new subscriptions and turn off renewals.
+- The service continues until the last paid subscription has expired, which is at most 12 months.
+- If circumstances beyond our control force us to close earlier, customers get at least 90 days from our notice to export their data before the service closes.
+- The part of a paid period that is not delivered is refunded under the terms that apply.
+- After closure, customers' data is deleted, and backups are purged within 12 months.
 
 ## 16. Privacy and personal data
 
@@ -288,7 +293,7 @@ The [Subprocessors page](/subprocessors) lists the service providers involved in
 
 If you store personal data about other individuals in Mimers, you are responsible for ensuring that you have the necessary legal basis and permissions to do so.
 
-Where you use Mimers to process personal data for which you are the data controller, additional data processing terms may apply.
+Where you use Mimers to process personal data for which you are the data controller, the data processing agreement at [/dpa](/dpa) applies as part of these Terms.
 
 ## 17. Governing law and disputes
 

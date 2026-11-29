@@ -49,7 +49,7 @@ function villkorssidanKropp(): string
 
 /*
  * Klart när: de arton numrerade rubrikerna från *1. About Mimers* till
- * *18. Contact* ritas som `<h2>`, raden *Last updated: 25 November 2026*
+ * *18. Contact* ritas som `<h2>`, raden *Last updated: 29 November 2026*
  * finns, och `body` har ingen `<h1>` — sidans rubrik kommer ur
  * `info.terms.title`.
  */
@@ -91,7 +91,7 @@ it('visar de 18 numrerade rubrikerna som h2 och uppdateringsdatumet', function (
     }
 
     expect(substr_count($body, '<h2'))->toBe(18)
-        ->and($body)->toContain('Last updated: 25 November 2026')
+        ->and($body)->toContain('Last updated: 29 November 2026')
         ->and($body)->not->toContain('<h1');
 });
 
@@ -285,5 +285,22 @@ it('har meningarna om konton under 18 och om nedläggning', function () {
     $body = villkorssidanKropp();
 
     expect($body)->toContain('If we learn that an account belongs to someone under 18, we may close the account and delete its data.')
-        ->and($body)->toContain('If we decide to shut down Mimers, we will stop accepting new subscriptions and stop renewals, and let paid subscription periods run to their end before the service closes. If we have to close the service before your paid period ends, we will refund the part of the period that was not delivered, pro rata.');
+        ->and($body)->toContain('If we decide to shut down Mimers:');
+});
+
+/*
+ * M103 Säkerhetslöftena · issue 542 — nedläggningen i § 15 och biträdesavtalet
+ * i § 16, [[ADR-0104 Säkerhetslöften]] § 8 och § 6.
+ */
+it('lovar tjänsten i högst 12 månader och 90 dagar att exportera vid nedläggning', function () {
+    $body = villkorssidanKropp();
+
+    expect($body)->toContain('which is at most 12 months')
+        ->and($body)->toContain('customers get at least 90 days from our notice to export their data before the service closes')
+        ->and($body)->toContain('backups are purged within 12 months');
+});
+
+it('låter biträdesavtalet på /dpa gälla som en del av villkoren', function () {
+    expect(villkorssidanKropp())
+        ->toContain('the data processing agreement at <a href="/dpa">/dpa</a> applies as part of these Terms.');
 });

@@ -1,4 +1,4 @@
-**Last updated: 26 November 2026**
+**Last updated: 29 November 2026**
 
 ## 1. Introduction
 
@@ -191,6 +191,10 @@ Mimers does not independently select the AI provider on your behalf. The provide
 
 The fact that an AI agent is authorised to access Mimers does not give it access to information beyond the permissions you have granted.
 
+**No AI training or content analysis by us**
+
+We do not use the content customers put in Mimers to train AI models, and we do not let anyone else do so. We do not analyse the content for advertising, profiling or sale. We read it only when operations, security, support or the law require it, as section 5 describes. An AI agent that you connect yourself is governed by that provider's terms, as described above.
+
 ## 10. Who may receive personal data?
 
 We share personal data only where necessary for the purposes described in this policy, to provide the service, or where required by law.
@@ -202,6 +206,8 @@ Our current subprocessor list is available at:
 [mimers.app/subprocessors](/subprocessors)
 
 The list identifies the service providers that process personal data on behalf of Mimers, their purposes and relevant processing locations.
+
+New or replaced subprocessors are announced by email to the account owner and on the subprocessors page at least 30 days before they start processing personal data, in accordance with the data processing agreement at [mimers.app/dpa](/dpa).
 
 Paddle is our Merchant of Record and handles payment transactions under its own terms. It is therefore described separately from our subprocessor list.
 
@@ -260,7 +266,7 @@ Where a valid legal preservation requirement applies, deletion may be delayed fo
 
 **Backups**
 
-Information that has been deleted from the active service may remain in backups for a limited period before it is permanently removed.
+Information that has been deleted from the active service may remain in backups for up to 12 months before it is permanently removed. If a backup is restored, the deletions are applied again before the service is reopened.
 
 ## 13. Account deletion
 
@@ -338,6 +344,14 @@ Access to stored files and user information is restricted according to the permi
 
 No method of electronic storage or transmission is completely secure. We therefore cannot guarantee absolute security, but we work to maintain and improve our security measures.
 
+**Security incidents**
+
+If a breach affects a customer's data, we notify the customer within 24 hours of the breach being confirmed, with what we know at that time, and we follow up as we learn more. We report to IMY in accordance with GDPR Article 33.
+
+**Vulnerabilities**
+
+We fix critical vulnerabilities in our code and dependencies within 72 hours and high-severity vulnerabilities within 7 days of becoming aware of them, and usually faster. Report vulnerabilities through the [contact form](/contact?category=security) using the category *Security & Vulnerabilities*. The reporting address is published in `/.well-known/security.txt`.
+
 ## 16. Children's privacy
 
 Mimers is intended for users who are at least 18 years old.
@@ -353,6 +367,10 @@ We may update this Privacy Policy from time to time to reflect changes in Mimers
 Important changes may be communicated through the Mimers website, blog or in-app notifications.
 
 The latest version will always be published on the Mimers website, together with the date of the latest update.
+
+**If Mimers is sold or merged**
+
+If Mimers or Manjo Consulting AB is sold or merges with another company, customers' data goes with it to the buyer, who takes over the obligations in this policy. We notify customers once a sale has been completed; we cannot notify them in advance. What the buyer does with the service and its plans afterwards is the buyer's decision. If the buyer changes how personal data is processed, the rules on changes in this section apply, and you can always export and delete your account.
 
 ## 18. Complaints and supervisory authority
 
