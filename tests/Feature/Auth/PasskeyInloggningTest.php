@@ -288,6 +288,17 @@ it('skriver auth.login_failed med användaren när nyckeln är känd och utan n�
         ->and($rader[1]->user_id)->toBeNull();
 });
 
+it('ger det generiska felet och en loggrad när credential saknas eller inte är en lista', function () {
+    postJson('/login/passkey', [])
+        ->assertStatus(422)
+        ->assertExactJson(['message' => 'That passkey could not be used.']);
+    postJson('/login/passkey', ['credential' => 'x'])
+        ->assertStatus(422)
+        ->assertExactJson(['message' => 'That passkey could not be used.']);
+
+    expect(SecurityLog::query()->where('action', SecurityLog::ACTION_LOGIN_FAILED)->whereNull('user_id')->count())->toBe(2);
+});
+
 it('stoppar försöken på lösenordsinloggningens IP-tak', function () {
     RateLimiter::clear(md5('login'.'login-ip:127.0.0.1'));
     $enhet = inloggPasskeyEnhet();

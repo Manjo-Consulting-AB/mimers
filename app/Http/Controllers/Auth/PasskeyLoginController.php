@@ -62,12 +62,16 @@ class PasskeyLoginController extends Controller
 
         RateLimiter::hit($limiterKey, 60);
 
-        $validated = $request->validate(['credential' => ['required', 'array']]);
-
         try {
+            $credential = $request->input('credential');
+
+            if (! is_array($credential)) {
+                throw new PasskeyLoginFailed(null);
+            }
+
             $user = $action->handle(
                 $request->session(),
-                json_encode($validated['credential'], JSON_THROW_ON_ERROR),
+                json_encode($credential, JSON_THROW_ON_ERROR),
             );
         } catch (PasskeyLoginFailed $failure) {
             // Användaren när nyckeln var känd, annars ingen — samma regel som
