@@ -56,7 +56,7 @@ it('renderar Info för var och en av de fem sidorna för en gäst', function (st
         );
 
     expect((string) $svar->inertiaProps()['body'])->not->toBe('');
-})->with(['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'refund-policy']);
+})->with(['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy']);
 
 it('renderar Info också för en inloggad användare', function () {
     withoutVite();
@@ -77,6 +77,7 @@ it('har en titel för varje sida och en platshållartext', function () {
         'terms' => 'Terms of use',
         'subprocessors' => 'Subprocessors',
         'dpa' => 'Data Processing Agreement',
+        'security' => 'Security',
         'refund-policy' => 'Refund policy',
         'help' => 'Help',
     ];
@@ -88,8 +89,8 @@ it('har en titel för varje sida och en platshållartext', function () {
     expect(trans('ui.info.placeholder', [], 'en'))->toBe('This page is coming soon.');
 });
 
-it('namnger rutterna info.about, info.privacy, info.terms, info.subprocessors, info.dpa, info.refund-policy och info.help', function () {
-    foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'refund-policy', 'help'] as $sida) {
+it('namnger rutterna info.about, info.privacy, info.terms, info.subprocessors, info.dpa, info.security, info.refund-policy och info.help', function () {
+    foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'help'] as $sida) {
         expect(route('info.'.$sida, [], false))->toBe('/'.$sida);
     }
 });
@@ -157,4 +158,22 @@ it('låter tabellen skrolla på mobilen och bryta rader på skrivbordet', functi
     // Modifieraren tar vanlig tabellayout över brytpunkten, så att cellerna
     // bryter rader och ingen kolumn klipps (M86 · GitHub #1645).
     expect($css)->toMatch('/@media\s*\(min-width:\s*48rem\)\s*\{\s*\.help-content--wide table\s*\{[^}]*display:\s*table;/');
+});
+
+it('har de nio avsnitten på /security och länkar dit från båda sidfötterna', function () {
+    $md = File::get(lang_path('en/pages/security.md'));
+
+    foreach ([
+        'Encryption', 'Hosting and backups', 'Who can access your content', 'Your account', 'AI',
+        'Vulnerabilities and patching', 'Reporting a vulnerability', 'Incidents', 'Subprocessors and DPA',
+    ] as $rubrik) {
+        expect($md)->toContain("\n## {$rubrik}\n");
+    }
+
+    // Passkeys nämns först när M104 är byggd.
+    expect(strtolower($md))->not->toContain('passkey');
+
+    foreach (['js/components/AuthSplitLayout.vue', 'js/layouts/AppLayout.vue'] as $fil) {
+        expect(infosidorKalla($fil))->toContain('href="/security"')->toContain('auth.landing.links.security');
+    }
 });

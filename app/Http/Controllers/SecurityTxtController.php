@@ -18,6 +18,7 @@ class SecurityTxtController extends Controller
         $expires = now()->utc()->addMonthsNoOverflow(6)->format('Y-m-d\TH:i:s\Z');
 
         $body = "Contact: {$base}/contact?category=security\n"
+            ."Policy: {$base}/security\n"
             ."Expires: {$expires}\n"
             ."Preferred-Languages: en, sv\n"
             ."Canonical: {$base}/.well-known/security.txt\n";
