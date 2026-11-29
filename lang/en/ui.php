@@ -6293,6 +6293,10 @@ return [
             'title' => 'Subprocessors',
             'description' => 'The service providers that process personal data on behalf of Mimers.',
         ],
+        'dpa' => [
+            'title' => 'Data Processing Agreement',
+            'description' => 'The data processing agreement under GDPR Article 28 between Mimers and its customers.',
+        ],
         'refund-policy' => [
             'title' => 'Refund policy',
             'description' => 'How to get your money back for Mimers Pro and Pro+.',
