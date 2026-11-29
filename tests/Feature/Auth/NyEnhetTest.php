@@ -7,9 +7,12 @@ use App\Notifications\MagicLinkNotification;
 use App\Notifications\NewSignInNotification;
 use App\Support\Auth\MagicLinkBroker;
 use App\Support\Security\IpGroup;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 
+use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\call;
 
 /*
@@ -193,6 +196,21 @@ it('skickar aldrig mejlet vid en misslyckad inloggning', function () {
     nyEnhetLogin($user, NYENHET_CHROME, '198.51.100.9', 'fel-losenord')->assertStatus(422);
 
     Notification::assertNothingSent();
+});
+
+it('låter inloggningen lyckas även när mejlutskicket kastar', function () {
+    $user = nyEnhetAnvandare();
+    nyEnhetTidigare($user);
+    Event::listen(
+        NotificationSending::class,
+        function () {
+            throw new RuntimeException('SMTP nere');
+        },
+    );
+
+    nyEnhetLogin($user, NYENHET_CHROME)->assertRedirect();
+
+    assertAuthenticatedAs($user);
 });
 
 it('innehåller enhet, IP-grupp och länk men inte hela adressen eller webbläsarsträngen', function () {

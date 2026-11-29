@@ -55,12 +55,19 @@ class NotifyNewSignIn
             return false;
         }
 
-        $user->notify(new NewSignInNotification(
-            $current->created_at,
-            $current->device_name,
-            $current->ip_group,
-            $method,
-        ));
+        // Ett mejlavbrott får aldrig fälla själva inloggningen.
+        try {
+            $user->notify(new NewSignInNotification(
+                $current->created_at,
+                $current->device_name,
+                $current->ip_group,
+                $method,
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
 
         return true;
     }
