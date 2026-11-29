@@ -2033,6 +2033,83 @@ def test_docstringen_namner_inte_gamla_worktreebasen():
     assert ".claude/worktrees" not in p.__doc__
 
 
+
+# =====================================================================
+# Dubbelbygge när issuet redan har en PR eller stängs under bygget
+# (#1865: needs-human togs bort medan PR #1897 stod öppen; kön byggde om
+# issuet, #1897 mergades under bygget och kön öppnade dubbletten #1901)
+# =====================================================================
+
+def _svar(returncode=0, stdout=""):
+    return types.SimpleNamespace(returncode=returncode, stdout=stdout, stderr="")
+
+
+def _med_run_cmd(falsk, kropp):
+    original = p.run_cmd
+    p.run_cmd = falsk
+    try:
+        return kropp()
+    finally:
+        p.run_cmd = original
+
+
+def test_oppen_pr_for_gren_ger_numret():
+    svar = _med_run_cmd(lambda *a, **kw: _svar(stdout='[{"number": 1897}]'),
+                        lambda: p.oppen_pr_for_gren("feature/issue-1865"))
+    assert svar == "1897"
+
+
+def test_oppen_pr_for_gren_ingen_eller_fel_ger_none():
+    assert _med_run_cmd(lambda *a, **kw: _svar(stdout="[]"),
+                        lambda: p.oppen_pr_for_gren("feature/issue-1")) is None
+    assert _med_run_cmd(lambda *a, **kw: _svar(returncode=1),
+                        lambda: p.oppen_pr_for_gren("feature/issue-1")) is None
+
+
+def test_issue_ar_oppen():
+    assert _med_run_cmd(lambda *a, **kw: _svar(stdout="CLOSED\n"),
+                        lambda: p.issue_ar_oppen("1865")) is False
+    assert _med_run_cmd(lambda *a, **kw: _svar(stdout="OPEN\n"),
+                        lambda: p.issue_ar_oppen("1865")) is True
+    # Oläsbart: gör som förut hellre än att kasta ett färdigt bygge.
+    assert _med_run_cmd(lambda *a, **kw: _svar(returncode=1),
+                        lambda: p.issue_ar_oppen("1865")) is True
+
+
+def test_befintlig_pr_kollas_oavsett_in_progress():
+    """Kontrollen får inte ligga inne i `if "in-progress" in labels:` - när
+    needs-human tas bort bär issuet ingen av etiketterna."""
+    kalla = open(p.__file__, encoding="utf-8").read()
+    flode = kalla[kalla.index("def process_next_issue("):]
+    assert flode.index("oppen_pr_for_gren(branch_name)") < flode.index('if "in-progress" in labels:')
+
+
+def test_status_kollas_fore_push():
+    kalla = open(p.__file__, encoding="utf-8").read()
+    flode = kalla[kalla.index("def _process_in_worktree("):]
+    push = 'git_natverk(["git", "push", "origin", branch_name, "--force"]'
+    assert flode.index("issue_ar_oppen(issue_num)") < flode.index(push)
+
+
+def test_in_progress_tas_bort_efter_merge():
+    anrop = []
+
+    def fangad(args, **kw):
+        anrop.append(args)
+        if args[:3] == ["gh", "pr", "view"]:
+            return _svar(stdout="Closes #1865\n\n## Sammanfattning")
+        return _svar()
+
+    _med_run_cmd(fangad, lambda: p.ta_bort_in_progress_efter_merge("1897"))
+    assert ["gh", "issue", "edit", "1865", "--remove-label", "in-progress"] in anrop
+
+
+def test_merge_tar_bort_in_progress():
+    kalla = open(p.__file__, encoding="utf-8").read()
+    funk = kalla[kalla.index("def merga_om_tillatet("):kalla.index("def misslyckade_ci_steg(")]
+    assert "ta_bort_in_progress_efter_merge(pr_number)" in funk
+
+
 if __name__ == "__main__":
     testfunktioner = [
         (namn, func) for namn, func in sorted(globals().items())
@@ -2093,3 +2170,4 @@ def test_kroppsfil_utan_retrofalt_lagas():
     kropp = p.bygg_pr_kropp(7, "## Sammanfattning\n\nBara det.")
     assert kropp.startswith("Closes #7")
     assert "Frågor och antaganden" in kropp and "Processnotering" in kropp
+

@@ -2690,6 +2690,41 @@ def vanta_in_ci(sha):
         time.sleep(CI_POLL_INTERVALL)
 
 
+def oppen_pr_for_gren(branch_name, cwd=None):
+    """Numret på en öppen PR med `branch_name` som head, annars None."""
+    res = run_cmd(["gh", "pr", "list", "--head", branch_name, "--state", "open", "--json", "number"],
+                  check=False, cwd=cwd or REPO_ROOT)
+    prs = json.loads(res.stdout) if res.returncode == 0 and res.stdout.strip() else []
+    return str(prs[0]["number"]) if prs else None
+
+
+def issue_ar_oppen(issue_num):
+    """Är issuet fortfarande öppet? Går det inte att läsa svarar vi ja - då
+    gör kön som förut, i stället för att kasta ett färdigt bygge.
+
+    Issue #1865: Tony mergade den befintliga PR:en (#1897) medan kön byggde om
+    issuet från början, och kön öppnade ändå en dubblett (#1901) åtta minuter
+    efter att issuet stängts.
+    """
+    res = run_cmd(["gh", "issue", "view", str(issue_num), "--json", "state", "-q", ".state"],
+                  check=False, cwd=REPO_ROOT)
+    if res.returncode != 0:
+        print(f"!! Kunde inte läsa status för issue #{issue_num} - antar öppet.")
+        return True
+    return res.stdout.strip() != "CLOSED"
+
+
+def ta_bort_in_progress_efter_merge(pr_number):
+    """Stänger mergen issuet via `Closes #N` sitter `in-progress` kvar på ett
+    stängt issue för alltid. Ta bort den; misslyckas det är det bara kosmetik."""
+    body = run_cmd(["gh", "pr", "view", str(pr_number), "--json", "body", "-q", ".body"],
+                   check=False, cwd=REPO_ROOT).stdout or ""
+    m = re.search(r"Closes #(\d+)", body, re.IGNORECASE)
+    if m:
+        run_cmd(["gh", "issue", "edit", m.group(1), "--remove-label", "in-progress"],
+                check=False, cwd=REPO_ROOT)
+
+
 def merga_om_tillatet(pr_number):
     """pr_far_mergas() och mergen i ett, bundna till samma commit.
 
@@ -2712,6 +2747,7 @@ def merga_om_tillatet(pr_number):
     if res.returncode != 0:
         print(f"!! `gh pr merge` vägrade: {(res.stderr or res.stdout or '').strip()}")
         return False
+    ta_bort_in_progress_efter_merge(pr_number)
     return True
 
 
@@ -3126,18 +3162,17 @@ def process_next_issue(issue_number=None):
         print(f"🛑 KÖN ÄR BLOCKERAD: Issue #{issue_num} kräver mänsklig granskning ('needs-human').")
         sys.exit(0)
 
+    # Undvik att dubbelköra ett issue som redan har en öppen PR - mergen är
+    # synkron (repot saknar auto-merge på nuvarande GitHub-plan, se ADR), men en
+    # misslyckad merge (konflikt, API-fel) kan ändå lämna issuet öppet. Kollas
+    # oavsett etikett: needs-human ersätter in-progress, så när Tony tar bort
+    # needs-human bär issuet ingen av dem fast PR:en står kvar (#1865 -> #1901).
+    befintlig_pr = oppen_pr_for_gren(branch_name)
+    if befintlig_pr:
+        print(f"⏳ Issue #{issue_num} har redan en öppen PR (#{befintlig_pr}) som väntar på merge. Väntar.")
+        sys.exit(0)
+
     if "in-progress" in labels:
-        # Undvik att dubbelköra ett issue som redan har en öppen PR - mergen är
-        # synkron (repot saknar auto-merge på nuvarande GitHub-plan, se ADR),
-        # men en misslyckad merge (konflikt, API-fel) kan ändå lämna issuet öppet.
-        pr_check = run_cmd(
-            ["gh", "pr", "list", "--head", branch_name, "--state", "open", "--json", "number"],
-            check=False, cwd=REPO_ROOT,
-        )
-        open_prs = json.loads(pr_check.stdout) if pr_check.returncode == 0 else []
-        if open_prs:
-            print(f"⏳ Issue #{issue_num} har redan en öppen PR (#{open_prs[0]['number']}) som väntar på merge. Väntar.")
-            sys.exit(0)
         print(f"⚠️ Issue #{issue_num} är märkt 'in-progress' utan öppen PR - trolig avbruten körning.")
         run_cmd(["gh", "issue", "comment", issue_num, "--body",
                   "⚠️ Hittades märkt `in-progress` utan öppen PR vid nästa kökörning - troligen en avbruten session. Kräver mänsklig kontroll innan ny körning."],
@@ -3513,19 +3548,22 @@ def _process_in_worktree(issue_num, issue_title, issue_body, labels, risk_class,
     if status:
         run_cmd(["git", "add", "."], cwd=worktree_path)
         run_cmd(["git", "commit", "-m", f"Fix #{issue_num}: {issue_title}"], cwd=worktree_path)
+    if not issue_ar_oppen(issue_num):
+        print(f"\n🛑 Issue #{issue_num} stängdes medan kön byggde - pushar inte och öppnar ingen PR.")
+        cleanup_worktree(worktree_path, branch_name)
+        run_cmd(["gh", "issue", "edit", issue_num, "--remove-label", "in-progress"],
+                check=False, cwd=REPO_ROOT)
+        send_pushover(f"🛑 Issue #{issue_num} stängdes under bygget - kön kastade bygget i stället för en dubblett-PR.")
+        sys.exit(0)
     git_natverk(["git", "push", "origin", branch_name, "--force"], cwd=worktree_path)
     pushed_sha = run_cmd(["git", "rev-parse", "HEAD"], cwd=worktree_path).stdout.strip()
 
     # Agenten kan ha öppnat PR:en själv redan (samma bypassPermissions-åtkomst
     # som gör att den kan committa och pusha). Återanvänd den i stället för
     # att skapa en dublett.
-    existing_pr = run_cmd(
-        ["gh", "pr", "list", "--head", branch_name, "--state", "open", "--json", "number"],
-        check=False, cwd=worktree_path,
-    )
-    existing = json.loads(existing_pr.stdout) if existing_pr.returncode == 0 else []
+    existing = oppen_pr_for_gren(branch_name, cwd=worktree_path)
     if existing:
-        pr_number = str(existing[0]["number"])
+        pr_number = existing
         print(f"--> Agenten hade redan öppnat PR #{pr_number} - återanvänder den i stället för en ny.")
         # pr_body sätts annars bara i else-grenen nedan (bygg_pr_kropp()). Har
         # agenten öppnat PR:en själv - vilket den här grenen finns just för att
