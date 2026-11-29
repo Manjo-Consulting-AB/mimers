@@ -21,6 +21,7 @@
         .chip { background: #e5e7eb; border-radius: 9999px; padding: .125rem .625rem; font-size: .8125rem; }
         .sub { margin: .75rem 0 .25rem; font-weight: 600; }
         .muted { color: #6b7280; }
+        td { padding: .125rem .75rem .125rem 0; vertical-align: top; }
         .missing { color: #b45309; }
     </style>
 </head>
@@ -154,6 +155,44 @@
                             <dd>{{ $loan['note'] }}</dd>
                         @endif
                     </dl>
+                @endforeach
+            @endif
+
+            @if ($item['notes'] !== null && $item['notes'] !== '')
+                <p class="sub">{{ trans('export.notes') }}</p>
+                <p style="white-space: pre-line">{{ $item['notes'] }}</p>
+            @endif
+
+            @if (count($item['transactions']) > 0)
+                <p class="sub">{{ trans('export.costs') }}</p>
+                <table>
+                    <tbody>
+                        @foreach ($item['transactions'] as $transaction)
+                            <tr>
+                                <td>{{ $transaction['incurred_on'] }}</td>
+                                <td>{{ $transaction['kind'] === 'income' ? trans('export.kind_income') : trans('export.kind_expense') }}</td>
+                                <td>{{ $transaction['description'] }}</td>
+                                <td>{{ $transaction['counterparty'] }}</td>
+                                <td>{{ \App\Support\Transaction\MinorUnits::format($transaction['amount'], $transaction['currency']).' '.$transaction['currency'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+
+            @if (count($item['versions']) > 0)
+                <p class="sub">{{ trans('export.versions') }}</p>
+                @foreach ($item['versions'] as $version)
+                    <p>
+                        {{ $version['replaced_at'] }}
+                        @if ($version['replaced_by']['name'] !== null)
+                            · {{ trans('export.replaced_by') }} {{ $version['replaced_by']['name'] }}
+                        @endif
+                        <br><strong>{{ $version['name'] }}</strong>
+                        @if ($version['description'] !== null)
+                            <span class="muted">{{ $version['description'] }}</span>
+                        @endif
+                    </p>
                 @endforeach
             @endif
 

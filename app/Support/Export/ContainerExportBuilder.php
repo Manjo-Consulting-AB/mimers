@@ -3,6 +3,7 @@
 namespace App\Support\Export;
 
 use App\Actions\Access\ResolveItemScope;
+use App\Http\Resources\ItemVersionResource;
 use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\Container;
@@ -11,6 +12,8 @@ use App\Models\Item;
 use App\Models\ItemField;
 use App\Models\ItemFieldValue;
 use App\Models\ItemLink;
+use App\Models\ItemTransaction;
+use App\Models\ItemVersion;
 use App\Models\Loan;
 use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
@@ -18,6 +21,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Notification\LocaleResolver;
+use App\Support\Versioning\VersionLimit;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -163,11 +167,33 @@ class ContainerExportBuilder
     {
         $disk = Storage::disk('files');
 
+        // Versionerna är de som itemets flik History visar: de nyaste först och
+        // högst `VersionLimit::for($container)` per item (issue 538 · ADR-0088
+        // § Riktning 6). Taket 0 eagras inte alls — en eager limit på 0 är inte
+        // ett säkert tomt svar — utan ger `[]`. Raderna hänger på `$items`,
+        // som redan är filtrerade på beställarens omfång.
+        $versionLimit = VersionLimit::for($container);
+
+        $with = ['category', 'tags', 'attachments.storedFile', 'schedules.occurrences', 'loans', 'ownFields', 'fieldValues',
+            'transactions' => fn ($query) => $query->orderBy('incurred_on')->orderBy('id')];
+
+        if ($versionLimit > 0) {
+            $with['versions'] = fn ($query) => $query->limit($versionLimit);
+        }
+
         $items = $container->items()
             ->inScope($scope)
-            ->with(['category', 'tags', 'attachments.storedFile', 'schedules.occurrences', 'loans', 'ownFields', 'fieldValues'])
+            ->with($with)
             ->orderBy('id')
             ->get();
+
+        if ($versionLimit <= 0) {
+            $items->each(fn (Item $item) => $item->setRelation('versions', new Collection));
+        }
+
+        // Ett anrop för alla versioner i containern: pekarna slås upp i ett
+        // fast antal frågor oavsett antalet versioner.
+        ItemVersionResource::prepare($items->flatMap(fn (Item $item) => $item->versions));
 
         $categories = $scope->isUnrestricted()
             ? $container->categories
@@ -241,6 +267,9 @@ class ContainerExportBuilder
                 'ulid' => $item->ulid,
                 'name' => $item->name,
                 'description' => $item->description,
+                // Den nuvarande anteckningen (ADR-0066), eller null. Versionerna
+                // bär de äldre. Alltid med som nyckel.
+                'notes' => $item->notes,
                 // Itemets fält med värden (issue 420). Ett fält utan värde
                 // står kvar med `value: null`, som varje annan nullbar nyckel
                 // i filen; vyn ritar det inte.
@@ -258,6 +287,17 @@ class ContainerExportBuilder
                 'schedules' => $item->schedules->map(fn (Schedule $schedule): array => $this->scheduleEntry($schedule))->values()->all(),
                 'loans' => $item->loans->map(fn (Loan $loan): array => $this->loanEntry($loan))->values()->all(),
                 'attachments' => $attachments,
+                // Versioner och kostnadsrader (issue 538). Alltid med som
+                // nycklar, även som tom lista. Inget om konton: `supplier`-
+                // aliaset och `created_by_account` står inte med.
+                'versions' => $item->versions
+                    ->map(fn (ItemVersion $version): array => (new ItemVersionResource($version))->resolve())
+                    ->values()
+                    ->all(),
+                'transactions' => $item->transactions
+                    ->map(fn (ItemTransaction $transaction): array => $this->transactionEntry($transaction))
+                    ->values()
+                    ->all(),
                 'created_at' => self::toTime($item->created_at),
                 'updated_at' => self::toTime($item->updated_at),
             ];
@@ -477,6 +517,25 @@ class ContainerExportBuilder
             ->all();
 
         return $tags->filter(fn (Tag $tag): bool => in_array($tag->id, $usedIds, true))->values();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function transactionEntry(ItemTransaction $transaction): array
+    {
+        return [
+            'ulid' => $transaction->ulid,
+            'incurred_on' => self::toDate($transaction->incurred_on),
+            'kind' => $transaction->kind,
+            'amount' => (int) $transaction->amount,
+            'quantity' => $transaction->quantity,
+            'currency' => $transaction->currency,
+            'description' => $transaction->description,
+            'counterparty' => $transaction->counterparty,
+            'created_at' => self::toTime($transaction->created_at),
+            'updated_at' => self::toTime($transaction->updated_at),
+        ];
     }
 
     /**
