@@ -37,7 +37,9 @@
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^5.1",
-        "pestphp/pest-plugin-laravel": "^5.0"
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "psalm/plugin-laravel": "^4.24",
+        "vimeo/psalm": "^7.24"
     },
     "autoload": {
         "psr-4": {
@@ -79,6 +81,9 @@
         ],
         "phpstan": [
             "@php vendor/bin/phpstan analyse --memory-limit=1G"
+        ],
+        "taint": [
+            "@php vendor/bin/psalm --taint-analysis --no-progress --threads=1"
         ],
         "test": [
             "@php .github/scripts/testforutsattningar.php",

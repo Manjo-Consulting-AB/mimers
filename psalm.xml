@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!-- Psalm används bara för taint-analys (composer taint). Typkontrollen är Larastan. -->
+<psalm
+    errorLevel="8"
+    resolveFromConfigFile="true"
+    findUnusedBaselineEntry="false"
+    findUnusedCode="false"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+>
+    <projectFiles>
+        <directory name="app" />
+        <directory name="routes" />
+        <directory name="config" />
+    </projectFiles>
+
+    <!-- Typfelen är Larastans sak; här ska bara taint-fynd synas. -->
+    <issueHandlers>
+        <MissingOverrideAttribute errorLevel="suppress" />
+        <UndefinedClass errorLevel="suppress" />
+        <NoValue errorLevel="suppress" />
+    </issueHandlers>
+
+    <plugins>
+        <pluginClass class="Psalm\LaravelPlugin\Plugin" />
+    </plugins>
+</psalm>

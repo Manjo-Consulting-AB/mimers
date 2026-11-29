@@ -265,6 +265,8 @@ Testerna kör mot SQLite in-memory, konfigurerat i `phpunit.xml`. Ett `services:
 
 **Semgrep** är ett steg i samma jobb sedan issue 1117: `semgrep scan` med `p/php`, `p/javascript` och `p/secrets` mot `app/`, `routes/`, `config/` och `resources/js/`. Steget har `continue-on-error: true` och fäller inte bygget än. Fynden står i körningens logg tills de gåtts igenom och undantagen beslutats. Det hoppas över för en docs-only-PR.
 
+**Psalm taint-analys** är ett steg i samma jobb direkt efter Semgrep (issue 1846): `vendor/bin/psalm --taint-analysis --no-progress --threads=1` mot `app/`, `routes/` och `config/` (`psalm.xml`, med `psalm/plugin-laravel`). Psalm följer indata från request till sänkor som SQL, HTML, redirect och filsystem, vilket varken Larastan (typer) eller Semgrep (mönster) gör. Psalm används bara för detta; typkontrollen är Larastan. Steget har `continue-on-error: true` och fäller inte bygget, och hoppas över för en docs-only-PR. Rapporten skrivs som SARIF och laddas upp med `github/codeql-action/upload-sarif` (kategori `psalm`, kräver `security-events: write`), så fynden syns under Security → Code scanning tillsammans med CodeQL:s. Lokalt: `composer taint`, aldrig parallellt med PHPStan eller testsviten.
+
 **`ci.yml` granskar inte beroendena**, och det är ett beslut, inte en lucka. Se § `.github/workflows/audit.yml`.
 
 ## `.github/workflows/migreringar.yml`
