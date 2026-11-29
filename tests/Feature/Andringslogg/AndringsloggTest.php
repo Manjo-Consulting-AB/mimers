@@ -49,6 +49,8 @@ it('writes title, description and canonical into meta', function () {
     withoutVite();
 
     get('/changelog')->assertOk()
+        ->assertSee('<title inertia>What&#039;s new · '.config('app.name').'</title>', false)
+        ->assertSee('<meta name="description" content="What has changed in each release of Mimers.">', false)
         ->assertSee('<link rel="canonical" href="'.route('info.changelog').'"', false);
 });
 
