@@ -51,6 +51,17 @@ final class TwoFactorRequirement
     }
 
     /**
+     * Sessionsoberoende variant av {@see satisfiedBy()}: räknar bara
+     * bekräftad TOTP. Används där ingen inloggad användare finns eller där
+     * svaret inte får bero på vem som råkar trigga koden (ägarbyte, mottagarmängder).
+     * En passkey räknas aldrig här — det är det konservativa svaret.
+     */
+    public static function satisfiedByTotp(User $user): bool
+    {
+        return $user->hasConfirmedTwoFactor();
+    }
+
+    /**
      * Gäller aktuell förfrågan en webbsession som `$user` loggade in i med
      * passkey?
      */

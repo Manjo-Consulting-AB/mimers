@@ -2,7 +2,6 @@
 
 // rott-pa-basen: issue 551 (M104), ny testfil — ingen befintlig test rörs.
 
-use App\Exceptions\Api\ApiException;
 use App\Models\Container;
 use App\Models\Passkey;
 use App\Models\Plan;
@@ -130,23 +129,61 @@ it('nekar en ägare utan passkey att stänga av TOTP när ett krav gäller', fun
     Container::factory()->for($konto, 'account')->create(['require_two_factor' => true]);
     $ägare->forceFill(['totp_confirmed_at' => now()])->save();
 
-    expect(fn () => TwoFactorRequirement::assertMayDisable($ägare))->toThrow(ApiException::class);
+    actingAs($ägare)->deleteJson('/totp', ['code' => '000000'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('code');
+
+    expect($ägare->fresh()->totp_confirmed_at)->not->toBeNull();
 
     Passkey::factory()->for($ägare)->create();
     TwoFactorRequirement::assertMayDisable($ägare);
-    expect($ägare->fresh()->totp_confirmed_at)->not->toBeNull();
 });
 
-it('låter en ägare med bara passkey slå på kravet bara i en passkey-session', function () {
+it('slår på kravet med bara passkey i en passkey-session men inte i en lösenordssession', function (string $metod, bool $lyckas) {
     [$konto, $ägare] = kontoMedMedlem();
     $container = Container::factory()->for($konto, 'account')->create();
     Passkey::factory()->for($ägare)->create();
 
-    actingAs($ägare)->withSession(['auth.method' => 'password']);
-    expect(fn () => TwoFactorRequirement::assertOwnerEnrolled($ägare))->toThrow(ApiException::class);
+    $svar = actingAs($ägare)->withSession(['auth.method' => $metod])
+        ->patchJson("/containers/{$container->ulid}/sharing/require-two-factor", ['require_two_factor' => true]);
 
-    actingAs($ägare)->withSession(['auth.method' => 'passkey'])->get("/containers/{$container->ulid}");
-    TwoFactorRequirement::assertOwnerEnrolled($ägare);
+    if ($lyckas) {
+        $svar->assertRedirect();
+    } else {
+        $svar->assertStatus(422);
+    }
+
+    expect((bool) $container->fresh()->require_two_factor)->toBe($lyckas);
+})->with([['passkey', true], ['password', false]]);
+
+it('nekar accept av ägarbyte till bara passkey även i en passkey-session', function () {
+    [$säljarkonto] = kontoMedMedlem();
+    $container = Container::factory()->for($säljarkonto, 'account')->create(['require_two_factor' => true]);
+    [$köparkonto, $köpare] = kontoMedMedlem();
+    Passkey::factory()->for($köpare)->create();
+    $överföring = skapaÄgarbyteRad($container, ['to_account_id' => $köparkonto->id, 'to_email' => null]);
+
+    $svar = actingAs($köpare)->withSession(['auth.method' => 'passkey'])
+        ->postJson("/transfers/{$överföring->ulid}/accept");
+
+    expect($svar->status())->toBeGreaterThanOrEqual(400);
+    expect($container->fresh()->account_id)->toBe($säljarkonto->id);
+});
+
+it('släpper inte in en passkey-mottagares agent via MCP', function () {
+    config(['mcp.enabled' => true]);
+    mcpSakerstallNycklar();
+    [$agent, $token, $anvandare] = mcpAgentMedToken();
+    $ägarkonto = kontoMedMedlem()[0];
+    $container = Container::factory()->for($ägarkonto, 'account')->create(['require_two_factor' => true, 'name' => 'Krav']);
+    beviljaAccess($container, $anvandare, 'write', 'guest');
+    mcpSlaPaI($agent, $container);
+    Passkey::factory()->for($anvandare)->create();
+
+    $namn = collect(mcpResultat(mcpVerktyg($token, 'containers_list'))['containers'] ?? [])->pluck('name')->all();
+
+    expect(mcpResultat(mcpVerktyg($token, 'containers_list')))->toHaveKey('containers');
+    expect($namn)->not->toContain('Krav');
 });
 
 it('använder inte hasConfirmedTwoFactor i de fem åtkomstfilerna', function () {

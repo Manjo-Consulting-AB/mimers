@@ -277,11 +277,13 @@ class AcceptOwnershipTransfer
 
     /**
      * Saknar kontot en medlem med bekräftad tvåfaktor? Ett konto har en
-     * användare, så det betyder "mottagaren har ingen tvåfaktor".
+     * användare, så det betyder "mottagaren har ingen tvåfaktor". Sessionsoberoende
+     * (bara TOTP): offer och accept ger samma svar, även när mottagaren själv
+     * accepterar i en passkey-session.
      */
     public static function lacksTwoFactor(Account $account): bool
     {
-        return ! $account->users()->get()->contains(fn (User $user): bool => TwoFactorRequirement::satisfiedBy($user));
+        return ! $account->users()->get()->contains(fn (User $user): bool => TwoFactorRequirement::satisfiedByTotp($user));
     }
 
     /**

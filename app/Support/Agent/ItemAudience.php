@@ -220,10 +220,12 @@ final class ItemAudience
         $grantees = array_values(array_unique(array_merge($userIds, $fromAccounts)));
 
         if ($grantees !== [] && $container->requiresTwoFactor()) {
+            // Avsiktligt bara TOTP: mottagarmängden gäller andra användare än den
+            // inloggade och får inte bero på den aktuella förfrågan.
             $grantees = User::query()
                 ->whereIn('id', $grantees)
                 ->get()
-                ->filter(fn (User $user): bool => TwoFactorRequirement::satisfiedBy($user))
+                ->filter(fn (User $user): bool => TwoFactorRequirement::satisfiedByTotp($user))
                 ->map(fn (User $user): int => (int) $user->id)
                 ->values()
                 ->all();
