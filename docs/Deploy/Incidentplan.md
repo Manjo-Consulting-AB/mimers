@@ -27,6 +27,8 @@ Stäng vägarna in, i den här ordningen. Gör steg 3 (spåren) *innan* du åter
 php artisan down --secret="<engångsord>"   # du kommer in med /<engångsord>; andra får 503
 ```
 
+Generera ett nytt slumpord vid varje tillfälle. Skriv det inte i incidentanteckningarna eller i någon commit. Nedstängningsläget ligger under `storage/`, som är delad, så det överlever en utrullning under incidenten. Avsluta med `php artisan up` när steg 6 är klart.
+
 **b. Gör varje inloggning ogiltig.**
 
 ```bash
@@ -36,16 +38,16 @@ php artisan security:revoke-all --force   # utan fråga
 
 Kommandot raderar alla webbsessioner, alla API-token (`personal_access_tokens`) och alla agenters OAuth-token. Agenterna och deras rättigheter står kvar och ansluter igen med ett nytt godkännande. Användarna får **inget** mejl av kommandot — beskedet går i steg 4. Raden `system.revoke_all` i säkerhetsloggen bär antalen.
 
-**c. Byt de nycklar som kan vara röjda.** Byt varje nyckel angriparen kan ha nått, och byt hellre en för mycket:
+**c. Byt de nycklar som kan vara röjda.** Byt varje nyckel angriparen kan ha nått, och byt hellre en för mycket. Ändrar du bara `shared/.env` för en nyckel som kommer från en GitHub-secret får du tillbaka den röjda nyckeln vid nästa utrullning ([[Pipeline]] § Miljöer och secrets i GitHub, [[ADR-0030 Miljövariabler ur GitHubs secrets]]):
 
 | Nyckel | Var den finns | Så byts den |
 |---|---|---|
 | Databaslösenordet | `shared/.env` (`DB_PASSWORD`) och inleeds panel | Nytt lösenord i panelen, samma värde i `.env` |
 | Deploynyckeln | GitHub-secret och `authorized_keys` på servern | Ny nyckel, ta bort den gamla på servern och i GitHub ([[Pipeline]]) |
 | Backupnyckeln | `backup.env` på VPS:en och `command=`-raden på servern | Ny nyckel, ta bort den gamla ([[Återläsning]] § Installation av driftkedjan) |
-| Mailgun | `shared/.env` | Ny API-nyckel och webhook-signeringsnyckel i Mailguns panel |
-| Sentry | `shared/.env` (DSN) | Rotera DSN:en i Sentrys projektinställningar |
-| Paddle | `shared/.env` | Ny API-nyckel och webhook-hemlighet i Paddles panel |
+| Mailgun | GitHub-secret i miljöerna `staging` och `production` (`MAILGUN_SECRET`, `MAILGUN_WEBHOOK_SIGNING_KEY`); utrullningen skriver dem till `shared/.env` | Skapa nya nycklar i Mailguns panel, uppdatera secreten i båda miljöerna och rulla ut igen. Rulla ut innan den gamla nyckeln dras in |
+| Sentry | GitHub-secret (`SENTRY_LARAVEL_DSN`) | Ny nyckel i Sentry, sedan secret och utrullning som för Mailgun. `SENTRY_JS_DSN` är offentlig och behöver inte bytas. `SENTRY_AUTH_TOKEN` finns bara som secret i `staging` och når aldrig servern; byt den bara om GitHub-kontot kan vara röjt |
+| Paddle | GitHub-miljöns secret | Samma väg som övriga: GitHub-miljöns secret, som utrullningen för till `shared/.env`. Listan som avgör vad som förs över är `env:`-blocket i `production.yml` |
 | `DRIFT_TOKEN` | `shared/.env` och VPS:ens `backup.env` | Nytt värde på båda ställena |
 | `APP_KEY` | `shared/.env` | Se nedan |
 
@@ -68,10 +70,12 @@ Kryptera sedan om värdena med den nya nyckeln, eller be användarna slå på TO
 ```bash
 mkdir -p ~/incident-$(date -u +%Y%m%dT%H%M)
 cp -a ~/mimers/shared/storage/logs/. ~/incident-*/        # laravel.log och performance.log
-# Webbserverns åtkomst- och fellogg: kopiera från inleeds panel (Loggar) eller ~/logs/
-# Säkerhetsloggen ligger i databasen (tabellen security_log):
+# Webbserverns åtkomst- och fellogg: se raden om overifierat nedan
+# Säkerhetsloggen är en databastabell, ingen fil, och följer inte med storage/logs/:
 mysqldump --defaults-extra-file=<fil med uppgifterna> <databas> security_log audit_log > ~/incident-*/loggar.sql
 ```
+
+Laravel- och prestandaloggarna ligger i `shared/storage/logs/` ([[Pipeline]] § Kataloglayout på servern och § Prestandaloggen). **Overifierat:** webbserverns loggar hos inleed — inleeds panel (Loggar) eller `~/logs/`. Kontrollera vid första övningen och rätta sedan. Exporten av säkerhetsloggen måste vara gjord före steg 6, annars skriver återläsningen över spåren.
 
 Hämta kopiorna till VPS:en och rör dem inte mer. Säkerhetsloggen gallras efter tolv månader; en dump av den hindrar att bevisen faller bort under utredningen.
 
@@ -129,7 +133,7 @@ We will write again when we know more. Questions: [address].
 
 Ett intrång som rör personuppgifter anmäls till Integritetsskyddsmyndigheten (IMY) senast 72 timmar efter att vi fått kännedom om det, enligt GDPR art. 33 — om det inte är osannolikt att det medför en risk för de registrerades fri- och rättigheter.
 
-- **Var:** IMY:s e-tjänst för anmälan av personuppgiftsincident på imy.se. Spara kvittot.
+- **Var:** IMY:s e-tjänst för anmälan av personuppgiftsincident på imy.se ("Anmäl personuppgiftsincident"), `https://www.imy.se`. Spara kvittot.
 - **Vad som behövs:** vad som hänt och när; vilka kategorier av uppgifter och ungefär hur många registrerade och poster; kontaktuppgifter till den som kan ge mer; sannolika konsekvenser; vilka åtgärder vi vidtagit och planerar. Saknas något vid 72 timmar skickas anmälan ändå, med det vi vet, och kompletteras senare.
 - **Biträdesrollen.** För det användare lagrar hos oss är Mimers personuppgiftsbiträde åt kunder som är personuppgiftsansvariga ([[Registerförteckning]] § Användarens innehåll). Vi underrättar dem **utan onödigt dröjsmål** — det är beskedet i steg 4, och det ska inte vänta på IMY-anmälan. Anmälan till IMY för *deras* behandling är deras, men vi ger dem det de behöver för den.
 - Är en kunds uppgifter rörda och risken hög för de registrerade, kan IMY begära att även de registrerade informeras (art. 34). Ta det med Tony.
@@ -145,7 +149,7 @@ Efter återläsningen:
 1. **Tillämpa raderingarna igen** ([[Återläsning]] § Efter varje återläsning). Raderad användardata lever kvar i backuper och kommer tillbaka med en återställning.
 2. Kör `php artisan security:revoke-all --force` en gång till: en återställd databas kan innehålla sessioner och token som angriparen skapade eller stal.
 3. Kontrollera att de nya nycklarna från steg 2 fortfarande gäller — en återställd `.env` är en gammal `.env`.
-4. `php artisan up`.
+4. `php artisan up` (stänger nedstängningsläget från steg 2a).
 
 **Klar när:** sajten svarar 200, inloggning fungerar, raderingarna är tillämpade och nycklarna är de nya.
 
