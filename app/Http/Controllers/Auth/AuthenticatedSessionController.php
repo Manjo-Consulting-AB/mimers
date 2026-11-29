@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Security\NotifyNewSignIn;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
@@ -62,7 +63,7 @@ class AuthenticatedSessionController extends Controller
         ]);
     }
 
-    public function store(LoginRequest $request, RecordSecurityEvent $recordSecurityEvent): RedirectResponse
+    public function store(LoginRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn): RedirectResponse
     {
         try {
             $user = $request->authenticate();
@@ -89,12 +90,14 @@ class AuthenticatedSessionController extends Controller
         // inloggning som inte blev av vore sämre än ingen rad. Ingen
         // e-postadress och inget lösenord följer med, bara användaren och
         // pseudonymen för IP-adressen.
-        $recordSecurityEvent->handle(
+        $signIn = $recordSecurityEvent->handle(
             action: SecurityLog::ACTION_LOGIN,
             user: $user,
             ip: $request->ip(),
             userAgent: $request->userAgent(),
         );
+
+        $notifyNewSignIn->handle($user, $signIn, NotifyNewSignIn::METHOD_PASSWORD);
 
         $request->session()->regenerate();
 

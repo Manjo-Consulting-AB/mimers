@@ -1,6 +1,6 @@
 **Last updated: 23 November 2026**
 
-This page lists the subprocessors engaged by Mimers: service providers that process personal data on behalf of Mimers to provide the service. The list is updated when providers or processing arrangements change.
+This page lists the subprocessors engaged by Mimers: service providers that process personal data on behalf of Mimers to provide the service. The list is updated when providers or processing arrangements change. New or replaced subprocessors are announced at least 30 days in advance, as our [Data Processing Agreement](/dpa) describes.
 
 | Provider | Purpose | Data and processing scope | Processing location |
 |---|---|---|---|

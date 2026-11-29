@@ -1927,6 +1927,26 @@ return [
         ],
     ],
 
+    // Mejlet vid inloggning från en ny enhet, se [[ADR-0104 Säkerhetslöften]]
+    // § 10. Transaktionellt och går inte att stänga av.
+    'new_sign_in' => [
+        'subject' => 'New sign-in to Mimers',
+        'line' => 'Someone signed in to your Mimers account from a device we have not seen in the last 12 months.',
+        'time' => 'Time (UTC): :time',
+        'device' => 'Device: :device',
+        'group' => 'IP group: :group',
+        'method' => 'Sign-in method: :method',
+        'methods' => [
+            'password' => 'Password',
+            'magic_link' => 'Magic link',
+            'api_token' => 'API token',
+        ],
+        'unknown_device' => 'Unknown device',
+        'unknown_group' => 'Unknown',
+        'not_you' => 'If this wasn\'t you, sign in, end the session and change your password under Security.',
+        'action' => 'Open security settings',
+    ],
+
     // Notification settings, see issue 65a. The type keys are the values
     // of `notification.type` (`task.due`) and are nested under `type`:
     // the key form is `notifications.type.<type>.label`, and the dot in
@@ -6293,6 +6313,10 @@ return [
             'title' => 'Subprocessors',
             'description' => 'The service providers that process personal data on behalf of Mimers.',
         ],
+        'dpa' => [
+            'title' => 'Data Processing Agreement',
+            'description' => 'The data processing agreement under GDPR Article 28 between Mimers and its customers.',
+        ],
         'refund-policy' => [
             'title' => 'Refund policy',
             'description' => 'How to get your money back for Mimers Pro and Pro+.',
@@ -6481,5 +6505,24 @@ return [
                 'not_negative' => 'The reason and comment only apply to a No.',
             ],
         ],
+    ],
+
+    /*
+     * Issue 546 · `owners:notify` — meddelandet till kontots ägare om nya
+     * underbiträden, ett intrång eller en tjänst som läggs ned eller säljs
+     * ([[ADR-0104 Säkerhetslöften]] § 6, § 5, § 8–9). Ämnet kommer ur
+     * `kind`, aldrig ur filen. Meddelandena är rättsliga och har ingen
+     * avregistreringslänk.
+     */
+    'owners_notice' => [
+        'subject' => [
+            'subprocessor' => 'Changes to Mimers subprocessors',
+            'incident' => 'Security notice from Mimers',
+            'service' => 'Important information about Mimers',
+        ],
+        'effective' => 'The change takes effect on :date.',
+        'subprocessors_link' => 'Current subprocessors',
+        'dpa_link' => 'Data processing agreement',
+        'footer' => 'This is an important account and security notice. It is sent to every account owner and cannot be turned off.',
     ],
 ];

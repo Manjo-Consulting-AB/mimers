@@ -273,6 +273,17 @@ class SecurityLog extends Model
     public const ACTION_SESSION_REVOKED = 'auth.session_revoked';
 
     /**
+     * Ett meddelande skickades till alla kontoägare med `owners:notify`
+     * (issue 546 · [[ADR-0104 Säkerhetslöften]] § 6). Skrivs av
+     * App\Console\Commands\OwnersNotify, en gång per körning som skickar.
+     *
+     * `meta` bär `kind`, antalet mottagare och filens SHA-256 — aldrig
+     * innehållet och aldrig en adress. Ingen `user_id` och inget `account_id`:
+     * händelsen rör alla konton och sätts från kommandoraden.
+     */
+    public const ACTION_OWNERS_NOTIFIED = 'system.owners_notified';
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

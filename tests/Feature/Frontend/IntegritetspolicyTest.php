@@ -83,7 +83,7 @@ it('visar de 18 numrerade rubrikerna som h2 och uppdateringsdatumet', function (
         $senast = $position;
     }
 
-    expect($body)->toContain('Last updated: 26 November 2026');
+    expect($body)->toContain('Last updated: 29 November 2026');
 });
 
 it('ritar ändamålstabellen i § 4 och fristtabellen i § 12 som tabeller', function () {
@@ -185,4 +185,37 @@ it('renderar /about och /terms med body', function () {
     );
 
     expect((string) $terms->inertiaProps()['body'])->not->toBe('');
+});
+
+/*
+ * M103 Säkerhetslöftena · issue 542 — [[ADR-0104 Säkerhetslöften]]. Varje prov
+ * letar efter en hel mening, inte bara siffran.
+ */
+it('lovar att innehållet inte tränar AI-modeller', function () {
+    $body = integritetspolicyKropp();
+
+    expect($body)->toContain('We do not use the content customers put in Mimers to train AI models, and we do not let anyone else do so.')
+        ->and($body)->toContain('We do not analyse the content for advertising, profiling or sale.');
+});
+
+it('lovar att raderad data lämnar backuperna inom 12 månader', function () {
+    expect(integritetspolicyKropp())
+        ->toContain('may remain in backups for up to 12 months before it is permanently removed.')
+        ->toContain('If a backup is restored, the deletions are applied again before the service is reopened.');
+});
+
+it('lovar besked inom 24 timmar vid intrång och rättning inom 72 timmar och 7 dagar', function () {
+    $body = integritetspolicyKropp();
+
+    expect($body)->toContain('we notify the customer within 24 hours of the breach being confirmed')
+        ->and($body)->toContain('within 72 hours and high-severity vulnerabilities within 7 days of becoming aware of them')
+        ->and($body)->toContain('Security &amp; Vulnerabilities');
+});
+
+it('lovar 30 dagars förvarning om nya underbiträden och beskriver en försäljning', function () {
+    $body = integritetspolicyKropp();
+
+    expect($body)->toContain('at least 30 days before they start processing personal data')
+        ->and($body)->toContain('We notify customers once a sale has been completed; we cannot notify them in advance.')
+        ->and(substr_count($body, '<h2'))->toBe(18);
 });
