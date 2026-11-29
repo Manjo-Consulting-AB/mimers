@@ -725,6 +725,7 @@ return [
                 'refund_policy' => 'Refund policy',
                 'contact' => 'Contact',
                 'help' => 'Help',
+                'changelog' => "What's new",
             ],
         ],
 

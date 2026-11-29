@@ -209,7 +209,7 @@ it('länkar de juridiska sidorna från sidfoten med auth.landing.links.*', funct
         ->and($sidfot)->not->toContain('auth.landing.links.subprocessors');
 
     // Raden står ovanför copyrightraden, som issuen säger.
-    expect(strpos($sidfot, 'auth.landing.links.about'))->toBeLessThan(strpos($sidfot, 'common.footer'));
+    expect(strpos($sidfot, 'auth.landing.links.about'))->toBeLessThan(strpos($sidfot, 'footerParts[0]'));
 
     // Mobilskalet ändras inte: sidfoten ritas bara över `md:`.
     expect($sidfot)->toContain('md:block')

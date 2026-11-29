@@ -204,6 +204,17 @@ const { t } = useTranslations();
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 
+// Sidfotens mening delas på versionen så att versionen kan bli en länk.
+const footerParts = computed(() => {
+    const marker = '\u0001';
+    const [before, ...rest] = t('common.footer', { year: page.props.app.year, version: marker }).split(marker);
+    return [before, rest.join(marker)];
+});
+const versionHref = computed(() => {
+    const version = String(page.props.app.version ?? '');
+    return version.startsWith('v') ? `/changelog#${version}` : '/changelog';
+});
+
 /* Sidans formulär i vyn nås genom samma räknare som plusknappens klick. */
 const { request } = useInlineCreate();
 
@@ -583,9 +594,10 @@ onBeforeUnmount(() => {
                     <Link href="/security" class="inline-flex min-h-11 items-center hover:underline">{{ t('auth.landing.links.security') }}</Link>
                     <Link href="/refund-policy" class="inline-flex min-h-11 items-center hover:underline">{{ t('auth.landing.links.refund_policy') }}</Link>
                     <Link href="/contact" class="inline-flex min-h-11 items-center hover:underline">{{ t('auth.landing.links.contact') }}</Link>
+                    <Link href="/changelog" class="inline-flex min-h-11 items-center hover:underline">{{ t('auth.landing.links.changelog') }}</Link>
                 </nav>
 
-                {{ t('common.footer', { year: page.props.app.year, version: page.props.app.version }) }}
+                {{ footerParts[0] }}<Link :href="versionHref" class="inline-flex min-h-11 items-center hover:underline">{{ page.props.app.version }}</Link>{{ footerParts[1] }}
             </footer>
         </div>
 
