@@ -35,18 +35,19 @@ function parallellCiTesterSteg(): string
     return $traff[1] ?? '';
 }
 
-it('kör artisan test --parallel för en vanlig PR, efter förutsättningarna och config:clear', function () {
+/*
+ * Issue 1878: --parallel är avstängt. Ett åttiotal hjälpfunktioner definieras
+ * i en testfil och anropas från andra, och under paratest laddar varje process
+ * bara sina egna filer. Steget kör `composer test` tills hjälparna har flyttats
+ * till tests/Support.
+ */
+it('kör composer test för en vanlig PR medan --parallel är avstängt', function () {
     $steg = parallellCiTesterSteg();
     $vanlig = explode('exit 0', $steg)[0];
 
     expect($steg)->not->toBe('')
-        ->and($vanlig)->toContain('php .github/scripts/testforutsattningar.php')
-        ->and($vanlig)->toContain('php artisan config:clear --ansi')
-        ->and($vanlig)->toContain('php artisan test --parallel')
-        ->and($vanlig)->not->toContain('composer test')
-        ->and($vanlig)->not->toContain('--processes')
-        ->and(strpos($vanlig, 'testforutsattningar.php'))->toBeLessThan(strpos($vanlig, 'config:clear'))
-        ->and(strpos($vanlig, 'config:clear'))->toBeLessThan(strpos($vanlig, 'test --parallel'));
+        ->and($vanlig)->toContain('composer test')
+        ->and($vanlig)->not->toContain('test --parallel');
 });
 
 it('behåller stegets namn Tester', function () {
