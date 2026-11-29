@@ -1593,6 +1593,23 @@ def test_sigterm_hanteraren_installeras_efter_acquire_lock_i_main():
     assert huvud.index("acquire_lock()") < huvud.index("signal.signal(signal.SIGTERM")
 
 
+def test_dodad_av_signal_svaljs_inte_av_except_exception():
+    sviljd = False
+    try:
+        try:
+            raise p.DodadAvSignal(15, "SIGTERM")
+        except Exception:
+            sviljd = True
+    except p.DodadAvSignal:
+        pass
+    assert not sviljd
+    assert not issubclass(p.DodadAvSignal, Exception)
+
+
+def test_dodad_av_signal_star_i_except_tupeln_i_process_next_issue():
+    assert "except (Exception, KeyboardInterrupt, DodadAvSignal) as e:" in _funktionskropp("process_next_issue")
+
+
 def test_stadningen_kors_for_varje_bana():
     huvud = open(p.__file__).read().split('if __name__ == "__main__":')[1]
     assert huvud.index("stada_bastrad()") < huvud.index('sys.argv[1] == "--resume-pr"')

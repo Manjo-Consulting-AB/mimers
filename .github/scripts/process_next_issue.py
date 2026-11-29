@@ -3037,12 +3037,15 @@ def wait_for_pr_head(pr_number, expected_sha, cwd, tries=5, delay=2):
     return False
 
 
-class DodadAvSignal(Exception):
+class DodadAvSignal(BaseException):
     """Processen fick en signal (SIGTERM) och ska städa som vid ett undantag.
 
     Python avslutas direkt på SIGTERM utan except/finally, så earlyoom lämnade
     in-progress och en halvfärdig worktree efter sig (#1840, #1876). Hanteraren
     gör signalen till ett undantag; subprocess.run dödar då sitt barn.
+
+    Ärver BaseException av samma skäl som KeyboardInterrupt: ett brett
+    `except Exception` ska inte svälja signalen och låta körningen fortsätta.
     """
 
     def __init__(self, nummer, namn):
@@ -3166,7 +3169,7 @@ def process_next_issue(issue_number=None):
         print("--> Bootstrappar worktree (composer setup)...")
         run_cmd(["composer", "setup"], cwd=worktree_path)
         _process_in_worktree(issue_num, issue_title, issue_body, labels, risk_class, branch_name, worktree_path)
-    except (Exception, KeyboardInterrupt) as e:
+    except (Exception, KeyboardInterrupt, DodadAvSignal) as e:
         # KeyboardInterrupt ärver BaseException, inte Exception - fångas inte
         # av ett rent `except Exception`. En cron-körning skickar aldrig ^C,
         # men manuell testkörning gör det, och lämnade annars samma
