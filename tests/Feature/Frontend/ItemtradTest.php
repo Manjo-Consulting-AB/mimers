@@ -980,13 +980,17 @@ it('gör hela itemraden klickbar genom namnlänkens yta och låter fällknappen 
     $slut = (int) strpos($kod, '</tr>', $start);
     $rad = substr($kod, $start, $slut - $start);
 
-    expect($rad)->toContain('class="border-b border-border hover:bg-surface-sunken md:relative"')
+    expect($rad)->toContain('class="border-b border-border hover:bg-surface-sunken"')
         ->toContain('after:absolute after:inset-0');
+    // `tr` förankrar inget: varken `relative` eller `md:relative` på raden.
+    $trTagg = substr($rad, 0, (int) strpos($rad, '>'));
+    expect($trTagg)->not->toContain('relative');
 
     // Länkytan har ett positionerat block inne i raden som inte är `tr`
     // (WebKit låter inte en tabellrad förankra den), i alla bredder.
     expect($rad)->toContain('<td class="relative py-1 pr-4 text-body">');
     expect(str_contains($rad, 'md:static'))->toBeFalse();
+    expect(str_contains($rad, 'max-md:relative'))->toBeFalse();
 
     // Länken är den som bär ytan, och knappen står över den.
     $lank = substr($rad, (int) strpos($rad, '<Link'));

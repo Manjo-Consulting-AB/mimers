@@ -68,13 +68,14 @@ import { useTranslations } from '../composables/useTranslations.js';
  * `tr relative` räcker inte i WebKit (alla webbläsare på iOS, även Safari på
  * iPad och dator): en tabellrad blir inte innehållande block för en absolut
  * ättling, så `::after` lade sig mot en förfader utanför tabellen och täckte
- * sidan, sökfältet med. Namncellen (`td`) är därför `relative` i alla bredder
- * och förankrar ytan i alla motorer. Under `md:` är den den enda synliga
- * cellen, så hela raden är klickbar. Från `md:` är det bara namncellen som är
- * klickbar, i alla motorer, inte de övriga kolumnerna: det är en regression
- * mot förut i Chromium och Firefox på dator. Ett val av `md:static` skulle
- * ge hela raden där men lämna WebKit-buggen kvar från `md:`; det valet är
- * ett arkitektbeslut. `tr` bär bara `md:relative`, aldrig ett naket `relative`, och styr inte ytan.
+ * sidan, sökfältet med. Tabellceller blir det däremot i alla motorer. Namncellen
+ * (`td`) är därför `relative` på alla bredder och förankrar ytan i alla motorer.
+ * Under `md:` är den den enda synliga cellen, så hela raden är klickbar. Från
+ * `md:` är bara namncellen klickbar, i alla motorer: det är en medveten
+ * regression mot förut i Chromium och Firefox på dator. Ett `relative` på `tr`
+ * eller ett `max-md:relative` på cellen skulle lämna WebKit utan förankring från
+ * `md:` (iPad i liggande läge, Safari på Mac), så sidan hade täckts igen.
+ * `tr` bär därför ingen position alls; ett `relative` där vore verkningslöst.
  *
  * **Länken bär vägen i querysträngen**, precis som `ItemStructureTree` gör:
  * ett klick på ett led landar på samma förekomst och inte på en godtycklig.
@@ -433,7 +434,7 @@ function isMatch(node) {
             -->
             <template v-for="row in visibleRows" :key="row.key">
             <tr
-                class="border-b border-border hover:bg-surface-sunken md:relative"
+                class="border-b border-border hover:bg-surface-sunken"
                 :class="['group', highlight !== null && row.node.ulid === highlight ? 'bg-accent-soft' : '']"
             >
                 <td class="relative py-1 pr-4 text-body">
