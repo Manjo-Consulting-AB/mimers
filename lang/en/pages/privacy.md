@@ -35,7 +35,7 @@ If you use Mimers solely for personal or household activities, the GDPR househol
 
 Our respective responsibilities depend on the actual use of the service and applicable data protection law. They are not determined solely by the type of account you have.
 
-Where Mimers acts as a data processor, our processing is governed by a separate Data Processing Agreement (DPA).
+Where Mimers acts as a data processor, our processing is governed by a separate Data Processing Agreement (DPA), published at [mimers.app/dpa](/dpa).
 
 ## 3. What personal data do we collect?
 

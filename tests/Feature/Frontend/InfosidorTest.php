@@ -56,7 +56,7 @@ it('renderar Info för var och en av de fem sidorna för en gäst', function (st
         );
 
     expect((string) $svar->inertiaProps()['body'])->not->toBe('');
-})->with(['about', 'privacy', 'terms', 'subprocessors', 'refund-policy']);
+})->with(['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'refund-policy']);
 
 it('renderar Info också för en inloggad användare', function () {
     withoutVite();
@@ -76,6 +76,7 @@ it('har en titel för varje sida och en platshållartext', function () {
         'privacy' => 'Privacy policy',
         'terms' => 'Terms of use',
         'subprocessors' => 'Subprocessors',
+        'dpa' => 'Data Processing Agreement',
         'refund-policy' => 'Refund policy',
         'help' => 'Help',
     ];
@@ -87,8 +88,8 @@ it('har en titel för varje sida och en platshållartext', function () {
     expect(trans('ui.info.placeholder', [], 'en'))->toBe('This page is coming soon.');
 });
 
-it('namnger rutterna info.about, info.privacy, info.terms, info.subprocessors, info.refund-policy och info.help', function () {
-    foreach (['about', 'privacy', 'terms', 'subprocessors', 'refund-policy', 'help'] as $sida) {
+it('namnger rutterna info.about, info.privacy, info.terms, info.subprocessors, info.dpa, info.refund-policy och info.help', function () {
+    foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'refund-policy', 'help'] as $sida) {
         expect(route('info.'.$sida, [], false))->toBe('/'.$sida);
     }
 });

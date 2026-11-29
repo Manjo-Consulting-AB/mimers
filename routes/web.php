@@ -378,7 +378,7 @@ Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'logi
  * och en inloggad, och en plats i någon av grupperna hade skickat den ena
  * parten vidare. Samma form som `welcome` ovan.
  */
-foreach (['about', 'privacy', 'terms', 'subprocessors', 'refund-policy'] as $infoPage) {
+foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'refund-policy'] as $infoPage) {
     Route::get('/'.$infoPage, fn (InfoPage $pages) => Inertia::render('Info', [
         'page' => $infoPage,
         'body' => $pages->html($infoPage),
