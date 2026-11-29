@@ -22,6 +22,7 @@ import sys
 import os
 import re
 import fcntl
+import signal
 import shutil
 import tempfile
 import time
@@ -3036,6 +3037,24 @@ def wait_for_pr_head(pr_number, expected_sha, cwd, tries=5, delay=2):
     return False
 
 
+class DodadAvSignal(Exception):
+    """Processen fick en signal (SIGTERM) och ska städa som vid ett undantag.
+
+    Python avslutas direkt på SIGTERM utan except/finally, så earlyoom lämnade
+    in-progress och en halvfärdig worktree efter sig (#1840, #1876). Hanteraren
+    gör signalen till ett undantag; subprocess.run dödar då sitt barn.
+    """
+
+    def __init__(self, nummer, namn):
+        self.nummer = nummer
+        self.namn = namn
+        super().__init__(f"dödad av {namn}")
+
+
+def hantera_sigterm(signum, frame):
+    raise DodadAvSignal(signum, signal.Signals(signum).name)
+
+
 def acquire_lock():
     os.makedirs(os.path.dirname(LOCK_PATH), exist_ok=True)
     lock_fd = open(LOCK_PATH, "w")
@@ -3153,19 +3172,27 @@ def process_next_issue(issue_number=None):
         # men manuell testkörning gör det, och lämnade annars samma
         # in-progress/worktree-skräp som en riktig krasch.
         avbruten = isinstance(e, KeyboardInterrupt)
-        rubrik = "avbruten manuellt (^C)" if avbruten else f"kraschade oväntat: {e}"
+        dodad = isinstance(e, DodadAvSignal)
+        rubrik = ("avbruten manuellt (^C)" if avbruten
+                  else f"dödades av {e.namn}" if dodad
+                  else f"kraschade oväntat: {e}")
         print(f"\n🚨 Processen {rubrik}")
         cleanup_worktree(worktree_path, branch_name)
-        kommentar = (
-            "⚠️ **Processen avbruten manuellt under körning (Ctrl-C)**"
-            if avbruten else
-            f"⚠️ **Processen kraschade oväntat**\n\n```\n{str(e)[:2000]}\n```"
-        )
+        if dodad:
+            kommentar = (f"⚠️ **Processen dödades av {e.namn}** (troligen earlyoom vid "
+                         "minnesbrist på agentmaskinen, se `journalctl -u earlyoom`)")
+        elif avbruten:
+            kommentar = "⚠️ **Processen avbruten manuellt under körning (Ctrl-C)**"
+        else:
+            kommentar = f"⚠️ **Processen kraschade oväntat**\n\n```\n{str(e)[:2000]}\n```"
         run_cmd(["gh", "issue", "comment", issue_num, "--body", kommentar],
                  check=False, cwd=REPO_ROOT)
         run_cmd(["gh", "issue", "edit", issue_num, "--remove-label", "in-progress", "--add-label", "needs-human"],
                  check=False, cwd=REPO_ROOT)
-        send_pushover(f"🚨 PIPELINE {'AVBRUTEN' if avbruten else 'KRASCHADE'} på Issue #{issue_num}: {e if not avbruten else 'manuellt'}")
+        if dodad:
+            send_pushover(f"🚨 PIPELINE DÖDAD av {e.namn} på Issue #{issue_num} (troligen earlyoom)")
+        else:
+            send_pushover(f"🚨 PIPELINE {'AVBRUTEN' if avbruten else 'KRASCHADE'} på Issue #{issue_num}: {e if not avbruten else 'manuellt'}")
         if avbruten:
             raise
         sys.exit(1)
@@ -3949,6 +3976,7 @@ def resume_question(pr_number):
 # =====================================================================
 if __name__ == "__main__":
     lock_fd = acquire_lock()
+    signal.signal(signal.SIGTERM, hantera_sigterm)
     try:
         # Före allt annat, och för varje läge: ett svällt objektlager drabbar
         # varenda bana här nedan (alla pushar, alla worktrees). Kontrollen hör
