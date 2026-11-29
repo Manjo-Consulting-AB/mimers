@@ -284,6 +284,17 @@ class SecurityLog extends Model
     public const ACTION_OWNERS_NOTIFIED = 'system.owners_notified';
 
     /**
+     * Varje inloggning gjordes ogiltig med `security:revoke-all` (issue 548 ·
+     * [[Incidentplan]] steg 2). Skrivs av App\Console\Commands\SecurityRevokeAll.
+     *
+     * `meta` bär antalet raderade rader per tabell — `sessions`,
+     * `personal_access_tokens`, `oauth_access_tokens`, `oauth_refresh_tokens` —
+     * och aldrig ett id eller ett token. Ingen `user_id` och inget
+     * `account_id`: händelsen rör alla konton.
+     */
+    public const ACTION_REVOKE_ALL = 'system.revoke_all';
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
