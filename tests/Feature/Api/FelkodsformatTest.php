@@ -3,7 +3,6 @@
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Route;
-use RuntimeException;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
