@@ -158,7 +158,7 @@ class ContainerSharingController extends Controller
                 'required' => (bool) $container->require_two_factor,
                 'accountRequired' => (bool) $container->account->require_two_factor,
                 'effective' => $container->requiresTwoFactor(),
-                'ownerEnrolled' => $user->hasConfirmedTwoFactor(),
+                'ownerEnrolled' => TwoFactorRequirement::satisfiedBy($user),
                 'lacking' => $lacking,
                 'lackingGrantees' => $mayViewAccesses ? TwoFactorRequirement::lackingAccessUlids($container) : [],
             ],

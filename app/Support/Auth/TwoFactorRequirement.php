@@ -8,6 +8,7 @@ use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,6 +29,49 @@ use Illuminate\Support\Facades\DB;
  */
 final class TwoFactorRequirement
 {
+    /**
+     * Uppfyller `$user` tvåfaktorkravet i den här förfrågan? ADR-0105 § 3.
+     *
+     *  - Bekräftad TOTP: alltid ja.
+     *  - Annars minst en passkey OCH en webbsession som `$user` loggade in i
+     *    med passkey (`auth.method = passkey`): ja.
+     *  - Allt annat är nej: lösenords- och mail-länkssessioner, andra
+     *    användare än den inloggade, kön och konsolen (ingen session), samt
+     *    agenter och API-token. En token bär inte med sig hur den skapades,
+     *    så ett bärartoken eller en /api-förfrågan räknas aldrig som
+     *    passkey-session.
+     */
+    public static function satisfiedBy(User $user): bool
+    {
+        if ($user->hasConfirmedTwoFactor()) {
+            return true;
+        }
+
+        return self::inPasskeySession($user) && $user->passkeys()->exists();
+    }
+
+    /**
+     * Gäller aktuell förfrågan en webbsession som `$user` loggade in i med
+     * passkey?
+     */
+    private static function inPasskeySession(User $user): bool
+    {
+        if (! app()->bound('request')) {
+            return false;
+        }
+
+        $request = app('request');
+
+        if (! $request->hasSession()
+            || $request->bearerToken() !== null
+            || $request->is('api/*', 'mcp', 'mcp/*')) {
+            return false;
+        }
+
+        return $request->session()->get('auth.method') === 'passkey'
+            && Auth::guard('web')->id() === $user->getKey();
+    }
+
     /**
      * Mottagarna med en giltig åtkomst — direkt, via ett konto eller bara
      * till ett item — i `$containers` som saknar bekräftad tvåfaktor.
@@ -159,7 +203,7 @@ final class TwoFactorRequirement
      */
     public static function assertOwnerEnrolled(User $owner): void
     {
-        if (! $owner->hasConfirmedTwoFactor()) {
+        if (! self::satisfiedBy($owner)) {
             throw ApiException::make('two_factor.owner_not_enrolled');
         }
     }
@@ -228,8 +272,42 @@ final class TwoFactorRequirement
     {
         $requirements = self::requirementsOf($user);
 
-        if ($requirements['account'] || $requirements['containers'] > 0) {
+        if (($requirements['account'] || $requirements['containers'] > 0) && ! $user->passkeys()->exists()) {
             throw ApiException::make('two_factor.required_by_sharing', ['containers' => $requirements['containers']]);
         }
+    }
+
+    /**
+     * Ägaren får inte ta bort sin sista passkey medan ett krav gäller och
+     * hon saknar TOTP: då har hon ingen stark metod kvar (ADR-0105 § 3).
+     */
+    public static function assertMayRemovePasskey(User $user): void
+    {
+        if ($user->hasConfirmedTwoFactor() || $user->passkeys()->count() > 1) {
+            return;
+        }
+
+        $requirements = self::requirementsOf($user);
+
+        if ($requirements['account'] || $requirements['containers'] > 0) {
+            throw ApiException::make('two_factor.last_strong_method', ['containers' => $requirements['containers']]);
+        }
+    }
+
+    /**
+     * Tar bort en passkey under lås på användarraden, så att ett samtidigt
+     * påslaget krav eller en samtidig avstängning av TOTP inte hinner förbi.
+     *
+     * @param  callable(): void  $remove
+     */
+    public static function removePasskeyGuarded(User $user, callable $remove): void
+    {
+        DB::transaction(function () use ($user, $remove): void {
+            User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            self::assertMayRemovePasskey($user);
+
+            $remove();
+        });
     }
 }

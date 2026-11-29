@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Exceptions\Api\ApiException;
 use App\Models\Concerns\HasUlid;
 use App\Models\Concerns\RecordsAgentDeletion;
+use App\Support\Auth\TwoFactorRequirement;
 use Database\Factories\ContainerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\RouteKey;
@@ -523,7 +524,7 @@ class Container extends Model
         // berörs inte — de når containern genom `account.users` ovan.
         // `$includeLocked` är för listorna som visar den låsta containerns
         // namn och märke (issue 449) och ska inte användas av något annat.
-        $lockGrants = ! $includeLocked && ! $user->hasConfirmedTwoFactor();
+        $lockGrants = ! $includeLocked && ! TwoFactorRequirement::satisfiedBy($user);
         $column = $query->getModel()->qualifyColumn('require_two_factor');
 
         return $query

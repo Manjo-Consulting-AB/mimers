@@ -8,6 +8,7 @@ use App\Models\ContainerAccess;
 use App\Models\User;
 use App\Support\Access\AccessLevel;
 use App\Support\Access\ItemScope;
+use App\Support\Auth\TwoFactorRequirement;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -215,7 +216,7 @@ class ResolveItemScope
 
         /** @var array<int, true> container_id: kräver tvåfaktor som $user saknar */
         $locked = [];
-        $lacksTwoFactor = ! $user->hasConfirmedTwoFactor();
+        $lacksTwoFactor = ! TwoFactorRequirement::satisfiedBy($user);
 
         foreach ($containers as $container) {
             // Regel 0: en inbox räknas som ägd bara av sin egen
