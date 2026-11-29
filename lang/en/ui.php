@@ -6340,6 +6340,12 @@ return [
      * sida är en ny nyckel här och en ny rad i ruttlistan — inte en ny fil.
      * Nycklarna följer adresserna i routes/web.php.
      */
+    'changelog' => [
+        'title' => "What's new",
+        'description' => 'What has changed in each release of Mimers.',
+        'empty' => 'No releases have been published yet.',
+    ],
+
     'info' => [
         'about' => [
             'title' => 'About Mimers',
