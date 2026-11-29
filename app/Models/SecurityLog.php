@@ -265,6 +265,14 @@ class SecurityLog extends Model
     public const ACTION_AGENT_GRANTS_CHANGED = 'agent.grants_changed';
 
     /**
+     * Användaren loggade ut en av sina andra webbsessioner från
+     * `/settings/security` ([[ADR-0104 Säkerhetslöften]] § 2). Raden bär
+     * enhetsnamn och IP-grupp för den raderade sessionen, som den visades —
+     * `meta` är tom, och varken sessions-id eller hash finns i raden.
+     */
+    public const ACTION_SESSION_REVOKED = 'auth.session_revoked';
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

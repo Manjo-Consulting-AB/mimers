@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\Account\SetAccountRequireTwoFactor;
+use App\Actions\Security\RevokeSession;
 use App\Actions\User\DeleteUser;
 use App\Exceptions\Api\ApiException;
 use App\Http\Controllers\Controller;
@@ -14,10 +15,13 @@ use App\Models\TotpRecoveryCode;
 use App\Models\User;
 use App\Support\Auth\TwoFactorRequirement;
 use App\Support\Frontend\ApiErrorTranslator;
+use App\Support\Security\DeviceName;
+use App\Support\Security\IpGroup;
 use App\Support\User\DeletionBlocker;
 use App\Support\User\DeletionWarning;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -152,6 +156,8 @@ class SecurityController extends Controller
             'recoveryCodes' => $request->session()->get('recovery_codes'),
 
             'logins' => $this->logins($user),
+
+            'sessions' => $this->sessions($request, $user),
 
             'deletion' => self::deletionSummary($user, $deleteUser),
         ]);
@@ -372,6 +378,29 @@ class SecurityController extends Controller
             ->all();
 
         return $names;
+    }
+
+    /**
+     * Användarens egna webbsessioner, nyast först (ADR-0104 § 2).
+     *
+     * **Sessions-id:t följer aldrig med.** `key` är dess SHA-256 och det enda
+     * vyn kan skicka tillbaka; hela IP-adressen följer inte heller med, bara
+     * gruppen. `current` är sessionen som begär sidan — den får ingen
+     * Delete-knapp.
+     *
+     * @return list<array{key: string, device_name: string|null, network: string|null, last_activity: string, current: bool}>
+     */
+    private function sessions(Request $request, User $user): array
+    {
+        $currentId = $request->session()->getId();
+
+        return array_map(fn (object $row): array => [
+            'key' => hash('sha256', $row->id),
+            'device_name' => DeviceName::from($row->user_agent),
+            'network' => $row->ip_address === null ? null : IpGroup::from($row->ip_address),
+            'last_activity' => Carbon::createFromTimestamp($row->last_activity)->toIso8601String(),
+            'current' => $row->id === $currentId,
+        ], RevokeSession::sessionsOf($user));
     }
 
     /**
