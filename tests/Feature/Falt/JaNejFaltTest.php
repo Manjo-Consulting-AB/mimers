@@ -171,6 +171,7 @@ it('ger true/false i containerexporten och Yes/No i index.html och pärmen', fun
             'items' => [[
                 'ulid' => 'x', 'name' => 'Motorn', 'category_ulid' => null, 'description' => null,
                 'fields' => $poster, 'attachments' => [], 'tags' => [], 'links' => [], 'schedules' => [], 'loans' => [],
+                'notes' => null, 'versions' => [], 'transactions' => [],
             ]],
         ],
     ])->render();

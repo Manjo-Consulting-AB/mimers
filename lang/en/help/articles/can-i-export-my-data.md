@@ -3,7 +3,7 @@ id: can-i-export-my-data
 title: "Can I export my data?"
 type: faq
 category: privacy-and-data
-updated: "2026-11-22"
+updated: "2026-11-29"
 order: 50
 context: [container.export]
 keywords: []
@@ -16,6 +16,8 @@ Each container has an **Export** function that creates a ZIP archive containing 
 - Items and their data
 - Categories and tags
 - Attachments
-- History
+- Notes
+- Costs and income
+- Earlier versions of items, as many as the container keeps
 
 You can download the archive when it's ready and take your data with you at any time.

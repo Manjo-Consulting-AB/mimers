@@ -34,6 +34,8 @@ return [
     'owner' => 'Owner',
     'notes' => 'Notes',
     'history' => 'History',
+    'versions' => 'Version history',
+    'replaced_by' => 'Replaced by',
     'costs' => 'Finances',
     'costs_total' => 'Total',
     'costs_expenses' => 'Expenses',

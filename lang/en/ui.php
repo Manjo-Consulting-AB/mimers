@@ -5665,7 +5665,7 @@ return [
         // every plan is stated here and not only in a plan overview: it is the
         // product promise, and whoever looks for a gate should see that there
         // is none.
-        'intro' => 'The export gathers the whole container in a ZIP file: items with categories and tags, the attachments and the history. It is free on every plan, and the file is a bag you fetch — not an archive you keep.',
+        'intro' => 'The export gathers the whole container in a ZIP file: items with categories, tags and notes, their costs and income, earlier versions and the attachments. It is free on every plan, and the file is a bag you fetch — not an archive you keep.',
         'create' => 'Order an export',
 
         // Why the button is closed, in words (decision 4). A disabled button
