@@ -75,6 +75,19 @@ jobs:
           composer install --prefer-dist --no-interaction --no-progress
           npm ci
 
+      # Uppvärmning av PHPStans cache åt ci.yml (ADR-0107 Riktning 4): ci.yml
+      # körs bara på pull_request, och en cache som sparas där läses bara av
+      # samma PR. Samma nyckel som i ci.yml.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/phpstan
+          key: phpstan-${{ hashFiles('composer.lock', 'phpstan.neon') }}-${{ github.sha }}
+          restore-keys: |
+            phpstan-${{ hashFiles('composer.lock', 'phpstan.neon') }}-
+
+      - name: Värm PHPStans cache
+        run: composer analyse
+
       # Ett prov läser public/build/manifest.json (som i ci.yml).
       - name: Bygg frontend
         run: npm run build
