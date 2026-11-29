@@ -60,12 +60,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
+use Laravel\Passport\Passport;
 use PragmaRX\Google2FA\Google2FA;
 
 use function Pest\Laravel\actingAs;
@@ -683,9 +685,33 @@ function vueFilInnehall(string $sokvag): string
  */
 function mcpSakerstallNycklar(): void
 {
-    if (! is_file(storage_path('oauth-private.key')) || ! is_file(storage_path('oauth-public.key'))) {
+    // Under `--parallel` genererar varje process sitt eget nyckelpar i en egen
+    // katalog; annars skriver de över varandras filer mitt i en signering.
+    $katalog = ParallelTesting::token() === false
+        ? storage_path()
+        : testSokvag(storage_path('framework/testing/nycklar'));
+
+    if (! is_dir($katalog)) {
+        mkdir($katalog, 0775, true);
+    }
+
+    Passport::loadKeysFrom($katalog);
+
+    if (! is_file($katalog.'/oauth-private.key') || ! is_file($katalog.'/oauth-public.key')) {
         Artisan::call('passport:keys', ['--force' => true]);
     }
+}
+
+/**
+ * En fast sökväg under storage/ med processens token som suffix, så att
+ * parallella testprocesser inte delar den. Utan token — `ParallelTesting::token()`
+ * ger `false` — returneras sökvägen oförändrad.
+ */
+function testSokvag(string $sokvag): string
+{
+    $token = ParallelTesting::token();
+
+    return $token === false ? $sokvag : $sokvag.'_test_'.$token;
 }
 
 /**

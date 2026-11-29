@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Storage;
 
 /*
@@ -739,8 +740,13 @@ it('lämnar ingen fil utanför disken privacy', function () {
 
     $rot = storage_path('framework/testing');
 
+    // Under `--parallel` skriver andra processer i samma katalog; bara filer
+    // som inte bär en annan process token räknas.
+    $egna = fn (string $sokvag): bool => ! preg_match('/_test_(?!'.preg_quote((string) ParallelTesting::token(), '/').'(\/|$))/', $sokvag);
+
     $före = collect(File::allFiles($rot))
         ->map(fn (SplFileInfo $fil): string => $fil->getPathname())
+        ->filter($egna)
         ->all();
 
     [$utgång] = insamlingKor($arende);
@@ -749,6 +755,7 @@ it('lämnar ingen fil utanför disken privacy', function () {
 
     $efter = collect(File::allFiles($rot))
         ->map(fn (SplFileInfo $fil): string => $fil->getPathname())
+        ->filter($egna)
         ->all();
 
     $nya = array_values(array_diff($efter, $före));
