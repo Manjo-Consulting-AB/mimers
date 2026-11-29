@@ -1552,6 +1552,64 @@ def test_rensa_phpstan_cache_anropas_efter_usage_fore_paborjar():
     assert "rensa_phpstan_cache(" not in _kalla("process_next_issue.py").split('if __name__ == "__main__":')[1]
 
 
+def test_hanteraren_kastar_dodad_av_signal_med_namn():
+    import signal
+    try:
+        p.hantera_sigterm(signal.SIGTERM, None)
+        assert False, "hanteraren kastade inte"
+    except p.DodadAvSignal as e:
+        assert e.namn == "SIGTERM" and e.nummer == int(signal.SIGTERM)
+        assert "SIGTERM" in str(e)
+
+
+def test_sigterm_i_underprocess_hamnar_i_except_och_stadar():
+    kod = (
+        "import os, signal, sys, time\n"
+        "sys.path.insert(0, %r)\n"
+        "import process_next_issue as p\n"
+        "signal.signal(signal.SIGTERM, p.hantera_sigterm)\n"
+        "try:\n"
+        "    os.kill(os.getpid(), signal.SIGTERM)\n"
+        "    time.sleep(5)\n"
+        "except p.DodadAvSignal as e:\n"
+        "    print('STADAT ' + e.namn)\n"
+    ) % os.path.dirname(os.path.abspath(p.__file__))
+    res = subprocess.run([sys.executable, "-c", kod], capture_output=True, text=True, timeout=20)
+    assert "STADAT SIGTERM" in res.stdout, (res.stdout, res.stderr)
+
+
+def test_krashanteringen_kanner_igen_sigterm_och_stadar_fortfarande():
+    kropp = _funktionskropp("process_next_issue")
+    assert "DodadAvSignal" in kropp
+    assert "SIGTERM" in kropp or "e.namn" in kropp
+    assert "dödades av {e.namn}" in kropp
+    assert "cleanup_worktree(" in kropp
+    assert '"needs-human"' in kropp
+    assert "journalctl -u earlyoom" in kropp
+
+
+def test_sigterm_hanteraren_installeras_efter_acquire_lock_i_main():
+    huvud = _kalla("process_next_issue.py").split('if __name__ == "__main__":')[1]
+    assert huvud.index("acquire_lock()") < huvud.index("signal.signal(signal.SIGTERM")
+
+
+def test_dodad_av_signal_svaljs_inte_av_except_exception():
+    sviljd = False
+    try:
+        try:
+            raise p.DodadAvSignal(15, "SIGTERM")
+        except Exception:
+            sviljd = True
+    except p.DodadAvSignal:
+        pass
+    assert not sviljd
+    assert not issubclass(p.DodadAvSignal, Exception)
+
+
+def test_dodad_av_signal_star_i_except_tupeln_i_process_next_issue():
+    assert "except (Exception, KeyboardInterrupt, DodadAvSignal) as e:" in _funktionskropp("process_next_issue")
+
+
 def test_stadningen_kors_for_varje_bana():
     huvud = open(p.__file__).read().split('if __name__ == "__main__":')[1]
     assert huvud.index("stada_bastrad()") < huvud.index('sys.argv[1] == "--resume-pr"')
