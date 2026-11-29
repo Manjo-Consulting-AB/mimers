@@ -49,3 +49,8 @@ it('lämnar ci.yml fri från beroendegranskning', function () {
     expect(str_contains($ci, 'composer audit'))->toBeFalse();
     expect(str_contains($ci, 'npm audit'))->toBeFalse();
 });
+
+it('körs varje dag klockan 05.17 så att en sårbarhet syns samma dag', function () {
+    expect(beroendegranskning())->toContain("- cron: '17 5 * * *'");
+    expect(substr_count(beroendegranskning(), 'cron:'))->toBe(1);
+});
