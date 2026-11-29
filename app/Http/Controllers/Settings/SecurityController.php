@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateRequireTwoFactorRequest;
 use App\Models\Account;
 use App\Models\Container;
+use App\Models\Passkey;
 use App\Models\SecurityLog;
 use App\Models\TotpRecoveryCode;
 use App\Models\User;
@@ -154,6 +155,14 @@ class SecurityController extends Controller
 
             'totpUri' => $request->session()->get('totp_uri'),
             'recoveryCodes' => $request->session()->get('recovery_codes'),
+
+            // Passkeys (issue 549): bara det personen ser — namn och
+            // tider. Nyckelmaterialet är dolt i modellen och lämnar aldrig servern.
+            'passkeys' => $user->passkeys()
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Passkey $passkey): array => PasskeyController::present($passkey))
+                ->all(),
 
             'logins' => $this->logins($user),
 

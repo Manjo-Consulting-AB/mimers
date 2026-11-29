@@ -591,6 +591,11 @@ class DeleteUser
         // containers, och de är hennes.
         DB::table('attachment_open')->where('user_id', $userId)->delete();
 
+        // Personens passkeys (issue 549 · [[ADR-0105 Passkeys]] § 4). Raderna är
+        // hennes egna och `passkey.user_id` är RESTRICT, så de måste bort
+        // före personraden.
+        DB::table('passkey')->where('user_id', $userId)->delete();
+
         DB::table('dismissed_tip')->where('user_id', $userId)->delete();
         DB::table('overview_panel')->where('user_id', $userId)->delete();
 

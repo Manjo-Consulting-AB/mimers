@@ -1764,6 +1764,44 @@ return [
             ],
 
             /*
+             * Passkeys, se issue 549 och [[ADR-0105 Passkeys]] § 1. The list
+             * of the user's own passkeys with name, when it was added and when
+             * it was last used; add, rename and remove. `error.*` are the
+             * codes the server answers with (`passkey.*` and `auth.totp_*`):
+             * the server never sends a sentence, the view picks one here.
+             * `registration_failed` deliberately does not say which check
+             * failed.
+             */
+            'passkeys' => [
+                'heading' => 'Passkeys',
+                'intro' => 'A passkey lets you prove who you are with your device — a fingerprint, a face or a PIN — and cannot be phished.',
+                'empty' => 'No passkeys yet.',
+                'added' => 'Added :date',
+                'last_used' => 'Last used :date',
+                'never_used' => 'Never used',
+                'name_label' => 'Name',
+                'name_hint' => 'For example "Work laptop" or "Phone".',
+                'code_label' => 'One-time code',
+                'add' => 'Add a passkey',
+                'rename' => 'Rename',
+                'save' => 'Save',
+                'cancel' => 'Cancel',
+                'remove' => 'Remove',
+                'unsupported' => 'This browser does not support passkeys.',
+                'limit_note' => 'You can have at most :limit passkeys.',
+                'error' => [
+                    'generic' => 'Something went wrong. Try again.',
+                    'cancelled' => 'The passkey was not created.',
+                    'limit_reached' => 'You already have the maximum number of passkeys. Remove one first.',
+                    'challenge_missing' => 'The request is no longer valid. Try again.',
+                    'challenge_expired' => 'The request took too long. Try again.',
+                    'registration_failed' => 'The passkey could not be verified. Try again.',
+                    'totp_required' => 'Enter a code from your authenticator app first.',
+                    'totp_invalid' => 'That code is not valid.',
+                ],
+            ],
+
+            /*
              * Inloggningshistoriken, se issue 117 och [[ADR-0043 Tre loggar]]
              * § Säkerhetsloggen. The user's own logins, the twenty latest, and
              * the one place in the product where the security log is read by

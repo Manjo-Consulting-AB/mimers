@@ -5,6 +5,7 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import SettingsLayout from '../../layouts/SettingsLayout.vue';
 import FormField from '../../components/FormField.vue';
 import HelpLink from '../../components/HelpLink.vue';
+import PasskeyList from '../../components/PasskeyList.vue';
 import PasswordForm from '../../components/PasswordForm.vue';
 import TwoFactorRequirementToggle from '../../components/TwoFactorRequirementToggle.vue';
 import TotpQrCode from '../../components/TotpQrCode.vue';
@@ -75,6 +76,8 @@ const props = defineProps({
     recoveryCodesRemaining: { type: Number, required: true },
     totpUri: { type: String, default: null },
     recoveryCodes: { type: Array, default: null },
+    /* Personens passkeys (issue 549): namn och tider, aldrig nyckelmaterial. */
+    passkeys: { type: Array, required: true },
     logins: { type: Array, required: true },
     /* Aktiva webbsessioner (ADR-0104 § 2): `key` är SHA-256 av sessions-id:t, aldrig id:t. */
     sessions: { type: Array, required: true },
@@ -363,6 +366,8 @@ function outcomeLabel(login) {
             :error="page.props.errors.require_two_factor ?? null"
         />
     </section>
+
+    <PasskeyList :passkeys="props.passkeys" :totp-enabled="props.totpEnabled" />
 
     <!--
         Inloggningshistoriken, issue 117. En <ul> med UiListRow i, som

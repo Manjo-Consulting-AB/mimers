@@ -109,6 +109,18 @@ class SecurityLog extends Model
     public const ACTION_PASSWORD_CHANGED = 'auth.password_changed';
 
     /**
+     * En passkey lades till (issue 549 · [[ADR-0105 Passkeys]] § 4). `meta`
+     * bär bara passkeyns namn; raden har enhetsnamnet som alla andra rader.
+     * Aldrig credential-id, publik nyckel eller något annat nyckelmaterial.
+     */
+    public const ACTION_PASSKEY_ADDED = 'auth.passkey_added';
+
+    /**
+     * En passkey togs bort (issue 549). Samma innehåll som ovan.
+     */
+    public const ACTION_PASSKEY_REMOVED = 'auth.passkey_removed';
+
+    /**
      * Ett adressbyte begärdes (issue 130).
      *
      * **Raden skrivs när begäran tas emot, inte när bytet sker.** Ett

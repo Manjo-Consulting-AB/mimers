@@ -205,6 +205,16 @@ return [
     ],
 
     /*
+     * En passkey lades till (issue 549 · [[ADR-0105 Passkeys]] § 4). Samma
+     * form som `password_changed` ovan: ett transaktionellt mejl, ingen notisrad.
+     */
+    'passkey_added' => [
+        'subject' => 'A passkey was added to your account',
+        'line' => 'The passkey ":name" was added to your account. It can now be used to log in.',
+        'not_you' => 'If this was not you, someone else has access to your account. Log in again, remove the passkey under Settings → Security, and change your password.',
+    ],
+
+    /*
      * Någon försökte registrera en adress som redan har ett konto (issue
      * 1057). Registreringens svar är detsamma för en ny och en befintlig
      * adress; det här mejlet är det enda ägaren får se.
