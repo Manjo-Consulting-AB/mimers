@@ -32,6 +32,16 @@ def valj_byggare(etiketter):
     return "deepseek"
 
 
+def byggforsok(byggare):
+    """Byggarens försök och sedan ett försök per modell uppåt i kedjan:
+    DeepSeek ×3, Sonnet, Opus. Ren funktion."""
+    forsok, nasta = [byggare] * BYGGFORSOK, ESKALERING[byggare]
+    while nasta:
+        forsok.append(nasta)
+        nasta = ESKALERING[nasta]
+    return forsok
+
+
 def notera(nummer, rubrik, text):
     """En kommentar från kön. Markören skiljer den från en människas."""
     gh.kommentera(nummer, f"{NOTISMARKOR}\n### {rubrik}\n{text}")
@@ -104,7 +114,7 @@ def bygg(issue, wt, byggare, gren):
     n = issue["nummer"]
     if not agent.usage_ok():
         raise Paus("usage-fönstret")
-    forsok = [byggare] * BYGGFORSOK + ([ESKALERING[byggare]] if ESKALERING[byggare] else [])
+    forsok = byggforsok(byggare)
     if byggare == "deepseek" and agent.is_peak():
         raise Paus("peak hours")
     gh.satt_etikett(n, IN_PROGRESS)
@@ -115,8 +125,8 @@ def bygg(issue, wt, byggare, gren):
     fallna = []  # (nr, modell, led, felrad) till PR-kroppens ## Byggförsök
 
     for i, modell in enumerate(forsok, 1):
-        if i == BYGGFORSOK + 1:
-            notis(f"⚠️ {NAMN[byggare]} föll {BYGGFORSOK} gånger på #{n} - eskalerar till {NAMN[modell]}.")
+        if i > BYGGFORSOK:
+            notis(f"⚠️ #{n}: försök {i - 1} föll - eskalerar till {NAMN[modell]}.")
             git.aterstall(wt, bas)
         print(f"--> Byggförsök {i}/{len(forsok)} ({NAMN[modell]})")
         svar = agent.bygg(modell, prompter.bygg(issue["kropp"], notisen, fel), wt)

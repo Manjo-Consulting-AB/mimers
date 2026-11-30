@@ -63,6 +63,9 @@ for namn, fakta, vantat in TABELL:
 fall("varv 1 byggaren", flode.modell_for_varv(t_(varv=0, varv_tak=4)), "deepseek")
 fall("varv 4 nästa modell", flode.modell_for_varv(t_(varv=3, varv_tak=4)), "sonnet")
 fall("opus har ingen över sig", flode.modell_for_varv({**t_(varv=3, varv_tak=4), "byggare": "opus"}), "opus")
+fall("DeepSeek går hela vägen till Opus", flode.byggforsok("deepseek"), ["deepseek"] * 3 + ["sonnet", "opus"])
+fall("Sonnet eskalerar till Opus", flode.byggforsok("sonnet"), ["sonnet"] * 3 + ["opus"])
+fall("Opus har ingen över sig i bygget", flode.byggforsok("opus"), ["opus"] * 3)
 fall("byggare ur etiketter", flode.valj_byggare(["model:sonnet", "model:opus"]), "opus")
 
 # --- tillståndet överlever kommentaren, även med --> i fynden -----------
