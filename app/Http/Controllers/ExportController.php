@@ -74,6 +74,10 @@ class ExportController extends Controller
      * index(): en export är byggd för exakt det beställaren nådde och hör till
      * henne — andras exporter av samma container syns inte.
      *
+     * Ordningen är `created_at` fallande och därefter `id` fallande, samma som
+     * kontoexportens lista (issue 1932): två beställningar i samma sekund
+     * hamnar annars i godtycklig ordning, och den nyaste ska alltid stå överst.
+     *
      * `exports` är `ExportResource`-rader, samma sex nycklar som `/api`
      * svarar med. Ingen `can`-flagga: grinden för att beställa är samma
      * `view()` som släppte in användaren hit, så det finns inget svar att
@@ -99,6 +103,7 @@ class ExportController extends Controller
             ->with('item')
             ->where('requested_by_user_id', $request->user()->id)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         // Issue 446: pärmen ingår i Pro. Fria konton får en rad om planen och

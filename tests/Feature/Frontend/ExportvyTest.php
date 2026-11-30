@@ -173,6 +173,35 @@ it('visar containerns exporter med nyaste först', function () {
 });
 
 /*
+ * Klart när: två rader med samma `created_at` sorteras på `id`, nyast först.
+ *
+ * Kolumnen har sekundupplösning, så två beställningar i samma sekund hade
+ * annars fått godtycklig ordning. Samma beställning som kontoexportens lista
+ * (issue 1932).
+ */
+it('sorterar två exporter med samma created_at på id, nyast först', function () {
+    withoutVite();
+
+    Carbon::setTestNow('2026-09-16 12:00:00');
+
+    [, $ägare, $container] = exportvyKontext();
+
+    $först = exportvyRad($container, $ägare, ['created_at' => now()]);
+    $sedan = exportvyRad($container, $ägare, ['created_at' => now()]);
+
+    expect($sedan->id)->toBeGreaterThan($först->id);
+
+    actingAs($ägare)
+        ->get(exportvyUrl($container))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('exports', 2)
+            ->where('exports.0.ulid', $sedan->ulid)
+            ->where('exports.1.ulid', $först->ulid)
+        );
+});
+
+/*
  * Klart när: en export kan beställas, svaret är omedelbart och raden visas
  * som pågående.
  *

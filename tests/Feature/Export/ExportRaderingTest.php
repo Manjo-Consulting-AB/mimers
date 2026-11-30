@@ -193,11 +193,11 @@ it('ritar en raderingsknapp utom när raden packas, och historiken har en mening
     $rad = File::get(resource_path('js/components/ExportRow.vue'));
     expect($rad)->toContain('const deletable = computed(() => canDeleteExport(props.row));');
     expect($rad)->toContain('v-if="deletable"');
-    expect($rad)->toContain('router.delete(`/containers/${props.containerUlid}/exports/${props.row.ulid}`');
+    expect($rad)->toContain('router.delete(props.deleteUrl');
     expect($rad)->toContain('<UiConfirmDialog');
 
     $sida = File::get(resource_path('js/pages/Containers/Export.vue'));
-    expect($sida)->toContain(':container-ulid="container.ulid"');
+    expect($sida)->toContain(':delete-url="`/containers/${container.ulid}/exports/${row.ulid}`"');
 
     $ui = require lang_path('en/ui.php');
     expect($ui['audit']['action']['export']['deleted'])->toBe(':user deleted an export');
