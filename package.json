@@ -9,14 +9,14 @@
     },
     "devDependencies": {
         "@inertiajs/vue3": "^3.11.0",
-        "@sentry/vite-plugin": "^11.18.0",
-        "@sentry/vue": "^11.18.0",
+        "@sentry/vite-plugin": "^11.19.0",
+        "@sentry/vue": "^11.19.0",
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-vue": "^6.0.11",
         "laravel-vite-plugin": "^3.2",
         "tailwindcss": "^4.3.3",
         "uqr": "^0.1.3",
-        "vite": "^8.3.8",
+        "vite": "^8.4.0",
         "vue": "^3.5.46"
     },
     "optionalDependencies": {
@@ -25,6 +25,6 @@
     "dependencies": {
         "@simplewebauthn/browser": "^14.0.0",
         "d3-force": "^3.0.1",
-        "lucide": "^1.81.0"
+        "lucide": "^1.82.0"
     }
 }
