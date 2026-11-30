@@ -176,13 +176,6 @@ onUnmounted(() => {
         >
             {{ form.processing ? t('common.pending.export') : t('export.create') }}
         </button>
-
-        <!--
-            Varför knappen är stängd, i ord: en avstängd knapp utan
-            förklaring är en återvändsgränd. Samma mening som felet ovan
-            säger, för det är samma tillstånd.
-        -->
-        <p v-if="hasOpenRow" class="mt-2 text-sm text-slate-600">{{ t('export.running_notice') }}</p>
     </form>
 
     <!--

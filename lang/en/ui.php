@@ -22,7 +22,7 @@ return [
         'pending' => [
             'default' => 'Working…',
             'upload' => 'Uploading…',
-            'export' => 'Preparing the export…',
+            'export' => 'Ordering export…',
             'pdf_binder' => 'Creating the PDF binder…',
             'complete' => 'Checking off…',
             'reopen' => 'Reopening…',
@@ -1099,12 +1099,10 @@ return [
         'transfer-accepted' => 'The container is yours. You will find it in the container list.',
         'transfer-rejected' => 'You have declined. The sender must send a new transfer if you change your mind.',
 
-        // Issue 67c decision 3. The order answers immediately, and the
-        // sentence says what happens next — that the row is already in the
-        // list and that it is being packed. Without it a click would look like
-        // it did nothing, because the new row is the only visible change.
-        // Issue 1702: the account export on the profile.
-        'account-export-requested' => 'Your account export has been ordered. It shows up below when it is ready.',
+        // Issue 565: a row in the export list is the confirmation, so ordering
+        // from the export page (and from the profile) flashes nothing. The one
+        // exception is a pdf_binder ordered from the item page — that page has
+        // no list, and the dialog shows that the pdf_binder is being created.
         'account-export-deleted' => 'The account export has been deleted.',
         'export-requested' => 'The export has been ordered. The bag is being packed and shows up here when it is done.',
 
@@ -5758,12 +5756,6 @@ return [
         // is none.
         'intro' => 'The export gathers the whole container in a ZIP file: items with categories, tags and notes, their costs and income, earlier versions and the attachments. It is free on every plan, and the file is a bag you fetch — not an archive you keep.',
         'create' => 'Order an export',
-
-        // Why the button is closed, in words (decision 4). A disabled button
-        // without an explanation is a dead end, and this sentence says the
-        // same thing as the error below: an export is being packed, the row is
-        // in the list.
-        'running_notice' => 'An export is already being packed. It is in the list below, and the button opens when it is done.',
 
         'list_heading' => 'Ordered exports',
         'empty' => 'No export has been ordered yet.',

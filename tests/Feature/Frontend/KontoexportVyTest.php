@@ -79,8 +79,29 @@ it('ritar kontoraden med ExportRow och etiketten export.kind.account', function 
 it('stänger knappen medan en rad packas och polllar bara propen', function () {
     $avsnitt = File::get(resource_path('js/components/AccountExportSection.vue'));
 
+    // Issue 565: samma väntetext som containerns exportsida — *Ordering
+    // export…* — medan anropet pågår.
     expect($avsnitt)->toContain('form.processing || hasOpenRow')
+        ->and($avsnitt)->toContain("form.processing ? t('common.pending.export') : t('settings.profile.account_export.create')")
         ->and($avsnitt)->toContain('onUnmounted');
+});
+
+/*
+ * Klart när (issue 565): domänfelet för en pågående export ritas fortfarande
+ * som en ruta ovanför knappen. (Avsnittet ritar det ur `errors.export`, som
+ * AccountExportController lägger på nyckeln `export`.)
+ */
+// vakt: AccountExportSection.vue rörs inte av issue 565 — avsnittet ritar redan felet ovanför knappen, och provet låser att det består.
+it('visar domänfelet för en pågående export ovanför knappen', function () {
+    $avsnitt = File::get(resource_path('js/components/AccountExportSection.vue'));
+
+    $fel = strpos($avsnitt, 'v-if="errorText"');
+    $knapp = strpos($avsnitt, 'type="submit"');
+
+    expect($fel)->not->toBeFalse()
+        ->and($knapp)->not->toBeFalse()
+        ->and($fel)->toBeLessThan($knapp)
+        ->and($avsnitt)->toContain('role="alert"');
 });
 
 it('ritar avsnittet utan vågrät rullning på 375 px', function () {

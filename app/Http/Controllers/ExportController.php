@@ -169,9 +169,10 @@ class ExportController extends Controller
 
         BuildContainerExport::dispatch($export);
 
-        return redirect()
-            ->route('containers.export', $container)
-            ->with('status', 'export-requested');
+        // Issue 565: ingen flash. Raden finns redan i listan när sidan ritas —
+        // redirecten skickar med den i `exports` — och ett meddelande bredvid
+        // hade fått läsaren att tro att raden var den gamla.
+        return redirect()->route('containers.export', $container);
     }
 
     /**

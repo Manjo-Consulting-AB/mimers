@@ -9,10 +9,12 @@ use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
+use function Pest\Laravel\withoutVite;
 
 /*
  * Issue 1702 · Kontoexportens beställning på webben, nedladdningen och
@@ -55,7 +57,9 @@ it('köar en kontoexport och skriver account.export_requested i säkerhetsloggen
 
     actingAs($user)->post('/settings/account-export')
         ->assertRedirect('/settings/profile')
-        ->assertSessionHas('status', 'account-export-requested');
+        // Issue 565: ingen flash. Den nya raden ligger först i `accountExports`
+        // när profilen ritas, och listan är bekräftelsen.
+        ->assertSessionMissing('status');
 
     $export = Export::query()->sole();
 
@@ -72,6 +76,37 @@ it('köar en kontoexport och skriver account.export_requested i säkerhetsloggen
     expect($rad->user_id)->toBe($user->id)
         ->and($rad->account_id)->toBe($konto->id)
         ->and($rad->meta)->toBe(['export' => $export->ulid]);
+});
+
+/*
+ * Klart när (issue 565): en POST följd av redirecten ger en Inertia-sida där
+ * `accountExports[0]` är den nya raden med status `pending`, och den äldre
+ * `ready`-raden står efter. Samma prov som containerns exportsida
+ * (ExportvyTest), så att de två flödena låses lika.
+ */
+// vakt: redirecten skickar redan med den nya raden (issuen beskriver det som befintligt beteende); provet låser att den ligger först, före en äldre färdig.
+it('lägger den nya raden först i accountExports efter redirecten, före en äldre färdig', function () {
+    withoutVite();
+
+    [$konto, $user] = kontoMedMedlem();
+
+    $äldre = kontoexportBestFärdig($konto, $user);
+
+    $svar = actingAs($user)
+        ->followingRedirects()
+        ->post('/settings/account-export');
+
+    $ny = Export::query()->where('id', '!=', $äldre->id)->sole();
+
+    $svar->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Settings/Profile')
+            ->has('accountExports', 2)
+            ->where('accountExports.0.ulid', $ny->ulid)
+            ->where('accountExports.0.status', Export::STATUS_PENDING)
+            ->where('accountExports.1.ulid', $äldre->ulid)
+            ->where('accountExports.1.status', Export::STATUS_READY)
+        );
 });
 
 it('ger account_export.in_progress när en export redan pågår, och skriver ingen rad', function () {

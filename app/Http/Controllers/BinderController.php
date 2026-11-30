@@ -52,9 +52,10 @@ class BinderController extends Controller
 
         $this->order($request, $container, null, $exports, $translator, $recordSecurityEvent);
 
-        return redirect()
-            ->route('containers.export', $container)
-            ->with('status', 'export-requested');
+        // Issue 565: ingen flash på exportsidan — raden ligger först i listan
+        // efter redirecten. Den som beställer från itemets sida får däremot
+        // fortfarande `export-requested`: den sidan har ingen lista.
+        return redirect()->route('containers.export', $container);
     }
 
     public function storeForItem(
