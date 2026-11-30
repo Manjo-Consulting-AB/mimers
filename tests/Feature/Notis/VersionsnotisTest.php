@@ -174,6 +174,15 @@ it('har klockans mening i frontendkoden och språkfilen', function () {
         ->and(trans('ui.inbox.release.published', ['version' => 'v1.2.3']))->toBe("Mimers v1.2.3 is out. See what's new.");
 });
 
+it('har radens mening i språkfilen och skickar versionen till uppslaget', function () {
+    expect(trans('ui.notifications.list.type.release.published', ['version' => 'v1.2.3']))
+        ->toBe("Mimers v1.2.3 is out. See what's new.");
+
+    $rad = file_get_contents(resource_path('js/components/NotificationRow.vue'));
+
+    expect($rad)->toContain('version: payload.version');
+});
+
 it('är kommandot registrerat', function () {
     expect(class_exists(ChangelogAnnounce::class))->toBeTrue();
 });

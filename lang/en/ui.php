@@ -2167,6 +2167,9 @@ return [
             // its payload, and the two sentences say the same as the email in
             // lang/en/notiser.php: who deleted the container, and why.
             'type' => [
+                // Issue 566, ADR-0106 § Tillägg 2026-11-30: same sentence as
+                // inbox.release.published, so the bell and the row agree.
+                'release' => ['published' => 'Mimers :version is out. See what\'s new.'],
                 'container' => [
                     'deleted' => [
                         'owner_deleted' => 'The container ":container" was deleted by its owner, who deleted their account. You no longer have access to it, or to anything you added there.',

@@ -167,6 +167,7 @@ const message = computed(() => {
         percent: payload.percent,
         owner: payload.owner,
         person: payload.person,
+        version: payload.version,
     });
 
     return text === key ? t('notifications.list.fallback') : text;
