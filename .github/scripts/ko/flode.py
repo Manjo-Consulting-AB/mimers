@@ -121,11 +121,14 @@ def bygg(issue, wt, byggare, gren):
         svar = agent.bygg(modell, prompter.bygg(issue["kropp"], notisen, fel), wt)
         text = kropp.las_kroppsfil(wt) or svar
         if not git.ocommittat(wt):
+            print(f"  ✗ Försök {i}: inga ändrade filer")
             fel += f"\n--- Försök {i} ---\nDu ändrade ingen fil. Skriv koden som löser issuen.\n"
             continue
         gron, led, ut = lokalt.grind(wt)
         if gron:
+            print(f"  ✓ Försök {i}: grinden grön")
             break
+        print(f"  ✗ Försök {i} föll i {led}:\n{kapa(ut, 800)}")
         if led == lokalt.LED_TESTER and not bas_provad:
             bas_provad = True
             rod, bas_ut = lokalt.sviten_rod_pa_basen(wt)
@@ -256,11 +259,13 @@ def atgarda(issue, pr, t, wt, gren):
     if git.ocommittat(wt):
         gron, led, ut = lokalt.grind(wt)
         if not gron:
+            print(f"  ✗ Åtgärdsvarv {t['varv']} föll i {led} och backas:\n{kapa(ut, 800)}")
             git.aterstall(wt, pr["head"])
             t["fynd"] += f"\n\nFörra åtgärden föll i den lokala grinden ({led}) och backades:\n```\n{kapa(ut, 1500)}\n```"
             return
         filer = git.commit(wt, f"Åtgärda fynd från {kalla}, varv {t['varv']} ({NAMN[modell]})")
     elif not ny_text:
+        print(f"  ✗ Åtgärdsvarv {t['varv']}: inga ändringar")
         t["fynd"] += "\n\nFörra varvet ändrade ingen fil. Peka ut fil och rad för varje fynd och ändra koden."
         return
 
