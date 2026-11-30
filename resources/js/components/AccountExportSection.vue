@@ -1,19 +1,18 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
-import UiConfirmDialog from './UiConfirmDialog.vue';
-import { formatDate } from './accessPresentation.js';
-import { formatByteSize } from './attachmentPresentation.js';
-import { canDeleteExport, canDownloadExport, exportStatus, isExpiredExport, isOpenExport, remainingLabel } from './exportPresentation.js';
+import ExportRow from './ExportRow.vue';
+import { isOpenExport } from './exportPresentation.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
  * Kontoexporten på profilen, se issue 1702 och [[ADR-0098 Kontoexporten]].
  *
  * Avsnittet har tre delar: vad filen innehåller, knappen som beställer den och
- * listan över personens egna kontoexporter. Raderna har samma form som
- * containerns exportsida (ExportRow) och bär samma ord ur `export.*`, men
- * raderingen går mot `/settings/account-exports/{ulid}`.
+ * listan över personens egna kontoexporter. Raderna ritas av ExportRow, samma
+ * komponent som containerns exportsida (issue 1932); den bär status, datum,
+ * storlek, tillgänglighet och nedladdning, och raderar mot den `delete-url`
+ * avsnittet skickar — `/settings/account-exports/{ulid}`.
  *
  * Väntan hanteras som på containerns exportsida: så länge en rad är `pending`
  * eller `running` laddas bara `accountExports`-propen om, med en timer som
@@ -79,27 +78,6 @@ onUnmounted(() => {
     clearPoll();
 });
 
-/* Raderingen: en dialog för den rad som valts. */
-const target = ref(null);
-const deleteTrigger = ref(null);
-const deleting = ref(false);
-
-function openDelete(row, element) {
-    deleteTrigger.value = element;
-    target.value = row;
-}
-
-function destroy() {
-    router.delete(`/settings/account-exports/${target.value.ulid}`, {
-        preserveScroll: true,
-        onStart: () => { deleting.value = true; },
-        onFinish: () => {
-            deleting.value = false;
-            target.value = null;
-        },
-    });
-}
-
 const errorText = computed(() => page.props.errors?.export ?? null);
 </script>
 
@@ -137,59 +115,13 @@ const errorText = computed(() => page.props.errors?.export ?? null);
             </p>
 
             <ul v-else class="mt-2 flex flex-col gap-2">
-                <li
+                <ExportRow
                     v-for="row in exports"
                     :key="row.ulid"
-                    class="flex flex-col gap-1 rounded border px-4 py-2 text-sm"
-                    :class="exportStatus(row) === 'failed' ? 'border-red-300 bg-red-50' : 'border-slate-300 bg-white'"
-                >
-                    <span class="text-xs font-semibold uppercase text-slate-600">{{ t('settings.profile.account_export.kind') }}</span>
-
-                    <span class="font-medium text-slate-800">{{ t(`export.status.${exportStatus(row)}`) }}</span>
-
-                    <span class="text-xs text-slate-600">
-                        {{ t('export.created_at', { date: formatDate(row.created_at, page.props.locale) }) }}
-                    </span>
-
-                    <span v-if="formatByteSize(row.byte_size) !== null" class="text-slate-700">
-                        {{ t('export.size', { size: formatByteSize(row.byte_size) }) }}
-                    </span>
-
-                    <span v-if="row.status === 'ready' && ! isExpiredExport(row)" class="text-xs text-slate-600">
-                        {{ remainingLabel(t, row.expires_at) }}
-                    </span>
-
-                    <a
-                        v-if="canDownloadExport(row)"
-                        :href="`/exports/${row.ulid}/download`"
-                        class="inline-flex min-h-11 items-center self-start font-medium text-blue-700 hover:underline"
-                    >
-                        {{ t('export.download') }}
-                    </a>
-
-                    <button
-                        v-if="canDeleteExport(row)"
-                        type="button"
-                        :disabled="deleting"
-                        class="inline-flex min-h-11 items-center self-start rounded-control border border-danger px-3 text-body font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
-                        @click="openDelete(row, $event.currentTarget)"
-                    >
-                        {{ t('export.delete') }}
-                    </button>
-                </li>
+                    :row="row"
+                    :delete-url="`/settings/account-exports/${row.ulid}`"
+                />
             </ul>
         </div>
-
-        <UiConfirmDialog
-            :open="target !== null"
-            :heading="t('export.delete_heading')"
-            :body="target && canDownloadExport(target) ? t('export.delete_body_active') : t('export.delete_body_inactive')"
-            :confirm-label="t('export.delete')"
-            tone="danger"
-            :pending="deleting"
-            :trigger="deleteTrigger"
-            @confirm="destroy"
-            @cancel="target = null"
-        />
     </section>
 </template>

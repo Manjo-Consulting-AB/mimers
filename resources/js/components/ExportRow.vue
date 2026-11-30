@@ -40,8 +40,13 @@ import { useTranslations } from '../composables/useTranslations.js';
 const props = defineProps({
     /* En rad ur App\Http\Resources\ExportResource. */
     row: { type: Object, required: true },
-    /* Containerns ULID, för raderingsrutten (issue 1564). */
-    containerUlid: { type: String, required: true },
+    /*
+     * Radens egen raderingsrutt (issue 1564, 1932): containerns export svarar
+     * `/containers/{ulid}/exports/{ulid}` och kontoexporten
+     * `/settings/account-exports/{ulid}`. Raden bygger den inte själv, så
+     * samma komponent kan rita båda listorna ([[ADR-0098 Kontoexporten]]).
+     */
+    deleteUrl: { type: String, required: true },
 });
 
 const { t } = useTranslations();
@@ -66,7 +71,7 @@ function openDelete(element) {
 }
 
 function destroy() {
-    router.delete(`/containers/${props.containerUlid}/exports/${props.row.ulid}`, {
+    router.delete(props.deleteUrl, {
         preserveScroll: true,
         onStart: () => { deleting.value = true; },
         onFinish: () => {
@@ -76,8 +81,21 @@ function destroy() {
     });
 }
 
-/* Slaget som etikett; `binder` heter `pdf_binder` i katalogen (SprakTest). */
-const kindKey = computed(() => (props.row.kind === 'binder' ? 'export.kind.pdf_binder' : 'export.kind.zip'));
+/*
+ * Slaget som etikett; `binder` heter `pdf_binder` i katalogen (SprakTest), och
+ * en kontoexport (issue 1932) har sin egen nyckel.
+ */
+const kindKey = computed(() => {
+    if (props.row.kind === 'binder') {
+        return 'export.kind.pdf_binder';
+    }
+
+    if (props.row.kind === 'account') {
+        return 'export.kind.account';
+    }
+
+    return 'export.kind.zip';
+});
 
 /* En pärm om ett item bär itemets namn (issue 447): *PDF binder · {item}*. */
 const kindLabel = computed(() => (props.row.kind === 'binder' && props.row.item

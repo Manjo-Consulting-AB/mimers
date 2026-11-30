@@ -1642,7 +1642,6 @@ return [
                 'retention' => 'The file is deleted 24 hours after it is ready.',
                 'list_heading' => 'Your account exports',
                 'empty' => 'You have not exported your account yet.',
-                'kind' => 'Account export',
             ],
 
             /*
@@ -5793,6 +5792,8 @@ return [
             'pdf_binder' => 'PDF binder',
             // Issue 447: the one-item variant carries the item's name.
             'pdf_binder_item' => 'PDF binder · :item',
+            // Issue 1932: the row on the profile uses the same words.
+            'account' => 'Account export',
         ],
 
         // The dialog on the item page (issue 447).

@@ -43,8 +43,31 @@ it('har ordlistan och avsnittet på profilen', function () {
         ->and($lang)->toContain("'heading' => 'Export your account'")
         ->and($profil)->toContain('<AccountExportSection')
         ->and($avsnitt)->toContain("form.post('/settings/account-export'")
-        ->and($avsnitt)->toContain('/exports/${row.ulid}/download')
+        ->and($avsnitt)->toContain('<ExportRow')
+        ->and($avsnitt)->toContain(':delete-url="`/settings/account-exports/${row.ulid}`"')
         ->and($avsnitt)->toContain("only: ['accountExports']");
+});
+
+/*
+ * Klart när: kontoexportens rader ritas av ExportRow — samma komponent som
+ * containerns exportlista (issue 1932) — och en kontoexport får etiketten
+ * `export.kind.account`.
+ *
+ * Avsnittet har ingen egen `<li>` för en rad, och den gamla nyckeln
+ * `settings.profile.account_export.kind` finns inte kvar.
+ */
+it('ritar kontoraden med ExportRow och etiketten export.kind.account', function () {
+    $rad = File::get(resource_path('js/components/ExportRow.vue'));
+    $avsnitt = File::get(resource_path('js/components/AccountExportSection.vue'));
+    $lang = require lang_path('en/ui.php');
+
+    expect($rad)->toContain("props.row.kind === 'account'")
+        ->and($rad)->toContain("'export.kind.account'")
+        ->and($lang['export']['kind']['account'])->toBe('Account export')
+        ->and($lang['settings']['profile']['account_export'])->not->toHaveKey('kind')
+        ->and($avsnitt)->toContain('<ExportRow')
+        ->and($avsnitt)->toContain(':delete-url="`/settings/account-exports/${row.ulid}`"')
+        ->and($avsnitt)->not->toContain('<li');
 });
 
 it('stänger knappen medan en rad packas och polllar bara propen', function () {
