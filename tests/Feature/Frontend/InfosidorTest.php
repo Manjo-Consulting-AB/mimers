@@ -177,3 +177,87 @@ it('har de nio avsnitten på /security och länkar dit från båda sidfötterna'
         expect(infosidorKalla($fil))->toContain('href="/security"')->toContain('auth.landing.links.security');
     }
 });
+
+/*
+ * Issue 1912 (M107) · Biträdesavtalet preciseras — sidorna säger samma sak
+ * som ADR-0104 § 6, § 7 och § 13. Fraser som ska finnas och fraser som inte
+ * får finnas, ett prov per sida.
+ */
+it('har dpa.md i linje med ADR-0104', function () {
+    $md = File::get(lang_path('en/pages/dpa.md'));
+
+    foreach ([
+        'In a shared container, we do not decide who is the controller of the personal data in it.',
+        'we follow the instructions of the account that owns the container',
+        'It lasts until the data is deleted as described in section 9.',
+        'as described on our [Security page](/security) in the version given by its date. The Security page forms part of this DPA.',
+        'earlier versions are available on request',
+        "not use the customer's personal data for our own purposes",
+        'We do not engage that provider as a subprocessor.',
+        'is covered by this DPA. The provider\'s further processing',
+        'at most once a year, with at least 30 days\' notice',
+        'a confirmed incident or reasonable indication of material non-compliance',
+        'Content in a container owned by another account stays in that container (see section 1).',
+        'up to 30 days',
+        'if a backup is restored, the deletions are applied again',
+        'including liability under Article 82',
+    ] as $fras) {
+        expect($md)->toContain($fras);
+    }
+
+    foreach (['lasts as long as the account exists', 'is not covered by this DPA', 'not a transfer by us'] as $fras) {
+        expect($md)->not->toContain($fras);
+    }
+});
+
+it('har privacy.md i linje med ADR-0104', function () {
+    $md = File::get(lang_path('en/pages/privacy.md'));
+
+    foreach ([
+        'our subprocessors may not use it for that purpose either',
+        'including whether the provider uses the information to train its models.',
+        'reopened when it is used again',
+        '- Content in containers you own is deleted.',
+        'stays in those containers, without being linked to your account.',
+        'Deleting your account does not delete content in containers owned by other accounts.',
+    ] as $fras) {
+        expect($md)->toContain($fras);
+    }
+
+    foreach (['we do not let anyone else do so', 'Content in shared containers may be affected'] as $fras) {
+        expect($md)->not->toContain($fras);
+    }
+});
+
+it('har terms.md i linje med ADR-0104', function () {
+    $md = File::get(lang_path('en/pages/terms.md'));
+
+    expect($md)
+        ->toContain('is reopened when it is used again before it is deleted.')
+        ->toContain('This includes liability and rights under the GDPR.');
+});
+
+it('har security.md i linje med ADR-0104', function () {
+    $md = File::get(lang_path('en/pages/security.md'));
+
+    expect($md)->toContain('The agent stays connected as long as it is used at least every 30 days');
+    expect($md)->not->toContain('renewed for up to 30 days');
+});
+
+it('har subprocessors.md i linje med ADR-0104 och lämnar Paddle och Inleed orörda', function () {
+    $md = File::get(lang_path('en/pages/subprocessors.md'));
+
+    expect($md)
+        ->toContain('Recipient details and the content of service and transactional emails')
+        ->toContain('Filtering reduces, but cannot rule out, personal data in a report.')
+        ->toContain('Paddle is the Merchant of Record for all orders and handles payments under its own terms.')
+        ->toContain('| Inleed | Hosting and infrastructure | Application database, stored files and operational logs | Sweden and France (EU) |');
+});
+
+it('daterar bara de sidor som ändrats den 30 november 2026', function () {
+    foreach (['dpa', 'privacy', 'terms', 'security', 'subprocessors'] as $sida) {
+        expect(File::get(lang_path("en/pages/{$sida}.md")))->toStartWith('**Last updated: 30 November 2026**');
+    }
+
+    expect(File::get(lang_path('en/pages/refund-policy.md')))->not->toStartWith('**Last updated: 30 November 2026**');
+});

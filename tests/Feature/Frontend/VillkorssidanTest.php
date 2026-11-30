@@ -49,7 +49,7 @@ function villkorssidanKropp(): string
 
 /*
  * Klart när: de arton numrerade rubrikerna från *1. About Mimers* till
- * *18. Contact* ritas som `<h2>`, raden *Last updated: 29 November 2026*
+ * *18. Contact* ritas som `<h2>`, raden *Last updated: 30 November 2026*
  * finns, och `body` har ingen `<h1>` — sidans rubrik kommer ur
  * `info.terms.title`.
  */
@@ -91,7 +91,7 @@ it('visar de 18 numrerade rubrikerna som h2 och uppdateringsdatumet', function (
     }
 
     expect(substr_count($body, '<h2'))->toBe(18)
-        ->and($body)->toContain('Last updated: 29 November 2026')
+        ->and($body)->toContain('Last updated: 30 November 2026')
         ->and($body)->not->toContain('<h1');
 });
 

@@ -89,7 +89,7 @@ it('visar uppdateringsdatumet och ritar tabellen med Inleed, Mailgun och Sentry'
     $body = underbitradenKropp();
 
     expect(substr_count($body, '<table>'))->toBe(1)
-        ->and($body)->toContain('Last updated: 23 November 2026')
+        ->and($body)->toContain('Last updated: 30 November 2026')
         ->and($body)->toContain('<th>Provider</th>')
         ->and($body)->toContain('<th>Purpose</th>')
         ->and($body)->toContain('<th>Data and processing scope</th>')

@@ -1,4 +1,4 @@
-**Last updated: 29 November 2026**
+**Last updated: 30 November 2026**
 
 This page answers the security questions we are asked most. It promises nothing that we do not do. Where something is not done, we say so.
 
@@ -32,7 +32,7 @@ You can see your own sign-ins and active sessions on `/settings/security`, and y
 - The owner of an account can require two-factor from the people they share with.
 - Web sessions expire after 2 hours of inactivity.
 - API tokens are valid for 90 days.
-- An agent's OAuth token is valid for 1 hour and is renewed for up to 30 days.
+- An agent's OAuth token is valid for 1 hour. The agent stays connected as long as it is used at least every 30 days, until you disconnect it or change your password.
 - You disconnect agents on `/settings/agents`. Changing your password signs out all your other sessions and agents.
 
 ## AI

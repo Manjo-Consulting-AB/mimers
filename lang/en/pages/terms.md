@@ -1,4 +1,4 @@
-**Last updated: 29 November 2026**
+**Last updated: 30 November 2026**
 
 These Terms of Use ("Terms") govern your access to and use of Mimers, including its website, applications, APIs and related services.
 
@@ -160,6 +160,8 @@ The current inactivity process is:
 - After 15 months of inactivity, the account may be closed and made read-only.
 - After 18 months of inactivity, the account and its associated content may be deleted.
 
+An account closed for inactivity is reopened when it is used again before it is deleted.
+
 An active paid subscription exempts an account from this inactivity process.
 
 Account activity may include use of the website, REST API or authorised agent integrations. Not every background process or automated activity necessarily counts as account activity.
@@ -249,7 +251,7 @@ To the extent permitted by applicable law, Manjo Consulting AB is not liable for
 
 We are not responsible for disputes between users or for the consequences of access granted by a container owner to invited users.
 
-Nothing in these Terms excludes or limits liability where such exclusion or limitation is prohibited by applicable law.
+Nothing in these Terms excludes or limits liability where such exclusion or limitation is prohibited by applicable law. This includes liability and rights under the GDPR.
 
 **For paid plans**, and subject to the exceptions above, our total aggregate liability arising out of or in connection with Mimers or these Terms is limited to the total subscription fees you paid for the relevant Mimers plan during the twelve (12) months immediately preceding the event giving rise to the claim.
 

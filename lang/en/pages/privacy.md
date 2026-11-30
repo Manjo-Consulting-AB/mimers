@@ -1,4 +1,4 @@
-**Last updated: 29 November 2026**
+**Last updated: 30 November 2026**
 
 ## 1. Introduction
 
@@ -193,7 +193,7 @@ The fact that an AI agent is authorised to access Mimers does not give it access
 
 **No AI training or content analysis by us**
 
-We do not use the content customers put in Mimers to train AI models, and we do not let anyone else do so. We do not analyse the content for advertising, profiling or sale. We read it only when operations, security, support or the law require it, as section 5 describes. An AI agent that you connect yourself is governed by that provider's terms, as described above.
+We do not use the content customers put in Mimers to train AI models, and our subprocessors may not use it for that purpose either. We do not analyse the content for advertising, profiling or sale. We read it only when operations, security, support or the law require it, as section 5 describes. An AI agent that you connect yourself is governed by that provider's terms, including whether the provider uses the information to train its models.
 
 ## 10. Who may receive personal data?
 
@@ -238,6 +238,8 @@ If an account becomes inactive, we may apply the following process:
 - After 15 months, the account may be placed in read-only mode.
 - After 18 months, the account may be deleted.
 
+An account made read-only for inactivity is reopened when it is used again.
+
 **Technical and security records**
 
 | Data | Retention |
@@ -280,7 +282,8 @@ When an account is deleted:
 - Your account and personal account information are removed.
 - Your personal data is deleted or anonymised where appropriate.
 - You lose access to containers shared with you, in accordance with the applicable access and ownership rules.
-- Content in shared containers may be affected by the deletion, and other members may be notified.
+- Content in containers you own is deleted.
+- Content you added to containers owned by other accounts stays in those containers, without being linked to your account. Other members may be notified.
 - Audit and security logs may remain for their applicable retention periods.
 - Information subject to a valid legal preservation requirement may be retained for as long as necessary.
 

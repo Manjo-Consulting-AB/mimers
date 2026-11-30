@@ -83,7 +83,7 @@ it('visar de 18 numrerade rubrikerna som h2 och uppdateringsdatumet', function (
         $senast = $position;
     }
 
-    expect($body)->toContain('Last updated: 29 November 2026');
+    expect($body)->toContain('Last updated: 30 November 2026');
 });
 
 it('ritar ändamålstabellen i § 4 och fristtabellen i § 12 som tabeller', function () {
@@ -194,7 +194,7 @@ it('renderar /about och /terms med body', function () {
 it('lovar att innehållet inte tränar AI-modeller', function () {
     $body = integritetspolicyKropp();
 
-    expect($body)->toContain('We do not use the content customers put in Mimers to train AI models, and we do not let anyone else do so.')
+    expect($body)->toContain('We do not use the content customers put in Mimers to train AI models, and our subprocessors may not use it for that purpose either.')
         ->and($body)->toContain('We do not analyse the content for advertising, profiling or sale.');
 });
 
