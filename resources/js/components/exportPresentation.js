@@ -1,21 +1,24 @@
 /*
  * Presentationen av en exportrad, se issue 67c § Beslut 3, 4, 5 och 6.
  *
- * **Formen är papperskorgsradens** (62a § Beslut 4): `expires_at` kommer ur
- * App\Http\Resources\ExportResource, och den återstående tiden räknas och
- * formuleras här. `t()` har ingen pluralisering (issue 52 § Beslut 4), så de
- * tre fallen är tre nycklar under `export.expires.*` — samma två pluralnycklar
- * som 62a, med exportens egna ord (Beslut 8: nycklarna bor under `export.*`
- * och aldrig i en sträng här). Tröskeln är densamma: mindre än ett dygn är
- * "gallras idag", inte "0 dagar".
+ * **Formen är papperskorgsradens** (62a § Beslut 4) så långt den räcker:
+ * `expires_at` kommer ur App\Http\Resources\ExportResource, och raden är
+ * utgången när tiden passerat. Sedan issue 564 skriver datumregeln
+ * (resources/js/composables/useRelativeDate.js) ut både beställningstiden och
+ * utgångstiden — den räknar och formulerar tid, och den här modulen svarar
+ * bara på vilket tillstånd raden har och vilka åtgärder den får bära.
+ * Nycklarna under `export.expires` och `remainingLabel()` togs bort med samma
+ * issue: en färdig rad säger *Available until* med datum och klockslag, inte
+ * hur många hela dygn som återstår.
  *
  * Egen modul och inte rader i vyn, av samma skäl som trashPresentation.js
- * ligger här: räkningen går att pröva, en mall går inte.
+ * ligger här: valen går att pröva, en mall går inte.
  *
  * **"Pågående" är två statusar och ett begrepp** (Beslut 3 och 4). Jobbet
  * sätter raden `pending` och sedan `running`, och för den som väntar är de
- * samma sak — påsen packas. Sidan pollar så länge NÅGON rad är öppen, och
- * knappen är avstängd under samma villkor.
+ * samma sak — exporten genereras. Sidan pollar så länge NÅGON rad är öppen,
+ * och knappen är avstängd under samma villkor. Orden är *Generating* för
+ * båda sedan issue 564.
  *
  * **"Klar att hämta" är `ready` och inte utgången** (Beslut 5). `expires_at`
  * sätts av jobbet och gallringen (41b) sätter statusen `expired` — men den
@@ -72,24 +75,4 @@ export function canDeleteExport(row) {
  */
 export function exportStatus(row, now = new Date()) {
     return isExpiredExport(row, now) ? 'expired' : row.status;
-}
-
-/*
- * Den återstående tiden på en färdig exportrad. Servern skickar `expires_at`
- * — den återstående tiden är härledd ur jobbets `expires_at` och lagras
- * aldrig på annat håll. Golvet gör att 0,9 dygn blir "idag" i stället för
- * "0 dagar", och att drygt ett dygn blir singular.
- */
-export function remainingLabel(t, expiresAt, now = new Date()) {
-    const days = Math.floor((new Date(expiresAt).getTime() - now.getTime()) / 86400000);
-
-    if (days < 1) {
-        return t('export.expires.today');
-    }
-
-    if (days === 1) {
-        return t('export.expires.day');
-    }
-
-    return t('export.expires.days', { days });
 }

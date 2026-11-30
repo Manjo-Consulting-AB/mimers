@@ -64,6 +64,12 @@ it('ritar kontoraden med ExportRow och etiketten export.kind.account', function 
     expect($rad)->toContain("props.row.kind === 'account'")
         ->and($rad)->toContain("'export.kind.account'")
         ->and($lang['export']['kind']['account'])->toBe('Account export')
+        // Issue 564: kontoexporten får samma ord, beställningstid och
+        // utgångstid, eftersom den ritas av samma komponent.
+        ->and($rad)->toContain('eventDate(props.row.created_at).text')
+        ->and($rad)->toContain("t('export.generating_hint')")
+        ->and($rad)->toContain("t('export.available_until'")
+        ->and($rad)->toContain('aria-live="polite"')
         ->and($lang['settings']['profile']['account_export'])->not->toHaveKey('kind')
         ->and($avsnitt)->toContain('<ExportRow')
         ->and($avsnitt)->toContain(':delete-url="`/settings/account-exports/${row.ulid}`"')

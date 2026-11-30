@@ -311,6 +311,17 @@ it('visar en misslyckad export som misslyckad och låter den beställas om', fun
     actingAs($ägare)->post(exportvyUrl($container))->assertRedirect(exportvyUrl($container));
 
     expect(Export::query()->count())->toBe(2);
+
+    // En misslyckad rad har ingen nedladdningslänk och säger ingenting om en
+    // äldre exports utgångstid: `canDownloadExport()` kräver `ready`, och
+    // mallen grindar både länken och *Available until* på det.
+    $modul = File::get(resource_path('js/components/exportPresentation.js'));
+    $rad = File::get(resource_path('js/components/ExportRow.vue'));
+
+    expect($modul)->toContain("return row.status === 'ready' && ! isExpiredExport(row, now);")
+        ->and($rad)->toContain('const downloadable = computed(() => canDownloadExport(props.row));')
+        ->and($rad)->toContain('v-if="downloadable"')
+        ->and($rad)->toContain("props.row.status === 'ready' && ! isExpiredExport(props.row)");
 });
 
 /*
@@ -487,50 +498,95 @@ it('laddar bara om exporter, slutar när ingen rad är öppen och river timern',
 });
 
 /*
- * Beslut 5 och 7: raden väljer mening på den återstående tiden — sista dygnet
- * skrivs som "gallras idag", en dag kvar i singular — och sidan säger vad
- * påsen innehåller innan man beställer.
+ * Issue 564 · [[M109 Återkopplingen i exportflödet]]: raden säger ett ord om
+ * vad som händer — *Generating*, *Ready*, *Failed* eller *Expired* — och en
+ * rad som genereras bär en mening under statusen.
  *
- * Valet av nyckel bor i exportPresentation.js, för `t()` har ingen
- * pluralisering (issue 52 § Beslut 4) och en mall går inte att pröva.
+ * `pending` och `running` delar ordet med flit: för den som väntar är de
+ * samma sak, och jobbet passerar båda på väg mot `ready`. Snurran är
+ * dekorativ (`aria-hidden`) och står still när rörelse reduceras.
  */
-it('väljer mening på den återstående tiden och säger vad påsen innehåller', function () {
-    $modul = File::get(resource_path('js/components/exportPresentation.js'));
+it('säger Generating, Ready, Failed och Expired, och en hint under en rad som genereras', function () {
+    $rad = File::get(resource_path('js/components/ExportRow.vue'));
 
-    expect($modul)->toContain("t('export.expires.today')");
-    expect($modul)->toContain("t('export.expires.day')");
-    expect($modul)->toContain("t('export.expires.days', { days })");
-    // Trösklarna: mindre än ett dygn är "idag" och aldrig "0 dagar", exakt
-    // ett dygn är singular.
-    expect($modul)->toContain('days < 1');
-    expect($modul)->toContain('days === 1');
+    expect($rad)->toContain('t(`export.status.${status}`)')
+        ->and($rad)->toContain('v-if="generating"')
+        ->and($rad)->toContain("t('export.generating_hint')")
+        ->and($rad)->toContain('aria-hidden="true"')
+        ->and($rad)->toContain('animate-spin')
+        ->and($rad)->toContain('motion-reduce:animate-none');
 
-    $sv = require lang_path('en/ui.php');
-    $en = require lang_path('en/ui.php');
+    $lang = require lang_path('en/ui.php');
 
-    foreach (['today', 'day', 'days'] as $nyckel) {
-        expect($sv['export']['expires'][$nyckel])->not->toBe('');
-        expect($en['export']['expires'][$nyckel])->not->toBe('');
-    }
+    expect($lang['export']['status'])->toMatchArray([
+        'pending' => 'Generating',
+        'running' => 'Generating',
+        'ready' => 'Ready',
+        'failed' => 'Failed',
+        'expired' => 'Expired',
+    ])->and($lang['export']['generating_hint'])->toBe('Your export is being generated.');
 
-    expect($sv['export']['expires']['today'])->not->toContain('0');
-    expect($sv['export']['expires']['days'])->toContain(':days');
-
-    // Vad påsen omfattar står på sidan, inte bara i API:ets dokumentation
+    // Vad exporten omfattar står på sidan, inte bara i API:ets dokumentation
     // (Beslut 7).
-    expect($sv['export']['intro'])->not->toBe('');
-    expect($en['export']['intro'])->not->toBe('');
-
     $sida = File::get(resource_path('js/pages/Containers/Export.vue'));
 
     expect($sida)->toContain("t('export.intro')");
+});
 
-    // Varje status kolumnen kan ha har en mening — annars
-    // visar listan en rå status för någon.
-    foreach (['pending', 'running', 'ready', 'failed', 'expired'] as $status) {
-        expect($sv['export']['status'][$status])->not->toBe('');
-        expect($en['export']['status'][$status])->not->toBe('');
-    }
+/*
+ * Klart när (issue 564): beställningstiden skrivs med `eventDate()` och bär
+ * därför klockslag. `ExportRow` formaterar inget datum själv — det äger
+ * datumregeln, och `DatumregelTest` fäller en egen `Intl`-kallelse.
+ */
+it('skriver beställningstiden med eventDate och formaterar inget datum själv', function () {
+    $rad = File::get(resource_path('js/components/ExportRow.vue'));
+
+    expect($rad)->toContain("import { useRelativeDate } from '../composables/useRelativeDate.js'")
+        ->and($rad)->toContain('const { eventDate, absoluteDateTime } = useRelativeDate();')
+        ->and($rad)->toContain('eventDate(props.row.created_at).text')
+        ->and($rad)->toContain("t('export.created_at', { date: orderedAt })")
+        ->and($rad)->not->toContain('formatDate')
+        ->and($rad)->not->toContain('toLocaleDateString')
+        ->and($rad)->not->toContain('toLocaleTimeString');
+
+    expect((require lang_path('en/ui.php'))['export']['created_at'])->toBe('Ordered :date');
+});
+
+/*
+ * Klart när (issue 564): en färdig rad säger *Available until* med datum och
+ * klockslag i användarens tidszon, och den gamla dagräkningen är borta med
+ * sina nycklar. En rad som inte är färdig bär ingen utgångstid.
+ */
+it('visar Available until med datum och klockslag på en färdig rad', function () {
+    $rad = File::get(resource_path('js/components/ExportRow.vue'));
+    $modul = File::get(resource_path('js/components/exportPresentation.js'));
+    $lang = require lang_path('en/ui.php');
+
+    expect($rad)->toContain('const availableUntil = computed(() => absoluteDateTime(props.row.expires_at));')
+        ->and($rad)->toContain("t('export.available_until', { date: availableUntil })")
+        ->and($rad)->toContain("props.row.status === 'ready' && ! isExpiredExport(props.row)")
+        ->and($rad)->toContain('v-if="showAvailableUntil"')
+        // Den gamla dagräkningen och dess nycklar togs bort med issuen; en
+        // docblock får nämna dem, men koden får inte bära dem.
+        ->and($rad)->not->toContain('remainingLabel')
+        ->and($modul)->not->toContain('export function remainingLabel')
+        ->and($modul)->not->toContain('export.expires.');
+
+    expect($lang['export']['available_until'])->toBe('Available until :date')
+        ->and($lang['export'])->not->toHaveKey('expires');
+});
+
+/*
+ * Klart när (issue 564): statusordet står i en yta med `aria-live="polite"`
+ * och `aria-atomic="true"`, så att en statusändring läses upp en gång. Vue
+ * skriver bara om textnoden när strängen ändras, och pollningen upprepar
+ * därför ingenting. Ingen `role="alert"` på raden.
+ */
+it('läser upp statusordet en gång med aria-live och aria-atomic', function () {
+    $rad = File::get(resource_path('js/components/ExportRow.vue'));
+
+    expect($rad)->toContain('aria-live="polite" aria-atomic="true">{{ t(`export.status.${status}`) }}')
+        ->and($rad)->not->toContain('role="alert"');
 });
 
 /*

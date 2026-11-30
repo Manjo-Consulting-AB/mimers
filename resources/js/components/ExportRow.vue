@@ -1,26 +1,42 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import UiConfirmDialog from './UiConfirmDialog.vue';
-import { formatDate } from './accessPresentation.js';
 import { formatByteSize } from './attachmentPresentation.js';
-import { canDeleteExport, canDownloadExport, exportStatus, isExpiredExport, remainingLabel } from './exportPresentation.js';
+import { canDeleteExport, canDownloadExport, exportStatus, isExpiredExport, isOpenExport } from './exportPresentation.js';
+import { useRelativeDate } from '../composables/useRelativeDate.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
- * En rad i exportlistan, se issue 67c § Beslut 3, 4, 5 och 6.
+ * En rad i exportlistan, se issue 67c § Beslut 3, 4, 5 och 6, och issue 564.
  *
  * Raden bär exakt vad App\Http\Resources\ExportResource svarar med — samma
- * sex nycklar som `/api` — och formulerar dem: statusen i ord, när påsen
- * beställdes, hur stor den blev, hur länge den finns kvar och länken som
- * hämtar den. Ingen egen form av en exportrad, och ingen sträng i den här
- * filen (Beslut 8).
+ * sex nycklar som `/api` — och formulerar dem: statusen i ord, när exporten
+ * beställdes, hur stor den blev, när filen försvinner och länken som hämtar
+ * den. Ingen egen form av en exportrad, och ingen sträng i den här filen
+ * (Beslut 8).
+ *
+ * **Issue 564 ger raden ett ord och en tid** ([[M109 Återkopplingen i
+ * exportflödet]]). `pending` och `running` heter båda *Generating*, och raden
+ * säger under statusen att exporten genereras, med en snurra som är
+ * `aria-hidden` och står still under `motion-reduce`. Beställningstiden och
+ * utgångstiden skrivs av datumregeln — `eventDate()` för ett minne och
+ * `absoluteDateTime()` för en framtid — aldrig här; `DatumregelTest` fäller
+ * en egen formatering i en komponent. Statusordet står i en `aria-live`-yta,
+ * så att en statusändring läses upp en gång: Vue skriver bara om textnoden när
+ * strängen faktiskt ändras, och pollningen upprepar därför ingenting.
+ *
+ * **"Försvann" är utgången eller gallrad, inte misslyckad.** En rad som
+ * genereras har ingen nedladdning och ingen radering; en misslyckad rad
+ * behåller sin röda ram och har ingen nedladdning, och säger ingenting om
+ * någon äldre exports utgångstid — *Available until* hör bara en färdig och
+ * ännu giltig rad till.
  *
  * **Statusen kommer ur `exportStatus()` och inte ur kolumnen** (Beslut 5): en
  * `ready` rad vars `expires_at` passerat är utgången redan innan gallringen
  * satt kolumnen till `expired`, och läsaren ska se samma sak i båda fallen.
- * Valet av nyckel bor i resources/js/components/exportPresentation.js, för
- * `t()` har ingen pluralisering och en mall går inte att pröva.
+ * Valet av nyckel bor i resources/js/components/exportPresentation.js, så att
+ * det går att pröva utan en mall.
  *
  * **Storleken visas när den finns** (Beslut 6). `byte_size` är null tills
  * jobbet packat påsen, och raden utelämnas då helt — aldrig som noll byte.
@@ -50,7 +66,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const page = usePage();
+const { eventDate, absoluteDateTime } = useRelativeDate();
 
 /*
  * Raderingen (issue 1564). Allt utom en rad som packas har knappen, och frågan
@@ -104,28 +120,45 @@ const kindLabel = computed(() => (props.row.kind === 'binder' && props.row.item
 
 const status = computed(() => exportStatus(props.row));
 
+/* En rad som genereras bär hinten och snurran — `pending` och `running`. */
+const generating = computed(() => isOpenExport(props.row));
+
+/* Beställningstiden: ett minne, alltså `eventDate()` med klockslag. */
+const orderedAt = computed(() => eventDate(props.row.created_at).text);
+
+/* Utgångstiden: en framtid, alltså ett absolut datum med klockslag. */
+const availableUntil = computed(() => absoluteDateTime(props.row.expires_at));
+
 /* Null när jobbet inte packat påsen än — då ritas ingen storleksrad alls. */
 const size = computed(() => formatByteSize(props.row.byte_size));
 
 const downloadable = computed(() => canDownloadExport(props.row));
 
-/* Den återstående tiden gäller bara en färdig och ännu giltig rad. */
-const showRemaining = computed(() => props.row.status === 'ready' && ! isExpiredExport(props.row));
+/* Utgångstiden gäller bara en färdig och ännu giltig rad. */
+const showAvailableUntil = computed(() => props.row.status === 'ready' && ! isExpiredExport(props.row));
 </script>
 
 <template>
     <li class="flex flex-col gap-1 rounded border px-4 py-2 text-sm" :class="status === 'failed' ? 'border-red-300 bg-red-50' : 'border-slate-300 bg-white'">
         <span class="text-xs font-semibold uppercase text-slate-600">{{ kindLabel }}</span>
 
-        <span class="font-medium text-slate-800">{{ t(`export.status.${status}`) }}</span>
+        <span class="font-medium text-slate-800" aria-live="polite" aria-atomic="true">{{ t(`export.status.${status}`) }}</span>
+
+        <span v-if="generating" class="flex items-center gap-2 text-xs text-slate-600">
+            <span
+                aria-hidden="true"
+                class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600 motion-reduce:animate-none"
+            ></span>
+            {{ t('export.generating_hint') }}
+        </span>
 
         <span class="text-xs text-slate-600">
-            {{ t('export.created_at', { date: formatDate(row.created_at, page.props.locale) }) }}
+            {{ t('export.created_at', { date: orderedAt }) }}
         </span>
 
         <span v-if="size !== null" class="text-slate-700">{{ t('export.size', { size }) }}</span>
 
-        <span v-if="showRemaining" class="text-xs text-slate-600">{{ remainingLabel(t, row.expires_at) }}</span>
+        <span v-if="showAvailableUntil" class="text-xs text-slate-600">{{ t('export.available_until', { date: availableUntil }) }}</span>
 
         <a
             v-if="downloadable"

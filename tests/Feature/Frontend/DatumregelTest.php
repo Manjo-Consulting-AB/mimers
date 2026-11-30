@@ -114,6 +114,32 @@ function datumregelGräns(): int
     return (int) $träff[1];
 }
 
+/**
+ * Vad den absoluta datumformen svarar för en tidsstämpel, eller `null`.
+ *
+ * Tidszonen utelämnas när den är `null`: då är anropet det utan den nyckel
+ * [[ADR-0044 Användarens dag]] § Beslut 4 lägger till.
+ */
+function datumregelAbsolut(string $värde, ?string $tidszon = null, string $locale = 'sv-SE'): ?string
+{
+    $options = ['locale: '.json_encode($locale)];
+
+    if ($tidszon !== null) {
+        $options[] = 'timezone: '.json_encode($tidszon);
+    }
+
+    $json = datumregelKör(sprintf(
+        'process.stdout.write(JSON.stringify(m.formatLocaleDateTime(%s, { %s })));',
+        json_encode($värde),
+        implode(', ', $options),
+    ));
+
+    /** @var ?string $svar */
+    $svar = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+
+    return $svar;
+}
+
 // --- gränsen ---------------------------------------------------------------
 
 /*
@@ -392,6 +418,39 @@ it('skriver händelsens klockslag i användarens tidszon', function () {
     // användarens zon: 1 jan 2026 är mer än trettio dagar före den 27 sep.
     expect(datumregelHändelse('2026-01-01T02:00:00Z', '2026-09-27', 'Europe/Stockholm')['relative'])
         ->toBeFalse();
+});
+
+/*
+ * Klart när (issue 564): den nya formen skriver en tid i morgon som
+ * morgondagens datum och inte som *Idag*.
+ *
+ * `formatEventDate()` är byggd för ett minne och klämmer en framtida tid till
+ * dag 0 — rätt för en loggrad, fel för en utgångstid. Utgångstiden ligger
+ * framåt, så dagen ska stå som den är. Både dagen och klockslaget räknas i
+ * användarens `timezone` ([[ADR-0044 Användarens dag]] § Beslut 4): samma
+ * ögonblick 22:30 UTC är redan den 28:e i Stockholm.
+ */
+it('skriver en framtida tid som ett absolut datum med klockslag, inte som Idag', function () {
+    expect(datumregelHändelse('2026-09-27T09:14:00Z', '2026-09-26', 'Europe/Stockholm')['text'])
+        ->toBe('date.today 11:14');
+
+    $imorgon = datumregelAbsolut('2026-09-27T09:14:00Z', 'Europe/Stockholm');
+
+    expect($imorgon)->toBe('2026-09-27 11:14')
+        ->and($imorgon)->not->toContain('date.today');
+
+    expect(datumregelAbsolut('2026-09-27T22:30:00Z', 'Europe/Stockholm'))
+        ->toBe('2026-09-28 00:30');
+
+    // Ett värde som inte går att läsa ger `null`, som de andra formerna — en
+    // påhittad dag är värre än ingen.
+    expect(datumregelAbsolut('inte en tidsstämpel', 'Europe/Stockholm'))->toBeNull();
+
+    // Formen är byggd på de två utskrifterna och har ingen egen `Intl`-kallelse.
+    expect(datumregelKälla())
+        ->toContain('export function formatLocaleDateTime(value, { locale, timezone })')
+        ->toContain('formatLocaleDate(date, locale, timezone)')
+        ->toContain('formatLocaleTime(date, locale, timezone)');
 });
 
 /*
