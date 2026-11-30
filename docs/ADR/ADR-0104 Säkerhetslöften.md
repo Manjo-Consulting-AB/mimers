@@ -1,6 +1,6 @@
 # ADR-0104 Säkerhetslöften
 
-**Status:** Antagen 2026-11-29 · Ändrar [[ADR-0015 Backup]] och [[ADR-0096 Kontaktformuläret]] · [[ADR-index]]
+**Status:** Antagen 2026-11-29 · Ändrar [[ADR-0015 Backup]] och [[ADR-0096 Kontaktformuläret]] · Kompletterad 2026-11-30 (§ 6, § 7, § 13) · [[ADR-index]]
 
 Tonys beslut 2026-11-29, efter elva säkerhetsfrågor från en potentiell kund som ska dokumentera sin IT-miljö i Mimers och koppla Claude via MCP.
 
@@ -66,11 +66,23 @@ Utskicket är kommandot `owners:notify` (issue 546), som också bär besked vid 
 
 Flytten från Inleeds delade hosting till en egen VPS hos Inleed är inget byte av underbiträde och meddelas inte enligt § 6 (Tony 2026-11-29).
 
+*Behandlingens varaktighet.* Behandlingen pågår tills uppgifterna raderats: innehåll kunden raderar ligger i papperskorgen i upp till 30 dagar, kontoradering följer [[ADR-0045 Radering av konto och person]], backuperna gallras inom 12 månader (§ 4) och raderingar tillämpas igen när en backup läses tillbaka.
+
+*Säkerhetsåtgärderna.* Biträdesavtalets säkerhetsåtgärder är `/security` i den version sidans datum anger. Sidan ingår i avtalet. Den får ändras, men inte så att den samlade skyddsnivån sänks. Väsentliga ändringar meddelas i ändringsloggen `/changelog` ([[ADR-0106 Ändringsloggen]]), och tidigare versioner lämnas ut på begäran. Arkivet är git-historiken för `lang/en/pages/security.md`. En fryst bilaga per kund valdes bort som för tungrodd för ett avtal som ingås genom villkoren.
+
+*Revision.* Rutinrevision sker i första hand genom dokumentation. En rutinrevision på plats görs högst en gång per år, med minst 30 dagars varsel, under sekretess och på kundens skäliga bekostnad. Taket begränsar inte ytterligare revisioner som krävs enligt lag eller av en tillsynsmyndighet, eller som föranleds av en bekräftad incident eller rimliga tecken på väsentlig bristande efterlevnad.
+
+*Ansvar.* Villkorens ansvarsbegränsning inskränker inte ansvar eller rättigheter enligt dataskyddsförordningen som inte kan avtalas bort, särskilt art. 82.
+
 ### 7. AI och analys
 
 Kundernas innehåll används inte för att träna AI-modeller, varken av oss eller av någon vi lämnar det till. Det analyseras inte för reklam, profilering eller försäljning.
 
-En agent som kunden själv ansluter styrs av den leverantörens villkor.
+AI-löftet i första stycket gäller Mimers egen behandling och de underbiträden vi anlitar. Mimers anlitar inte agentens leverantör som underbiträde för en anslutning som kunden själv gör. Kunden väljer och godkänner leverantören.
+
+Mimers behandling fram till och med utlämnandet till agenten omfattas av biträdesavtalet: att godkänna anslutningen (OAuth), upprätthålla agentens behörigheter, lämna ut data till agenten på kundens instruktion och logga dess åtkomst. Leverantörens fortsatta behandling, inklusive var den sker och eventuell träning, regleras av kundens avtal med leverantören.
+
+Om utlämnandet till en leverantör utanför EU/EES är en tredjelandsöverföring som Mimers ansvarar för är **inte avgjort**. Det kräver en juridisk bedömning (#1913), och ADR:en tar inte ställning.
 
 ### 8. Nedläggning
 
@@ -98,6 +110,16 @@ Att innehållet inte är krypterat på applikationsnivå och att ingen extern pe
 
 `docs/Deploy/Incidentplan.md` och kommandot `security:revoke-all`, som gör alla sessioner, Sanctum-token och OAuth-token ogiltiga på en gång. Beskedet till kunderna går med `owners:notify incident`.
 
+### 13. Delade containrar
+
+Mimers tar inte ställning till vem som är personuppgiftsansvarig för uppgifterna i en delad container. Det avgörs av vem som faktiskt bestämmer ändamål och medel – en medlem, containerägaren eller båda gemensamt.
+
+För containern som resurs – åtkomst, lagring, kvot, gallring och radering – följer Mimers instruktionerna från kontot som äger containern, under förutsättning att det har rätt att lämna dem för den aktuella behandlingen.
+
+En medlem som lägger in uppgifter i någon annans container gör det på containerns villkor. När medlemmens konto raderas eller åtkomsten upphör ligger innehållet kvar i containern, utan koppling till kontot ([[ADR-0045 Radering av konto och person]] § Beslut 2 och 3).
+
+Bakgrund: granskaren i #1910 påpekade att ägarskap inte i sig avgör personuppgiftsansvaret. En regel om att ägarens instruktioner alltid gäller allt innehåll valdes bort som för kategorisk.
+
 ## Motivering
 
 Varje punkt är något vi kan hålla i dag, eller efter issue 539–544, utan att produkten ändras.
@@ -113,4 +135,5 @@ Passkeys beslutas i ADR-0105.
 ## Konsekvenser
 
 - Issue 539–548.
+- Issue 558.
 - Texterna i issue 543 får inte rullas ut till produktion innan issue 541 är installerad på VPS:en.
