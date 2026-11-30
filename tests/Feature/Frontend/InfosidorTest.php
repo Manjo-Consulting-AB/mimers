@@ -258,9 +258,20 @@ it('har subprocessors.md i linje med ADR-0104 och lämnar Paddle och Inleed orö
 });
 
 it('daterar bara de sidor som ändrats den 30 november 2026', function () {
-    foreach (['dpa', 'privacy', 'terms', 'security', 'subprocessors'] as $sida) {
+    foreach (['dpa', 'privacy', 'terms', 'subprocessors'] as $sida) {
         expect(File::get(lang_path("en/pages/{$sida}.md")))->toStartWith('**Last updated: 30 November 2026**');
     }
 
     expect(File::get(lang_path('en/pages/refund-policy.md')))->not->toStartWith('**Last updated: 30 November 2026**');
+});
+
+it('har rättat security.md den 30 november 2026', function () {
+    $md = File::get(lang_path('en/pages/security.md'));
+
+    expect($md)->toStartWith('**Last updated: 30 November 2026**');
+    expect($md)->toContain('[data processing agreement](https://inleed.se/bitradesavtal.pdf)');
+    expect($md)->toContain('report you to the authorities');
+    expect($md)->not->toContain('report you to the police');
+    expect($md)->toContain('backed up every night');
+    expect($md)->not->toContain('The database is backed up daily and the files weekly');
 });
