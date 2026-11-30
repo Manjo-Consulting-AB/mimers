@@ -41,6 +41,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Ändringsloggens post (ADR-0106 Riktning 7). Steget ligger före de dyra
+      # stegen så att en saknad post inte kostar ett helt bygge.
+      # `workflow_dispatch` på en otaggad commit kontrolleras inte.
+      - name: Kontrollera ändringsloggens post
+        if: github.ref_type == 'tag'
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ ! -f "resources/changelog/$GITHUB_REF_NAME.md" ]; then
+            echo "::error::resources/changelog/$GITHUB_REF_NAME.md saknas. Skriv ändringsloggens post och merga den före taggen, se Pipeline.md § Releaseritualen steg 1b."
+            exit 1
+          fi
+
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.5'
