@@ -1,6 +1,6 @@
 # ADR-0106 Ändringsloggen
 
-**Status:** Antagen 2026-11-29 · Bygger på [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt och [[ADR-0034 Engelska vid lansering]], som båda gäller oförändrat · [[ADR-index]]
+**Status:** Antagen 2026-11-29 · Kompletterad 2026-11-30 (notis i klockan) · Bygger på [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt och [[ADR-0034 Engelska vid lansering]], som båda gäller oförändrat · [[ADR-index]]
 
 Tonys beslut 2026-11-29: sidan är publik, bara på engelska, och texten skrivs i issuen.
 
@@ -103,9 +103,19 @@ En patchrelease (`v0.14.1`) får en post på samma sätt.
 
 Sidan ritas som hjälpen, utan serverrendering. Servern skriver titel, beskrivning och kanonisk adress ([[ADR-0094 Hjälpcentret]] § 10). Ett RSS- eller Atom-flöde ingår inte nu (se Medvetet utanför).
 
+## Tillägg 2026-11-30, notis i klockan
+
+Tonys beslut 2026-11-30: en ny version ska synas i klockan, med en länk till sidan. Bara en notis, inget utskick.
+
+- **Mottagare.** När en version med en post i `resources/changelog/` rullas ut får varje aktiv användare en notis av typen `release.published` i appen, med versionen och en länk till `/changelog#{version}`. *Aktiv* betyder en användare med verifierad e-postadress som är medlem i minst ett konto med status `active`.
+- **Kanal och växel.** Bara i appen. Typen har ingen mejlkanal, ingen veckosammanfattning och ingen webhook. Den går att stänga av under `/settings/notifications` och är påslagen som förval.
+- **Varje release.** Varje release med en post ger en notis, också en patchrelease.
+- **Utlösaren** är ett steg i `deploy/deploy.sh` efter `artisan up`: `php "$APP/current/artisan" changelog:announce || true`. Kommandot gör ingenting när versionen saknar en post. En notis som inte kan skapas får aldrig fälla en utrullning som redan är live. `dedupe_key` `release.published:{version}:{user-ulid}` gör kommandot ofarligt att köra om. Steget körs på staging också, eftersom `deploy.sh` är gemensam ([[Pipeline]] § `deploy/deploy.sh`).
+- **Inget tillstånd utöver notisen.** Notisen är inte en markering för *nytt sedan senaste besöket* och inte en dialog. Tillståndet per användare är notisens egen rad och dess `read_at` ([[ADR-0077 Notislistan i appen]]). Därför krävs ingen ny kolumn. Typen beskrivs i [[Notiser]] § notification.
+
 ## Medvetet utanför
 
-- **En markering i appen** om att något är nytt sedan senaste besöket, eller en dialog efter inloggning. Det kräver ett tillstånd per användare. Det är en egen fråga och hör hemma i [[Tankar]].
+- **En markering i appen** om att något är nytt sedan senaste besöket, eller en dialog efter inloggning. Det kräver ett tillstånd per användare. Det är en egen fråga och hör hemma i [[Tankar]]. Notisen i klockan vid utrullning beslutades i tillägget 2026-11-30; markeringen och dialogen ligger fortfarande utanför.
 - **RSS eller Atom.** Billigt att lägga till när posterna väl är filer, men ingen har bett om det.
 - **Mejl om nya releaser.** Det är ett utskick med samtycke och avregistrering ([[Notiser]]), inte en sida.
 - **En färdplan.** Sidan visar vad som är släppt, aldrig vad som kommer.
@@ -133,6 +143,7 @@ Sidan ritas som hjälpen, utan serverrendering. Servern skriver titel, beskrivni
 - [[ADR-0087 MCP-server för agenter]] Riktning 15: den öppna ändringsloggen är avsnittet *For AI agents*.
 - Den första posten skrivs i releasen efter att milstolpen är byggd.
 - Inget i datamodellen ändras, och inga nya paket behövs.
+- Issue 561.
 
 ## Alternativ som valts bort
 

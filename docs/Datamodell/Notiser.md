@@ -30,7 +30,7 @@ Outboxen. Vad som hänt, till vem.
 | user_id | FK NULL | Mottagare. NULL för rena webhook-händelser till ett konto. |
 | account_id | FK | |
 | container_id | FK NULL | |
-| type | VARCHAR(60) | `task.due`, `task.overdue`, `loan.due`, `quota.warning`, `transfer.requested`, `account.inactive`, `container.deleted`, `agent.connected`, `agent.deleted`, `agent.access_lost`, `binder.ready` (till beställaren, bara i appen, se [[ADR-0091 PDF-pärmen]] Beslut 9), `versioning.skipped` (till containerns ägare i appen, en gång per container och dygn när en version inte fick plats i kvoten, se [[ADR-0088 Versionshistorik för items]] Riktning 3), `access.left` (till ägarkontots ägare när en mottagare lämnat en container, bara i appen, se [[ADR-0003 Åtkomstmodell]] tillägget 2026-11-22) |
+| type | VARCHAR(60) | `task.due`, `task.overdue`, `loan.due`, `quota.warning`, `transfer.requested`, `account.inactive`, `container.deleted`, `agent.connected`, `agent.deleted`, `agent.access_lost`, `binder.ready` (till beställaren, bara i appen, se [[ADR-0091 PDF-pärmen]] Beslut 9), `versioning.skipped` (till containerns ägare i appen, en gång per container och dygn när en version inte fick plats i kvoten, se [[ADR-0088 Versionshistorik för items]] Riktning 3), `access.left` (till ägarkontots ägare när en mottagare lämnat en container, bara i appen, se [[ADR-0003 Åtkomstmodell]] tillägget 2026-11-22), `release.published` (till varje aktiv användare när en version med en post i `resources/changelog/` rullas ut, bara i appen, se [[ADR-0106 Ändringsloggen]] § Tillägg 2026-11-30) |
 | subject_type, subject_id | | Vad notisen handlar om — oftast en `schedule_occurrence` |
 | payload | JSON | Data för mallen. **Ingen färdig text.** Renderas per kanal och språk vid leverans. |
 | dedupe_key | VARCHAR(191) UNIQUE NULL | Hindrar dubbletter när minutcronen kör om |
@@ -42,6 +42,8 @@ Index: `(user_id, created_at)`.
 `container.deleted` skickas till varje person med giltig åtkomst till en container som raderas med kontot, av [[ADR-0045 Radering av konto och person]] § Uppföljning 2026-11-14. Payload: containerns namn som ögonblicksbild, och skälet `owner_deleted` eller `account_inactive`. `container_id` är `NULL`, eftersom containern inte finns kvar.
 
 `access.left` går bara i appen, till ägarkontots ägare, och har ingen mejlkanal och ingen växel. `payload` bär containern och personens namn, aldrig en e-postadress.
+
+`release.published` går bara i appen till varje aktiv användare, alltså en med verifierad e-postadress som är medlem i minst ett konto med status `active`. `account_id` är det första aktiva kontot där användaren är medlem, `container_id` och `subject` är `NULL`, och `payload` bär bara `version`. Typen går att stänga av. Se [[ADR-0106 Ändringsloggen]] § Tillägg 2026-11-30.
 
 Tre typer gäller agenter, [[ADR-0087 MCP-server för agenter]] Riktning 14. `agent.connected` går till användaren som mejl när en ny agent ansluts, och kan inte stängas av eller samlas i `digest`. `agent.deleted` går till agentens användare, och till containerns ägare när det är någon annan, i appen och som mejl; notisen i appen kan inte stängas av eftersom den släpper raderingstaket, mejlet kan det. `agent.access_lost` går till medlemmar vars agenter tappar åtkomst när en ägare nedgraderar, en gång per ägare.
 

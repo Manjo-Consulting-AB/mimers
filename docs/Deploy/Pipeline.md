@@ -603,6 +603,7 @@ php artisan migrate --force
 
 ln -sfn "$DIR" "$APP/current"
 php "$APP/current/artisan" up
+php "$APP/current/artisan" changelog:announce || true
 
 # städa
 cd "$APP/releases"
@@ -617,6 +618,7 @@ Ordningen är medveten:
 - **`down` körs på den gamla releasen.** Underhållsflaggan hamnar i `shared/storage` och gäller därför båda — det är just därför `storage` är delad.
 - **Migrationerna körs innan flippen**, medan ingen trafik finns. Med expand/contract tål den gamla koden det nya schemat, så ordningen är säker även om något går fel.
 - **`ln -sfn` är atomiskt.** Det finns inget ögonblick där `current` pekar på ingenting.
+- **Versionsnotisen skapas efter `up`** (`changelog:announce`). Den fäller aldrig utrullningen, eftersom releasen redan är live (`|| true`), och steget körs på staging också. Se [[ADR-0106 Ändringsloggen]] § Tillägg 2026-11-30.
 
 ## Filleverans
 
