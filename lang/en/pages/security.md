@@ -7,6 +7,7 @@ This page answers the security questions we are asked most. It promises nothing 
 - All traffic to and from Mimers goes over TLS.
 - Passwords are stored as bcrypt hashes. Sign-in links and codes are stored as SHA-256 hashes.
 - Two-factor (TOTP) secrets and webhook secrets are encrypted in the database.
+- For a passkey, the server stores only the public key. The private key never leaves your device.
 - Your content (items, notes and attachments) is **not** encrypted at application level. It is protected by access control and by the environment of our host.
 - Backups are encrypted with restic before they leave the server. The key is held by Manjo Consulting AB, not by the host.
 
@@ -28,8 +29,9 @@ You can see your own sign-ins and active sessions on `/settings/security`, and y
 
 ## Your account
 
-- You sign in with a password or with an email link. When two-factor is turned on, a TOTP code is required for the email link as well.
-- The owner of an account can require two-factor from the people they share with.
+- You sign in with a password, with an email link or with a passkey. A passkey replaces both the password and the TOTP code, because it is already two factors (your device plus biometrics or a PIN) and cannot be phished. When two-factor is turned on, a TOTP code is required for the password and for the email link.
+- The owner of an account can require two-factor from the people they share with. A passkey meets the requirement, but only in a web session that was signed in with a passkey. Agents and API tokens count as two-factor only when the person has TOTP.
+- You add and remove passkeys on `/settings/security`, and we send an email when a passkey is added. Passkeys apply to the web, not to the API.
 - Web sessions expire after 2 hours of inactivity.
 - API tokens are valid for 90 days.
 - An agent's OAuth token is valid for 1 hour. The agent stays connected as long as it is used at least every 30 days, until you disconnect it or change your password.

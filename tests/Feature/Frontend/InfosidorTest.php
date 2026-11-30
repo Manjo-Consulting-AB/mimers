@@ -170,8 +170,11 @@ it('har de nio avsnitten på /security och länkar dit från båda sidfötterna'
         expect($md)->toContain("\n## {$rubrik}\n");
     }
 
-    // Passkeys nämns först när M104 är byggd.
-    expect(strtolower($md))->not->toContain('passkey');
+    // Issue 1920 (M104): passkeys under Your account, den publika nyckeln under Encryption.
+    $konto = explode("\n## ", explode("\n## Your account\n", $md)[1])[0];
+    $kryptering = explode("\n## ", explode("\n## Encryption\n", $md)[1])[0];
+    expect(strtolower($konto))->toContain('passkey')->toContain('totp')->toContain('/settings/security');
+    expect(strtolower($kryptering))->toContain('passkey')->toContain('public key')->toContain('private key');
 
     foreach (['js/components/AuthSplitLayout.vue', 'js/layouts/AppLayout.vue'] as $fil) {
         expect(infosidorKalla($fil))->toContain('href="/security"')->toContain('auth.landing.links.security');
