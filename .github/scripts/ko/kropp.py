@@ -8,6 +8,8 @@ import pr_kroppen  # samma test som CI-steget "PR-kroppen bär processnoteringen
 
 SAKNAS = "_Modellen skrev inte det här avsnittet._"
 ATGARDSVARV = "## Åtgärdsvarv"
+BYGGFORSOK = "## Byggförsök"
+_FELRAD = re.compile(r"FAIL|ERROR|Error|error|failed|might not|undefined|Undefined|Expected|✗|Tests:")
 
 
 def las_kroppsfil(cwd):
@@ -57,12 +59,30 @@ def ny(issue_nummer, text):
     return laga_retrofalt(f"Closes #{issue_nummer}\n\n{text}")
 
 
+def forsta_felrad(utskrift):
+    """Den första rad i en felutskrift som ser ut som själva felet. Ren funktion."""
+    rader = [r.strip(" |-") for r in (utskrift or "").splitlines() if r.strip(" |-")]
+    traff = next((r for r in rader if _FELRAD.search(r)), rader[-1] if rader else "")
+    return traff[:200]
+
+
+def med_byggforsok(kropp, forsok):
+    """Lägger `## Byggförsök` sist: en rad per fallerat försök, (nr, modell,
+    led, felrad). Tom lista ger kroppen oförändrad. Ren funktion."""
+    if not forsok:
+        return kropp
+    rader = "\n".join(f"- Försök {i} ({modell}) föll i {led}: `{felrad.replace('`', chr(39))}`"
+                      for i, modell, led, felrad in forsok)
+    return kropp.rstrip("\n") + f"\n\n{BYGGFORSOK}\n\n{rader}\n"
+
+
 def ersatt(gammal, issue_nummer, text):
     """Agenten skrev en ny kroppstext i ett åtgärdsvarv: byt allt utom
-    Closes-raden och Åtgärdsvarv-avsnittet, och behåll retro-fälten om den
-    nya texten tappade dem."""
-    atg = re.search(rf"^{re.escape(ATGARDSVARV)}[ \t]*$", gammal, flags=re.M)
-    svans = gammal[atg.start():] if atg else ""
+    Closes-raden och köns egna avsnitt (Byggförsök, Åtgärdsvarv), och behåll
+    retro-fälten om den nya texten tappade dem."""
+    kons = [m.start() for rubrik in (BYGGFORSOK, ATGARDSVARV)
+            for m in [re.search(rf"^{re.escape(rubrik)}[ \t]*$", gammal, flags=re.M)] if m]
+    svans = gammal[min(kons):] if kons else ""
     kropp = laga_retrofalt(f"Closes #{issue_nummer}\n\n{text.strip()}", fore=gammal)
     return kropp.rstrip("\n") + ("\n\n" + svans if svans else "\n")
 

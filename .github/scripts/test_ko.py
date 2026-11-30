@@ -95,6 +95,16 @@ fall("ersatt behåller Closes", ersatt.startswith("Closes #12"), True)
 fall("ersatt behåller retro-fält", "## Processnotering\n\nInget." in ersatt, True)
 fall("ersatt behåller åtgärdsvarven sist", ersatt.rstrip().endswith("(utanför In scope)"), True)
 
+bygg = kropp.med_byggforsok(ny, [(1, "Sonnet", "phpstan", kropp.forsta_felrad(
+    " ------ ----\n  Line   tests/X.php\n  45     Variable $nyckel might not be defined.\n [ERROR] Found 1 error"))])
+fall("byggförsök i kroppen", "- Försök 1 (Sonnet) föll i phpstan: `45     Variable $nyckel might not be defined.`" in bygg, True)
+fall("inga fallna försök, ingen rubrik", kropp.med_byggforsok(ny, []), ny)
+fall("retro-fälten läses före byggförsöken", kropp.pr_kroppen.innehall_under(bygg, "Processnotering"), "Inget.")
+med2 = kropp.med_atgardsvarv(bygg, 1, "Sonnet", "abcdef123", ["tests/A.php"], "### In scope\n\n- `tests/**`\n")
+ersatt2 = kropp.ersatt(med2, "12", "## Sammanfattning\n\nNytt.")
+fall("ersatt behåller byggförsöken", "## Byggförsök" in ersatt2 and "## Åtgärdsvarv" in ersatt2, True)
+fall("ersatt släpper gammal sammanfattning", "Gjort." in ersatt2, False)
+
 # --- CI-fynd -------------------------------------------------------------
 fall("tomt CI säger det", "Inget gick att läsa" in ci.fynd({"steg": set(), "rader": [], "loggar": []}), True)
 lang = ci.fynd({"steg": {"Tester"}, "rader": ["fel"], "loggar": [("test", "x" * 50000)]})

@@ -112,6 +112,7 @@ def bygg(issue, wt, byggare, gren):
     notisen = omfangsnotis(issue, wt, byggare)
     bas = git.bas(wt)
     fel, bas_provad, text, modell = "", False, "", byggare
+    fallna = []  # (nr, modell, led, felrad) till PR-kroppens ## Byggförsök
 
     for i, modell in enumerate(forsok, 1):
         if i == BYGGFORSOK + 1:
@@ -122,6 +123,7 @@ def bygg(issue, wt, byggare, gren):
         text = kropp.las_kroppsfil(wt) or svar
         if not git.ocommittat(wt):
             print(f"  ✗ Försök {i}: inga ändrade filer")
+            fallna.append((i, NAMN[modell], "inga ändringar", "agenten ändrade ingen fil"))
             fel += f"\n--- Försök {i} ---\nDu ändrade ingen fil. Skriv koden som löser issuen.\n"
             continue
         gron, led, ut = lokalt.grind(wt)
@@ -129,6 +131,7 @@ def bygg(issue, wt, byggare, gren):
             print(f"  ✓ Försök {i}: grinden grön")
             break
         print(f"  ✗ Försök {i} föll i {led}:\n{kapa(ut, 800)}")
+        fallna.append((i, NAMN[modell], led, kropp.forsta_felrad(ut)))
         if led == lokalt.LED_TESTER and not bas_provad:
             bas_provad = True
             rod, bas_ut = lokalt.sviten_rod_pa_basen(wt)
@@ -146,7 +149,7 @@ def bygg(issue, wt, byggare, gren):
         return None
     git.commit(wt, f"Fix #{n}: {issue['titel']}")
     git.push(wt, gren, tvinga=True)
-    pr = gh.skapa_pr(f"Fix #{n}: {issue['titel']}", kropp.ny(n, text), gren)
+    pr = gh.skapa_pr(f"Fix #{n}: {issue['titel']}", kropp.med_byggforsok(kropp.ny(n, text), fallna), gren)
     tillstand.spara(pr, None, tillstand.nytt(modell))
     notis(f"🧩 #{n}: {NAMN[modell]} byggde grönt, PR #{pr} öppnad.")
     return pr
@@ -182,6 +185,7 @@ def till_tony(n, pr, skal):
 def kor_pr(issue, pr_nr, wt, gren):
     """Kör PR:en genom steg.nasta_steg() tills den är mergad, hos Tony eller pausad."""
     n = issue["nummer"]
+    gh.satt_etikett(n, IN_PROGRESS)  # också när kön tar upp en befintlig PR
     kid, t = tillstand.las(pr_nr)
     if t is None:
         t = tillstand.nytt(valj_byggare(issue["etiketter"]))
