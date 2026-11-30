@@ -112,6 +112,16 @@ def test_deklaration_utanfor_kommentar_lases_i_samma_kropp():
 # bedom_fil() - ordningen mellan de fyra utfallen
 # =====================================================================
 
+def test_andringsloggens_post_ar_inte_kod():
+    assert o.kodfiler(["resources/changelog/v0.50.0.md"]) == []
+
+
+def test_andringsloggens_post_slapper_inte_kod_bredvid():
+    assert o.kodfiler(
+        ["resources/changelog/v0.50.0.md", "resources/js/app.js"]
+    ) == ["resources/js/app.js"]
+
+
 def test_fil_i_rutan_ar_ok_i_bada_lagena():
     for lage in ("fast", o.OMFANGSLAGE_SPARAD):
         assert _bedom("tests/Feature/Frontend/SkalTest.php", lage=lage)[0] == "ok"

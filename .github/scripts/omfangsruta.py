@@ -138,6 +138,12 @@ KODKATALOGER = (
     "app/", "bootstrap/", "config/", "database/", "lang/",
     "public/", "resources/", "routes/", "tests/",
 )
+# Ändringsloggens poster ligger under resources/ men är innehåll, inte kod. De
+# skrivs i releaseritualen (Pipeline.md § Releaseritualen steg 1b) och har ingen
+# issue att stänga - posten samlar användartexterna från issuer som redan är
+# stängda. Kravet på en issue gav en röd grind vid varje release (PR #1909,
+# #1943). Formen kontrolleras ändå: AndringsloggTest läser varje fil.
+ICKE_KOD = ("resources/changelog/",)
 TOMT = {"_No response_", "_Inget svar_"}
 
 # Issue 30 (PR #186) byggde app/Models/Notification.php med sju TYPE_*-konstanter
@@ -775,7 +781,7 @@ def andrade_filer(bas: str) -> list[str]:
 
 
 def kodfiler(filer: list[str]) -> list[str]:
-    return [f for f in filer if f.startswith(KODKATALOGER)]
+    return [f for f in filer if f.startswith(KODKATALOGER) and not f.startswith(ICKE_KOD)]
 
 
 def main() -> int:
