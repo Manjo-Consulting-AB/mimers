@@ -210,18 +210,23 @@ it('hämtar siffrorna bara när de saknas och reserverar radens plats', function
     $hjalten = apphjalteUtanKommentarer(File::get(resource_path('js/components/AppHero.vue')));
 
     expect($hjalten)->toContain("router.reload({ only: ['heroFigures'] })")
-        ->toContain('if (! loaded.value)')
         ->toContain('v-if="!loaded"')
         ->toContain('min-w-32');
 
-    // Omladdningen sker i `onMounted`, alltså på montering — inte på varje
-    // rendering. Kroppen läses ut för sig så att en sträng någon annanstans i
-    // filen inte kan nöja provet.
-    preg_match('/onMounted\(\(\) => \{(.*?)\n\}\);/s', $hjalten, $montering);
+    // Omladdningen sker i en `watch` på `page.url` med `immediate: true` — vid
+    // montering och efter varje sidbyte i en layout som står kvar, inte på
+    // varje rendering och inte i `onMounted`. Kroppen läses ut för sig så att
+    // en sträng någon annanstans i filen inte kan nöja provet.
+    expect($hjalten)->not->toContain('onMounted');
 
-    expect($montering)->toHaveCount(2, 'AppHero hämtar inte siffrorna i onMounted');
-    expect($montering[1])->toContain("router.reload({ only: ['heroFigures'] })")
-        ->toContain('if (! loaded.value)');
+    preg_match('/watch\(\(\) => page\.url, \(url\) => \{(.*?)\n\}, \{ immediate: true \}\);/s', $hjalten, $bevakning);
+
+    expect($bevakning)->toHaveCount(2, 'AppHero hämtar inte siffrorna i en watch på page.url');
+    expect($bevakning[1])->toContain("router.reload({ only: ['heroFigures'] })")
+        ->toContain('loaded.value')
+        // Högst en hämtning per sidbesök: ett svar utan tal ger ingen loop.
+        ->toContain('fetchedFor === url')
+        ->toContain('fetchedFor = url');
 
     // Raden har brickornas höjd som golv — både fylld och tom — så att
     // hjälten står stilla också när kontot saknar kostnadsrader.

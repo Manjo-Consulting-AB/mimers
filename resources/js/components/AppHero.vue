@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue';
+import { computed, watch } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import DashboardStats from './DashboardStats.vue';
 import HeroCosts from './HeroCosts.vue';
@@ -31,6 +31,12 @@ import HeroStorage from './HeroStorage.vue';
  * saknas — samma mönster som `ItemTargetPicker` använder för `itemTargets`.
  * Medan svaret är på väg ritas ett skelett med samma mått som den fyllda
  * raden, så att raden står stilla medan talen hämtas.
+ *
+ * **Talen hämtas också i en layout som står kvar mellan sidorna.**
+ * `SettingsLayout` (issue 274) monteras bara en gång, och `heroFigures` följer
+ * inte med nästa sidbesök. Därför bevakar hjälten `page.url` och hämtar när
+ * talen saknas efter varje sidbyte, inte bara vid monteringen. Högst en
+ * hämtning per sidbesök (`fetchedFor`): ett svar utan tal ger ingen loop.
  *
  * **Sifferraden sträcker sina barn till radens höjd** (issue #1651). Alla
  * widgetar i raden — containerbrickan, uppgiftsbrickan, `HeroCosts` och
@@ -100,11 +106,16 @@ const storageQuota = computed(() => page.props.storageQuota ?? null);
  * fick talen med sig hämtar dem en gång, genom en partiell omladdning av just
  * `heroFigures`. Dashboarden har dem redan och frågar aldrig.
  */
-onMounted(() => {
-    if (! loaded.value) {
-        router.reload({ only: ['heroFigures'] });
+let fetchedFor = null;
+
+watch(() => page.url, (url) => {
+    if (loaded.value || fetchedFor === url) {
+        return;
     }
-});
+
+    fetchedFor = url;
+    router.reload({ only: ['heroFigures'] });
+}, { immediate: true });
 </script>
 
 <template>
