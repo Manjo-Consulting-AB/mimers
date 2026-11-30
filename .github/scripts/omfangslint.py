@@ -28,7 +28,7 @@ Två halvor, med olika säkerhet:
    mekaniska halvan hade därför gått förbi den. Vilken fil som utför "att öppna
    en container" är en bedömning, alltså en modell, inte ett skript. Den här
    filen bygger frågan (`bygg_modellfraga`) och verifierar svaret
-   (`fynd_ur_modellsvar`); själva anropet görs av process_next_issue.py, som
+   (`fynd_ur_modellsvar`); själva anropet görs av kön (ko/flode.py), som
    äger modellanropen. Modellen föreslår, skriptet kontrollerar: en fil som
    inte finns på disk eller som redan täcks av rutan kastas. Frågan binder inte
    modellen till ruttabellen, och det är med flit: PR #398 (issue 84) föll på tre
@@ -68,7 +68,7 @@ vara enkel. Skulle en prefixgrupp införas kommer rutterna i den att ha fel URI
 här — då är det den här docstringen som ljuger, och `rutter()` som ska lagas.
 `routes/api.php` serveras under `/api`, satt i bootstrap/app.php.
 
-Körs av .github/scripts/process_next_issue.py, och för hand medan en issue
+Körs av kön (.github/scripts/ko/flode.py), och för hand medan en issue
 skrivs:
     python3 .github/scripts/omfangslint.py --issue 387
     python3 .github/scripts/omfangslint.py --fil issue.md
@@ -129,7 +129,7 @@ NOTISTYP_I_TEXT = re.compile(r"`([a-z][a-z0-9_-]+)\.([a-z][a-z0-9_-]+)`")
 # `shutil.rmtree`) eller en platshållare. Undantaget är namnrymder modellen
 # redan använder, som `agent.example`: de räknas som notistyper utan stödord.
 NOTISORD = re.compile(r"notis|notifikation|notification", re.IGNORECASE)
-# `ci.yml`, `composer.json`, `process_next_issue.py`, `staging.yml`: en
+# `ci.yml`, `composer.json`, `kon.py`, `staging.yml`: en
 # filändelse är inget notistypnamn, hur mycket den än liknar `x.y`.
 FILANDEL = frozenset((
     "php", "vue", "js", "ts", "tsx", "jsx", "md", "yml", "yaml", "json", "css",

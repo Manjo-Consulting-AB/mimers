@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Enhetstester för omfangsruta.py - ren python3, inget pytest.
 
-Samma form som test_process_next_issue.py och av samma skäl (issue 259,
+Samma form som test_ko.py och av samma skäl (issue 259,
 beslut 11): stdlib-`assert` och ett `if __name__ == "__main__"`-block. Modulen
 går att importera utan sidoeffekter - allt som kör ett kommando ligger i
 `main()`.

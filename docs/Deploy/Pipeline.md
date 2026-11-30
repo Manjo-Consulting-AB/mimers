@@ -780,7 +780,7 @@ GitHub Actions-kvoten sprack 2026-09-07: förbrukningen låg över 100 % av kvot
 Fem ändringar, alla gjorda 2026-09-07:
 
 1. **Processgrindarna blev steg i `test`** i stället för ett eget `process`-jobb. −574 min/mån. `if: ${{ !cancelled() }}` bevarar det parallella jobbets enda verkliga fördel: att båda utfallen syns i samma körning.
-2. **Granskningsgrinden flyttade in i kön.** `granskning.yml` är borttagen; `process_next_issue.py: pr_far_mergas()` läser `review:approved` mot API:et i samma andetag som mergen. −793 min/mån, och spärren blev starkare — se § Granskningsgrinden nedan.
+2. **Granskningsgrinden flyttade in i kön.** `granskning.yml` är borttagen; kön läser granskningsutfallet i samma andetag som mergen (sedan [[ADR-0108 Agentkön som tillståndsmaskin]] ur tillståndskommentaren på PR:en, bundet till den granskade commiten). −793 min/mån, och spärren blev starkare — se § Granskningsgrinden nedan.
 3. **`migreringar` blev en egen, sökvägsfiltrerad workflow.** Bara 18 av 80 PR:er rörde en migrering. −380 min/mån.
 4. **Staging bygger och rullar ut i ett jobb.** −347 min/mån.
 5. **Staging kör på versionstaggen, inte på merge till `main`.** −347 min/mån, och beslutet är uttryckligen tillfälligt: så länge inga testare är ombord och ingen milstolpe är utrullad behöver staging inte spegla varje mellansteg. Återinförs när produkten har testare.
