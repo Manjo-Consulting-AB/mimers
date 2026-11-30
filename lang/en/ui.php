@@ -5367,6 +5367,11 @@ return [
     // sentence as a user whose term matches nothing, because the sentence
     // knows nothing about scope.
     //
+    // `empty_hint` is static guidance and knows nothing about scope either, so
+    // it does not change decision 6 in issue 59b: no count, and no word about
+    // hidden, shared or unreachable hits. `clear` is the label of the link
+    // that drops `q` and returns the page to its starting state.
+    //
     // `intro` and `match_rule` are the starting state, i.e. the state where
     // no query ran at all (decisions 4 and 7). The last line says what the
     // query actually does: the driver formulates `LIKE '%term%'`, so a
@@ -5388,6 +5393,8 @@ return [
         'intro' => 'Searches name, description, manufacturer, model and serial number — in every container you can reach.',
         'match_rule' => 'The search matches part of a word: “battery” also finds “battery charger”.',
         'empty' => 'No hits for “:q”.',
+        'empty_hint' => 'Nothing matches your search. Try another word or check the spelling.',
+        'clear' => 'Clear search',
         'in_container' => 'in',
 
         'field' => [

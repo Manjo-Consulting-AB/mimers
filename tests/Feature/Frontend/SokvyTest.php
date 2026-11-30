@@ -724,34 +724,41 @@ it('kostar ett konstant antal frågor oavsett antal containers och träffar', fu
 
 /*
  * Klart när: ingen svensk sträng står kvar i en `.vue`-fil; varje ny nyckel
- * finns på `sv` och `en`.
+ * finns och är inte tom.
  *
  * Den första halvan vaktas av SprakTest (som läser varje fil under
  * resources/js). Här prövas den andra: nycklarna under `search`, nyckel för
- * nyckel — och att den tomma meningen inte bär ett tal (Beslut 6 och 8).
+ * nyckel — och att tomlägets tre meningar inte bär ett tal (Beslut 6 och 8).
+ *
+ * Filen läses EN gång. Före issue 563 läste både `$sv` och `$en`
+ * `lang/en/ui.php`, så jämförelsen prövade ingenting: den svenska katalogen
+ * avskaffades i [[ADR-0034 Engelska vid lansering]].
  */
 it('har varje sök-nyckel och ingen svensk sträng i vyn', function () {
-    $sv = require lang_path('en/ui.php');
     $en = require lang_path('en/ui.php');
 
-    expect(array_keys($en['search']))->toBe(array_keys($sv['search']))
-        ->and(array_keys($en['search']['field']))->toBe(array_keys($sv['search']['field']));
-
-    foreach ($sv['search'] as $nyckel => $varde) {
+    // Varje nyckel finns och är inte tom. `field` är en undergrupp och prövas
+    // nyckel för nyckel på samma sätt.
+    foreach ($en['search'] as $nyckel => $varde) {
         if (is_array($varde)) {
+            foreach ($varde as $under => $text) {
+                expect(trim($text))->not->toBe('', "search.{$nyckel}.{$under} är tom");
+            }
+
             continue;
         }
 
-        expect(trim($varde))->not->toBe('', "search.{$nyckel} är")
-            ->and(trim($en['search'][$nyckel]))->not->toBe('', "search.{$nyckel} är tom på en");
+        expect(trim($varde))->not->toBe('', "search.{$nyckel} är tom");
     }
 
-    // Meningen nämner sökordet och slutar där — inget tal om dolda rader.
-    expect($sv['search']['empty'])->toContain(':q')
-        ->and($en['search']['empty'])->toContain(':q');
+    // Rubriken nämner sökordet och slutar där — inget tal om dolda rader.
+    expect($en['search']['empty'])->toContain(':q');
 
-    expect($sv['search']['empty'])->not->toMatch('/\d/')
-        ->and($en['search']['empty'])->not->toMatch('/\d/');
+    // Ingen av tomlägets tre meningar bär ett tal (Beslut 6): rubriken,
+    // vägledningen och länken vet ingenting om omfånget.
+    foreach (['empty', 'empty_hint', 'clear'] as $nyckel) {
+        expect($en['search'][$nyckel])->not->toMatch('/\d/', "search.{$nyckel} bär en siffra");
+    }
 
     // Ingen svensk sträng utanför kommentar i den nya sidan och fältet.
     foreach (['pages/Search.vue', 'components/SearchField.vue'] as $fil) {
@@ -836,4 +843,46 @@ it('ger sökvyns fält ett eget id', function () {
     // FormField får samma id som input, och input binder det ur `fieldId` —
     // annars pekar `for` på ett annat fält än det som ritades.
     expect(substr_count($sök, ':id="fieldId"'))->toBe(2);
+});
+
+/*
+ * Klart när: sökvyn ritar tomläget med `UiEmptyState`, `mode="filtered"` och
+ * `:heading-level="2"`, med `search.empty` som rubrik, `search.empty_hint`
+ * som vägledning och en vanlig `<a href="/search">` med `search.clear`
+ * (issue 563).
+ *
+ * Rubriken är en `<h2>` och ingen `<p>`: tomläget ERSÄTTER sidans
+ * huvudinnehåll, och då är titeln en rubrik direkt under `AppHero`s `<h1>`.
+ * Länken är en ankarlänk och ingen `Link` — att rensa sökningen är en vanlig
+ * sidvisning, och den ska fungera utan JavaScript.
+ */
+it('ritar tomläget som en rubrik med vägledning och en vanlig länk', function () {
+    $vy = File::get(resource_path('js/pages/Search.vue'));
+
+    expect($vy)->toContain("import UiEmptyState from '../components/UiEmptyState.vue'")
+        ->toContain('mode="filtered"')
+        ->toContain(':heading-level="2"')
+        ->toContain("t('search.empty', { q })")
+        ->toContain("t('search.empty_hint')")
+        ->toContain("t('search.clear')");
+
+    // Tomlägets gren ritas när listan är tom; listan ritas annars.
+    $tomt = strpos($vy, '<UiEmptyState');
+
+    expect($tomt)->not->toBeFalse()
+        ->and($tomt)->toBeLessThan((int) strpos($vy, '<ul v-else'));
+
+    // Åtgärden är en `<a href="/search">` och inte Inertias `Link`: slotten
+    // läses för sig, så träfflistans länkar inte kan nöja kontrollen.
+    $start = (int) strpos($vy, '<template #action>');
+    $slut = (int) strpos($vy, '</template>', $start);
+
+    expect($start)->toBeGreaterThan(0)
+        ->and($slut)->toBeGreaterThan($start);
+
+    $åtgärd = substr($vy, $start, $slut - $start);
+
+    expect($åtgärd)->toContain('<a href="/search"')
+        ->toContain('inline-flex min-h-11 items-center text-blue-700 hover:underline');
+    expect($åtgärd)->not->toContain('<Link');
 });

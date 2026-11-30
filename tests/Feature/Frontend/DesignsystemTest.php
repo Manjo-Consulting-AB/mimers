@@ -631,3 +631,76 @@ it('tom-tillståndet skiljer inget alls från inget som matchar', function () {
     expect($träffar[1])->toBe(['empty', 'filtered']);
     expect($träffar[2][0])->not->toBe($träffar[2][1]);
 });
+
+/*
+ * Klart när: `UiEmptyState` utan `headingLevel` ritar titeln som `<p>` med
+ * samma klasser som förut, och med `headingLevel` 2–6 som motsvarande `<h2>`–
+ * `<h6>` med samma klasser (issue 563).
+ *
+ * Ett källkodsprov: formen är en tabell 2–6 → `h2`–`h6` och ett förval som
+ * faller tillbaka på `p`, ritat med `<component :is>` — en `v-if`-kedja hade
+ * gjort samma sak med sex grenar att glömma en i.
+ */
+it('tom-tillståndets titel är en rubrik bara när nivån sägs', function () {
+    $kod = designYtorna()['components/UiEmptyState.vue'];
+
+    // Titeln ritas ur en computed genom `<component :is>`, inte ur en kedja
+    // av `v-if`.
+    expect($kod)->toContain('<component :is="titleTag"');
+    expect($kod)->not->toContain('v-else-if');
+
+    // Tabellen: 2–6 → h2–h6. Utan proppen — och med ett värde utanför 2–6 —
+    // faller `?? 'p'` tillbaka på dagens `<p>`.
+    preg_match_all("/\b([2-6]):\s*'(h[2-6])'/", $kod, $träffar);
+
+    expect($träffar[1])->toBe(['2', '3', '4', '5', '6'])
+        ->and($träffar[2])->toBe(['h2', 'h3', 'h4', 'h5', 'h6']);
+
+    expect($kod)->toContain('headingLevel: { type: Number, default: null }')
+        ->toContain("TITLE_TAGS[props.headingLevel] ?? 'p'");
+
+    // Klasserna är desamma som `<p>`:n bar: utseendet ändras inte.
+    expect($kod)->toContain('class="text-title text-ink"');
+});
+
+/*
+ * Klart när: docblocket i `UiEmptyState` beskriver när `headingLevel` ska
+ * användas och hänvisar till issue 563.
+ *
+ * Kommentarer rensas bort i varje annan kontroll här; det här provet läser
+ * dem med flit. Stycket står före `defineProps`, så proppens egen rad kan
+ * inte nöja kontrollen.
+ */
+it('tom-tillståndets docblock säger när titeln är en rubrik', function () {
+    $rå = File::get(resource_path('js/components/UiEmptyState.vue'));
+    $docblock = substr($rå, 0, (int) strpos($rå, 'defineProps'));
+
+    expect($docblock)->toContain('headingLevel')
+        ->toContain('issue 563');
+});
+
+/*
+ * Klart när: ingen annan anropare av `UiEmptyState` än `Search.vue` skickar
+ * `heading-level` (issue 563).
+ *
+ * De andra ytorna står under en sektions egen rubrik, och där är titeln text.
+ * En glob över resources/js och inte en lista: en ny anropare som sätter
+ * nivån ska mötas av det här provet och inte av tystnad.
+ */
+it('bara sökvyn säger vilken rubriknivå tomläget har', function () {
+    $anropare = [];
+
+    foreach (File::allFiles(resource_path('js')) as $fil) {
+        if (str_ends_with($fil->getFilename(), 'UiEmptyState.vue')) {
+            continue;
+        }
+
+        $kod = File::get($fil->getPathname());
+
+        if (str_contains($kod, 'heading-level') || str_contains($kod, 'headingLevel')) {
+            $anropare[] = str_replace(resource_path('js').'/', '', $fil->getPathname());
+        }
+    }
+
+    expect($anropare)->toBe(['pages/Search.vue']);
+});
