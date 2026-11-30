@@ -624,13 +624,13 @@ it('har en mening åt varje notistyp klockan visar', function () {
         }
     }
 
-    // Sexton sedan issue 1701 lade till `account_export.ready` (femton
+    // Sjutton sedan issue 1918 lade till `release.published` (sexton sedan issue 1701 lade till `account_export.ready` (femton
     // sedan issue 1529 lade till `access.left` (fjorton efter issue
     // 1518, som lade till `binder.ready`; tretton efter issue
-    // 1457, tolv efter issue 412)). Räkningen är över
+    // 1457, tolv efter issue 412))). Räkningen är över
     // KONSTANTERNA och inte över klockans kanaler: en typ utan ord är
     // en typ någon lägger till `in_app` för utan att märka att texten saknas.
-    expect($typer)->toHaveCount(16);
+    expect($typer)->toHaveCount(17);
 
     foreach ($typer as $namn => $typ) {
         $mening = $lov["inbox.{$typ}"] ?? '';

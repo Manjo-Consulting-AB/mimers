@@ -156,6 +156,13 @@ class Notification extends Model
     public const TYPE_ACCOUNT_EXPORT_READY = 'account_export.ready';
 
     /**
+     * En ny version med en post i `/changelog` är utrullad, se [[ADR-0106
+     * Ändringsloggen]] § Tillägg 2026-11-30. Skapas av `changelog:announce`
+     * till varje aktiv användare, bara i appen. `payload` bär `version`.
+     */
+    public const TYPE_RELEASE_PUBLISHED = 'release.published';
+
+    /**
      * Get the attributes that should be cast.
      *
      * `payload` är JSON (i sqlite en TEXT-kolumn) och castas till array —

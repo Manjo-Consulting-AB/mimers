@@ -70,6 +70,7 @@ const ICONS = {
     'account.downgrade_warning': 'warning',
     'binder.ready': 'export',
     'access.left': 'share',
+    'release.published': 'notifications',
     'account_export.ready': 'export',
 };
 

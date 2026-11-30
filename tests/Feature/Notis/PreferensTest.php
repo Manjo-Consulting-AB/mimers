@@ -161,7 +161,7 @@ it('har ingen konstant och ingen preferensrad för inbjudningar', function () {
     // är ingen mejltyp.
     $preferences = app(NotificationPreferences::class);
 
-    expect($preferences->types())->toHaveCount(8);
+    expect($preferences->types())->toHaveCount(9);
     expect($preferences->types())->not->toContain('invitation.received');
 });
 
