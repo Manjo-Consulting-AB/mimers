@@ -244,7 +244,8 @@ const viewBox = computed(() => {
 
     // Släkten ligger runt origo: en kvadrat kring yttersta ringen visar allt.
     if (!whole.value) {
-        const reach = rings.value[rings.value.length - 1] + pad;
+        // Utan relationer finns inga ringar: reserven 0 ger en kvadrat kring mitten.
+        const reach = (rings.value.length > 0 ? rings.value[rings.value.length - 1] : 0) + pad;
 
         return `${-reach} ${-reach} ${2 * reach} ${2 * reach}`;
     }

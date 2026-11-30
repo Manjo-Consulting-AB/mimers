@@ -274,7 +274,7 @@ it('delar panoreringen och zoomen mellan lägena, och vyn börjar inpassad (issu
     }
 
     expect($grafen)->toContain('<div class="absolute right-3')
-        ->toContain('const reach = rings.value[rings.value.length - 1] + pad');
+        ->toContain('const reach = (rings.value.length > 0 ? rings.value[rings.value.length - 1] : 0) + pad');
 
     // Namnen visas från samma zoomnivå i båda lägena.
     expect($grafen)->toContain('(showNames || node.hit || node.isCenter) && node.ulid !== active');
