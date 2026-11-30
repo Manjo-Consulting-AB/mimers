@@ -4,7 +4,7 @@ Del av [[Backlog]]. Konventionerna som varje issue förutsätter står i indexet
 
 Tillagd 2026-11-29. Tony beslutade att Mimers ska ha passkeys, efter kundens fråga 4 i [[M103 Säkerhetslöftena]]. En passkey blir en egen webbinloggning som ersätter lösenord och TOTP, och den uppfyller tvåfaktorkravet i en session som loggades in med den. Beslutet står i [[ADR-0105 Passkeys]], som ändrar [[ADR-0011 Autentisering]] och [[ADR-0092 Tvåfaktor som krav för delade containrar]].
 
-**Ordningen:** 549, 550 och 551. 550 beror på 549 och på 545 i M103, 551 på 549 och 550. Docs-issuen är GitHub #1843; issue 549–551 är #1840–#1842. Issuerna är skapade i GitHub och sammanfattade här. GitHub-issuen är bindande.
+**Ordningen:** 549, 550, 551 och 562. 550 beror på 549 och på 545 i M103, 551 på 549 och 550, 562 på docs-issuen och på #1912 (issue 558). Docs-issuen är GitHub #1843; issue 549–551 är #1840–#1842. Issuerna är skapade i GitHub och sammanfattade här. GitHub-issuen är bindande.
 
 ---
 
@@ -41,3 +41,17 @@ GitHub #1842. Efteråt uppfyller en passkey kravet i ADR-0092, men bara i en web
 **Axlar:** `ambiguity` high · `blast_radius` cross-module · `risk_class` elevated
 
 **Beror på:** 549 och 550
+
+---
+
+### 562. Passkeys på säkerhetssidan
+
+GitHub #1920. Efteråt nämner `/security` passkeys som ett sätt att logga in, att en passkey ersätter lösenord och TOTP-kod, när den uppfyller tvåfaktorkravet och att servern bara sparar den publika nyckeln ([[ADR-0105 Passkeys]] § 2 och § 3). Sidan är biträdesavtalets säkerhetsåtgärder ([[ADR-0104 Säkerhetslöften]] § 13) och används som svar till kunder.
+
+**Läs:** [[ADR-0105 Passkeys]] § Beslut
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** `improved` Our Security page now describes passkeys: how they replace your password and code, and when they meet a two-factor requirement.
+
+**Beror på:** den här docs-issuen, och #1912 (issue 558), som också ändrar `lang/en/pages/security.md`
