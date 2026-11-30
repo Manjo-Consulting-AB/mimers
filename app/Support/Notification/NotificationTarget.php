@@ -65,8 +65,22 @@ final class NotificationTarget
             Notification::TYPE_ACCOUNT_EXPORT_READY => null,
             // Issue 1529: ägaren ser på delningssidan vem som finns kvar.
             Notification::TYPE_ACCESS_LEFT => $this->leftTarget($notification),
+            // ADR-0106 § Tillägg 2026-11-30: raden länkar till posten.
+            Notification::TYPE_RELEASE_PUBLISHED => $this->releaseTarget($notification),
             default => null,
         };
+    }
+
+    /**
+     * `/changelog#{version}`, eller `null` när versionen saknas i payloaden.
+     */
+    private function releaseTarget(Notification $notification): ?string
+    {
+        $version = $notification->payload['version'] ?? null;
+
+        return is_string($version) && $version !== ''
+            ? route('info.changelog', [], false).'#'.$version
+            : null;
     }
 
     /**

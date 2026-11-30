@@ -78,6 +78,9 @@ ln -sfn "$DIR" "$APP/current"
 php "$APP/current/artisan" up
 NERE=0
 
+# notis i klockan om den nya versionen; ett fel här fäller aldrig en live-utrullning
+php "$APP/current/artisan" changelog:announce || true
+
 # städa
 cd "$APP/releases"
 ls -1dt */ | tail -n +$((KEEP + 1)) | xargs -r rm -rf

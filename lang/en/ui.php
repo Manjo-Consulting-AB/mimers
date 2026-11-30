@@ -345,6 +345,11 @@ return [
         'access' => [
             'left' => ':person left the container ":container"',
         ],
+        // ADR-0106 § Tillägg 2026-11-30: a new version is out. The row links
+        // to /changelog#{version}.
+        'release' => [
+            'published' => 'Mimers :version is out. See what\'s new.',
+        ],
         'binder' => [
             'ready' => 'Your PDF binder for :container is ready',
             'ready_item' => 'Your PDF binder for :item is ready',
@@ -2076,6 +2081,12 @@ return [
              * Goes to the owner of the container when a version does not fit
              * in their quota. Off by default in email; on in the app.
              */
+            'release' => [
+                'published' => [
+                    'label' => 'A new version is released',
+                    'description' => 'When a new version of Mimers is out and has an entry in the changelog. Shown in the app only.',
+                ],
+            ],
             'versioning' => [
                 'skipped' => [
                     'label' => 'Storage is full',

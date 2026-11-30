@@ -150,6 +150,8 @@ it('har in_app avslagen som förval för alla kända typer utom de tre första',
         // Issue 406: `agent.deleted` har appkanalen på som förval och kan
         // inte stängas av — läsningen släpper agentens raderingstak.
         Notification::TYPE_AGENT_DELETED,
+        // Issue 1918: ny version utrullad, påslagen som förval.
+        Notification::TYPE_RELEASE_PUBLISHED,
     ];
 
     foreach ($preferences->types() as $type) {

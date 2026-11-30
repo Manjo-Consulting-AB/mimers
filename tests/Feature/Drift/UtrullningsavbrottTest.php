@@ -39,6 +39,9 @@ for a in "$@"; do
   if [ "$a" = "migrate" ] && [ "${MIMERS_TEST_MIGRATE_FAILS:-0}" = "1" ]; then
     exit 1
   fi
+  if [ "$a" = "changelog:announce" ] && [ "${MIMERS_TEST_ANNOUNCE_FAILS:-0}" = "1" ]; then
+    exit 1
+  fi
 done
 exit 0
 SH);
@@ -47,11 +50,12 @@ SH);
     return ['bas' => $bas, 'app' => $app, 'stub' => $stub, 'logg' => $bas.'/php.log', 'stderr' => $bas.'/stderr.txt'];
 }
 
-function utrullningKör(array $s, bool $migreringFaller): int
+function utrullningKör(array $s, bool $migreringFaller, bool $annonseringFaller = false): int
 {
     $miljö = 'PATH='.escapeshellarg($s['stub'].':'.(getenv('PATH') ?: '/usr/bin:/bin')).' '
         .'MIMERS_TEST_LOG='.escapeshellarg($s['logg']).' '
-        .'MIMERS_TEST_MIGRATE_FAILS='.($migreringFaller ? '1' : '0').' ';
+        .'MIMERS_TEST_MIGRATE_FAILS='.($migreringFaller ? '1' : '0').' '
+        .'MIMERS_TEST_ANNOUNCE_FAILS='.($annonseringFaller ? '1' : '0').' ';
 
     exec(
         $miljö.'bash '.escapeshellarg(base_path('deploy/deploy.sh')).' '.escapeshellarg($s['app']).' ny 2>'.escapeshellarg($s['stderr']).' >/dev/null',
@@ -118,4 +122,27 @@ it('anropar varken down eller up när current saknas och migrate faller', functi
 
     expect($kod)->not->toBe(0)
         ->and(array_filter($anrop, fn ($a) => str_contains($a, 'artisan down') || str_ends_with($a, 'artisan up')))->toBeEmpty();
+});
+
+it('kör changelog:announce efter up, och ett fel där fäller inte utrullningen', function () {
+    $s = utrullningScenarie(true);
+
+    $kod = utrullningKör($s, false, true);
+    $anrop = utrullningAnrop($s);
+
+    $up = array_key_last(array_filter($anrop, fn ($a) => str_ends_with($a, 'artisan up')));
+    $annonsera = array_keys(array_filter($anrop, fn ($a) => str_ends_with($a, 'artisan changelog:announce')));
+
+    expect($kod)->toBe(0)
+        ->and($annonsera)->toHaveCount(1)
+        ->and($annonsera[0])->toBeGreaterThan($up)
+        ->and(file_get_contents($s['stderr']))->not->toContain('Utrullningen avbröts');
+});
+
+it('kör inte changelog:announce när migrate faller', function () {
+    $s = utrullningScenarie(true);
+
+    utrullningKör($s, true);
+
+    expect(array_filter(utrullningAnrop($s), fn ($a) => str_contains($a, 'changelog:announce')))->toBeEmpty();
 });

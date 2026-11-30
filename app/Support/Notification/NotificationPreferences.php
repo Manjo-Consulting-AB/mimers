@@ -60,6 +60,11 @@ final class NotificationPreferences
         // MANDATORY_IN_APP_TYPES nedan (issue 406 · [[ADR-0087 MCP-server för
         // agenter]] Riktning 13 och 14).
         Notification::TYPE_AGENT_DELETED => ['enabled' => true, 'digest' => false],
+        // `release.published` (ADR-0106 § Tillägg 2026-11-30) går aldrig som
+        // mejl (se NO_EMAIL_TYPES). Raden står här bara för att typen ska få
+        // en växel på inställningssidan: preferensytan ritas ur de här
+        // nycklarna. Mejlet är avslaget.
+        Notification::TYPE_RELEASE_PUBLISHED => ['enabled' => false, 'digest' => false],
     ];
 
     /**
@@ -96,6 +101,9 @@ final class NotificationPreferences
         // som `container.content_moving`: mejlet följer UNKNOWN_DEFAULT (på,
         // direkt) och en sparad rad i notification_preference gäller.
         Notification::TYPE_ACCOUNT_EXPORT_READY => ['enabled' => true, 'digest' => false],
+        // ADR-0106 § Tillägg 2026-11-30: ny version utrullad. På som förval
+        // och går att stänga av under inställningarna (står i EMAIL_DEFAULTS).
+        Notification::TYPE_RELEASE_PUBLISHED => ['enabled' => true, 'digest' => false],
     ];
 
     /**
@@ -147,6 +155,7 @@ final class NotificationPreferences
         Notification::TYPE_VERSIONING_SKIPPED,
         Notification::TYPE_BINDER_READY,
         Notification::TYPE_ACCESS_LEFT,
+        Notification::TYPE_RELEASE_PUBLISHED,
     ];
 
     /**
