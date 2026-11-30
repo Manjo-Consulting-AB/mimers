@@ -79,6 +79,34 @@ it('skapar en binder-rad med valen i options och köar jobbet för en Pro-contai
     Queue::assertPushed(BuildContainerExport::class, fn ($j) => $j->export->is($rad));
 });
 
+/*
+ * Klart när (issue 565): en pärm beställd på exportsidan ger ingen flash —
+ * raden ligger först i listan efter redirecten — men en pärm beställd från
+ * itemets sida behåller `export-requested`, eftersom den sidan saknar lista.
+ */
+it('ger ingen flash från exportsidan men behåller export-requested från itemets sida', function () {
+    Queue::fake();
+    [$konto, $ägare, $container] = binderBestKontext(true);
+
+    actingAs($ägare)
+        ->post("/containers/{$container->ulid}/binders", binderBestVal())
+        ->assertRedirect("/containers/{$container->ulid}/export")
+        ->assertSessionMissing('status');
+
+    // Dubblettspärren gäller öppna rader; markera den första som klar så att
+    // nästa beställning går igenom.
+    Export::query()->update(['status' => Export::STATUS_READY]);
+
+    $item = Item::factory()->for($container, 'container')->create([
+        'created_by_user_id' => $ägare->id,
+        'created_by_account_id' => $konto->id,
+    ]);
+
+    actingAs($ägare)
+        ->post("/containers/{$container->ulid}/items/{$item->ulid}/binders", binderBestVal())
+        ->assertSessionHas('status', 'export-requested');
+});
+
 it('nekar en gratiscontainer med plan.feature_unavailable och skapar ingen rad', function () {
     Queue::fake();
     [, $ägare, $container] = binderBestKontext(false);

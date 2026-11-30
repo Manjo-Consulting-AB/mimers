@@ -38,9 +38,9 @@ class AccountExportController extends Controller
             throw ValidationException::withMessages(['export' => $translator->message($e)]);
         }
 
-        return redirect()
-            ->route('settings.profile')
-            ->with('status', 'account-export-requested');
+        // Issue 565: ingen flash. Den nya raden ligger redan först i
+        // `accountExports` när profilen ritas, och listan är bekräftelsen.
+        return redirect()->route('settings.profile');
     }
 
     /**

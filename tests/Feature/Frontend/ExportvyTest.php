@@ -205,7 +205,7 @@ it('sorterar två exporter med samma created_at på id, nyast först', function 
  * Klart när: en export kan beställas, svaret är omedelbart och raden visas
  * som pågående.
  *
- * Beställningen svarar en omdirigering med en flash-kod och raden finns
+ * Beställningen svarar en omdirigering utan flash (issue 565) och raden finns
  * direkt — jobbet köas och packar i bakgrunden. `Queue::fake()` hindrar
  * sviten från att bygga en riktig ZIP.
  */
@@ -219,7 +219,7 @@ it('beställer en export, svarar omedelbart och lämnar raden som pågående', f
     actingAs($ägare)
         ->post(exportvyUrl($container))
         ->assertRedirect(exportvyUrl($container))
-        ->assertSessionHas('status', 'export-requested');
+        ->assertSessionMissing('status');
 
     $export = Export::query()->firstOrFail();
 
@@ -230,6 +230,42 @@ it('beställer en export, svarar omedelbart och lämnar raden som pågående', f
         ->and($export->expires_at)->toBeNull();
 
     Queue::assertPushed(BuildContainerExport::class, fn (BuildContainerExport $jobb): bool => $jobb->export->is($export));
+});
+
+/*
+ * Klart när (issue 565): en POST följd av redirecten ger en Inertia-sida där
+ * den nya raden ligger först, med status `pending`, och den äldre `ready`-raden
+ * står efter. Listan är den enda bekräftelsen på beställningen.
+ *
+ * Propet läses på den sida redirecten landar på — det är samma väg en
+ * webbläsare tar — och sessionen bär ingen flash som upprepar det raden säger.
+ */
+it('lägger den nya raden först i exports efter redirecten, före en äldre färdig', function () {
+    withoutVite();
+
+    Queue::fake();
+
+    Carbon::setTestNow('2026-09-16 12:00:00');
+
+    [, $ägare, $container] = exportvyKontext();
+
+    $äldre = exportvyFärdig($container, $ägare, now()->addDays(3), ['created_at' => now()->subDay()]);
+
+    $svar = actingAs($ägare)
+        ->followingRedirects()
+        ->post(exportvyUrl($container));
+
+    $ny = Export::query()->where('id', '!=', $äldre->id)->sole();
+
+    $svar->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Containers/Export')
+            ->has('exports', 2)
+            ->where('exports.0.ulid', $ny->ulid)
+            ->where('exports.0.status', Export::STATUS_PENDING)
+            ->where('exports.1.ulid', $äldre->ulid)
+            ->where('exports.1.status', Export::STATUS_READY)
+        );
 });
 
 /*
@@ -491,10 +527,60 @@ it('laddar bara om exporter, slutar när ingen rad är öppen och river timern',
 
     expect($modul)->toContain("row.status === 'pending' || row.status === 'running'");
 
-    // Knappen är avstängd medan en rad packas (Beslut 4), och förklaringen
-    // står bredvid den.
-    expect($sida)->toContain(':disabled="form.processing || hasOpenRow"');
-    expect($sida)->toContain("t('export.running_notice')");
+    // Knappen är avstängd medan en rad packas (Beslut 4), och den säger
+    // *Ordering export…* medan anropet pågår (issue 565). Förklaringen bredvid
+    // knappen är borta — raden i listan är bekräftelsen.
+    expect($sida)->toContain(':disabled="form.processing || hasOpenRow"')
+        ->and($sida)->toContain("form.processing ? t('common.pending.export') : t('export.create')");
+
+    expect($sida)->not->toContain('running_notice');
+});
+
+/*
+ * Klart när (issue 565): `running_notice` och `flash.account-export-requested`
+ * finns inte kvar, varken i `lang/en/ui.php` eller i `resources/js`.
+ *
+ * `flash.export-requested` står däremot kvar: pärmen som beställs från itemets
+ * sida har ingen lista att bekräfta sig i (BinderController::storeForItem).
+ */
+it('har tagit bort running_notice och kontoexportens beställningsflash', function () {
+    $lang = require lang_path('en/ui.php');
+    $sidor = [
+        resource_path('js/pages/Containers/Export.vue'),
+        resource_path('js/components/AccountExportSection.vue'),
+    ];
+
+    expect($lang['export'])->not->toHaveKey('running_notice');
+    expect($lang['flash'])->not->toHaveKey('account-export-requested');
+    expect($lang['flash'])->toHaveKey('export-requested');
+
+    // Väntetexten säger att beställningen läggs, inte att filen packas: det
+    // senare säger raden.
+    expect($lang['common']['pending']['export'])->toBe('Ordering export…');
+
+    foreach ($sidor as $fil) {
+        $källa = File::get($fil);
+
+        expect($källa)->not->toContain('running_notice');
+        expect($källa)->not->toContain('account-export-requested');
+    }
+});
+
+/*
+ * Klart när (issue 565): domänfelet för en pågående export ritas fortfarande
+ * som en ruta ovanför knappen — en avstängd knapp utan förklaring är en
+ * återvändsgränd.
+ */
+it('visar domänfelet för en pågående export ovanför knappen', function () {
+    $sida = File::get(resource_path('js/pages/Containers/Export.vue'));
+
+    $fel = strpos($sida, 'page.props.errors.export');
+    $knapp = strpos($sida, 'type="submit"');
+
+    expect($fel)->not->toBeFalse()
+        ->and($knapp)->not->toBeFalse()
+        ->and($fel)->toBeLessThan($knapp)
+        ->and($sida)->toContain('role="alert"');
 });
 
 /*
