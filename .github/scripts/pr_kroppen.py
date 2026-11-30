@@ -16,7 +16,7 @@ HTML-kommentarer räknas inte som innehåll — annars vore en oredigerad mall g
 
 Gäller bara implementationsgrenar. Retro-, process- och teknisk skuld-PR:er
 använder inte mallen. Grenprefixet är samma avgränsning som granskningsgrinden
-använde innan den flyttade in i kön (process_next_issue.py: pr_far_mergas).
+använde innan den flyttade in i kön (numera ko/, se ADR-0108).
 """
 
 from __future__ import annotations

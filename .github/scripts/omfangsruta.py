@@ -265,7 +265,7 @@ def hamta_redigeringshistorik(repo: str, nummer: str, token: str) -> dict:
 # och `linjalen_flyttad` finns till för att fälla just det. PR-kroppen är också
 # fel plats - den skrivs av implementeraren, alltså den som ska hindras. Kvar
 # står arkitektsvaret: en kommentar pipelinen själv postar (se
-# process_next_issue.py, run_opus_answer och besvara_arkitektfraga), som ingen
+# kön, ko/flode.py och ko/huvud.py), som ingen
 # kan efterredigera osynligt och som står kvar i tråden för granskningen och för
 # retron.
 #
@@ -282,8 +282,8 @@ ARKITEKTRUBRIK = re.compile(r"^###\s+.*arkitektsvar", re.IGNORECASE)
 # skriva ett "arkitektsvar" som beviljar den själv. Det har inte hänt, men grinden
 # ska inte bygga på att det inte händer. Därför kräver ett beviljande också den här
 # osynliga markören, som bara pipelinens arkitektbanor skriver
-# (process_next_issue.py, ARKITEKTSVAR_MARKOR - test_process_next_issue.py vaktar
-# att de två är lika). Beviljar en människa ett undantag för hand skriver hon
+# (ko/konfig.py importerar den härifrån, så kön och grinden kan inte
+# glida isär). Beviljar en människa ett undantag för hand skriver hon
 # markören själv. Det är ett skydd mot misstag, inte mot en agent som medvetet
 # vill runt grinden - den har samma token som pipelinen.
 ARKITEKTSVAR_MARKOR = "<!-- mimers-pipeline: arkitektsvar -->"
@@ -402,7 +402,7 @@ def undantag_ur_kommentar(kropp: str) -> list[str]:
     Markören får stå i fetstil. Opus skrev den så på PR #436 (issue 98):
     `**Beviljat undantag från omfångsrutan:**`, med rätt rubrik och rätt kodblock.
     Kön läser markören som en delsträng (`beviljar_undantag()` i
-    process_next_issue.py) och körde om CI, men det här mönstret krävde att raden
+    det gamla process_next_issue.py) och körde om CI, men det här mönstret krävde att raden
     BÖRJADE med markören - undantaget lästes aldrig, grinden stod röd och PR:en
     mergades för hand. Två läsare av samma markör som svarar olika är värre än en
     stel läsare. Stelheten ligger kvar där den gör nytta: rubriken, raden för sig,

@@ -146,7 +146,7 @@ jobs:
         if: steps.omfang.outputs.docs_only != 'true'
         run: composer analyse
 
-      # Namnet `Tester` läses av process_next_issue.py (CI_STEG_TESTER) och får
+      # Namnet `Tester` läses av kön (ko/konfig.py, CI_STEG_TESTER) och får
       # inte ändras. Vid en ren dokumentationsändring körs bara proven som
       # nämner en sökväg under docs/ som sträng - mönstret fångar
       # `base_path('docs/...')`, `base_path('docs')` och hjälpare som tar
@@ -230,7 +230,6 @@ jobs:
       - name: Pipelinens egna enhetstester
         if: ${{ !cancelled() }}
         run: |
-          python3 .github/scripts/test_process_next_issue.py
           python3 .github/scripts/test_ko.py
           python3 .github/scripts/test_omfangsruta.py
           python3 .github/scripts/test_omfangslint.py

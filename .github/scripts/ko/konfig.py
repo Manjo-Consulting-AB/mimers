@@ -24,7 +24,7 @@ def _huvudcheckout(rot):
 HUVUD = _huvudcheckout(REPO_ROOT)
 # Syskon till repot: Claude Code läser CLAUDE.md i varje katalog ovanför cwd.
 WORKTREE_BASE = os.path.join(os.path.dirname(HUVUD), "mimers-worktrees")
-# Låset delas med process_next_issue.py, så de två köerna aldrig kör samtidigt.
+# Samma lås som synka-huvudtradet tar, så synken aldrig drar main under en körning.
 LAS = os.path.join(HUVUD, ".claude", "process-next-issue.lock")
 BAS_ROD_FIL = os.path.join(HUVUD, ".claude", "bas-rod.json")
 KRASCH_FIL = os.path.join(HUVUD, ".claude", "ko-krascher.json")

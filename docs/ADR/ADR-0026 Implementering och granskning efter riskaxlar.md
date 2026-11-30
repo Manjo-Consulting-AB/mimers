@@ -1,6 +1,6 @@
 # ADR-0026 Implementering och granskning efter riskaxlar
 
-**Status:** Antagen 2026-09-01 · Ersätter [[ADR-0025 Modellval efter riskaxlar]] · [[ADR-index]]
+**Status:** Antagen 2026-09-01 · Ersätter [[ADR-0025 Modellval efter riskaxlar]] · Kömekaniken (funktionsnamn, etiketter, varvsbudget) ersatt av [[ADR-0108 Agentkön som tillståndsmaskin]] 2026-11-30; rollerna står kvar · [[ADR-index]]
 
 ## Kontext
 
