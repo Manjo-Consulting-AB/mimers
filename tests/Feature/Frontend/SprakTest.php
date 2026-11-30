@@ -5,6 +5,7 @@ use App\Models\AuditLog;
 use App\Models\Notification;
 use App\Models\User;
 use App\Support\Notification\LocaleResolver;
+use App\Support\Notification\NotificationPreferences;
 use App\Support\Notification\UnsubscribeLink;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -1755,5 +1756,17 @@ it('har länktexten för inboxens bekräftelse i ui.php', function () {
 it('har katalognycklarna för fördelningen mellan filer och text', function () {
     foreach (['ui.plan.storage_split', 'ui.storage.text_note'] as $nyckel) {
         expect(Lang::get($nyckel, [], 'en'))->not->toBe($nyckel, "{$nyckel} saknas");
+    }
+});
+
+it('har en rad-mening under notifications.list.type åt varje in-app-typ', function () {
+    $typer = app(NotificationPreferences::class)->inAppTypes();
+
+    expect($typer)->not->toBeEmpty();
+
+    foreach ($typer as $typ) {
+        $varde = Lang::get("ui.notifications.list.type.{$typ}", [], 'en');
+
+        expect($varde)->not->toBe("ui.notifications.list.type.{$typ}", "{$typ} saknar mening");
     }
 });
