@@ -65,6 +65,19 @@ Exportsidan och hjälpartikeln lovade att containerexporten innehåller historik
 - Kostnaderna och intäkterna ([[ADR-0102 Transaktioner på items]]) och itemets nuvarande anteckning följer med i samma steg. `audit_log` följer inte med ([[ADR-0043 Tre loggar]]).
 - Byggs i issue 538 i [[M102 Historiken i exporten]].
 
+## Tillägg 2026-11-30: exporten bär händelseloggen
+
+Tillägget 2026-11-28 valde bort `audit_log` med meningen *`audit_log` följer inte med*. Den meningen gäller inte längre. Den står kvar orörd ovan, eftersom ett tillägg inte skriver om ett äldre. Förslaget (2026-11-30, inget beslut förrän Tony sätter `Build` på issue 567) är att häva det valet.
+
+- Containerexporten bär händelseloggen: de rader beställaren får läsa enligt läsregeln i [[ADR-0043 Tre loggar]] § Händelseloggen, som `ListAuditEvents` redan formulerar. Ägarkontots medlemmar får alla rader i containern. En omfångsbegränsad beställare får bara sina egna rader inom omfånget. Ingen ny läsregel.
+- Alla läsbara rader följer med, utan fliken taket på hundra. Exporten är ett köat jobb och filen är beställarens. Taket finns för vyn, inte för datan.
+- Samma form som flikarna: `PresentAuditEvents`, med namnen uppslagna vid exporten. Loggen bär ingen fritext ([[ADR-0043 Tre loggar]]), och exporten lägger inte till någon.
+- Kontoexportens containermappar följer med på samma sätt som versionerna gjorde i 538. Läsaren är kontoägaren, så regel 1 ger hela loggen.
+- `security_log` följer inte med. Den läses bara av oss ([[ADR-0043 Tre loggar]]), och användarens inloggningar har redan sin egen yta.
+- `format_version` står kvar på 1. Nyckeln läggs till, ingen tas bort.
+- Exportsidans intro och hjälpartikeln nämner loggen.
+- Byggs i issue 567 i [[M111 Händelseloggen i exporten]].
+
 ## Konsekvenser
 
 - Ny tabell `item_version`, två nya kolumner (`account.versioning_max_versions`, `container.versioning_max_versions`) och en ny räknad tabell i `MetadataSize` och `CountedRows`, med `billed_account_id` som betalare.
