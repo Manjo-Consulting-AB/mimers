@@ -15,9 +15,19 @@ import { computed } from 'vue';
  * **Orden kommer ur slotarna.** Komponenten vet inte vad som saknas; den vet
  * bara att något gör det. Anroparen skickar `t()`-strängarna — ingen text
  * står i den här filen (SprakTest), och ingen sträng byggs ur ett värde.
+ *
+ * **Titeln är en rubrik bara när tomläget ersätter sidans huvudinnehåll**
+ * (issue 563). Står tomläget under en sektions egen rubrik är titeln text,
+ * som förut — då hade en `<h2>` ljugit om var i trädet ytan sitter. Nivån
+ * följer sidans rubrikträd och sägs av anroparen med `headingLevel` (2–6):
+ * titeln ritas då som motsvarande `<h2>`–`<h6>` med samma klasser som `<p>`:n.
+ * Utan proppen, eller med ett värde utanför 2–6, ritas `<p>` — de andra
+ * anroparna ändras inte.
  */
 const props = defineProps({
     mode: { type: String, default: 'empty' },
+    /* Rubriknivån (2–6) när titeln är en rubrik; null betyder text. */
+    headingLevel: { type: Number, default: null },
 });
 
 const MODES = {
@@ -26,13 +36,17 @@ const MODES = {
 };
 
 const classes = computed(() => MODES[props.mode]);
+
+const TITLE_TAGS = { 2: 'h2', 3: 'h3', 4: 'h4', 5: 'h5', 6: 'h6' };
+
+const titleTag = computed(() => TITLE_TAGS[props.headingLevel] ?? 'p');
 </script>
 
 <template>
     <div class="flex flex-col items-center text-center" :class="classes">
-        <p class="text-title text-ink">
+        <component :is="titleTag" class="text-title text-ink">
             <slot name="title" />
-        </p>
+        </component>
 
         <p class="text-body text-ink-muted">
             <slot />

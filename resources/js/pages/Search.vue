@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '../layouts/AppLayout.vue';
 import AppHero from '../components/AppHero.vue';
 import SearchField from '../components/SearchField.vue';
+import UiEmptyState from '../components/UiEmptyState.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 defineOptions({ layout: AppLayout });
@@ -24,7 +25,8 @@ defineOptions({ layout: AppLayout });
  *
  *   - `q` är null             → utgångsläget: vad man kan söka på, och vad
  *                               sökningen matchar
- *   - `q` finns, inga träffar → meningen som nämner sökordet och slutar där
+ *   - `q` finns, inga träffar → tomläget: rubriken med sökordet, en
+ *                               vägledning och en länk som rensar sökningen
  *   - `q` finns, träffar      → listan
  *
  * Utgångsläget är inte ett fel: `/search` utan `q` betyder att någon klickat
@@ -40,11 +42,19 @@ defineOptions({ layout: AppLayout });
  * App\Actions\Item\SearchAccessibleItems) — vyn sorterar aldrig om, och den
  * filtrerar ingenting: urvalet och omfånget är actionens.
  *
- * **Den tomma träfflistan vet ingenting om omfånget** (Beslut 6). Meningen
+ * **Den tomma träfflistan vet ingenting om omfånget** (Beslut 6). Rubriken
  * nämner sökordet och ingenting annat: inget tal om hur många rader som
  * fanns, ingen antydan om att något dolts, ingen uppräkning av vilka containers
- * som genomsöktes. En användare utan åtkomst till någonting alls får
- * ordagrant samma mening som en vars sökord inte matchar.
+ * som genomsöktes. Vägledningen under den är statisk och vet inte heller något
+ * om omfånget. En användare utan åtkomst till någonting alls får ordagrant
+ * samma yta som en vars sökord inte matchar.
+ *
+ * **Tomläget är en rubrik, en vägledning och en väg tillbaka** (issue 563).
+ * Rubriken ritas av `UiEmptyState` med `headingLevel` 2, direkt under
+ * `AppHero`s `<h1>`, eftersom tomläget här ersätter sidans huvudinnehåll.
+ * Vägledningen säger vad man kan göra i stället, och länken *Clear search* är
+ * en vanlig `<a href="/search">` — ingen `Link` och ingen JavaScript — som
+ * rensar sökningen och lämnar sidan i utgångsläget.
  *
  * **Ingen "menade du"-rad** (Beslut 7). Svensk stemming finns inte i MVP
  * ([[ADR-0012 Sök]]), och ingen kompensation byggs här: en klientomskrivning
@@ -87,9 +97,26 @@ const { t } = useTranslations();
     </div>
 
     <template v-if="q !== null">
-        <p v-if="results.length === 0" class="mt-8 text-slate-700">
-            {{ t('search.empty', { q }) }}
-        </p>
+        <UiEmptyState
+            v-if="results.length === 0"
+            mode="filtered"
+            :heading-level="2"
+            class="mt-8"
+        >
+            <template #title>{{ t('search.empty', { q }) }}</template>
+
+            {{ t('search.empty_hint') }}
+
+            <!-- En vanlig länk och ingen `Link`: att rensa sökningen är en
+                 ny sidvisning utan `q`, och en ankarlänk fungerar utan
+                 JavaScript och bär samma klasser som träfflistans länkar
+                 (issue 563). -->
+            <template #action>
+                <a href="/search" class="inline-flex min-h-11 items-center text-blue-700 hover:underline">
+                    {{ t('search.clear') }}
+                </a>
+            </template>
+        </UiEmptyState>
 
         <ul v-else class="mt-8 flex flex-col divide-y divide-slate-200">
             <li v-for="result in results" :key="result.ulid" class="py-4">
