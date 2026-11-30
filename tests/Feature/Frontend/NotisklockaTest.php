@@ -644,3 +644,26 @@ it('ritar inte den gamla panelen i klockan', function () {
         ->and($kod)->not->toContain("t('inbox.clear')")
         ->and($kod)->not->toContain('<h2');
 });
+
+/*
+ * Issue 1955 · M112: brickan sitter på klockans övre högra hörn och inte
+ * mitt över ikonen. Klasserna ligger i en gemensam `badgeClass`, så provet
+ * läser konstanten och kräver att båda formerna använder den.
+ */
+test('brickan hänger på ikonens hörn i båda formerna', function () {
+    $source = File::get(base_path('resources/js/components/NotificationBell.vue'));
+
+    expect(preg_match("/const badgeClass = computed\(\(\) => \[(.*?)\]\.join/s", $source, $m))->toBe(1);
+    $classes = $m[1];
+
+    foreach (['translate-x-1/2', '-translate-y-1/2', 'ring-surface'] as $needle) {
+        expect(str_contains($classes, $needle))->toBeTrue("saknar {$needle}");
+    }
+
+    foreach (['-right-1', '-top-1', 'min-w-5'] as $needle) {
+        expect(str_contains($classes, $needle))->toBeFalse("har kvar {$needle}");
+        expect(str_contains($source, $needle))->toBeFalse("har kvar {$needle}");
+    }
+
+    expect(substr_count($source, ':class="badgeClass"'))->toBe(2);
+});
