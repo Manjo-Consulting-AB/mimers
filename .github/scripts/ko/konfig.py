@@ -48,13 +48,22 @@ UNDANTAGSMARKOR = omfangsruta.UNDANTAGSMARKOR
 CI_STEG_OMFANG = "Diffen ligger innanför omfångsrutan"
 CI_STEG_TESTER = "Tester"
 
-# Byggare och budget. Byggfasen: tre försök med byggaren, ett med nästa modell.
-# Åtgärdsvarv per PR (CI-fel och granskningsfynd delar budgeten): tre med
-# byggaren, ett med nästa modell. Arkitekten frågas automatiskt högst en gång.
+# Byggare och budget. Både bygget och åtgärdsvarven (CI-fel och granskningsfynd
+# delar budgeten) får tre omgångar med byggaren och sedan en per modell uppåt i
+# kedjan: DeepSeek ×3, Sonnet, Opus. Arkitekten frågas automatiskt högst en gång.
 ESKALERING = {"deepseek": "sonnet", "sonnet": "opus", "opus": None}
 NAMN = {"deepseek": "DeepSeek", "sonnet": "Sonnet", "opus": "Opus"}
 BYGGFORSOK = 3
-ATGARDSVARV = 3
+
+
+def modellkedja(byggare):
+    """Modellen för varje omgång i en full budget. Ren funktion."""
+    kedja, nasta = [byggare] * BYGGFORSOK, ESKALERING[byggare]
+    while nasta:
+        kedja.append(nasta)
+        nasta = ESKALERING[nasta]
+    return kedja
+
 ATGARDA_ARKITEKTSVAR_VARV = 4  # nya varv när Tony sätter atgarda:arkitektsvar
 
 # Tider (sekunder).

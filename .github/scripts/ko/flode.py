@@ -8,7 +8,7 @@ import re
 import time
 
 from . import agent, ci, gh, git, kropp, lokalt, prompter, steg, tillstand
-from .konfig import (ARKITEKTSVAR_MARKOR, BYGGFORSOK, ESKALERING, GODKAND, IN_PROGRESS,
+from .konfig import (ARKITEKTSVAR_MARKOR, BYGGFORSOK, modellkedja, GODKAND, IN_PROGRESS,
                      KO_MARKOR, NAMN, NEEDS_HUMAN)
 from .proc import kapa, kor, notis
 
@@ -32,14 +32,7 @@ def valj_byggare(etiketter):
     return "deepseek"
 
 
-def byggforsok(byggare):
-    """Byggarens försök och sedan ett försök per modell uppåt i kedjan:
-    DeepSeek ×3, Sonnet, Opus. Ren funktion."""
-    forsok, nasta = [byggare] * BYGGFORSOK, ESKALERING[byggare]
-    while nasta:
-        forsok.append(nasta)
-        nasta = ESKALERING[nasta]
-    return forsok
+byggforsok = modellkedja
 
 
 def notera(nummer, rubrik, text):
@@ -254,9 +247,12 @@ def kor_pr(issue, pr_nr, wt, gren):
 
 
 def modell_for_varv(t):
-    """Byggaren alla varv utom budgetens sista, som går till nästa modell."""
-    nasta = ESKALERING.get(t["byggare"])
-    return nasta if nasta and t["varv"] == t["varv_tak"] - 1 else t["byggare"]
+    """Modellen för nästa åtgärdsvarv. Budgetens sista varv följer kedjans
+    slut (DeepSeek ×3, Sonnet, Opus), så även nya varv från
+    atgarda:arkitektsvar slutar hos Opus. Ren funktion."""
+    kedja = modellkedja(t["byggare"])
+    pos = len(kedja) - (t["varv_tak"] - t["varv"])
+    return kedja[min(max(pos, 0), len(kedja) - 1)]
 
 
 def atgarda(issue, pr, t, wt, gren):

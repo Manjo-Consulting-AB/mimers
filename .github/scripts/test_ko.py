@@ -34,7 +34,7 @@ TABELL = [
     ("ingen PR bygger", f_(pr=False), steg.BYGG),
     ("väntande fynd åtgärdas", f_(fynd="x"), steg.ATGARDA),
     ("fynd går före rött CI", f_(ci="rod", ci_steg=[CI_STEG_TESTER], fynd="x"), steg.ATGARDA),
-    ("fynd utan budget till Tony", f_(fynd="x", varv=4, varv_tak=4), steg.TONY),
+    ("fynd utan budget till Tony", f_(fynd="x", varv=5, varv_tak=5), steg.TONY),
     ("röd omfångsgrind frågar arkitekten", f_(ci="rod", ci_steg=[CI_STEG_OMFANG]), steg.ARKITEKT_OMFANG),
     ("omfång + tester frågar arkitekten först", f_(ci="rod", ci_steg=[CI_STEG_OMFANG, CI_STEG_TESTER]), steg.ARKITEKT_OMFANG),
     ("omfång redan frågat på head, tester kvar", f_(ci="rod", ci_steg=[CI_STEG_OMFANG, CI_STEG_TESTER], omfang_fragad_sha="h1"), steg.CI_TILL_FYND),
@@ -43,7 +43,7 @@ TABELL = [
     ("bara tester körs om en gång", f_(ci="rod", ci_steg=[CI_STEG_TESTER]), steg.KOR_OM_CI),
     ("tester efter omkörning blir fynd", f_(ci="rod", ci_steg=[CI_STEG_TESTER], omkord_sha="h1"), steg.CI_TILL_FYND),
     ("annat rött blir fynd", f_(ci="rod", ci_steg=["Statisk analys"]), steg.CI_TILL_FYND),
-    ("rött utan budget till Tony", f_(ci="rod", ci_steg=["Statisk analys"], varv=4, varv_tak=4), steg.TONY),
+    ("rött utan budget till Tony", f_(ci="rod", ci_steg=["Statisk analys"], varv=5, varv_tak=5), steg.TONY),
     ("grönt ogranskat granskas", f_(), steg.GRANSKA),
     ("oläsbar CI granskas ändå", f_(ci="olasbar"), steg.GRANSKA),
     ("granskad gammal head granskas om", f_(granskad_sha="h0", utfall="godkänd"), steg.GRANSKA),
@@ -60,9 +60,14 @@ for namn, fakta, vantat in TABELL:
     fall(namn, steg.nasta_steg(fakta)[0], vantat)
 
 # --- budgeten: sista varvet går till nästa modell ------------------------
-fall("varv 1 byggaren", flode.modell_for_varv(t_(varv=0, varv_tak=4)), "deepseek")
-fall("varv 4 nästa modell", flode.modell_for_varv(t_(varv=3, varv_tak=4)), "sonnet")
-fall("opus har ingen över sig", flode.modell_for_varv({**t_(varv=3, varv_tak=4), "byggare": "opus"}), "opus")
+fall("DeepSeek-PR har fem varv", tillstand.nytt("deepseek")["varv_tak"], 5)
+fall("Sonnet-PR har fyra varv", tillstand.nytt("sonnet")["varv_tak"], 4)
+fall("åtgärdsvarven för DeepSeek",
+     [flode.modell_for_varv(t_(varv=v)) for v in range(5)], ["deepseek"] * 3 + ["sonnet", "opus"])
+fall("åtgärdsvarven för Sonnet",
+     [flode.modell_for_varv({**tillstand.nytt("sonnet"), "varv": v}) for v in range(4)], ["sonnet"] * 3 + ["opus"])
+fall("fyra nya varv från Tony slutar hos Opus",
+     [flode.modell_for_varv(t_(varv=v, varv_tak=9)) for v in range(5, 9)], ["deepseek", "deepseek", "sonnet", "opus"])
 fall("DeepSeek går hela vägen till Opus", flode.byggforsok("deepseek"), ["deepseek"] * 3 + ["sonnet", "opus"])
 fall("Sonnet eskalerar till Opus", flode.byggforsok("sonnet"), ["sonnet"] * 3 + ["opus"])
 fall("Opus har ingen över sig i bygget", flode.byggforsok("opus"), ["opus"] * 3)
