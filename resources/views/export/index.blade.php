@@ -211,6 +211,27 @@
                 </ul>
             @endif
         @endforeach
+
+        @if (count($payload['events'] ?? []) > 0)
+            <h2>{{ trans('export.history') }}</h2>
+            @foreach ($payload['events'] as $event)
+                @php
+                    $actor = $event['user'] ?? __('ui.audit.fallback.user');
+                    if ($event['agent'] !== null) {
+                        $actor = $event['agent']['name'] === null
+                            ? __('ui.history.row.actor_via_removed_agent', ['user' => $actor])
+                            : __('ui.history.row.actor_via_agent', ['user' => $actor, 'agent' => $event['agent']['name']]);
+                    }
+                    $sentence = __('ui.audit.action.'.$event['action'], [
+                        'user' => $actor,
+                        'item' => $event['item'] ?? __('ui.audit.fallback.item'),
+                        'fields' => implode(', ', array_map(fn (string $f): string => __('ui.audit.field.'.$f), $event['changed'])),
+                    ]);
+                    $when = \Illuminate\Support\Carbon::parse($event['created_at'])->setTimezone($timezone)->format('Y-m-d H:i');
+                @endphp
+                <p><span class="muted">{{ $when }}</span> · {{ $sentence }}</p>
+            @endforeach
+        @endif
     </main>
 </body>
 </html>

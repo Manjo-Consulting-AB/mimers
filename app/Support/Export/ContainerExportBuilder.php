@@ -3,8 +3,11 @@
 namespace App\Support\Export;
 
 use App\Actions\Access\ResolveItemScope;
+use App\Actions\Audit\ListAuditEvents;
+use App\Actions\Audit\PresentAuditEvents;
 use App\Http\Resources\ItemVersionResource;
 use App\Models\Attachment;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Container;
 use App\Models\Export;
@@ -208,6 +211,7 @@ class ContainerExportBuilder
         $this->addLinks($itemArrays, $items);
 
         $payload = $this->payload($container, $itemArrays, $categories, $tags, $this->addCover($container, $zip, $disk, $prefix));
+        $payload['events'] = $this->events($container, $items, $requester);
 
         $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
@@ -219,6 +223,42 @@ class ContainerExportBuilder
 
         $this->addEntry($zip, $prefix.'container.json', $json);
         $this->addEntry($zip, $prefix.'index.html', $html);
+    }
+
+    /**
+     * Händelseloggen: containerns läsbara `audit_log`-rader för beställaren,
+     * nyast först och utan tak (M111 · [[ADR-0088 Versionshistorik för
+     * items]] § Tillägg 2026-11-30). Läsregeln bor i ListAuditEvents, formen i
+     * PresentAuditEvents; här läggs bara `item_ulid` till — itemets ulid när
+     * itemet finns bland exportens items, annars null. Utan beställare finns
+     * ingen läsare, och listan är tom. Raderna läses och presenteras i bitar,
+     * så antalet frågor följer antalet bitar och inte antalet rader.
+     *
+     * @param  Collection<int, Item>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function events(Container $container, $items, ?User $requester): array
+    {
+        if ($requester === null) {
+            return [];
+        }
+
+        $ulidById = $items->pluck('ulid', 'id');
+        $presenter = app(PresentAuditEvents::class);
+        $events = [];
+
+        foreach (app(ListAuditEvents::class)->forContainerExport($requester, $container)->chunk(500) as $chunk) {
+            $logs = new Collection($chunk->values()->all());
+
+            foreach ($presenter->handle($logs) as $index => $row) {
+                /** @var AuditLog $log */
+                $log = $logs[$index];
+                $row['item_ulid'] = $log->item_id === null ? null : ($ulidById[$log->item_id] ?? null);
+                $events[] = $row;
+            }
+        }
+
+        return $events;
     }
 
     /**
@@ -698,6 +738,7 @@ class ContainerExportBuilder
                 'payload' => $payload,
                 'containerName' => $container->name,
                 'locale' => $locale,
+                'timezone' => $requester?->preferredTimezone() ?? config('app.timezone'),
             ])->render();
         } finally {
             App::setLocale($tidigare);

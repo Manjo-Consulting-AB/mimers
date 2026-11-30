@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\LazyCollection;
 
 /**
  * Händelseloggens läsregel — den ENDA platsen den bor på, se [[ADR-0043 Tre
@@ -165,6 +166,22 @@ class ListAuditEvents
             $viewer,
             $filters,
         )->get();
+    }
+
+    /**
+     * Containerns alla läsbara rader för exporten (M111 · [[ADR-0088
+     * Versionshistorik för items]] § Tillägg 2026-11-30): samma läsregel och
+     * samma ordning som `forContainer()`, nyast först, men utan `LIMIT`.
+     * Raderna läses i bitar, så att en container med många händelser inte
+     * ryms i minnet på en gång. Läsregeln formuleras inte en gång till här.
+     *
+     * @return LazyCollection<int, AuditLog>
+     */
+    public function forContainerExport(User $viewer, Container $container): LazyCollection
+    {
+        return $this->readable($viewer, null)
+            ->where('container_id', $container->id)
+            ->lazy(500);
     }
 
     /**
@@ -697,13 +714,14 @@ class ListAuditEvents
      *
      * @return Builder<AuditLog>
      */
-    private function readable(User $viewer, int $limit = self::LIMIT): Builder
+    private function readable(User $viewer, ?int $limit = self::LIMIT): Builder
     {
-        return $this->readableQuery($viewer)
+        $query = $this->readableQuery($viewer)
             ->with(['user', 'agent'])
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit($limit);
+            ->orderByDesc('id');
+
+        return $limit === null ? $query : $query->limit($limit);
     }
 
     /**
