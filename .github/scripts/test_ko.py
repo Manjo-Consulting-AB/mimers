@@ -113,6 +113,20 @@ ersatt2 = kropp.ersatt(med2, "12", "## Sammanfattning\n\nNytt.")
 fall("ersatt behåller byggförsöken", "## Byggförsök" in ersatt2 and "## Åtgärdsvarv" in ersatt2, True)
 fall("ersatt släpper gammal sammanfattning", "Gjort." in ersatt2, False)
 
+ISSUE = ("### Mål\n\nGör X.\n   ## Inte en PR-rubrik\n\n### Läs\n\n[[ADR-0106 Ändringsloggen]] Riktning 4\n\n"
+         "### Klart när\n\n- [ ] Provet fäller Y.\n- [x] Sviten är grön.\n")
+med_upp = kropp.ny("12", "## Sammanfattning\n\nGjort.", ISSUE)
+fall("uppgiften efter Closes", med_upp.split("\n\n")[1], "## Uppgiften")
+fall("mål och klart när kopierade", "Gör X." in med_upp and "- Provet fäller Y." in med_upp, True)
+fall("rubrik i målet avväpnad", "   \\## Inte en PR-rubrik" in med_upp, True)
+fall("uppgiften stör inte sammanfattningen", kropp.pr_kroppen.innehall_under(med_upp, "Sammanfattning"), "Gjort.")
+fall("ingen uppgift utan mål och klart när", kropp.uppgiften("ingen mall"), "")
+ersatt3 = kropp.ersatt(med_upp, "12", "## Sammanfattning\n\nOmskrivet.")
+fall("ersatt behåller uppgiften", "## Uppgiften" in ersatt3 and "Gör X." in ersatt3 and "Omskrivet." in ersatt3, True)
+granskning = prompter.granska(ISSUE, "diff", "kropp", "")
+fall("granskaren får läslistan", "=== LÄSLISTAN ===\n[[ADR-0106 Ändringsloggen]] Riktning 4" in granskning, True)
+fall("granskaren ska öppna dokumenten", "Öppna och läs varje dokument i läslistan" in granskning, True)
+
 # --- CI-fynd -------------------------------------------------------------
 fall("tomt CI säger det", "Inget gick att läsa" in ci.fynd({"steg": set(), "rader": [], "loggar": []}), True)
 lang = ci.fynd({"steg": {"Tester"}, "rader": ["fel"], "loggar": [("test", "x" * 50000)]})

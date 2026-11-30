@@ -1,5 +1,5 @@
 """Prompterna och svarsformen för granskare och arkitekt."""
-from .konfig import PR_KROPP_FIL, UNDANTAGSMARKOR
+from .konfig import PR_KROPP_FIL, UNDANTAGSMARKOR, omfangsruta
 
 KROPPSINSTRUKTION = f"""
 
@@ -63,11 +63,15 @@ GRANSKNINGSSCHEMA = {
 
 def granska(issue_kropp, diff, pr_kropp, arkitektsvar):
     tidigare = f"\n\n=== ARKITEKTENS SVAR I TRÅDEN ===\n{arkitektsvar}" if arkitektsvar else ""
+    las = omfangsruta.avsnitt(issue_kropp, "Läs").strip() or "(issuen har ingen läslista)"
     return f"""Granska PR:en nedan mot issuen, som är kontraktet. Lita inte på PR-beskrivningens
 redogörelse för vad koden gör - läs diffen. Ändra inga filer.
 
 === ISSUEN ===
 {issue_kropp}
+
+=== LÄSLISTAN ===
+{las}
 
 === PR-BESKRIVNINGEN ===
 {pr_kropp}
@@ -76,6 +80,10 @@ redogörelse för vad koden gör - läs diffen. Ändra inga filer.
 {diff}{tidigare}
 
 === SÅ HÄR GRANSKAR DU ===
+0. Öppna och läs varje dokument i läslistan innan du bedömer något. Du står i repot: en
+   `[[Namn]]` är Obsidian-länken till docs/**/Namn.md, och `§ Rubrik` eller "Riktning N"
+   anger avsnittet. Pröva besluten och Klart när mot dokumenten, inte mot PR-beskrivningen
+   eller issuens sammanfattning av dem. Skriv i utlåtandet vilka dokument du läste.
 1. Gå igenom issuens 'Klart när'-punkter en och en och peka ut det namngivna test som bevisar
    var och en. En punkt utan test är ett fynd.
 2. Kontrollera att issuens numrerade beslut följs, och att varje avvikelse är motiverad.

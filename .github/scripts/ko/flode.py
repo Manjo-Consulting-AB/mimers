@@ -152,7 +152,7 @@ def bygg(issue, wt, byggare, gren):
         return None
     git.commit(wt, f"Fix #{n}: {issue['titel']}")
     git.push(wt, gren, tvinga=True)
-    pr = gh.skapa_pr(f"Fix #{n}: {issue['titel']}", kropp.med_byggforsok(kropp.ny(n, text), fallna), gren)
+    pr = gh.skapa_pr(f"Fix #{n}: {issue['titel']}", kropp.med_byggforsok(kropp.ny(n, text, issue["kropp"]), fallna), gren)
     tillstand.spara(pr, None, tillstand.nytt(modell))
     notis(f"🧩 #{n}: {NAMN[modell]} byggde grönt, PR #{pr} öppnad.")
     return pr

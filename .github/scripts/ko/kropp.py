@@ -9,6 +9,7 @@ import pr_kroppen  # samma test som CI-steget "PR-kroppen bär processnoteringen
 SAKNAS = "_Modellen skrev inte det här avsnittet._"
 ATGARDSVARV = "## Åtgärdsvarv"
 BYGGFORSOK = "## Byggförsök"
+UPPGIFTEN = "## Uppgiften"
 _FELRAD = re.compile(r"FAIL|ERROR|Error|error|failed|might not|undefined|Undefined|Expected|✗|Tests:")
 
 
@@ -51,12 +52,43 @@ def laga_retrofalt(kropp, fore=""):
     return kropp
 
 
-def ny(issue_nummer, text):
-    """Kroppen för en ny PR: Closes-raden, agentens text, lagade retro-fält."""
+def uppgiften(issue_kropp):
+    """`## Uppgiften`: issuens Mål och Klart när, kopierade ur issuen så att
+    PR:en går att förstå på egen hand. Rubriker i texten avväpnas så att de inte
+    bryter PR-kroppens avsnitt. Tom sträng när issuen saknar båda. Ren funktion."""
+    def ren(text):
+        text = re.sub(r"^(\s*)#", r"\1\\#", text.strip(), flags=re.M)
+        return re.sub(r"^(\s*)- \[[ xX]\] ", r"\1- ", text, flags=re.M)
+
+    mal = omfangsruta.avsnitt(issue_kropp or "", "Mål").strip()
+    klart = omfangsruta.avsnitt(issue_kropp or "", "Klart när").strip()
+    if not (mal or klart):
+        return ""
+    delar = [UPPGIFTEN, "_Ur issuen, inte skrivet av agenten._"]
+    if mal:
+        delar += ["**Mål**", ren(mal)]
+    if klart:
+        delar += ["**Klart när**", ren(klart)]
+    return "\n\n".join(delar)
+
+
+def _avsnitt(kropp, rubrik):
+    """Hela avsnittet med rubrik, fram till nästa `## `, eller tom sträng."""
+    m = re.search(rf"^{re.escape(rubrik)}[ \t]*$", kropp, flags=re.M)
+    if not m:
+        return ""
+    nasta = re.search(r"^##[ \t]+", kropp[m.end():], flags=re.M)
+    return kropp[m.start():m.end() + (nasta.start() if nasta else len(kropp))].strip()
+
+
+def ny(issue_nummer, text, issue_kropp=""):
+    """Kroppen för en ny PR: Closes-raden, uppgiften ur issuen, agentens text
+    och lagade retro-fält."""
     text = (text or "").strip()
     if not re.search(r"^##[ \t]+Sammanfattning[ \t]*$", text, flags=re.M | re.I):
         text = f"## Sammanfattning\n\n{SAKNAS}\n\n{text}".strip()
-    return laga_retrofalt(f"Closes #{issue_nummer}\n\n{text}")
+    upp = uppgiften(issue_kropp)
+    return laga_retrofalt(f"Closes #{issue_nummer}\n\n" + (f"{upp}\n\n" if upp else "") + text)
 
 
 def forsta_felrad(utskrift):
@@ -78,12 +110,14 @@ def med_byggforsok(kropp, forsok):
 
 def ersatt(gammal, issue_nummer, text):
     """Agenten skrev en ny kroppstext i ett åtgärdsvarv: byt allt utom
-    Closes-raden och köns egna avsnitt (Byggförsök, Åtgärdsvarv), och behåll
+    Closes-raden och köns egna avsnitt (Uppgiften, Byggförsök, Åtgärdsvarv), och behåll
     retro-fälten om den nya texten tappade dem."""
     kons = [m.start() for rubrik in (BYGGFORSOK, ATGARDSVARV)
             for m in [re.search(rf"^{re.escape(rubrik)}[ \t]*$", gammal, flags=re.M)] if m]
     svans = gammal[min(kons):] if kons else ""
-    kropp = laga_retrofalt(f"Closes #{issue_nummer}\n\n{text.strip()}", fore=gammal)
+    upp = _avsnitt(gammal, UPPGIFTEN)
+    kropp = laga_retrofalt(f"Closes #{issue_nummer}\n\n" + (f"{upp}\n\n" if upp else "") + text.strip(),
+                           fore=gammal)
     return kropp.rstrip("\n") + ("\n\n" + svans if svans else "\n")
 
 
