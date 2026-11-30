@@ -5734,15 +5734,17 @@ return [
 
     // The sharing page, see issue 55a. Two sections with different audiences
     // (decision 3), and the texts follow that split.
-    // The container's export page, see issue 67c decisions 1, 5, 6, 7 and 8.
+    // The container's export page, see issue 67c decisions 1, 5, 6, 7 and 8,
+    // and issue 564 · [[M109 Återkopplingen i exportflödet]].
     //
     // **`status` holds the column values from App\Models\Export::STATUSES**,
-    // never invented names of our own — same rule as attachment.kind. `pending`
-    // and `running` deliberately share a sentence: to someone waiting they are
-    // the same thing — the bag is being packed — and the job passes through
-    // both on its way to `ready`. `expired` is also carried by a `ready` row
-    // whose `expires_at` has passed before the purge has set the column, see
-    // exportStatus() in resources/js/components/exportPresentation.js.
+    // never invented names of our own — same rule as attachment.kind. The
+    // words replace the ones from issue 67c: `pending` and `running` share
+    // *Generating* because to someone waiting they are the same thing, and the
+    // job passes through both on its way to `ready`. `expired` is also carried
+    // by a `ready` row whose `expires_at` has passed before the purge has set
+    // the column, see exportStatus() in resources/js/components/
+    // exportPresentation.js.
     'export' => [
         'title' => 'Export',
         'heading' => 'Export',
@@ -5766,9 +5768,18 @@ return [
         'list_heading' => 'Ordered exports',
         'empty' => 'No export has been ordered yet.',
 
-        // `:date` is formatted on the client (formatDate), the words around it
-        // here.
+        // `:date` is formatted on the client with eventDate() (the date rule,
+        // issue 564), so it carries the time of day — *Ordered Yesterday
+        // 09:14*. The words around it live here.
         'created_at' => 'Ordered :date',
+
+        // Issue 564: a row that is being generated says so under the status.
+        // The spinner beside it is decorative and hidden from screen readers.
+        'generating_hint' => 'Your export is being generated.',
+
+        // Issue 564: a ready row says when the file disappears, with the date
+        // and time in the user's timezone. The date rule writes `:date`.
+        'available_until' => 'Available until :date',
 
         // `:size` is formatted on the client (formatByteSize, which mirrors the
         // server's Number::fileSize()) and the row is not drawn at all when
@@ -5830,22 +5841,16 @@ return [
             'costs' => 'Finances',
         ],
 
+        // Issue 564 · [[M109 Återkopplingen i exportflödet]]: the status words
+        // replace the ones from issue 67c. `pending` and `running` are the
+        // same word on purpose — the export is being generated — and the hint
+        // under the status says the same thing in a sentence.
         'status' => [
-            'pending' => 'The bag is being packed',
-            'running' => 'The bag is being packed',
-            'ready' => 'Ready to fetch',
+            'pending' => 'Generating',
+            'running' => 'Generating',
+            'ready' => 'Ready',
             'failed' => 'Failed',
             'expired' => 'Expired',
-        ],
-
-        // The same two plural keys as the trash (issue 62a decision 4), with
-        // the export's own words (decision 8: the keys live under `export.*`).
-        // The thresholds are the same: less than a day is "today" and never
-        // "0 days", exactly one day is singular.
-        'expires' => [
-            'today' => 'Purged today',
-            'day' => '1 day left',
-            'days' => ':days days left',
         ],
     ],
 

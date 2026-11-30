@@ -66,6 +66,14 @@ import { useTranslations } from './useTranslations.js';
  * att skriva ut ett datum; komposabeln importerar aldrig en presentationsmodul.
  * Att skriva ut ett datum är inte att välja hur det skrivs, och riktningen
  * håller regeln i EN modul.
+ *
+ * **Ett absolut datum med klockslag har en egen form** (issue 564,
+ * [[M109 Återkopplingen i exportflödet]]). `formatEventDate()` klämmer en
+ * framtida tid till *Idag*, eftersom den är byggd för ett minne som ligger
+ * bakåt. En utgångstid ligger framåt, och då ska dagen stå som den är —
+ * *Available until 1 dec 2026 11:42*, aldrig *Idag 11:42*. Den formen är
+ * `formatLocaleDateTime()`, byggd på samma två utskrifter som resten och
+ * därför lika tyst om `Intl` som regeln kräver.
  */
 
 /*
@@ -104,6 +112,16 @@ export function useRelativeDate() {
             t,
             locale: locale.value,
             today: today(),
+            timezone: usePage().props.timezone,
+        }),
+        /*
+         * Ett absolut datum med klockslag, för en tid som ligger FRAMÅT
+         * (issue 564): en export som finns kvar till ett klockslag. Dagen
+         * kläms inte till användarens dag, och båda delarna skrivs i hennes
+         * tidszon ([[ADR-0044 Användarens dag]] § Beslut 4).
+         */
+        absoluteDateTime: (value) => formatLocaleDateTime(value, {
+            locale: locale.value,
             timezone: usePage().props.timezone,
         }),
     };
@@ -225,8 +243,8 @@ export function formatEventDate(value, { t, locale, today, timezone }) {
 /*
  * Klockan i användarens `locale`, `HH:MM`, i hennes `timezone` när den finns
  * ([[ADR-0044 Användarens dag]] § Beslut 4) — en utloggad sida har ingen och
- * får webbläsarens. Anropas bara av `formatEventDate()` och bara medan
- * datumet är relativt — se docblocken ovan.
+ * får webbläsarens. Anropas av `formatEventDate()` och
+ * `formatLocaleDateTime()`; den senare skriver också ut datumdelen i zonen.
  */
 export function formatLocaleTime(date, locale, timezone) {
     return date.toLocaleTimeString(locale, {
@@ -237,17 +255,42 @@ export function formatLocaleTime(date, locale, timezone) {
 }
 
 /*
+ * Ett absolut datum med klockslag, för en tid som ligger FRAMÅT (issue 564):
+ * *Available until 1 dec 2026 11:42*. `formatEventDate()` duger inte, för den
+ * klämmer en framtida tid till *Idag* — rätt för ett minne, fel för en
+ * utgångstid. Här står dagen som den är, och både dagen och klockslaget
+ * skrivs i användarens `timezone`, så att en tid strax efter midnatt inte
+ * hamnar på fel dag ([[ADR-0044 Användarens dag]] § Beslut 4).
+ *
+ * `null` för ett värde som inte går att läsa, precis som de andra formerna:
+ * en påhittad dag är värre än ingen.
+ */
+export function formatLocaleDateTime(value, { locale, timezone }) {
+    const date = parseTimestamp(value);
+
+    if (date === null) {
+        return null;
+    }
+
+    return `${formatLocaleDate(date, locale, timezone)} ${formatLocaleTime(date, locale, timezone)}`;
+}
+
+/*
  * Datumet i användarens `locale`, och modulens ENDA anrop till `Intl` för
  * datum. Datumet kommer färdigt som ett Date i lokal tid — den som bygger det
  * äger tidszonen, och den som skriver ut det ska inte behöva veta vilken den
  * är.
  *
+ * `timezone` är frivillig och bara för en TIDSSTÄMPEL (issue 564): en DATE
+ * byggs redan i lokal tid och ska skrivas som den är, medan ett ögonblick
+ * skrivs ut i användarens zon. Anropas utan parametern beter den sig som förr.
+ *
  * itemPresentation.js och accessPresentation.js lånar den i stället för att
  * formatera själva, så att "ingen panel formaterar ett datum själv" går att
  * pröva med ett källkodsprov (DatumregelTest).
  */
-export function formatLocaleDate(date, locale) {
-    return date.toLocaleDateString(locale);
+export function formatLocaleDate(date, locale, timezone = null) {
+    return date.toLocaleDateString(locale, { timeZone: timezone ?? undefined });
 }
 
 /*
