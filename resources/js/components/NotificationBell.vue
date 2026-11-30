@@ -95,6 +95,17 @@ watch(
 
 const unread = computed(() => (page.props.notifications?.unread ?? 0) + pendingInvitations.value.length);
 
+/*
+ * Brickans klasser står på ett ställe så att sidhuvudets klocka och fliken
+ * inte kan glida isär. Brickans mittpunkt ligger på ikonens övre högra hörn,
+ * och en kant i ytans färg skiljer den från klockans kontur.
+ */
+const badgeClass = computed(() => [
+    'absolute right-0 top-0 translate-x-1/2 -translate-y-1/2',
+    'inline-flex h-4 min-w-4 items-center justify-center rounded-pill px-1',
+    'bg-danger text-[10px] font-semibold leading-none text-ink-on-danger ring-2 ring-surface',
+].join(' '));
+
 const badge = computed(() => (unread.value > 9 ? '9+' : String(unread.value)));
 
 const label = computed(() => (unread.value > 0
@@ -203,7 +214,7 @@ function markShown(ulids) {
         <!--
             Sidhuvudets klocka: en knapp med ikonen `notifications` (Lucides
             `bell`, se tests/Feature/Frontend/IkonerTest.php). Träffytan är
-            44 px, och brickan hänger på ikonens hörn.
+            44 px, och brickan sitter med mittpunkten på ikonens övre högra hörn.
 
             Vänteläget står i `aria-disabled` och i `:pending`, men aldrig i
             `disabled`: en inaktiverad knapp lämnar fokus till `body`, och då
@@ -228,7 +239,7 @@ function markShown(ulids) {
 
                 <span
                     v-if="unread > 0"
-                    class="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-pill bg-danger px-1 text-meta font-semibold text-ink-on-danger"
+                    :class="badgeClass"
                 >
                     {{ badge }}
                 </span>
@@ -252,7 +263,7 @@ function markShown(ulids) {
 
                 <span
                     v-if="unread > 0"
-                    class="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-pill bg-danger px-1 text-meta font-semibold text-ink-on-danger"
+                    :class="badgeClass"
                 >
                     {{ badge }}
                 </span>
