@@ -15,13 +15,13 @@ This page answers the security questions we are asked most. It promises nothing 
 
 Mimers runs at Inleed, in Sweden and France (EU).
 
-The database is backed up daily and the files weekly, to a separate server that Manjo Consulting AB owns. Data that you have deleted for good stays in backups for up to 12 months. When a backup is restored, the deletions are applied again.
+The database and all files are backed up every night at Inleed. Copies are also kept on a separate server that Manjo Consulting AB owns: the database daily and the files weekly. Data that you have deleted for good stays in backups for up to 12 months. When a backup is restored, the deletions are applied again.
 
 ## Who can access your content
 
 At Manjo Consulting AB, only the system administrator has technical access to the server, the database and the backups.
 
-At Inleed, the technicians who operate the system have access. Their access is governed by Inleed's data processing agreement with us.
+At Inleed, the technicians who operate the system have access. Their access is governed by Inleed's [data processing agreement](https://inleed.se/bitradesavtal.pdf) with us.
 
 We read your content only when operations, security, support or the law requires it (see section 5 of our [Privacy Policy](/privacy)).
 
@@ -55,7 +55,7 @@ Report it through [the contact form](/contact?category=security). We confirm rec
 
 **Out of scope:** denial-of-service attacks, social engineering, physical attacks, and reading, changing or deleting other people's data beyond what is needed to show the flaw.
 
-If you test in good faith and follow these rules, we will not report you to the police and will not bring legal claims against you. We do not run a bug bounty.
+If you test in good faith and follow these rules, we will not report you to the authorities and will not bring legal claims against you. We do not run a bug bounty.
 
 Our `security.txt` is at `/.well-known/security.txt`.
 
