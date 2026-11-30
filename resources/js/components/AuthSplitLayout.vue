@@ -154,6 +154,7 @@ const loginImage = loginImages[Math.floor(Math.random() * loginImages.length)];
                 <Link href="/refund-policy" class="text-meta text-ink-subtle hover:underline">{{ t('auth.landing.links.refund_policy') }}</Link>
                 <Link href="/contact" class="text-meta text-ink-subtle hover:underline">{{ t('auth.landing.links.contact') }}</Link>
                 <Link href="/help" class="text-meta text-ink-subtle hover:underline">{{ t('auth.landing.links.help') }}</Link>
+                <Link href="/changelog" class="text-meta text-ink-subtle hover:underline">{{ t('auth.landing.links.changelog') }}</Link>
             </nav>
         </div>
     </div>
