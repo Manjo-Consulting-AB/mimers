@@ -34,9 +34,11 @@ import HeroStorage from './HeroStorage.vue';
  *
  * **Talen hämtas också i en layout som står kvar mellan sidorna.**
  * `SettingsLayout` (issue 274) monteras bara en gång, och `heroFigures` följer
- * inte med nästa sidbesök. Därför bevakar hjälten `page.url` och hämtar när
- * talen saknas efter varje sidbyte, inte bara vid monteringen. Högst en
- * hämtning per sidbesök (`fetchedFor`): ett svar utan tal ger ingen loop.
+ * inte med nästa sidbesök. Därför bevakar hjälten `page.url` och `loaded` och
+ * hämtar när talen saknas efter varje sidbyte, inte bara vid monteringen —
+ * också när `loaded` går från sant till falskt på samma URL (ett sparande som
+ * omdirigerar hit). Högst en hämtning per sidbesök (`fetchedFor`, nollställd
+ * när talen finns): ett svar utan tal ger ingen loop.
  *
  * **Sifferraden sträcker sina barn till radens höjd** (issue #1651). Alla
  * widgetar i raden — containerbrickan, uppgiftsbrickan, `HeroCosts` och
@@ -108,8 +110,16 @@ const storageQuota = computed(() => page.props.storageQuota ?? null);
  */
 let fetchedFor = null;
 
-watch(() => page.url, (url) => {
-    if (loaded.value || fetchedFor === url) {
+watch([() => page.url, loaded], ([url, harTal]) => {
+    if (harTal) {
+        // Talen finns: nästa gång de saknas — också på samma URL, efter ett
+        // sparande som omdirigerar hit — ska de hämtas på nytt.
+        fetchedFor = null;
+
+        return;
+    }
+
+    if (fetchedFor === url) {
         return;
     }
 
