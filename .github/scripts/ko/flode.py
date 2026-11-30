@@ -348,12 +348,20 @@ def kor_issue(issue):
     n = issue["nummer"]
     gren = f"feature/issue-{n}"
     pr_nr = gh.oppen_pr_for_gren(gren)
+    print(f"==> #{n} {issue['titel']} ({f'PR #{pr_nr}' if pr_nr else 'ingen PR än'})")
     wt = git.worktree(gren, finns_pa_origin=bool(pr_nr))
     try:
+        print(f"--> composer setup i {wt}")
         kor(["composer", "setup"], cwd=wt)
         if not pr_nr:
             pr_nr = bygg(issue, wt, valj_byggare(issue["etiketter"]), gren)
         if pr_nr:
             kor_pr(issue, pr_nr, wt, gren)
+    except BaseException as e:
+        # Före städningen, som tar tid på NFS: dödas processen under den ska
+        # orsaken ändå stå i loggen.
+        print(f"🚨 #{n} avbröts: {type(e).__name__}: {str(e)[:500]}")
+        raise
     finally:
+        print(f"--> städar {wt}")
         git.ta_bort_worktree(wt, gren)

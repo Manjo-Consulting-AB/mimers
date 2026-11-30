@@ -8,11 +8,26 @@ sys.path.insert(0, SKRIPT)
 import omfangsruta  # noqa: E402
 
 REPO_ROOT = os.path.dirname(os.path.dirname(SKRIPT))
+
+
+def _huvudcheckout(rot):
+    """Huvudcheckouten även när kön körs ur en worktree, där .git är en fil
+    som pekar på <huvud>/.git/worktrees/<namn>."""
+    dotgit = os.path.join(rot, ".git")
+    if os.path.isfile(dotgit):
+        with open(dotgit, encoding="utf-8") as f:
+            gitdir = f.read().split("gitdir:", 1)[-1].strip()
+        return os.path.dirname(os.path.dirname(os.path.dirname(gitdir)))
+    return rot
+
+
+HUVUD = _huvudcheckout(REPO_ROOT)
 # Syskon till repot: Claude Code läser CLAUDE.md i varje katalog ovanför cwd.
-WORKTREE_BASE = os.path.join(os.path.dirname(REPO_ROOT), "mimers-worktrees")
-LAS = os.path.join(REPO_ROOT, ".claude", "process-next-issue.lock")
-BAS_ROD_FIL = os.path.join(REPO_ROOT, ".claude", "bas-rod.json")
-KRASCH_FIL = os.path.join(REPO_ROOT, ".claude", "ko-krascher.json")
+WORKTREE_BASE = os.path.join(os.path.dirname(HUVUD), "mimers-worktrees")
+# Låset delas med process_next_issue.py, så de två köerna aldrig kör samtidigt.
+LAS = os.path.join(HUVUD, ".claude", "process-next-issue.lock")
+BAS_ROD_FIL = os.path.join(HUVUD, ".claude", "bas-rod.json")
+KRASCH_FIL = os.path.join(HUVUD, ".claude", "ko-krascher.json")
 GH_REPO = "Manjo-Consulting-AB/mimers"
 
 # Etiketter. Bara Tonys avtryckare och två statusmärken; köns eget tillstånd
