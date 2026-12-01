@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -34,8 +34,14 @@ import { useTranslations } from '../composables/useTranslations.js';
  * tangenttryck är att be delad hosting om problem.
  *
  * **Ordet står kvar i rutan.** `q` är den prop söksidan bär (SearchController),
- * och ingen annan sida skickar en `q` — fältet läser den därför rakt av och
+ * och ingen annan sida skickar en `q` — fältet startar därför i den och
  * visar en tom ruta överallt annars.
+ *
+ * **Värdet är en egen `ref` med `v-model`, aldrig `:value`** (issue 2004).
+ * `pending = true` i submit ritar om komponenten innan webbläsaren läser
+ * formuläret, och Vue skriver alltid tillbaka en bunden `value` vid en
+ * omritning. Med `:value="page.props.q"` blev det skrivna ordet `''` igen,
+ * och varje sökning skickades som `q=` — utan träffar och utan återkoppling.
  *
  * **Felet vid fältet kommer från servern.** Är `q` längre än 255 tecken svarar
  * SearchController med ett vanligt valideringsfel, och Inertia lägger det i
@@ -68,7 +74,15 @@ const isPage = computed(() => props.variant === 'page');
 /* Två id därför att båda fälten finns samtidigt på /search. */
 const fieldId = computed(() => (isPage.value ? 'search-page-q' : 'search-q'));
 
-const query = computed(() => page.props.q ?? '');
+const query = ref(page.props.q ?? '');
+
+/*
+ * Skalet står kvar mellan två Inertia-besök, så fältet i toppraden lever
+ * vidare när sidan byts. Byter sidan `q` följer rutan med.
+ */
+watch(() => page.props.q, (q) => {
+    query.value = q ?? '';
+});
 const error = computed(() => page.props.errors?.q ?? null);
 const pending = ref(false);
 </script>
@@ -93,7 +107,7 @@ const pending = ref(false);
                     :id="fieldId"
                     name="q"
                     type="search"
-                    :value="query"
+                    v-model="query"
                     :placeholder="t('search.field.placeholder')"
                     :aria-describedby="describedBy"
                     class="min-h-11 w-full rounded border border-slate-300 px-2 text-sm"
