@@ -34,7 +34,7 @@ it('ger den nya fasta texten i initialize när användaren saknar regler', funct
     expect($text)->toStartWith('Mimers keeps track of what a person owns')
         ->toContain('The one exception is the field "agent_rules"')
         ->toContain('they never widen it')
-        ->toEndWith('the user has not enabled this agent yet.');
+        ->toContain("the user has not enabled this agent yet.\n\nLimits for this agent: ");
     expect(str_contains($text, 'Agent rules from the user'))->toBeFalse();
 });
 
