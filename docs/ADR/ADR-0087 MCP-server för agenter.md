@@ -148,6 +148,7 @@ Bygger på [[Planer och kvoter]] § subscription och § Nedgradering.
   | Uppladdning | 10 per minut | räknas också i den befintliga `uploads`-gränsen (60 per minut) |
 
 - *Över gränsen* svarar servern som API:et i övrigt: HTTP 429 med `Retry-After` och en felkod (AGENTS.md § Felformat), översatt till MCP:s fel. Raderingstaket släpps först när användaren har sett notisen i Riktning 8, inte efter en tid.
+- *Gränserna sägs också till agenten när den ansluter, se tillägget 2026-12-01.*
 - *Uppladdning följer rättigheterna.* En agent får ladda upp filer när den rättighet den har tilldelats tillåter det, på kontot och i containern. Uppladdningen går genom samma `StoreAttachment` som appens, med samma plangräns (`max_file_bytes`), virusskanning och kvot, och belastar agentens konto (Riktning 4).
 - *Två vägar in.* Filen kan skickas base64-kodad i verktygsanropet, högst 20 MB, eftersom kodningen gör kroppen en tredjedel större och den ska rymmas i `post_max_size` och `memory_limit` ([[Pipeline]] § Uppladdningsgränser). För större filer, upp till plangränsen, returnerar ett verktyg en kortlivad signerad uppladdningsadress: 15 minuter, en användning, bunden till agenten och till målet. Den passar klienter som kan göra egna HTTP-anrop, som Claude Code.
 - *Ingen hämtning från en adress.* Servern hämtar aldrig en fil från en URL som agenten anger. Det öppnar för SSRF.
@@ -255,6 +256,23 @@ En agent kan sätta taggar på ett item med `tags_set`, men bara taggar som reda
 - **Avvikelsen från REST:** finns redan en aktiv tagg med samma namn får agenten den tillbaka oförändrad med `created: false`. REST svarar i stället `validation.failed`. En agent ser inte hela tagglistan utan att bläddra igenom `tags_list`, och följden av ett skapande är nästan alltid ett `tags_set`. Ingenting skrivs och ingenting loggas när taggen redan fanns.
 
 Byggs som issue 511 (#1726) i [[M66 MCP-server för agenter]].
+
+## Tillägg 2026-12-01: agenten får gränserna när den ansluter
+
+En MCP-agent får veta att det finns ett tak först när den slår i det: `agent.rate_limited` med `retry_after_seconds`, eller `agent.delete_limit`. Det vore bättre om den fick veta taket redan när den ansluter, så att den kan ta det lugnt och slippa felen. `MimersServer::createContext()` bygger redan i dag `instructions` per anslutning, med agentreglerna efter `BASE_INSTRUCTIONS`, och gränserna står i `config('mcp.rate_limits')`. Raderingstaket räknas av `AgentDeletionLimit` och släpps när användaren har läst notisen, inte efter en tid.
+
+**Tonys beslut (2026-12-01):** gränserna sägs till agenten när den ansluter.
+
+**Utformat av Claude:**
+
+- Svaret på `initialize` får ett stycke om gränserna i `instructions`. Det står efter den fasta texten och före agentreglerna, så att agentreglerna fortfarande kommer sist.
+- Stycket byggs ur `config('mcp.rate_limits')` och följer alltså alltid siffrorna i Riktning 13. Det nämner varje slag med gränser per agent och, i en egen mening, de gränser som alla användarens agenter delar.
+- Stycket säger att agenten ska vänta `retry_after_seconds` vid `agent.rate_limited`. Vid `agent.delete_limit` ska agenten sluta radera och säga till användaren, eftersom taket släpps när användaren har läst notisen i Mimers och inte efter en tid.
+- **Felet ligger kvar.** Instruktionen ersätter inte 429-svaret. Agenter håller inte räkningen på sina anrop pålitligt, kontotaket delas med användarens andra agenter, och alla klienter lämnar inte instruktionerna vidare till modellen.
+- Hjälpcentret får en fråga om agentens gränser i kategorin för agenter.
+- Inte nu: att skicka kvarvarande kvot i svarens `_meta`. Det kan tas upp om felen fortsätter trots instruktionen.
+
+*Byggs som issue 578 (#1987) och 579 (#1988) i [[M116 Agenten känner sina gränser]].*
 
 ## Frågorna från diskussionen och var de besvaras
 
