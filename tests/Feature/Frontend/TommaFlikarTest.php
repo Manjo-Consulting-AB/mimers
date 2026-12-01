@@ -85,9 +85,10 @@ it('låter åtgärden nå flikens formulär', function () {
 
         expect($block)->toContain('@click="focusForm"');
         if ($falt === 'attachment-file') {
-            // Dokumentfliken fäller ut det infällbara formuläret (issue 1209);
-            // InlineCreate sätter fokus i det. Filfältet bor i köns komponent.
-            expect($kod)->toContain('createOpen.value = true');
+            // Dokumentfliken sätter fokus i släppytan (issue 1999); filfältet
+            // bor i köns komponent och kön står direkt på fliken.
+            expect($kod)->toContain('queue.value?.focus()');
+            expect($kod)->not->toContain('createOpen');
             expect(tommaFlikarKod('components/AttachmentUploadQueue.vue'))->toContain("id=\"{$falt}\"");
 
             continue;

@@ -4898,10 +4898,11 @@ return [
         // `destroy_confirm` says the trash and the 30 days. The deletion is
         // soft (decision 7), and "deleted permanently" would be untrue.
         //
-        // The queue's own keys came with issue 60b: `upload_heading` and `file`
-        // became plural when one file became several (decision 1),
-        // `dropzone` is the drop target's text, `status` holds the queue's four
-        // states, `summary` counts what arrived, `throttled` is the rate
+        // The queue's own keys came with issue 60b: `upload_heading` became
+        // plural when one file became several (decision 1), `dropzone` is the
+        // drop target's text — since issue 1999 the whole surface is a label
+        // for the file field, and the words say so — `status` holds the queue's
+        // four states, `summary` counts what arrived, `throttled` is the rate
         // limit's own sentence (decision 7 — the server answers a throttled
         // upload with the login sentence on `email`, which would be a lie
         // here), and `dismiss` closes a failed row (decision 4).
@@ -4975,8 +4976,7 @@ return [
 
             'billing_note' => 'Storage is charged to the account below, not to the container owner.',
             'account' => 'The account that pays',
-            'file' => 'Files',
-            'dropzone' => 'Drop the files here',
+            'dropzone' => 'Drag files here, or click to choose.',
             'choose_item_first' => 'Choose an item first.',
 
             'status' => [

@@ -79,13 +79,24 @@ it('skickar create=1 vidare som start-open till de tre sektionerna', function ()
     }
 });
 
-it('låter bilage- och kostnadssektionen fälla ut InlineCreate när startOpen sätts', function (string $fil) {
-    $kod = itemPlusmenyKod("components/{$fil}");
+it('låter kostnadssektionen fälla ut InlineCreate när startOpen sätts', function () {
+    $kod = itemPlusmenyKod('components/ItemCostSection.vue');
 
     expect($kod)->toContain('startOpen: { type: Boolean, default: false }')
         ->and($kod)->toMatch('/watch\(\s*\(\) => props\.startOpen,.*?createOpen\.value = true;.*?immediate: true/s')
         ->and($kod)->toContain('<InlineCreate');
-})->with(['ItemAttachmentSection.vue', 'ItemCostSection.vue']);
+});
+
+it('låter bilagesektionen fokusera släppytan när startOpen sätts', function () {
+    // Issue 1999 ([[M118 Släppytan som alltid syns]]): fliken fäller inte ut
+    // något formulär längre — kön står direkt på fliken och fältet får fokus.
+    $kod = itemPlusmenyKod('components/ItemAttachmentSection.vue');
+
+    expect($kod)->toContain('startOpen: { type: Boolean, default: false }')
+        ->and($kod)->toMatch('/watch\(\s*\(\) => props\.startOpen,.*?focusForm\(\);.*?immediate: true/s')
+        ->and($kod)->not->toContain('<InlineCreate')
+        ->and($kod)->not->toContain('createOpen');
+});
 
 it('låter uppgiftssektionen ge snabbraden fokus via exponerad focus()', function () {
     $sektion = itemPlusmenyKod('components/ScheduleListSection.vue');
@@ -110,8 +121,9 @@ it('lämnar flikarna stängda utan create=1', function () {
             ->toContain('startOpen: { type: Boolean, default: false }');
     }
 
-    // Utan create=1 är formuläret stängt från start.
-    expect(itemPlusmenyKod('components/ItemAttachmentSection.vue'))->toContain('const createOpen = ref(false)')
+    // Utan create=1 fokuseras ingenting på bilagefliken, och kostnadsformuläret
+    // är stängt från start.
+    expect(itemPlusmenyKod('components/ItemAttachmentSection.vue'))->not->toContain('createOpen')
         ->and(itemPlusmenyKod('components/ItemCostSection.vue'))->toContain('const createOpen = ref(false)');
 });
 
