@@ -564,11 +564,13 @@ it('bygger nodernas adresser och har tagit bort kolumnkomponenterna', function (
     expect($vy)->not->toContain('?tab=relations')
         ->and($kartan)->toContain('&expand=${kind}');
 
-    // Kartan läser inte adressen. `page.url` finns sedan issue 1163 bara som
-    // `:return-to` på registreringsraden och, sedan issue 1164, på trädtabellen.
+    // Kartan läser inte `window.location`. `page.url` finns sedan issue 1163
+    // som `:return-to` på registreringsraden, sedan issue 1164 på trädtabellen
+    // och sedan issue 575 i helskärmens adress — helskärmen lägger till eller
+    // tar bort `full` i den adress Inertia redan gav sidan.
     expect(str_contains($vy, 'window.location'))->toBeFalse();
 
-    expect(substr_count($vy, 'page.url'))->toBe(2);
+    expect(substr_count($vy, 'page.url'))->toBe(3);
 
     expect(File::exists(resource_path('js/components/ContainerMap.vue')))->toBeFalse()
         ->and(File::exists(resource_path('js/components/ContainerMapNode.vue')))->toBeFalse();
@@ -609,7 +611,7 @@ it('gör varje nod utom mitten till en länk till kartan', function () {
     $kartan = kartavyKod('components/ItemMap.vue');
     $noden = kartavyKod('components/ItemMapNode.vue');
 
-    expect($kartan)->toContain('const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}`;')
+    expect($kartan)->toContain('const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}${fullTail.value}`;')
         ->toContain(':href="focusHref(node)"');
 
     expect(str_contains($kartan, ':href="focusHref(center)"'))->toBeFalse(
@@ -1211,7 +1213,7 @@ it('ritar vägen ovanför kartan med containern först och länkar för varje le
 
     expect($kartan)->toContain('v-if="map.path.length > 0"')
         ->toContain('{{ map.container.name }}')
-        ->toContain('const containerHref = computed(() => `${base.value}?view=map${filterTail.value}`);')
+        ->toContain('const containerHref = computed(() => `${base.value}?view=map${filterTail.value}${fullTail.value}`);')
         ->toContain(':href="containerHref"')
         ->toContain('v-for="(led, index) in map.path"')
         ->toContain('v-if="index < pathLast"')
@@ -1354,7 +1356,7 @@ it('låter träffarna centrera kartan med filtret kvar och markerar mitten', fun
 
     expect($traffar)->toContain('const filterTail = computed(')
         ->and($traffar)->toContain(
-            'const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}`;',
+            'const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}${fullTail.value}`;',
         )
         ->and($traffar)->toContain('v-if="isCurrent(node)"')
         ->and($traffar)->toContain('aria-current="true"')
@@ -1400,7 +1402,7 @@ it('bär filtret i nodernas, sökvägens och växelns länkar', function () {
     expect($kartan)->toContain("filterQuery: { type: String, default: '' }")
         ->and($kartan)->toContain('const filterTail = computed(')
         ->and($kartan)->toContain('?view=map&focus=${node.ulid}${filterTail.value}')
-        ->and($kartan)->toContain('`${base.value}?view=map${filterTail.value}`');
+        ->and($kartan)->toContain('`${base.value}?view=map${filterTail.value}${fullTail.value}`');
 
     expect($vy)->toContain('const filterTail = query === \'\' ? \'\' : `&${query}`;')
         ->and($vy)->toContain(':filter-query="filterQuery"');

@@ -346,10 +346,11 @@ it('låter läget överleva en omladdning', function () {
     $vy = itemtradKod('pages/Containers/Items/Index.vue');
 
     // Sidan läser inte adressen själv. `usePage()` finns sedan issue 1163 för
-    // `:return-to="page.url"` på registreringsraden och för kontolistan, men
-    // inget annat: ingen läsning av `window.location`, ingen egen querysträng.
+    // `:return-to="page.url"` på registreringsraden, sedan issue 1164 för
+    // trädtabellen och sedan issue 575 för helskärmens adress — men inget
+    // annat: ingen läsning av `window.location`, ingen egen querysträng.
     expect($vy)->not->toContain('window.location')
-        ->and(substr_count($vy, 'page.url'))->toBe(2)
+        ->and(substr_count($vy, 'page.url'))->toBe(3)
         ->and($vy)->toContain(':return-to="page.url"');
 });
 
@@ -954,13 +955,14 @@ it('börjar om i utgångsläget vid en ny filtrering utan att röra adressen', f
         ->toContain('allOpen.value = false')
         ->toContain(':key="filterQuery"');
 
-    // Adressen rörs inte av knappen: sidan har ingen egen router och ingen
-    // länk byggs för trycket.
-    // (`page.url` finns sedan issue 1163 en gång, som `:return-to` på
-    // registreringsraden — knappen rör den inte.)
-    expect($vy)->not->toContain('router.')
+    // Adressen rörs inte av knappen: den slår bara om sin egen `ref`. Sidans
+    // enda router-anrop är helskärmens (issue 575 · [[ADR-0111 Kartan i
+    // helskärm]] § 3), och det rör inte `allOpen`.
+    // (`page.url` finns sedan issue 1163 som `:return-to` på
+    // registreringsraden, och knappen rör den inte.)
+    expect($vy)->toContain('@click="allOpen = ! allOpen"')
         ->and($vy)->not->toContain('window.location')
-        ->and(substr_count($vy, 'page.url'))->toBe(2);
+        ->and(substr_count($vy, 'page.url'))->toBe(3);
 });
 
 /*

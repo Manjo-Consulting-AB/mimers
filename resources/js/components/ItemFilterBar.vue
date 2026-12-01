@@ -103,6 +103,12 @@ const props = defineProps({
      * listan. Utelämnad betyder listan, och då skrivs ingen `view` alls.
      */
     view: { type: String, default: null },
+    /*
+     * Helskärmen (issue 575 · [[ADR-0111 Kartan i helskärm]] § 3): sant när
+     * kartan står i lagret. Då bär varje submit `full=1`, så att ett filter
+     * som sätts där inte stänger läget.
+     */
+    fullscreen: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -202,6 +208,14 @@ function apply(overrides = {}, options = {}) {
      */
     if (props.view !== null && props.view !== '') {
         params.view = props.view;
+    }
+
+    /*
+     * Helskärmen står kvar över en filtrering (issue 575). `full` skrivs
+     * bara när läget är på, så en vanlig filtrering i kartan är oförändrad.
+     */
+    if (props.fullscreen) {
+        params.full = '1';
     }
 
     if (String(query ?? '').trim() !== '') {

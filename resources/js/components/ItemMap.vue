@@ -129,6 +129,13 @@ const props = defineProps({
      */
     filterQuery: { type: String, default: '' },
     /*
+     * Helskärmen (issue 575 · [[ADR-0111 Kartan i helskärm]] § 3 och 8): sant
+     * när kartan står i lagret. Adresserna kartan bygger bär då `full=1`, och
+     * ramen fyller den yta som finns kvar under kontrollerna. Länken till
+     * itemets sida lämnar kartan och bär den aldrig.
+     */
+    fullscreen: { type: Boolean, default: false },
+    /*
      * Den smala formen på alla bredder (issue 313 · [[ADR-0063 Itemets karta i
      * containerkartans form]] § 1, 3, 5 och 6): inga sidokolumner, inget
      * linjelager, inget öga, ingen väg och högst fyra noder per grupp.
@@ -166,8 +173,12 @@ const base = computed(() => `/containers/${props.containerUlid}/items`);
  */
 const filterTail = computed(() => (props.filterQuery === '' ? '' : `&${props.filterQuery}`));
 
-const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}`;
+/* Helskärmen, som samma slag av svans: `&full=1` eller ingenting. */
+const fullTail = computed(() => (props.fullscreen ? '&full=1' : ''));
 
+const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}${fullTail.value}`;
+
+/* Itemets sida lämnar kartan och bär därför aldrig `full=1`. */
 const openHref = (node) => `${base.value}/${node.ulid}`;
 
 /*
@@ -183,13 +194,13 @@ const openHref = (node) => `${base.value}/${node.ulid}`;
  */
 const moreHref = (kind) => (
     !props.compact && props.map.center.kind === 'item'
-        ? `${base.value}?view=map&focus=${props.map.center.ulid}&expand=${kind}${filterTail.value}`
+        ? `${base.value}?view=map&focus=${props.map.center.ulid}&expand=${kind}${filterTail.value}${fullTail.value}`
         : props.overflowHref
 );
 
 /* Adressen utan `expand` — *Collapse* i den utfällda listan. */
 const collapseHref = computed(
-    () => `${base.value}?view=map&focus=${props.map.center.ulid}${filterTail.value}`,
+    () => `${base.value}?view=map&focus=${props.map.center.ulid}${filterTail.value}${fullTail.value}`,
 );
 
 /*
@@ -282,7 +293,7 @@ const nodeOpenHref = (node) => (props.compact ? null : openHref(node));
  * Sökvägens första led: containern, som leder till kartan utan `focus`.
  * Sista ledet i `map.path` är mitten och ritas utan länk — de övriga centrerar.
  */
-const containerHref = computed(() => `${base.value}?view=map${filterTail.value}`);
+const containerHref = computed(() => `${base.value}?view=map${filterTail.value}${fullTail.value}`);
 const pathLast = computed(() => props.map.path.length - 1);
 
 const statusFor = (node) => props.statuses[node.ulid] ?? '';
@@ -460,7 +471,7 @@ function closeMenu() {
 </script>
 
 <template>
-    <div ref="mapRoot">
+    <div ref="mapRoot" :class="fullscreen ? 'flex h-full min-h-0 flex-col' : ''">
         <!--
             Vägen till mitten (issue 298 · ADR:ns beslut 9): containern först,
             sedan leden från roten ned till mitten. Varje led utom det sista
@@ -513,7 +524,7 @@ function closeMenu() {
             korten ligger ovanpå det. Från `md:` står de i rutnätet — under
             `md:` är ramen en kolumn, och de relaterade ritas under barnen.
         -->
-        <div ref="frame" data-map-frame class="relative">
+        <div ref="frame" data-map-frame class="relative" :class="fullscreen ? 'min-h-0 flex-1 overflow-y-auto' : ''">
             <!-- Linjerna hör till den fulla formen; den smala har inget lager. -->
             <template v-if="!compact">
                 <ItemMapEdges :map="map" />

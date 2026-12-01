@@ -4423,6 +4423,10 @@ return [
             'label_all' => 'Every item in this container and the relations between them',
             'zoom_in' => 'Zoom in',
             'zoom_out' => 'Zoom out',
+            // *Fit to screen* (issue 575 · [[ADR-0111 Kartan i helskärm]]
+            // § 5): shows the whole `viewBox` at once. It has no key of its
+            // own — `0` still means back to the centre.
+            'fit' => 'Fit to screen',
             'truncated' => 'This container is too large to draw as one map. Use Focus or Neighbourhood, or the tree.',
             'status' => [
                 'ok' => 'On track',
@@ -4493,6 +4497,14 @@ return [
             // [[ADR-0067 Itemfliken utan listläge]] § 7).
             'hits' => 'Hits',
             'show_all' => 'Show all :count in tree',
+
+            // The fullscreen layer (issue 575 · [[ADR-0111 Kartan i
+            // helskärm]] § 5 and 6). The button carries the same word as its
+            // tooltip in both states, and the layer's accessible name says
+            // that it is the same map in another mode, not a dialog.
+            'fullscreen' => 'Full screen',
+            'exit_fullscreen' => 'Exit full screen',
+            'fullscreen_region' => 'Item map, full screen',
         ],
 
         // The form's field labels, see issue 57b decision 9. The product's

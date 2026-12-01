@@ -44,9 +44,9 @@ it('ritar växeln och grafen bara från md:', function () {
 it('lägger nivån i adressen och bara Focus utan depth', function () {
     $sidan = kartanszoomKod('pages/Containers/Items/Index.vue');
 
-    expect($sidan)->toContain('?view=map${focus}${tail}`')
-        ->toContain('?view=map${focus}&depth=linked${tail}`')
-        ->toContain('?view=map${focus}&depth=all${tail}`');
+    expect($sidan)->toContain('?view=map${focus}${tail}${fullTail.value}`')
+        ->toContain('?view=map${focus}&depth=linked${tail}${fullTail.value}`')
+        ->toContain('?view=map${focus}&depth=all${tail}${fullTail.value}`');
 
     $grafen = kartanszoomKod('components/ItemGraph.vue');
 
@@ -74,6 +74,7 @@ it('har d3-force för Whole container och inget annat nytt paket', function () {
         '@inertiajs/vue3',
         'd3-force',
         '../composables/useTranslations.js',
+        './UiIcon.vue',
         './itemIconPresentation.js',
     ]);
 });
@@ -169,7 +170,7 @@ it('ritar hela containern med panorering, zoom, namn först inzoomat och söktr�
     expect($grafen)->toContain("event.type === 'pointerleave'");
 
     // Ett klick går till Focus, utan depth; ingen redigering och ingen plusmeny.
-    expect($grafen)->toContain('?view=map&focus=${node.ulid}`');
+    expect($grafen)->toContain('?view=map&focus=${node.ulid}${fullTail.value}`');
 
     expect($grafen)->not->toContain('CreateTarget')
         ->and($grafen)->not->toContain('UiMenu');
@@ -379,5 +380,5 @@ it('drar inte in något nytt paket för noden (issue 397)', function () {
 
     preg_match_all('/^import .* from \'([^\']+)\';$/m', kartanszoomKod('components/ItemGraph.vue'), $importer);
 
-    expect($importer[1])->toBe(['vue', '@inertiajs/vue3', 'd3-force', '../composables/useTranslations.js', './itemIconPresentation.js']);
+    expect($importer[1])->toBe(['vue', '@inertiajs/vue3', 'd3-force', '../composables/useTranslations.js', './UiIcon.vue', './itemIconPresentation.js']);
 });

@@ -97,6 +97,11 @@ function ikonRoller(): array
         'lock' => 'lock',
         'help' => 'circle-question-mark',
         'info' => 'info',
+        // Helskärmen och *Fit to screen* i kartan (issue 575 ·
+        // [[ADR-0111 Kartan i helskärm]] § 5).
+        'fullscreen' => 'maximize-2',
+        'fullscreen-exit' => 'minimize-2',
+        'fit' => 'maximize',
     ];
 }
 

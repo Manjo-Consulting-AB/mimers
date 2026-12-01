@@ -50,7 +50,7 @@ it('ritar raden bara i trädläget och bara när can.create är sann', function 
     $vy = itemregKod('pages/Containers/Items/Index.vue');
 
     $tradgren = strpos($vy, '<section v-if="view === \'tree\'"');
-    $kartgren = strpos($vy, '<section v-else class="mt-6">');
+    $kartgren = strpos($vy, '<section v-else class="mt-6" :class="full ? \'flex min-h-0 flex-1 flex-col\' : \'\'">');
     $rad = strpos($vy, '<InlineCreate');
 
     expect($tradgren)->not->toBeFalse()
@@ -282,7 +282,7 @@ it('låter formuläret stå kvar efter sparning och markerar barnet med samma hi
 // vakt: kartan ritade aldrig något plus; provet låser att den inte får det.
 it('ritar inga plus i kartläget', function () {
     $vy = itemregKod('pages/Containers/Items/Index.vue');
-    $kartgren = (int) strpos($vy, '<section v-else class="mt-6">');
+    $kartgren = (int) strpos($vy, '<section v-else class="mt-6" :class="full ? \'flex min-h-0 flex-1 flex-col\' : \'\'">');
 
     expect($kartgren)->toBeGreaterThan(0)
         ->and(substr($vy, $kartgren))->not->toContain('ItemTreeTable')
