@@ -20,6 +20,11 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * null` betyder att inget item är valt: väljaren och släppytan är avstängda
  * och komponenten ber användaren välja ett item först.
  *
+ * Sedan issue 1999 ([[M118 Släppytan som alltid syns]]) är släppytan en
+ * `<label>` för filfältet: hela ytan går att klicka på, `dragging` visar
+ * medan en fil hålls över den, och med `autoStart` startar ett släpp eller
+ * ett val kön utan *Upload*-knapp.
+ *
  * Händelser: `busy` (sann medan en fil väntar eller laddas upp), `uploaded`
  * (filens namn och den nya bilagans ULID, efter varje lyckad fil) och
  * `finished` (kön är klar och inget anrop har nekats). Listan över bilagor
@@ -41,6 +46,13 @@ const props = defineProps({
     containerAccount: { type: String, default: '' },
     /* Sant när containern är en inbox. Kön ändrar inget av den, men föräldern skickar värdet. */
     containerIsInbox: { type: Boolean, default: false },
+    /*
+     * Sant när ytan är den enda vägen in (issue 1999 · [[ADR-0074 Registrering
+     * i vyn]] § Tillägg 2026-12-01): ett släpp eller ett val startar kön
+     * direkt, och *Upload*-knappen ritas inte. Itemets Documents-flik skickar
+     * den; transaktionens dialog skickar den inte och behåller knappen.
+     */
+    autoStart: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['busy', 'uploaded', 'finished']);
@@ -50,6 +62,16 @@ const { focusFirstError } = useErrorFocus();
 const page = usePage();
 
 const fileInput = ref(null);
+const dropzone = ref(null);
+
+/* Sant medan en fil hålls över ytan (issue 1999). */
+const dragging = ref(false);
+
+/*
+ * Räknaren gör att ytans barn inte släcker markeringen: `dragenter` räknar in
+ * och `dragleave` räknar ut, och bara noll betyder att filen lämnat ytan.
+ */
+let dragDepth = 0;
 
 /* Inget item valt: väljaren och släppytan är avstängda. */
 const disabled = computed(() => props.itemUlid === null);
@@ -143,6 +165,16 @@ function enqueue(files) {
 
         queue.value.push(entry);
     }
+
+    /*
+     * Itemets Documents-flik har ingen *Upload*-knapp: filen är det enda som
+     * behövs när itemet och kontot redan är givna, och kön startar när filerna
+     * ligger i den (issue 1999 · [[ADR-0074 Registrering i vyn]] § Tillägg
+     * 2026-12-01). Utan `autoStart` väntar kön på knappen, som i dag.
+     */
+    if (props.autoStart) {
+        submit();
+    }
 }
 
 /*
@@ -156,7 +188,26 @@ function onSelect(event) {
 }
 
 /* Dropzonen. `@dragover.prevent` krävs för att `drop` alls ska fyra. */
+function onDragEnter() {
+    if (disabled.value) {
+        return;
+    }
+
+    dragDepth += 1;
+    dragging.value = true;
+}
+
+function onDragLeave() {
+    dragDepth = Math.max(0, dragDepth - 1);
+
+    if (dragDepth === 0) {
+        dragging.value = false;
+    }
+}
+
 function onDrop(event) {
+    dragDepth = 0;
+    dragging.value = false;
     enqueue(event.dataTransfer?.files ?? []);
 }
 
@@ -306,6 +357,20 @@ watch(finished, (value) => {
         emit('finished');
     }
 });
+
+/*
+ * Fokus på filfältet och ytan framme (issue 1999 · M118). Itemets Documents-flik
+ * kallar hit när plusknappen, plusmenyn eller `N` landar på fliken med
+ * `create=1`, och när tomt lägets knapp trycks. Fältet är det som får fokus —
+ * ytan är dess etikett, så fokusringen syns där — och `block: 'nearest'`
+ * rullar bara när ytan inte redan syns.
+ */
+function focus() {
+    fileInput.value?.focus();
+    dropzone.value?.scrollIntoView({ block: 'nearest' });
+}
+
+defineExpose({ focus });
 </script>
 
 <template>
@@ -343,20 +408,27 @@ watch(finished, (value) => {
         </FormField>
 
         <!--
-            Dropzonen, med filväljaren i sig (Beslut 3). Väljaren är
-            den väg som fungerar med tangentbord, skärmläsare och på en
-            telefon; dropzonen är bekvämligheten ovanpå.
+            Släppytan (issue 1999 · [[ADR-0074 Registrering i vyn]] § Tillägg
+            2026-12-01): hela ytan är en `<label>` för filväljaren, så ett
+            klick eller tryck var som helst öppnar den. Fältet är visuellt
+            dolt men går fortfarande att nå med tangentbordet, och
+            fokusringen syns på ytan. Väljaren är den väg som alltid fungerar
+            (60 Beslut 3); att dra är bekvämligheten ovanpå.
         -->
-        <div
-            class="rounded border border-dashed border-border bg-surface-sunken px-4 py-6"
+        <label
+            ref="dropzone"
+            for="attachment-file"
+            class="flex min-h-11 flex-col justify-center gap-1 rounded-control border border-dashed px-4 py-6 text-body focus-within:ring-2 focus-within:ring-focus focus-within:ring-offset-2"
+            :class="[
+                dragging ? 'border-accent bg-accent-soft' : 'border-border bg-surface-sunken',
+                disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+            ]"
+            @dragenter.prevent="onDragEnter"
             @dragover.prevent
+            @dragleave.prevent="onDragLeave"
             @drop.prevent="onDrop"
         >
-            <p class="text-sm text-ink-muted">{{ t('item.attachment.dropzone') }}</p>
-
-            <label for="attachment-file" class="mt-3 block text-sm font-medium text-ink">
-                {{ t('item.attachment.file') }}
-            </label>
+            <span class="text-sm text-ink-muted">{{ t('item.attachment.dropzone') }}</span>
 
             <input
                 id="attachment-file"
@@ -365,10 +437,10 @@ watch(finished, (value) => {
                 name="file"
                 multiple
                 :disabled="disabled"
-                class="mt-1 block w-full text-sm"
+                class="sr-only"
                 @change="onSelect"
             >
-        </div>
+        </label>
 
         <!--
             Kön: en rad per vald fil (Beslut 1 och 2). Framdriften är
@@ -438,7 +510,7 @@ watch(finished, (value) => {
              takgränsen (Beslut 4 och 7). -->
         <p v-if="blocked" class="text-sm text-danger">{{ blocked }}</p>
 
-        <UiButton type="submit" :pending="running || !hasWaiting || disabled" class="self-start">
+        <UiButton v-if="!autoStart" type="submit" :pending="running || !hasWaiting || disabled" class="self-start">
             {{ running ? t('common.pending.upload') : t('item.attachment.submit') }}
         </UiButton>
     </form>

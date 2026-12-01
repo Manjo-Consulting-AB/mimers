@@ -461,8 +461,9 @@ it('ritar uppladdningen före listan', function () {
     // M24 (testarfynd 2026-10-02): uppladdningen stod efter listan, och med
     // några bilagor fick användaren skrolla förbi allt för att ladda upp
     // nästa fil. Innehållet i ytan är oförändrat — bara var det står
-    // (Beslut 1).
-    $uppladdning = strpos($vy, '<InlineCreate');
+    // (Beslut 1). Sedan issue 1999 står kön direkt på fliken i stället för
+    // inuti `InlineCreate`; den står fortfarande före listan.
+    $uppladdning = strpos($vy, '<AttachmentUploadQueue');
     $lista = strpos($vy, 'v-for="attachment in');
 
     expect($uppladdning)->not->toBeFalse();
@@ -650,9 +651,10 @@ it('lämnar 60a:s och 60b:s ytor orörda', function () {
     // Fliken bär fortfarande uppladdningsytan och raderingen, oförändrade.
     $vy = bilagevisningVy();
 
-    // Släppytan bor i köns komponent sedan issue 367.
+    // Släppytan bor i köns komponent sedan issue 367, och sedan issue 1999
+    // står kön direkt på fliken i stället för inuti `InlineCreate`.
     expect(File::get(resource_path('js/components/AttachmentUploadQueue.vue')))->toContain('item.attachment.dropzone');
-    expect($vy)->toContain('container.documents.add');
+    expect($vy)->toContain('<AttachmentUploadQueue');
     expect($vy)->not->toContain('item.attachment.upload_heading');
     expect($vy)->toContain('item.attachment.destroy_confirm');
 });

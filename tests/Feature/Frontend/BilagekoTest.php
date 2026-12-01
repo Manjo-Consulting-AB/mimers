@@ -357,16 +357,17 @@ it('har dropzonen som ett tillägg och filväljaren som den väg som alltid fung
     expect($yta)->toContain('@change="onSelect"');
     expect($yta)->toContain('ref="fileInput"');
 
-    // Hela ytan — dropzon, väljare och kö — ligger bakom `can.create`
+    // Hela ytan — släppytan, väljaren och kön — ligger bakom `can.create`
     // (Beslut 3 och 60 § Beslut 3): en `read`-mottagare ser ingen av dem.
     // Att servern nekar ändå prövas i BilagevyTest.
     expect($yta)->toContain('item.attachment.dropzone');
 
-    // Sektionen ritar kön inuti det infällbara formuläret, bakom `can.create`
-    // (issue 1209), och har ingen egen rubrik längre.
+    // Sektionen ritar kön direkt på fliken, bakom `can.create` (issue 1999 ·
+    // [[M118 Släppytan som alltid syns]]), och har ingen egen rubrik längre.
     $sektionskod = File::get(resource_path('js/components/ItemAttachmentSection.vue'));
 
-    expect($sektionskod)->toContain('<InlineCreate');
+    expect($sektionskod)->toContain('<AttachmentUploadQueue');
+    expect($sektionskod)->not->toContain('<InlineCreate');
     expect($sektionskod)->not->toContain('item.attachment.upload_heading');
 });
 
@@ -460,14 +461,16 @@ it('har köns meningar', function () {
 it('ritar kön ur sektionen bakom can.create och skickar samma värden', function () {
     $sektion = File::get(resource_path('js/components/ItemAttachmentSection.vue'));
 
-    $start = mb_strpos($sektion, '<InlineCreate');
-    $slut = mb_strpos($sektion, '</InlineCreate>', $start === false ? 0 : $start);
+    $start = mb_strpos($sektion, '<AttachmentUploadQueue');
+    $slut = mb_strpos($sektion, '/>', $start === false ? 0 : $start);
 
     expect($start)->not->toBeFalse();
 
     $yta = mb_substr($sektion, $start, $slut - $start);
 
     expect($yta)->toContain('<AttachmentUploadQueue')
+        ->toContain('v-if="can.create"')
+        ->toContain('auto-start')
         ->toContain(':container-ulid="containerUlid"')
         ->toContain(':item-ulid="itemUlid"')
         ->toContain(':max-upload-bytes="maxUploadBytes"')

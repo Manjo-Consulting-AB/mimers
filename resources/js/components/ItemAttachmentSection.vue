@@ -5,7 +5,6 @@ import AttachmentRowActions from './AttachmentRowActions.vue';
 import AttachmentViewer from './AttachmentViewer.vue';
 import AttachmentUploadQueue from './AttachmentUploadQueue.vue';
 import IncludeChildrenSwitch from './IncludeChildrenSwitch.vue';
-import InlineCreate from './InlineCreate.vue';
 import ItemTargetPicker from './ItemTargetPicker.vue';
 import UiButton from './UiButton.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
@@ -18,7 +17,7 @@ import { useIncludeChildren } from '../composables/useIncludeChildren.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
- * Kön, dropzonen, kontovalet och felen per fil bor i AttachmentUploadQueue.vue
+ * Kön, släppytan, kontovalet och felen per fil bor i AttachmentUploadQueue.vue
  * (M55 · issue 367); reglerna nedan om kön gäller den komponenten.
  *
  * Bilagesektionen på itemets detaljvy — se issue 60 § Beslut 2, 4, 5, 7, 8
@@ -84,9 +83,11 @@ import { useTranslations } from '../composables/useTranslations.js';
  * App\Http\Controllers\AttachmentController prövas på nytt i varje skrivning.
  *
  * **Drag-drop är ett tillägg, aldrig den enda vägen in** (Beslut 3).
- * Dropzonen tar emot `drop` och `dragover`, och filväljaren bredvid är en
- * vanlig `<input type="file" multiple>` — den väg som fungerar med
- * tangentbord, med skärmläsare och på en telefon. Genomgången av
+ * Släppytan tar emot `drop` och `dragover` och markerar medan en fil hålls
+ * över den, och filväljaren är en vanlig `<input type="file" multiple>` —
+ * den väg som fungerar med tangentbord, med skärmläsare och på en telefon.
+ * Sedan issue 1999 omsluter ytan fältet som en `<label>`, så hela ytan går
+ * att klicka på och ett val startar kön direkt. Genomgången av
  * tillgängligheten är issue 68, men en yta som bara går att nå med mus byggs
  * inte här för att sedan repareras där.
  *
@@ -210,7 +211,7 @@ const props = defineProps({
     /*
      * Sant när adressen bär `create=1` (issue 1212 · [[ADR-0074 Registrering i
      * vyn]], tillägget om itemets flikar): plusmenyns och snabbknappens rad
-     * landar här med formuläret utfällt.
+     * landar här med släppytan i fokus (issue 1999).
      */
     startOpen: { type: Boolean, default: false },
     can: { type: Object, required: true },
@@ -278,32 +279,34 @@ function transactionsUrl(attachment) {
 }
 
 /*
- * Registreringen i vyn (issue 1209 · [[ADR-0074 Registrering i vyn]] § 1–3):
- * samma infällbara formulär som på containerns dokumentflik. `uploading` är
- * köns `busy` och gör att Escape frågar före stängning. Tomt lägets åtgärd
- * fäller ut formuläret; InlineCreate sätter fokus i det när det öppnas.
+ * Registreringen i vyn (issue 1999 · [[ADR-0074 Registrering i vyn]] § Tillägg
+ * 2026-12-01): släppytan i kön står alltid överst på fliken, bakom
+ * `can.create`, och ett släpp eller ett val startar uppladdningen direkt.
+ * `uploading` är köns `busy`, och `queue.focus()` är flikens fokus: plusknappen,
+ * plusmenyn och `N` landar här med `startOpen`, och tomt lägets knapp kallar på
+ * samma väg. `InlineCreate` ritas inte längre på fliken.
  */
-const createOpen = ref(false);
+const queue = ref(null);
 const uploading = ref(false);
 
 function focusForm() {
-    createOpen.value = true;
+    nextTick(() => queue.value?.focus());
 }
 
 /*
- * `startOpen` fäller ut formuläret, och InlineCreate flyttar fokus när
- * `open` slår om. Ett val i plusmenyn är en `<Link>` utan `preserve-state`,
- * alltså ett vanligt GET-besök: `@inertiajs/vue3` ger sidkomponenten en ny
- * nyckel och monterar om `Show.vue` och den här sektionen, och det är
- * `immediate` som öppnar formuläret. Bevakningen står kvar för ett besök som
- * BEVARAR tillståndet — då monteras inget om, och värdet slår om i stället.
- * Utan `can.create` ritas inget formulär.
+ * `startOpen` fokuserar släppytan. Ett val i plusmenyn är en `<Link>` utan
+ * `preserve-state`, alltså ett vanligt GET-besök: `@inertiajs/vue3` ger
+ * sidkomponenten en ny nyckel och monterar om `Show.vue` och den här
+ * sektionen, och det är `immediate` som fokuserar. Bevakningen står kvar för
+ * ett besök som BEVARAR tillståndet — då monteras inget om, och värdet slår om
+ * i stället. `nextTick` väntar tills kön finns; utan `can.create` ritas ingen
+ * yta och ingenting fokuseras.
  */
 watch(
     () => props.startOpen,
     (start) => {
         if (start && props.can.create) {
-            createOpen.value = true;
+            focusForm();
         }
     },
     { immediate: true },
@@ -590,31 +593,32 @@ function toInbox(attachment) {
 
         <!--
             Uppladdningsytan i sin helhet bakom `can.create` (60 Beslut 3):
-            dropzonen, filväljaren och kön. En `read`-mottagare ser varken
-            dropzon eller filväljare, och servern nekar posten ändå.
+            släppytan, filväljaren och kön. En `read`-mottagare ser varken
+            släppyta eller filväljare, och servern nekar posten ändå.
+
+            Sedan issue 1999 ([[M118 Släppytan som alltid syns]]) står kön
+            direkt på fliken i stället för inuti ett infällbart formulär, med
+            `auto-start`: ett släpp eller ett val startar uppladdningen utan
+            *Upload*-knapp.
 
             Ytan står FÖRE listan (M24, testarfynd 2026-10-02): med några
             bilagor, och en PDF-ram på 24 rem per PDF, måste man skrolla förbi
             allt för att ladda upp nästa fil. Innehållet är oförändrat — bara
             var det står.
         -->
-        <InlineCreate
+        <AttachmentUploadQueue
             v-if="can.create"
-            v-model:open="createOpen"
+            ref="queue"
             class="mt-4"
-            :label="t('container.documents.add')"
-            :dirty="uploading"
-        >
-            <AttachmentUploadQueue
-                :container-ulid="containerUlid"
-                :item-ulid="itemUlid"
-                :max-upload-bytes="maxUploadBytes"
-                :container-account="containerAccount"
-                :container-is-inbox="containerIsInbox"
-                @busy="uploading = $event"
-                @uploaded="onUploaded"
-            />
-        </InlineCreate>
+            auto-start
+            :container-ulid="containerUlid"
+            :item-ulid="itemUlid"
+            :max-upload-bytes="maxUploadBytes"
+            :container-account="containerAccount"
+            :container-is-inbox="containerIsInbox"
+            @busy="uploading = $event"
+            @uploaded="onUploaded"
+        />
 
         <!-- En tom container och ett item utan bilagor säger samma sak: det finns
              ingen rad att visa, och vyn hittar inte på en. -->

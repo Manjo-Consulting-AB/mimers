@@ -343,10 +343,11 @@ it('ritar växeln överst på fliken med flikens hjälptext', function () {
         ->toContain(':help="childrenHelp"')
         ->toContain('@update:model-value="toggleChildren"');
 
-    // Växeln står under rubriken och före uppladdningen.
+    // Växeln står under rubriken och före uppladdningen. Sedan issue 1999 står
+    // kön direkt på fliken i stället för inuti `InlineCreate`.
     expect(strpos($sektionen, '<IncludeChildrenSwitch'))
         ->toBeGreaterThan(strpos($sektionen, "t('item.attachment.heading')"))
-        ->toBeLessThan(strpos($sektionen, '<InlineCreate'));
+        ->toBeLessThan(strpos($sektionen, '<AttachmentUploadQueue'));
 
     expect(Lang::get('ui.item.attachment.include_children', [], 'en'))->toBe('Include child items');
     expect(Lang::get('ui.item.attachment.children_help', ['item' => 'Motorn'], 'en'))
