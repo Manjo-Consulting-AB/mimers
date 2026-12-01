@@ -14,7 +14,7 @@ Tonys beslut 2026-12-01 står i tillägget 2026-12-01 i [[ADR-0074 Registrering 
 
 ### 582. Släppytan på itemets Documents
 
-GitHub #1999. Efteråt står släppytan alltid syns överst på itemets *Documents*-flik, i stället för det infällbara formuläret. Hela ytan är en `<label>` för filväljaren, så ett klick eller tryck var som helst öppnar den; fältet är visuellt dolt men nåbart med tangentbordet, och fokusringen syns på ytan. Ytan skiftar kantlinje och bakgrund medan en fil hålls över den, och ett släpp eller ett val startar uppladdningen utan *Upload*-knapp. Plusknappen, plusmenyn och `N` fokuserar ytan och rullar fram den. Transaktionens dialog får samma klickbara yta och markering, men behåller *Upload*-knappen.
+GitHub #1999. Efteråt syns släppytan alltid överst på itemets *Documents*-flik, i stället för det infällbara formuläret. Hela ytan är en `<label>` för filväljaren, så ett klick eller tryck var som helst öppnar den; fältet är visuellt dolt men nåbart med tangentbordet, och fokusringen syns på ytan. Ytan skiftar kantlinje och bakgrund medan en fil hålls över den, och ett släpp eller ett val startar uppladdningen utan *Upload*-knapp. Plusknappen, plusmenyn och `N` fokuserar ytan och rullar fram den. Transaktionens dialog får samma klickbara yta och markering, men behåller *Upload*-knappen.
 
 **Läs:** GitHub-issuen #1999, [[ADR-0074 Registrering i vyn]] § Tillägg 2026-12-01: släppytan på Documents
 
@@ -26,7 +26,7 @@ GitHub #1999. Efteråt står släppytan alltid syns överst på itemets *Documen
 
 ### 583. Släppytan på containerns Documents
 
-GitHub #2000. Efteråt står släppytan alltid syns överst på containerns *Documents*-flik, med itemväljaren på ytans rad. Filer som släpps innan ett item är valt väntar i kön, väljaren öppnas och en rad ber om ett item; när itemet är valt laddas filerna upp. Har containern exakt ett item är det förvalt som i dag. Kontovalet står före ytan, med samma förval som i dag.
+GitHub #2000. Efteråt syns släppytan alltid överst på containerns *Documents*-flik, med itemväljaren på ytans rad. Filer som släpps innan ett item är valt väntar i kön, väljaren öppnas och en rad ber om ett item; när itemet är valt laddas filerna upp. Har containern exakt ett item är det förvalt som i dag. Kontovalet står före ytan, med samma förval som i dag.
 
 **Läs:** GitHub-issuen #2000, [[ADR-0074 Registrering i vyn]] § Tillägg 2026-12-01: släppytan på Documents
 
