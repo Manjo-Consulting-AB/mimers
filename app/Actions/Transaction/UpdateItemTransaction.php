@@ -48,7 +48,10 @@ class UpdateItemTransaction
      */
     private const VALUED_FIELDS = ['incurred_on', 'currency', 'amount', 'kind', 'quantity'];
 
-    public function __construct(private readonly RecordAuditEvent $recordAuditEvent) {}
+    public function __construct(
+        private readonly RecordAuditEvent $recordAuditEvent,
+        private readonly SyncTransactionAttachments $syncTransactionAttachments,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data  Den validerade kroppen.
@@ -77,6 +80,17 @@ class UpdateItemTransaction
             unset($data['amount']);
         }
 
+        // `attachment_ids` är ingen kolumn på raden utan kopplingar till
+        // bilagor (issue 570 · ADR-0109). Nyckeln avgör: finns den ersätter
+        // listan kopplingarna, en tom lista tar bort alla, och saknas den rörs
+        // de inte. Därför får den inte gå vidare till modellen.
+        $attachmentUlids = null;
+
+        if (array_key_exists('attachment_ids', $data)) {
+            $attachmentUlids = (array) $data['attachment_ids'];
+            unset($data['attachment_ids']);
+        }
+
         $cost->fill($data);
 
         if (isset($amount)) {
@@ -85,8 +99,16 @@ class UpdateItemTransaction
 
         $meta = $this->metaFor($cost);
 
-        DB::transaction(function () use ($cost, $item, $actor, $meta): void {
+        DB::transaction(function () use ($cost, $item, $actor, $meta, $attachmentUlids): void {
             MetadataLedger::save($cost);
+
+            // Kopplingarna skrivs i SAMMA databastransaktion som raden
+            // (ADR-0109 § Riktning 1): en ValidationException rullar tillbaka
+            // också en ändrad rad. En PATCH som bara rör bilagor skriver
+            // ingen loggrad ($meta är null) men kopplingarna ändras ändå.
+            if ($attachmentUlids !== null) {
+                $this->syncTransactionAttachments->handle($cost, $attachmentUlids);
+            }
 
             if ($meta === null) {
                 return;

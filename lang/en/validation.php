@@ -40,4 +40,15 @@ return [
     'field' => [
         'not_applicable' => 'That field does not belong to this item.',
     ],
+
+    // App\Actions\Transaction\SyncTransactionAttachments, se issue 570 ·
+    // [[ADR-0109 Bilagor på transaktioner]] § Riktning 2 och 9. `invalid`
+    // täcker både en ULID som inte finns och en bilaga som inte hör till
+    // itemet; `limit` är taket på 20 bilagor per transaktion. På webben visas
+    // meningen vid fältet `attachment_ids`; API:et svarar `validation.failed`
+    // med samma fält (App\Support\Api\ValidationErrorMapper).
+    'attachment_ids' => [
+        'invalid' => 'Choose documents that belong to this item.',
+        'limit' => 'A transaction can have at most 20 documents.',
+    ],
 ];

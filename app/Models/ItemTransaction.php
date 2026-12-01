@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -110,5 +111,24 @@ class ItemTransaction extends Model
     public function createdByAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'created_by_account_id');
+    }
+
+    /**
+     * Bilagorna transaktionen är kopplad till, över
+     * `item_transaction_attachment` (issue 570 · [[ADR-0109 Bilagor på
+     * transaktioner]] § Riktning 1). En bilaga måste höra till samma item och
+     * vara levande; regeln prövas när kopplingen skrivs, i
+     * App\Actions\Transaction\SyncTransactionAttachments.
+     *
+     * Attachment bär SoftDeletes, så relationens fråga filtrerar bort en
+     * bilaga i papperskorgen — kopplingen syns bara när båda ändarna lever
+     * (Riktning 5). Det är inget eget villkor här; det följer av modellen.
+     *
+     * @return BelongsToMany<Attachment, $this>
+     */
+    public function attachments(): BelongsToMany
+    {
+        return $this->belongsToMany(Attachment::class, 'item_transaction_attachment')
+            ->withPivot('created_at');
     }
 }

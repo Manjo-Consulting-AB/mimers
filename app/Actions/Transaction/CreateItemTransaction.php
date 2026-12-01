@@ -48,7 +48,10 @@ use Illuminate\Support\Facades\DB;
  */
 class CreateItemTransaction
 {
-    public function __construct(private readonly RecordAuditEvent $recordAuditEvent) {}
+    public function __construct(
+        private readonly RecordAuditEvent $recordAuditEvent,
+        private readonly SyncTransactionAttachments $syncTransactionAttachments,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data  Den validerade kroppen.
@@ -79,6 +82,17 @@ class CreateItemTransaction
         $amount = MinorUnits::parse($data['amount'], $data['currency']);
         unset($data['amount']);
 
+        // `attachment_ids` är ingen kolumn på raden utan kopplingar till
+        // bilagor (issue 570 · ADR-0109). Nyckeln avgör: finns den ersätter
+        // listan kopplingarna, och en tom lista tar bort alla. Saknas den rörs
+        // de inte. Därför får den inte gå vidare till modellen.
+        $attachmentUlids = null;
+
+        if (array_key_exists('attachment_ids', $data)) {
+            $attachmentUlids = (array) $data['attachment_ids'];
+            unset($data['attachment_ids']);
+        }
+
         $cost = new ItemTransaction($data);
         $cost->amount = $amount;
         $cost->item_id = $item->id;
@@ -88,8 +102,16 @@ class CreateItemTransaction
         // Betalaren är samma konto som författaren (ADR-0081 § 3).
         $cost->billed_account_id = $cost->created_by_account_id;
 
-        DB::transaction(function () use ($cost, $item, $actor): void {
+        DB::transaction(function () use ($cost, $item, $actor, $attachmentUlids): void {
             MetadataLedger::save($cost);
+
+            // Kopplingarna skrivs i SAMMA databastransaktion som raden
+            // (ADR-0109 § Riktning 1): en ValidationException från actionen
+            // rullar tillbaka också raden, så en POST med en okopplingsbar
+            // bilaga varken skapar transaktionen eller kopplingen.
+            if ($attachmentUlids !== null) {
+                $this->syncTransactionAttachments->handle($cost, $attachmentUlids);
+            }
 
             $this->recordAuditEvent->handle(
                 action: AuditLog::ACTION_COST_ENTRY_CREATED,

@@ -105,7 +105,16 @@ class CostEntryController extends Controller
     {
         Gate::authorize('create', $item);
 
-        $cost = $createItemTransaction->handle($container, $item, [...$request->validated(), 'kind' => ItemTransaction::KIND_EXPENSE], $request->user());
+        // `/costs` får ingen bilagekoppling (issue 570 · ADR-0109 § Riktning
+        // 10): requesten delas med `/transactions`, men `attachment_ids` tas
+        // bort innan actionen, så här varken skapas eller tas kopplingar bort.
+        // `/costs` är under avveckling och får inte det nya fältet.
+        $data = Arr::except(
+            [...$request->validated(), 'kind' => ItemTransaction::KIND_EXPENSE],
+            'attachment_ids',
+        );
+
+        $cost = $createItemTransaction->handle($container, $item, $data, $request->user());
 
         app(CountFeatureUse::class)->handle(Features::COST_CREATE, $request->user());
 
@@ -138,8 +147,12 @@ class CostEntryController extends Controller
 
         $this->expenseOr404($cost);
 
+        // `attachment_ids` tas bort innan actionen — samma skäl som i
+        // store(): `/costs` får inga bilagekopplingar (issue 570 ·
+        // ADR-0109 § Riktning 10). `kind` tas bort för att `/costs` bara ser
+        // utgifter och aldrig byter riktning.
         return new ItemTransactionResource(
-            $updateItemTransaction->handle($item, $cost, Arr::except($request->validated(), 'kind'), $request->user())
+            $updateItemTransaction->handle($item, $cost, Arr::except($request->validated(), ['kind', 'attachment_ids']), $request->user())
         );
     }
 
