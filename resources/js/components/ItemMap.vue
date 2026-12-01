@@ -6,6 +6,7 @@ import ItemLinkForm from './ItemLinkForm.vue';
 import ItemMapEdges from './ItemMapEdges.vue';
 import ItemMapNode from './ItemMapNode.vue';
 import ItemPreview from './ItemPreview.vue';
+import ItemPreviewSheet from './ItemPreviewSheet.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
 import UiIcon from './UiIcon.vue';
 import UiSheet from './UiSheet.vue';
@@ -173,6 +174,7 @@ const { t } = useTranslations();
  */
 const {
     active: previewNode,
+    mode: previewMode,
     data: previewData,
     loading: previewLoading,
     failed: previewFailed,
@@ -182,6 +184,9 @@ const {
     focus: previewFocus,
     blur: previewBlur,
     releaseFocus: previewReleaseFocus,
+    openSheet: previewOpenSheet,
+    openInteractive: previewOpenInteractive,
+    closeSheet: previewCloseSheet,
     boxEnter: previewBoxEnter,
     boxLeave: previewBoxLeave,
 } = useItemPreview(props.containerUlid);
@@ -222,13 +227,37 @@ function onPreviewBlur({ relatedTarget }) {
 }
 
 /*
- * Samma fyra händelser på varje kort. `ItemMapNode` ritar ingen ruta själv.
+ * Trycket och tangentbordsläget (issue 577 · [[ADR-0110 Kartans
+ * förhandsvisning]] § 10 och 11). Kortet säger bara vad som hände; kartan
+ * äger den enda rutan och det enda arket. Containern är inget item och har
+ * ingen förhandsvisning.
+ */
+function onPreviewTap({ node, element }) {
+    if (node.kind === 'container') {
+        return;
+    }
+
+    previewOpenSheet(node, element);
+}
+
+function onPreviewInteractive({ node, element }) {
+    if (node.kind === 'container') {
+        return;
+    }
+
+    previewOpenInteractive(node, element);
+}
+
+/*
+ * Samma händelser på varje kort. `ItemMapNode` ritar ingen ruta själv.
  */
 const previewListeners = {
     'preview-enter': onPreviewEnter,
     'preview-leave': previewLeave,
     'preview-focus': onPreviewFocus,
     'preview-blur': onPreviewBlur,
+    'preview-tap': onPreviewTap,
+    'preview-interactive': onPreviewInteractive,
 };
 
 const base = computed(() => `/containers/${props.containerUlid}/items`);
@@ -963,15 +992,30 @@ function closeMenu() {
 
         <!--
             Kartans enda ruta. Den ligger efter kartan i markupen men
-            positioneras fast i fönstret av `ItemPreview`.
+            positioneras fast i fönstret av `ItemPreview`. Bottenarket
+            (issue 577) tar dess plats när trycket öppnade det; det ligger
+            också här, så att det följer med in i helskärmens lager.
         -->
-        <ItemPreview
-            v-if="previewNode"
+        <ItemPreviewSheet
+            v-if="previewNode && previewMode === 'sheet'"
             :node="previewNode"
             :preview="previewData"
             :loading="previewLoading"
             :failed="previewFailed"
             :container-ulid="containerUlid"
+            :centre-href="previewNode.href ?? null"
+            @close="previewCloseSheet"
+        />
+
+        <ItemPreview
+            v-else-if="previewNode"
+            :node="previewNode"
+            :preview="previewData"
+            :loading="previewLoading"
+            :failed="previewFailed"
+            :container-ulid="containerUlid"
+            :centre-href="previewNode.href ?? null"
+            :interactive="previewMode === 'interactive'"
             @enter="previewBoxEnter"
             @leave="previewBoxLeave"
         />

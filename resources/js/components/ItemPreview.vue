@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import ItemIcon from './ItemIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -9,12 +9,18 @@ import { formatAmount } from './TransactionDonut.vue';
 
 /*
  * Förhandsvisningen, se issue 576 · [[ADR-0110 Kartans förhandsvisning]] § 7,
- * 9 och 13.
+ * 9 och 13, och issue 577 · § 10–13.
  *
  * **Komponenten vet inte var den visas.** `ItemGraph.vue` (*Neighbourhood* och
  * *Whole container*) och `ItemMap.vue` (*Focus*) äger var sin instans; här
  * bor bara formen. Innehållet är svaret från `GET …/items/{item}/preview`
  * (App\Actions\Item\ResolveItemPreview, issue 574) och räknas aldrig om här.
+ *
+ * **Tre former.** `hover` (förvalet) är rutan som följer noden. `embedded`
+ * lägger samma innehåll i `ItemPreviewSheet` i stället för att fästa det vid
+ * noden. `interactive` är tangentbordsläget: rutan blir en icke-modal dialog
+ * med `role="dialog"` och `aria-labelledby` på itemets namn, fokus flyttas in
+ * och Tab stannar mellan rutans länkar, *Open item* och *Centre here*.
  *
  * **Fyra delar i fast ordning** (§ 7): rubriken med ikonen, namnet som länk,
  * kategorin och statusen när den är `overdue`; uppgifterna; fälten; och raden
@@ -25,11 +31,13 @@ import { formatAmount } from './TransactionDonut.vue';
  * **Rutan är HTML och ligger fast i fönstret** (§ 3): den placeras efter
  * nodens `getBoundingClientRect()`, hålls inom fönstret och vänder sida när
  * platsen under inte räcker. En osynlig brygga mellan noden och rutan låter
- * pekaren gå in i rutan utan att den stängs (§ 9).
+ * pekaren gå in i rutan utan att den stängs (§ 9). I arket mäts ingenting:
+ * där äger panelen platsen.
  *
- * **Länkarna är inte i tabbordningen.** Rutan visas vid hovring och fokus,
- * men tar inte fokus och ska inte stjäla Tab från noderna (§ 13): varje länk
- * bär `tabindex="-1"` och går ändå att klicka med musen.
+ * **Länkarna är inte i tabbordningen utanför läget.** Rutan visas vid hovring
+ * och fokus, men tar inte fokus och ska inte stjäla Tab från noderna (§ 13):
+ * varje länk bär `tabindex="-1"` och går ändå att klicka med musen. I det
+ * interaktiva läget är de tabbbara i stället.
  *
  * **Medan svaret är på väg står skelettrader**, och de är `aria-hidden`; rutan
  * bär `aria-busy`. Ett fel — också 429 — blir en kort rad i rutan och ingen
@@ -47,6 +55,22 @@ const props = defineProps({
     loading: { type: Boolean, default: false },
     failed: { type: Boolean, default: false },
     containerUlid: { type: String, required: true },
+    /*
+     * Nodens befintliga adress — samma som ett klick på noden i dag. Bär
+     * *Centre here* i det interaktiva läget (issue 577 · § 11). `null` för
+     * containern, som inte har någon förhandsvisning.
+     */
+    centreHref: { type: String, default: null },
+    /*
+     * Tangentbordsläget (issue 577 · § 11): en icke-modal dialog med fokus
+     * inne. `false` är rutan vid hovring och fokus.
+     */
+    interactive: { type: Boolean, default: false },
+    /*
+     * Sant inne i `ItemPreviewSheet`: innehållet fästs inte vid noden och
+     * mäts inte — panelen äger platsen (§ 10).
+     */
+    embedded: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['enter', 'leave']);
@@ -55,6 +79,9 @@ const { t } = useTranslations();
 const { dueDate, eventDate } = useRelativeDate();
 
 const locale = computed(() => usePage().props.locale);
+
+/* Dialogens namn: itemets namn, inte sammanfattningen (§ 13). */
+const nameId = `item-preview-name-${useId()}`;
 
 /* Rubriken: kartans data fram till svaret, sedan svarets egna värden. */
 const item = computed(() => props.preview?.item ?? null);
@@ -149,7 +176,7 @@ const bridge = ref(null);
 const MARGIN = 8;
 
 function measure() {
-    if (box.value === null || typeof props.node.anchor?.getBoundingClientRect !== 'function') {
+    if (props.embedded || box.value === null || typeof props.node.anchor?.getBoundingClientRect !== 'function') {
         return;
     }
 
@@ -205,7 +232,7 @@ watch(box, (element) => {
     observer?.disconnect();
     observer = null;
 
-    if (element === null || typeof ResizeObserver === 'undefined') {
+    if (props.embedded || element === null || typeof ResizeObserver === 'undefined') {
         return;
     }
 
@@ -213,9 +240,17 @@ watch(box, (element) => {
     observer.observe(element);
 }, { flush: 'post' });
 
-watch(() => [props.preview, props.loading, props.node], () => nextTick(measure));
+watch(() => [props.preview, props.loading, props.node], () => {
+    if (! props.embedded) {
+        nextTick(measure);
+    }
+});
 
 onMounted(() => {
+    if (props.embedded) {
+        return;
+    }
+
     nextTick(measure);
 
     window.addEventListener('resize', measure);
@@ -229,11 +264,67 @@ onBeforeUnmount(() => {
     window.removeEventListener('resize', measure);
     window.removeEventListener('scroll', measure, true);
 });
+
+/*
+ * Det interaktiva läget (ADR-0110 § 11). Fokus flyttas till den första
+ * åtgärden, Tab och Shift+Tab går mellan rutans länkar och stannar där, och
+ * Escape ägs av `useItemPreview`, som stänger lagret och lämnar tillbaka
+ * fokus till noden. Här finns bara fokusfällan.
+ */
+const focusables = () => [...(box.value?.querySelectorAll('a[href], button:not([disabled])') ?? [])];
+
+function focusFirstAction() {
+    if (! props.interactive) {
+        return;
+    }
+
+    // *Open item* är den första åtgärden i raden — rubrikens namnlänk är
+    // samma mål men står ovanför innehållet.
+    const action = box.value?.querySelector('[data-item-preview-actions] a, [data-item-preview-actions] button') ?? focusables()[0];
+
+    action?.focus();
+}
+
+watch(() => props.interactive, (on) => {
+    if (on) {
+        nextTick(focusFirstAction);
+    }
+}, { flush: 'post' });
+
+onMounted(() => {
+    if (props.interactive) {
+        nextTick(focusFirstAction);
+    }
+});
+
+function onKeydown(event) {
+    if (! props.interactive || event.key !== 'Tab') {
+        return;
+    }
+
+    const items = focusables();
+
+    if (items.length === 0) {
+        return;
+    }
+
+    const first = items[0];
+    const last = items[items.length - 1];
+    const current = document.activeElement;
+
+    if (event.shiftKey && (current === first || ! box.value.contains(current))) {
+        event.preventDefault();
+        last.focus();
+    } else if (! event.shiftKey && (current === last || ! box.value.contains(current))) {
+        event.preventDefault();
+        first.focus();
+    }
+}
 </script>
 
 <template>
     <div
-        v-if="bridge !== null"
+        v-if="!embedded && bridge !== null"
         aria-hidden="true"
         data-item-preview-bridge
         class="fixed z-50"
@@ -245,11 +336,16 @@ onBeforeUnmount(() => {
     <div
         ref="box"
         data-item-preview
+        :role="interactive ? 'dialog' : null"
+        :aria-labelledby="interactive ? nameId : null"
         :aria-busy="loading ? 'true' : 'false'"
-        class="fixed z-50 flex flex-col gap-3 overflow-y-auto rounded-card border border-border bg-surface p-4 shadow-card"
-        :style="[position, { maxWidth: '22rem', maxHeight: 'min(70vh, 28rem)' }]"
+        :class="embedded
+            ? 'flex flex-col gap-3'
+            : 'fixed z-50 flex flex-col gap-3 overflow-y-auto rounded-card border border-border bg-surface p-4 shadow-card'"
+        :style="embedded ? null : [position, { maxWidth: '22rem', maxHeight: 'min(70vh, 28rem)' }]"
         @mouseenter="emit('enter')"
         @mouseleave="emit('leave')"
+        @keydown="onKeydown"
     >
         <!-- Rubriken: ikonen, namnet som länk, kategorin och statusen. -->
         <header class="flex items-start gap-2">
@@ -258,7 +354,8 @@ onBeforeUnmount(() => {
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                 <Link
                     :href="itemHref"
-                    tabindex="-1"
+                    :id="nameId"
+                    :tabindex="interactive ? undefined : -1"
                     class="block truncate text-body font-medium text-accent hover:underline"
                 >{{ name }}</Link>
 
@@ -296,7 +393,7 @@ onBeforeUnmount(() => {
                     <template v-if="hasTasks">
                         <Link
                             :href="`${itemHref}?tab=schedules`"
-                            tabindex="-1"
+                            :tabindex="interactive ? undefined : -1"
                             class="flex flex-wrap gap-x-3 gap-y-1 text-meta"
                         >
                             <span
@@ -335,14 +432,14 @@ onBeforeUnmount(() => {
                     <Link
                         v-if="attachments > 0"
                         :href="`${itemHref}?tab=attachments`"
-                        tabindex="-1"
+                        :tabindex="interactive ? undefined : -1"
                         class="text-accent hover:underline"
                     >{{ attachmentsLabel }}</Link>
 
                     <Link
                         v-if="financeCount > 0"
                         :href="`${itemHref}?tab=costs`"
-                        tabindex="-1"
+                        :tabindex="interactive ? undefined : -1"
                         class="text-accent hover:underline"
                     >
                         <span>{{ transactionsLabel }}</span>
@@ -355,7 +452,7 @@ onBeforeUnmount(() => {
                     <Link
                         v-if="activity !== null"
                         :href="`${itemHref}?tab=history`"
-                        tabindex="-1"
+                        :tabindex="interactive ? undefined : -1"
                         class="min-w-0 text-accent hover:underline"
                     >
                         <span class="truncate">{{ activitySentence }}</span>
@@ -366,5 +463,28 @@ onBeforeUnmount(() => {
                 </footer>
             </div>
         </Transition>
+
+        <!--
+            Det interaktiva lägets två åtgärder (ADR-0110 § 11): *Open item*
+            är itemets sida och *Centre here* nodens befintliga adress. De
+            ritas bara i läget — vid hovring leder namn- och tabblänkarna
+            redan dit de ska, och rutan ska inte ta fokus.
+        -->
+        <div
+            v-if="interactive"
+            data-item-preview-actions
+            class="flex flex-wrap items-center gap-2 border-t border-border pt-2"
+        >
+            <Link
+                :href="itemHref"
+                class="flex min-h-11 items-center rounded-control bg-accent px-3 text-meta font-medium text-surface"
+            >{{ t('item.preview.open_item') }}</Link>
+
+            <Link
+                v-if="centreHref !== null"
+                :href="centreHref"
+                class="flex min-h-11 items-center rounded-control border border-border px-3 text-meta font-medium text-ink"
+            >{{ t('item.preview.centre_here') }}</Link>
+        </div>
     </div>
 </template>

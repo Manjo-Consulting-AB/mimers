@@ -5,6 +5,7 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
 import { useItemPreview } from '../composables/useItemPreview.js';
 import { useTranslations } from '../composables/useTranslations.js';
 import ItemPreview from './ItemPreview.vue';
+import ItemPreviewSheet from './ItemPreviewSheet.vue';
 import UiIcon from './UiIcon.vue';
 import { loadIcon } from './itemIconPresentation.js';
 
@@ -92,6 +93,7 @@ const { t } = useTranslations();
  */
 const {
     active: previewNode,
+    mode: previewMode,
     data: previewData,
     loading: previewLoading,
     failed: previewFailed,
@@ -101,6 +103,9 @@ const {
     focus: previewFocus,
     blur: previewBlur,
     releaseFocus: previewReleaseFocus,
+    openSheet: previewOpenSheet,
+    openInteractive: previewOpenInteractive,
+    closeSheet: previewCloseSheet,
     boxEnter: previewBoxEnter,
     boxLeave: previewBoxLeave,
 } = useItemPreview(props.containerUlid);
@@ -523,8 +528,11 @@ const pointers = new Map();
 let pinchDistance = null;
 let travelled = 0;
 let dragged = false;
+/* Pekaren som startade det senaste trycket: mus, touch eller penna. */
+let pointerType = 'mouse';
 
 function onPointerDown(event) {
+    pointerType = event.pointerType || 'mouse';
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     travelled = 0;
     dragged = false;
@@ -608,7 +616,7 @@ function onKeydown(event) {
     event.preventDefault();
 }
 
-function go(event, href) {
+function go(event, href, node) {
     // Ett drag som slutar på en nod är en panorering och ingen navigering.
     // Ett klick från tangentbordet (detail === 0) följer aldrig på ett drag.
     if (event.detail === 0) {
@@ -627,7 +635,36 @@ function go(event, href) {
     }
 
     event.preventDefault();
+
+    /*
+     * Trycket (ADR-0110 § 10): `pointerType` avgör, inte bredden. En touch-
+     * eller pennpekare öppnar bottenarket i stället för att följa länken;
+     * musen går dit den alltid har gått. Panoreringen ovan hinner före, så
+     * ett drag som slutar på en nod öppnar inget ark.
+     */
+    const touch = event.detail !== 0 && (pointerType === 'touch' || pointerType === 'pen');
+    pointerType = 'mouse';
+
+    if (touch) {
+        previewOpenSheet(node, event.currentTarget);
+
+        return;
+    }
+
     router.visit(href);
+}
+
+/*
+ * Tangentbordsläget (ADR-0110 § 11): Shift+F10 och Menu-tangenten på en nod
+ * som har fokus. Enter, Shift+Enter och Ctrl+Enter lämnas åt webbläsaren.
+ */
+function onNodeKeydown(event, node) {
+    if (event.key !== 'ContextMenu' && ! (event.key === 'F10' && event.shiftKey)) {
+        return;
+    }
+
+    event.preventDefault();
+    previewOpenInteractive(node, event.currentTarget);
 }
 </script>
 
@@ -694,10 +731,12 @@ function go(event, href) {
                         :href="node.href"
                         :aria-label="`${node.name}, ${node.statusLabel}${node.isCenter ? `, ${t('item.graph.center')}` : ''}`"
                         :aria-current="node.isCenter ? 'true' : undefined"
+                        aria-keyshortcuts="Shift+F10"
                         :data-hit="whole && node.hit ? '' : undefined"
                         :opacity="whole && needle !== '' && !node.hit ? 0.25 : undefined"
                         class="outline-none [&:focus-visible>circle:first-child]:stroke-focus"
-                        @click="go($event, node.href)"
+                        @click="go($event, node.href, node)"
+                        @keydown="onNodeKeydown($event, node)"
                         @mouseenter="previewEnter(node, $event.currentTarget)"
                         @mouseleave="previewLeave()"
                         @focus="previewFocus(node, $event.currentTarget)"
@@ -790,15 +829,30 @@ function go(event, href) {
 
         <!--
             Kartans enda ruta. Den ligger efter grafen i markupen men
-            positioneras fast i fönstret av `ItemPreview`.
+            positioneras fast i fönstret av `ItemPreview`. Bottenarket
+            (issue 577) tar dess plats när trycket öppnade det; båda ligger
+            här, så att de följer med in i helskärmens lager.
         -->
-        <ItemPreview
-            v-if="previewNode"
+        <ItemPreviewSheet
+            v-if="previewNode && previewMode === 'sheet'"
             :node="previewNode"
             :preview="previewData"
             :loading="previewLoading"
             :failed="previewFailed"
             :container-ulid="containerUlid"
+            :centre-href="previewNode.href ?? null"
+            @close="previewCloseSheet"
+        />
+
+        <ItemPreview
+            v-else-if="previewNode"
+            :node="previewNode"
+            :preview="previewData"
+            :loading="previewLoading"
+            :failed="previewFailed"
+            :container-ulid="containerUlid"
+            :centre-href="previewNode.href ?? null"
+            :interactive="previewMode === 'interactive'"
             @enter="previewBoxEnter"
             @leave="previewBoxLeave"
         />
