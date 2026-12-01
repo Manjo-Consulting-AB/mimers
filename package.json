@@ -9,8 +9,8 @@
     },
     "devDependencies": {
         "@inertiajs/vue3": "^3.11.0",
-        "@sentry/vite-plugin": "^11.19.0",
-        "@sentry/vue": "^11.19.0",
+        "@sentry/vite-plugin": "^11.20.0",
+        "@sentry/vue": "^11.20.0",
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-vue": "^6.0.11",
         "laravel-vite-plugin": "^3.2",
@@ -25,6 +25,6 @@
     "dependencies": {
         "@simplewebauthn/browser": "^14.0.0",
         "d3-force": "^3.0.1",
-        "lucide": "^1.82.0"
+        "lucide": "^1.83.0"
     }
 }
