@@ -3,9 +3,8 @@
 namespace App\Http\Resources;
 
 use App\Models\Item;
-use App\Models\ItemField;
-use App\Models\ItemFieldValue;
 use App\Models\Tag;
+use App\Support\Field\ItemFieldValues;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -128,58 +127,18 @@ class ItemResource extends JsonResource
      * sedan itemets egna ([[ADR-0089 Egna fält på items]] § Riktning 9 och
      * issue 418).
      *
-     * Ett fält utan värde finns med som `value: null` — klienten ska kunna
-     * rita alla fält som hör till itemet utan en andra lista. Fält i
-     * papperskorgen saknas helt: relationerna `container.fields` och
-     * `ownFields` bär SoftDeletes' globala scope, och värdet kommer tillbaka
-     * när fältet återställs.
+     * Formen och värdeformatet bor i App\Support\Field\ItemFieldValues sedan
+     * issue 574: kartans förhandsvisning visar samma fält, och två
+     * formuleringar av samma rad hade glidit isär ([[ADR-0110 Kartans
+     * förhandsvisning]] § 4).
      *
-     * `id` är fältets ULID, aldrig löpnumret. `scope` säger om fältet hör
-     * till containern eller bara itemet.
-     *
-     * @return list<array{id: string, label: string, type: string, scope: string, value: string|null}>
+     * @return list<array{id: string, label: string, type: string, scope: string, value: string|bool|null}>
      */
     private function fields(): array
     {
-        $values = $this->fieldValues->keyBy('item_field_id');
+        /** @var Item $item */
+        $item = $this->resource;
 
-        return $this->container->fields
-            ->concat($this->ownFields)
-            ->map(fn (ItemField $field): array => [
-                'id' => $field->ulid,
-                'label' => $field->label,
-                'type' => $field->type,
-                'scope' => $field->item_id === null ? 'container' : 'item',
-                'value' => $this->fieldValue($field, $values->get($field->id)),
-            ])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * Värdet som en sträng, eller null när raden saknas. Ett ja/nej-fält är
-     * undantaget: det ger alltid `true` eller `false`, en saknad rad är
-     * `false` ([[ADR-0099 Kryssrutefält]]).
-     *
-     * **Ett tal är alltid en sträng.** `DECIMAL(20,6)` ryms inte i en
-     * JSON-flyttal utan att decimalerna tappas, så klienten får samma
-     * decimalsträng servern lagrade ([[ADR-0089 Egna fält på items]]
-     * § Riktning 9). Ett datum är `Y-m-d`, en dag har ingen tidszon.
-     */
-    private function fieldValue(ItemField $field, ?ItemFieldValue $row): string|bool|null
-    {
-        if ($field->type === 'boolean') {
-            return $row !== null && $row->value_boolean === true;
-        }
-
-        if ($row === null) {
-            return null;
-        }
-
-        return match ($field->type) {
-            'number' => $row->value_number,
-            'date' => $row->value_date?->toDateString(),
-            default => $row->value_text,
-        };
+        return app(ItemFieldValues::class)->forItem($item);
     }
 }
