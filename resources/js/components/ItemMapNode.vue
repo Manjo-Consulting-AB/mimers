@@ -90,7 +90,43 @@ const props = defineProps({
     unlinkable: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['open-menu', 'unlink']);
+const emit = defineEmits([
+    'open-menu',
+    'unlink',
+    /*
+     * Förhandsvisningen (issue 576 · [[ADR-0110 Kartans förhandsvisning]] § 8):
+     * kortet ritar ingen ruta själv — det säger bara att pekaren eller fokus
+     * finns på noden, och `ItemMap.vue` äger den enda rutan.
+     */
+    'preview-enter',
+    'preview-leave',
+    'preview-focus',
+    'preview-blur',
+]);
+
+/*
+ * Förhandsvisningen behöver samma fyra värden som noden ritar — namn, ikon,
+ * färg och status — men statusen kommer som en egen propp. Här läggs den in i
+ * nodens form, så att rutan kan visa den innan svaret har kommit.
+ */
+const previewPayload = computed(() => ({ ...props.node, status: props.status }));
+
+/*
+ * Fokus kan flytta sig mellan kortets egna mål — kortet, ögat och
+ * plusknappen — utan att lämna noden. Bara ett fokus som lämnar `<li>` ska
+ * stänga rutan.
+ */
+function onPreviewFocusIn(event) {
+    emit('preview-focus', { node: previewPayload.value, element: event.currentTarget });
+}
+
+function onPreviewFocusOut(event) {
+    if (event.relatedTarget !== null && event.currentTarget.contains(event.relatedTarget)) {
+        return;
+    }
+
+    emit('preview-blur', { relatedTarget: event.relatedTarget });
+}
 
 const { t } = useTranslations();
 
@@ -128,7 +164,13 @@ const overdueWord = computed(() => t('item.index.status_overdue'));
 </script>
 
 <template>
-    <li class="flex items-stretch gap-1">
+    <li
+        class="flex items-stretch gap-1"
+        @mouseenter="emit('preview-enter', { node: previewPayload, element: $event.currentTarget })"
+        @mouseleave="emit('preview-leave')"
+        @focusin="onPreviewFocusIn"
+        @focusout="onPreviewFocusOut"
+    >
         <!--
             Kortet är en länk för varje nod utom mitten. `component :is` håller
             formen i en enda uppsättning markup: en `<Link>` när noden har en

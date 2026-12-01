@@ -5,9 +5,11 @@ import CreateMenu from './CreateMenu.vue';
 import ItemLinkForm from './ItemLinkForm.vue';
 import ItemMapEdges from './ItemMapEdges.vue';
 import ItemMapNode from './ItemMapNode.vue';
+import ItemPreview from './ItemPreview.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
 import UiIcon from './UiIcon.vue';
 import UiSheet from './UiSheet.vue';
+import { useItemPreview } from '../composables/useItemPreview.js';
 import { useTranslations } from '../composables/useTranslations.js';
 import { mapLayout, rowWidth } from '../support/mapLayout.js';
 
@@ -162,6 +164,72 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+
+/*
+ * Kartans enda förhandsvisning (issue 576 · [[ADR-0110 Kartans
+ * förhandsvisning]] § 8, 9 och 13). Korten i `ItemMapNode` meddelar bara
+ * hovring och fokus hit; hämtningen, cachen och avbrotten bor i
+ * `useItemPreview`, formen i `ItemPreview`.
+ */
+const {
+    active: previewNode,
+    data: previewData,
+    loading: previewLoading,
+    failed: previewFailed,
+    announcement: previewAnnouncement,
+    enter: previewEnter,
+    leave: previewLeave,
+    focus: previewFocus,
+    blur: previewBlur,
+    releaseFocus: previewReleaseFocus,
+    boxEnter: previewBoxEnter,
+    boxLeave: previewBoxLeave,
+} = useItemPreview(props.containerUlid);
+
+/*
+ * Containern är inget item och har därför ingen förhandsvisning: kortet runt
+ * den (och mitten när kartan visar containern) hoppas över. Alla andra noder
+ * på den här nivån är items.
+ */
+function onPreviewEnter({ node, element }) {
+    if (node.kind === 'container') {
+        return;
+    }
+
+    previewEnter(node, element);
+}
+
+function onPreviewFocus({ node, element }) {
+    if (node.kind === 'container') {
+        return;
+    }
+
+    previewFocus(node, element);
+}
+
+/*
+ * Fokus som flyttar in i rutan — ett musklick på en av rutans länkar — ska
+ * inte stänga den innan klicket hunnit bli en navigering.
+ */
+function onPreviewBlur({ relatedTarget }) {
+    if (relatedTarget?.closest?.('[data-item-preview]')) {
+        previewReleaseFocus();
+
+        return;
+    }
+
+    previewBlur();
+}
+
+/*
+ * Samma fyra händelser på varje kort. `ItemMapNode` ritar ingen ruta själv.
+ */
+const previewListeners = {
+    'preview-enter': onPreviewEnter,
+    'preview-leave': previewLeave,
+    'preview-focus': onPreviewFocus,
+    'preview-blur': onPreviewBlur,
+};
 
 const base = computed(() => `/containers/${props.containerUlid}/items`);
 
@@ -472,6 +540,9 @@ function closeMenu() {
 
 <template>
     <div ref="mapRoot" :class="fullscreen ? 'flex h-full min-h-0 flex-col' : ''">
+        <!-- Live-regionen ligger i kartan, alltså inuti helskärmens lager (§ 13). -->
+        <p class="sr-only" aria-live="polite" data-item-preview-live>{{ previewAnnouncement }}</p>
+
         <!--
             Vägen till mitten (issue 298 · ADR:ns beslut 9): containern först,
             sedan leden från roten ned till mitten. Varje led utom det sista
@@ -542,6 +613,7 @@ function closeMenu() {
                     class="flex w-full justify-center"
                 >
                     <ItemMapNode
+                        v-on="previewListeners"
                         :node="containerParent"
                         kind="parent"
                         :label="t('item.map.kind.container')"
@@ -557,6 +629,7 @@ function closeMenu() {
                     :style="parentRowStyle"
                 >
                     <ItemMapNode
+                        v-on="previewListeners"
                         v-for="node in parents"
                         :key="node.ulid"
                         :node="node"
@@ -602,6 +675,7 @@ function closeMenu() {
                         class="hidden min-w-0 flex-1 flex-col items-end gap-3 md:flex"
                     >
                         <ItemMapNode
+                            v-on="previewListeners"
                             v-for="(node, index) in relatedLeft"
                             :key="node.ulid"
                             :class="index === 1 ? 'md:mr-8' : ''"
@@ -620,6 +694,7 @@ function closeMenu() {
 
                     <ul class="shrink-0">
                         <ItemMapNode
+                            v-on="previewListeners"
                             :node="center"
                             :label="centerLabel"
                             :status="statusFor(center)"
@@ -640,6 +715,7 @@ function closeMenu() {
                         class="hidden min-w-0 flex-1 flex-col items-start gap-3 md:flex"
                     >
                         <ItemMapNode
+                            v-on="previewListeners"
                             v-for="(node, index) in relatedRight"
                             :key="node.ulid"
                             :class="index === 1 ? 'md:ml-8' : ''"
@@ -679,6 +755,7 @@ function closeMenu() {
                     :style="childRowStyle"
                 >
                     <ItemMapNode
+                        v-on="previewListeners"
                         v-for="node in children"
                         :key="node.ulid"
                         :node="node"
@@ -715,6 +792,7 @@ function closeMenu() {
             :class="compact ? '' : 'md:hidden'"
         >
             <ItemMapNode
+                v-on="previewListeners"
                 v-for="node in relatedBelow"
                 :key="node.ulid"
                 :node="node"
@@ -881,6 +959,21 @@ function closeMenu() {
             :rows="menuRows"
             :heading="menuName"
             @close="closeMenu"
+        />
+
+        <!--
+            Kartans enda ruta. Den ligger efter kartan i markupen men
+            positioneras fast i fönstret av `ItemPreview`.
+        -->
+        <ItemPreview
+            v-if="previewNode"
+            :node="previewNode"
+            :preview="previewData"
+            :loading="previewLoading"
+            :failed="previewFailed"
+            :container-ulid="containerUlid"
+            @enter="previewBoxEnter"
+            @leave="previewBoxLeave"
         />
     </div>
 </template>

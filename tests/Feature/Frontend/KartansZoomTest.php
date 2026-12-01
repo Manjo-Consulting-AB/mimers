@@ -73,7 +73,9 @@ it('har d3-force för Whole container och inget annat nytt paket', function () {
         'vue',
         '@inertiajs/vue3',
         'd3-force',
+        '../composables/useItemPreview.js',
         '../composables/useTranslations.js',
+        './ItemPreview.vue',
         './UiIcon.vue',
         './itemIconPresentation.js',
     ]);
@@ -97,13 +99,13 @@ it('ritar linjerna som kartan: heldragna till struktur och streckade till relate
     expect(str_replace('stroke="#000"', '', $grafen))->not->toMatch('/#[0-9a-fA-F]{3,6}\b/');
 });
 
-it('gör noderna till länkar som går att nå med tangentbordet och som visar namn och status', function () {
+it('gör noderna till länkar som går att nå med tangentbordet och som öppnar förhandsvisningen', function () {
     $grafen = kartanszoomKod('components/ItemGraph.vue');
 
     expect($grafen)->toContain(':href="node.href"')
-        ->toContain('@focus="active = node.ulid"')
-        ->toContain('@blur="active = null"')
-        ->toContain('@mouseenter="active = node.ulid"')
+        ->toContain('@focus="previewFocus(node, $event.currentTarget)"')
+        ->toContain('@blur="onPreviewBlur($event)"')
+        ->toContain('@mouseenter="previewEnter(node, $event.currentTarget)"')
         ->toContain('router.visit(href)');
 
     expect($grafen)->not->toContain('tabindex="-1"')
@@ -277,8 +279,9 @@ it('delar panoreringen och zoomen mellan lägena, och vyn börjar inpassad (issu
     expect($grafen)->toContain('<div class="absolute right-3')
         ->toContain('const reach = (rings.value.length > 0 ? rings.value[rings.value.length - 1] : 0) + pad');
 
-    // Namnen visas från samma zoomnivå i båda lägena.
-    expect($grafen)->toContain('(showNames || node.hit || node.isCenter) && node.ulid !== active');
+    // Namnen visas från samma zoomnivå i båda lägena — och står kvar även på
+    // noden man hovrar över sedan etiketten ovanför är borta (issue 576).
+    expect($grafen)->toContain('v-if="showNames || node.hit || node.isCenter"');
     expect(str_contains($grafen, '<g v-if="whole" aria-hidden="true" class="pointer-events-none">'))->toBeFalse();
 });
 
@@ -309,23 +312,17 @@ it('ritar Whole container med samma nod som Neighbourhood (issue 397)', function
         ->toContain('fill="var(--color-danger)"')
         ->and($grafen)->not->toContain("node.status === 'overdue' ? 'var(--color-danger)'");
 
-    // Namnet: fast skärmstorlek, kontur i surface bakom, ellips.
+    // Namnet: fast skärmstorlek, kontur i surface bakom, ellips. Etiketten
+    // ovanför noden är borta sedan issue 576 — förhandsvisningen ersätter den.
     expect($grafen)->toContain(':font-size="layerUnits(NAME_PX)"')
-        ->toContain(':font-size="layerUnits(HOVER_NAME_PX)"')
-        ->toContain(':font-size="layerUnits(HOVER_STATUS_PX)"')
         ->toContain('const layerUnits = (px) => (px * pixelUnits.value) / view.value.k;')
         ->toContain('new ResizeObserver(measureUnits)')
         ->toContain('const NAME_PX = 14;')
-        ->toContain('const HOVER_NAME_PX = 16;')
-        ->toContain('const HOVER_STATUS_PX = 14;')
         ->toContain('const OUTLINE_PX = 4;')
         ->toContain('const LABEL_GAP = 4;')
         ->toContain(':y="node.y + (node.isCenter ? CENTER_PLATE_RADIUS : PLATE_RADIUS) + LABEL_GAP + layerUnits(NAME_PX) * 0.8"')
-        ->toContain(':y="activeNode.y - (activeNode.isCenter ? CENTER_PLATE_RADIUS : PLATE_RADIUS) - LABEL_GAP - layerUnits(HOVER_STATUS_PX) * 1.3"')
-        ->toContain(':y="activeNode.y - (activeNode.isCenter ? CENTER_PLATE_RADIUS : PLATE_RADIUS) - LABEL_GAP"')
         ->and($grafen)->not->toContain(':y="node.y + 32"')
-        ->and($grafen)->not->toContain(':y="activeNode.y - 36"')
-        ->and($grafen)->not->toContain(':y="activeNode.y - 20"')
+        ->and($grafen)->not->toContain('activeNode')
         ->toContain('Number.isFinite(u) && u > 0 ? u : 1')
         ->toContain(':stroke-width="layerUnits(OUTLINE_PX)"')
         ->toContain('paint-order="stroke"')
@@ -340,7 +337,7 @@ it('ritar alla namn under 40 noder och annars från LABEL_ZOOM (issue 397)', fun
         ->toContain('view.value.k >= LABEL_ZOOM')
         ->toContain('props.nodes.length < ALL_NAMES_BELOW')
         ->toContain('|| !whole.value')
-        ->toContain('(showNames || node.hit || node.isCenter) && node.ulid !== active');
+        ->toContain('v-if="showNames || node.hit || node.isCenter"');
 });
 
 it('ritar linjerna i Whole container raka och utan spetsar (issue 397)', function () {
@@ -380,5 +377,5 @@ it('drar inte in något nytt paket för noden (issue 397)', function () {
 
     preg_match_all('/^import .* from \'([^\']+)\';$/m', kartanszoomKod('components/ItemGraph.vue'), $importer);
 
-    expect($importer[1])->toBe(['vue', '@inertiajs/vue3', 'd3-force', '../composables/useTranslations.js', './UiIcon.vue', './itemIconPresentation.js']);
+    expect($importer[1])->toBe(['vue', '@inertiajs/vue3', 'd3-force', '../composables/useItemPreview.js', '../composables/useTranslations.js', './ItemPreview.vue', './UiIcon.vue', './itemIconPresentation.js']);
 });

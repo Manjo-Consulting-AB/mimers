@@ -1006,10 +1006,21 @@ it('kallar itemets uppgiftssektion Tasks och knappen New task', function () {
 
 it('har inget schedule kvar i det användaren läser', function () {
     // Platshållaren `:schedule` är undantagen; nycklar och kommentarer räknas inte.
+    //
+    // Förhandsvisningen säger *No scheduled tasks* enligt
+    // [[ADR-0110 Kartans förhandsvisning]] § 3. Där är "scheduled" ett
+    // adjektiv om uppgifterna och inte M24:s ordbyte av ENTITETEN schedule,
+    // så de två nycklarna undantas — inga andra.
+    $undantag = ['item.preview.no_tasks', 'item.preview.summary_none'];
+
     $traffar = [];
 
     foreach (['ui', 'export'] as $fil) {
         foreach (Arr::dot(require lang_path("en/{$fil}.php")) as $nyckel => $varde) {
+            if (in_array($nyckel, $undantag, true)) {
+                continue;
+            }
+
             if (is_string($varde) && preg_match('/(?<!:)\bschedul/i', $varde)) {
                 $traffar[] = "{$fil}.{$nyckel}";
             }
