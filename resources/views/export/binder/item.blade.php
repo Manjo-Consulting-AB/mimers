@@ -90,6 +90,12 @@
                     <td>{{ __('export.kind_'.$row['kind']) }}: {{ $row['description'] }}@if ($row['supplier']) <span class="muted">({{ $row['supplier'] }})</span>@endif @if ($row['quantity'] !== null)<span class="muted">&times; {{ $row['quantity'] }}</span>@endif</td>
                     <td style="text-align: right;">{{ $row['amount'] }}</td>
                 </tr>
+                @if (count($row['attachments']) > 0)
+                    <tr>
+                        <td></td>
+                        <td colspan="2" class="muted">{{ implode(', ', $row['attachments']) }}</td>
+                    </tr>
+                @endif
             @endforeach
             @foreach ($costs['totals'] as $total)
                 @if ($costs['has_income'])

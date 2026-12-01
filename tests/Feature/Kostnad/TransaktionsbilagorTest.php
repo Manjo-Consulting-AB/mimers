@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Inbox\ResolveInbox;
 use App\Actions\Transaction\SyncTransactionAttachments;
 use App\Models\Account;
 use App\Models\Attachment;
@@ -9,12 +10,14 @@ use App\Models\Item;
 use App\Models\ItemTransaction;
 use App\Models\User;
 use App\Support\Usage\CountedRows;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withoutVite;
@@ -401,4 +404,122 @@ it('kopplingsrader räknas inte mot kvoten', function () {
     expect(tbKopplingar($rad))->toBe([$a->id]);
 
     expect(CountedRows::bytesPerAccount())->toBe($fore);
+});
+
+/*
+ * Issue 571 · M114 Bilagor på transaktioner — kopplingen i API-svaren, se
+ * [[ADR-0109 Bilagor på transaktioner]] § Riktning 10.
+ */
+
+it('transaktionens svar bär bilagorna med ulid, filnamn och slag, sorterade på filnamn', function () {
+    [$account, $user, $headers, $container, $item] = tbMiljo();
+    $zeta = tbBilaga($item, $account, $user, ['filename' => 'zeta.pdf', 'kind' => 'document']);
+    $alfa = tbBilaga($item, $account, $user, ['filename' => 'alfa.png', 'kind' => 'image']);
+
+    $svar = postJson(tbUrl($container, $item).'/transactions', tbKropp([
+        'attachment_ids' => [$zeta->ulid, $alfa->ulid],
+    ]), $headers)->assertCreated();
+
+    $förväntat = [
+        ['ulid' => $alfa->ulid, 'filename' => 'alfa.png', 'kind' => 'image'],
+        ['ulid' => $zeta->ulid, 'filename' => 'zeta.pdf', 'kind' => 'document'],
+    ];
+
+    // POST-svaret bär dem, och listningen likaså.
+    expect($svar->json('data.attachments'))->toBe($förväntat);
+
+    $lista = getJson(tbUrl($container, $item).'/transactions', $headers)->assertOk();
+
+    expect($lista->json('data.0.attachments'))->toBe($förväntat);
+});
+
+it('transaktionslistan ställer inte en fråga per rad', function () {
+    [$account, $user, $headers, $container, $item] = tbMiljo();
+    $url = tbUrl($container, $item).'/transactions';
+
+    $gör = function (int $antal) use ($account, $user, $container, $item): void {
+        foreach (range(1, $antal) as $n) {
+            $bilaga = tbBilaga($item, $account, $user, ['filename' => "fil-{$n}.pdf"]);
+            $rad = ItemTransaction::factory()->for($item, 'item')->create(['container_id' => $container->id]);
+            app(SyncTransactionAttachments::class)->handle($rad, [$bilaga->ulid]);
+        }
+    };
+
+    $gör(2);
+
+    // Frys tiden runt mätningarna så UpdateLastActiveAt skriver
+    // deterministiskt, samma mönster som BilagelistaTest.
+    Carbon::setTestNow(now());
+    getJson($url, $headers)->assertOk(); // värm Sanctum-guarden
+
+    DB::enableQueryLog();
+    getJson($url, $headers)->assertOk();
+    $frågorMedTvåRader = count(DB::getQueryLog());
+    DB::flushQueryLog();
+
+    $gör(3);
+    DB::flushQueryLog(); // fabrikernas egna INSERT-frågor före mätningen
+
+    getJson($url, $headers)->assertOk();
+    $frågorMedFemRader = count(DB::getQueryLog());
+    DB::disableQueryLog();
+    Carbon::setTestNow();
+
+    expect($frågorMedFemRader)->toBe($frågorMedTvåRader);
+});
+
+it('en bilaga i papperskorgen står inte i transaktionens svar och en transaktion i papperskorgen inte i bilagans', function () {
+    [$account, $user, $headers, $container, $item] = tbMiljo();
+    $levande = tbBilaga($item, $account, $user, ['filename' => 'levande.pdf']);
+    $borta = tbBilaga($item, $account, $user, ['filename' => 'borta.pdf']);
+
+    $rad = ItemTransaction::factory()->for($item, 'item')->create(['container_id' => $container->id]);
+    app(SyncTransactionAttachments::class)->handle($rad, [$levande->ulid, $borta->ulid]);
+
+    $borta->delete();
+
+    $lista = getJson(tbUrl($container, $item).'/transactions', $headers)->assertOk();
+    expect($lista->json('data.0.attachments'))->toBe([
+        ['ulid' => $levande->ulid, 'filename' => 'levande.pdf', 'kind' => 'document'],
+    ]);
+
+    $rad->delete();
+
+    $bilagor = getJson(tbUrl($container, $item).'/attachments', $headers)->assertOk();
+    expect($bilagor->json('data.0.transactions'))->toBe([]);
+});
+
+it('bilagans svar i /api bär transaktionerna och inboxens svar bär ingen sådan nyckel', function () {
+    [$account, $user, $headers, $container, $item] = tbMiljo();
+    $bilaga = tbBilaga($item, $account, $user);
+    $rad = ItemTransaction::factory()->for($item, 'item')->create([
+        'container_id' => $container->id,
+        'incurred_on' => '2026-04-12',
+        'amount' => 12050,
+        'currency' => 'EUR',
+        'description' => 'Service',
+        'kind' => 'expense',
+    ]);
+    app(SyncTransactionAttachments::class)->handle($rad, [$bilaga->ulid]);
+
+    $bilagor = getJson(tbUrl($container, $item).'/attachments', $headers)->assertOk();
+
+    expect($bilagor->json('data.0.transactions'))->toBe([[
+        'ulid' => $rad->ulid,
+        'kind' => 'expense',
+        'incurred_on' => '2026-04-12',
+        'amount' => 12050,
+        'currency' => 'EUR',
+        'description' => 'Service',
+    ]]);
+
+    // Inboxens bilaga är en itembilaga som alla andra, men svaret från
+    // /api/inbox ska inte bära kopplingen.
+    $inbox = app(ResolveInbox::class)->handle($user);
+    tbBilaga($inbox, $account, $user);
+
+    $inboxSvar = getJson('/api/inbox', $headers)->assertOk();
+
+    expect($inboxSvar->json('data.attachments.0'))->toHaveKey('ulid')
+        ->and($inboxSvar->json('data.attachments.0'))->not->toHaveKey('transactions');
 });

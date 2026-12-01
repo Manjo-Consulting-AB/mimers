@@ -682,7 +682,7 @@ it('tar bort bilagan ur listan och ger 404 på nedladdningslänken', function ()
 
 // --- /api är oförändrat -------------------------------------------------
 
-it('lämnar /api:s tre bilagerutter oförändrade', function () {
+it('lämnar /api:s tre bilagerutter med samma fält, plus bilagans transaktioner', function () {
     [$konto, $user, $headers] = kontoMedMedlem();
 
     $container = Container::factory()->for($konto, 'account')->create();
@@ -695,9 +695,10 @@ it('lämnar /api:s tre bilagerutter oförändrade', function () {
         'account' => $konto->ulid,
     ], $headers)->assertCreated();
 
-    // Samma kropp som förut: resursens fält och ingenting mer.
+    // Samma kropp som förut, plus `transactions` som issue 571 lade till
+    // (ADR-0109 § Riktning 10) — resursens fält och ingenting mer.
     expect(array_keys($skapat->json('data')))->toBe([
-        'ulid', 'filename', 'kind', 'mime_type', 'byte_size', 'billed_account', 'created_at', 'updated_at',
+        'ulid', 'filename', 'kind', 'mime_type', 'byte_size', 'billed_account', 'transactions', 'created_at', 'updated_at',
     ]);
 
     getJson($url, $headers)->assertOk()->assertJsonCount(1, 'data');

@@ -49,7 +49,7 @@ class TransactionController extends Controller
 
         $rows = $item->transactions()
             ->when($kind !== null, fn ($query) => $query->where('item_transaction.kind', $kind))
-            ->with('createdByAccount')
+            ->with(['createdByAccount', 'attachments'])
             ->orderByDesc('incurred_on')
             ->orderByDesc('id')
             ->get();
@@ -69,6 +69,10 @@ class TransactionController extends Controller
 
         app(CountFeatureUse::class)->handle(Features::COST_CREATE, $request->user());
 
+        // Resursen bär bilagorna (ADR-0109 § Riktning 10); actionen laddar
+        // bara createdByAccount, så kopplingarna laddas här.
+        $cost->loadMissing('attachments');
+
         return (new ItemTransactionResource($cost))
             ->response()
             ->setStatusCode(201);
@@ -81,9 +85,13 @@ class TransactionController extends Controller
     {
         Gate::authorize('update', $item);
 
-        return new ItemTransactionResource(
-            $updateItemTransaction->handle($item, $this->find($item, $transaction), $request->validated(), $request->user())
-        );
+        $cost = $updateItemTransaction->handle($item, $this->find($item, $transaction), $request->validated(), $request->user());
+
+        // Resursen bär bilagorna (ADR-0109 § Riktning 10); actionen laddar
+        // bara createdByAccount, så kopplingarna laddas här.
+        $cost->loadMissing('attachments');
+
+        return new ItemTransactionResource($cost);
     }
 
     /**

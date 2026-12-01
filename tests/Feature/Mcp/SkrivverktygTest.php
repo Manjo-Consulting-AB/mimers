@@ -5,6 +5,7 @@ use App\Actions\Item\LinkItems;
 use App\Models\Agent;
 use App\Models\AgentAccountGrant;
 use App\Models\AgentContainerGrant;
+use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Container;
@@ -494,4 +495,65 @@ it('avvisar transactions_* med agent.forbidden när kostnadsgruppen bara är lä
     }
 
     expect(ItemTransaction::query()->find($rad->id))->not->toBeNull();
+});
+
+// ─── transactions_* och bilagorna (issue 571 · ADR-0109 § Riktning 10) ──────
+
+it('transactions_create med attachment_ids kopplar bilagorna på itemet', function () {
+    [, $token, , , $item] = skrivMiljo();
+    $a = Attachment::factory()->for($item, 'item')->create(['filename' => 'kvitto.pdf']);
+    $b = Attachment::factory()->for($item, 'item')->create(['filename' => 'faktura.pdf']);
+
+    $svar = mcpResultat(mcpVerktyg($token, 'transactions_create', [
+        'item' => $item->ulid,
+        'incurred_on' => '2026-04-12',
+        'amount' => '100',
+        'currency' => 'SEK',
+        'description' => 'Olja',
+        'attachment_ids' => [$a->ulid, $b->ulid],
+    ]));
+
+    $rad = ItemTransaction::query()->where('ulid', $svar['ulid'])->firstOrFail();
+
+    expect($rad->attachments()->pluck('attachment.ulid')->sort()->values()->all())
+        ->toBe(collect([$a->ulid, $b->ulid])->sort()->values()->all());
+});
+
+it('transactions_create avvisar en bilaga på ett annat item med samma fel som REST och skapar ingen transaktion', function () {
+    [, $token, , $container, $item] = skrivMiljo();
+    $annatItem = Item::factory()->create(['container_id' => $container->id]);
+    $bilaga = Attachment::factory()->for($annatItem, 'item')->create();
+
+    $fel = mcpFel(mcpVerktyg($token, 'transactions_create', [
+        'item' => $item->ulid,
+        'incurred_on' => '2026-04-12',
+        'amount' => '100',
+        'currency' => 'SEK',
+        'description' => 'Olja',
+        'attachment_ids' => [$bilaga->ulid],
+    ]));
+
+    expect($fel['code'])->toBe('validation.failed')
+        ->and($fel['data']['fields'])->toHaveKey('attachment_ids')
+        ->and(ItemTransaction::query()->count())->toBe(0);
+});
+
+it('transactions_update utan attachment_ids lämnar kopplingarna och med en tom lista tar bort dem', function () {
+    [, $token, , $container, $item] = skrivMiljo();
+    $bilaga = Attachment::factory()->for($item, 'item')->create();
+    $rad = ItemTransaction::factory()->create(['item_id' => $item->id, 'container_id' => $container->id]);
+
+    mcpResultat(mcpVerktyg($token, 'transactions_update', [
+        'transaction' => $rad->ulid,
+        'attachment_ids' => [$bilaga->ulid],
+    ]));
+    expect($rad->attachments()->pluck('attachment.ulid')->all())->toBe([$bilaga->ulid]);
+
+    // Nyckeln saknas: kopplingarna rörs inte.
+    mcpResultat(mcpVerktyg($token, 'transactions_update', ['transaction' => $rad->ulid, 'description' => 'Ny beskrivning']));
+    expect($rad->fresh()->attachments()->pluck('attachment.ulid')->all())->toBe([$bilaga->ulid]);
+
+    // En tom lista tar bort alla.
+    mcpResultat(mcpVerktyg($token, 'transactions_update', ['transaction' => $rad->ulid, 'attachment_ids' => []]));
+    expect($rad->fresh()->attachments()->count())->toBe(0);
 });

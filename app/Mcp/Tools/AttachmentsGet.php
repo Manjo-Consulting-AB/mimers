@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Models\Agent;
 use App\Models\Attachment;
+use App\Models\ItemTransaction;
 use App\Support\Access\AccessLevel;
 use App\Support\Agent\AgentGroup;
 use App\Support\Files\AttachmentDelivery;
@@ -41,7 +42,7 @@ class AttachmentsGet extends McpTool
     {
         $args = $request->validate(['attachment' => ['required', 'string']]);
 
-        $attachment = Attachment::query()->with(['storedFile', 'item.container.account', 'container.account'])->where('ulid', $args['attachment'])->first();
+        $attachment = Attachment::query()->with(['storedFile', 'item.container.account', 'container.account', 'transactions'])->where('ulid', $args['attachment'])->first();
         $subject = $attachment?->accessSubject();
         $container = $attachment?->owningContainer();
 
@@ -70,6 +71,21 @@ class AttachmentsGet extends McpTool
             'kind' => $attachment->kind,
             'mime_type' => $file->mime_type,
             'byte_size' => (int) $file->byte_size,
+            // Bilagans transaktioner (ADR-0109 § Riktning 10), samma form som
+            // AttachmentResource: ulid, kind, incurred_on, amount, currency
+            // och description, sorterade på datum och sedan rad.
+            'transactions' => $attachment->transactions
+                ->sortBy([['incurred_on', 'asc'], ['id', 'asc']])
+                ->map(fn (ItemTransaction $transaction): array => [
+                    'ulid' => $transaction->ulid,
+                    'kind' => $transaction->kind,
+                    'incurred_on' => $transaction->incurred_on->toDateString(),
+                    'amount' => $transaction->amount,
+                    'currency' => $transaction->currency,
+                    'description' => $transaction->description,
+                ])
+                ->values()
+                ->all(),
         ];
 
         if (str_starts_with($file->mime_type, 'image/')) {

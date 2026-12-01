@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Access\ResolveItemScope;
+use App\Actions\Transaction\SyncTransactionAttachments;
 use App\Jobs\BuildContainerExport;
 use App\Models\Account;
 use App\Models\Attachment;
@@ -308,6 +309,32 @@ it('pärmen visar intäkten som Income med utgifter, intäkter och netto, och an
         ->and($data['costs']['has_income'])->toBeTrue()
         ->and($data['costs']['totals'][0]['income'])->toContain('999')
         ->and($data['costs']['totals'][0]['net'])->toContain('875');
+});
+
+it('pärmen skriver bilagornas filnamn under transaktionen, som text', function () {
+    [$account, $user, $container] = parmKontext();
+    $item = parmItem($container, $account, $user, 'Prylen');
+    $rad = ['item_id' => $item->id, 'container_id' => $container->id, 'currency' => $container->effectiveCurrency(), 'created_by_user_id' => $user->id, 'created_by_account_id' => $account->id];
+    $med = ItemTransaction::factory()->create($rad + ['amount' => 12345, 'incurred_on' => '2026-04-01', 'description' => 'Med kvitto']);
+    ItemTransaction::factory()->create($rad + ['amount' => 67890, 'incurred_on' => '2026-04-02', 'description' => 'Utan kvitto']);
+
+    $ett = Attachment::factory()->for($item, 'item')->create(['filename' => 'kvitto-ett.pdf']);
+    $tva = Attachment::factory()->for($item, 'item')->create(['filename' => 'kvitto-tva.pdf']);
+    app(SyncTransactionAttachments::class)->handle($med, [$ett->ulid, $tva->ulid]);
+
+    $spion = parmSpion();
+    $export = parmKör(parmRad($container, $user, ['options' => ['costs' => true]]));
+    $data = collect($spion->rendered)->first(fn (array $r): bool => $r[0] === 'export.binder.item')[1];
+
+    $efterBeskrivning = collect($data['costs']['rows'])->keyBy('description');
+
+    expect($efterBeskrivning['Med kvitto']['attachments'])->toBe(['kvitto-ett.pdf', 'kvitto-tva.pdf'])
+        ->and($efterBeskrivning['Utan kvitto']['attachments'])->toBe([]);
+
+    $text = parmText((string) file_get_contents(Storage::disk('files')->path($export->storage_path)));
+
+    expect($text)->toContain('kvitto-ett.pdf')
+        ->and($text)->toContain('kvitto-tva.pdf');
 });
 
 it('pärmen för ett item utan intäkter har en total som förut', function () {

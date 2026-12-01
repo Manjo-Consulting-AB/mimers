@@ -1221,6 +1221,9 @@
             "amount": {
                 "type": "string"
             },
+            "attachment_ids": {
+                "type": "array"
+            },
             "counterparty": {
                 "type": "string"
             },
@@ -1303,6 +1306,9 @@
         "parameters": {
             "amount": {
                 "type": "string"
+            },
+            "attachment_ids": {
+                "type": "array"
             },
             "counterparty": {
                 "type": "string"

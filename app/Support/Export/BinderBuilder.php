@@ -409,6 +409,9 @@ class BinderBuilder
 
         if (in_array('costs', $sections, true)) {
             $with['transactions'] = fn ($q) => $q->orderBy('incurred_on')->orderBy('id');
+            // Bilagorna som står under respektive transaktion (issue 571 ·
+            // ADR-0109 § Riktning 11), i samma fråga.
+            $with['transactions.attachments'] = fn ($q) => $q->orderBy('filename');
         }
 
         $item->load($with);
@@ -474,6 +477,9 @@ class BinderBuilder
                     'supplier' => $c->counterparty,
                     'quantity' => $c->quantity === null ? null : rtrim(rtrim((string) $c->quantity, '0'), '.'),
                     'amount' => MinorUnits::format((int) $c->amount, $c->currency).' '.$c->currency,
+                    // Bilagornas filnamn skrivs under raden, som text — inte
+                    // som länkar (ADR-0109 § Riktning 11).
+                    'attachments' => $c->attachments->pluck('filename')->sort()->values()->all(),
                 ])->all(),
                 'totals' => $totals,
                 'has_income' => $hasIncome,

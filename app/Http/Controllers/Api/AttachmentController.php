@@ -103,6 +103,10 @@ class AttachmentController extends Controller
 
         app(CountFeatureUse::class)->handle(Features::ATTACHMENT_UPLOAD, $request->user());
 
+        // Resursen bär bilagans transaktioner (ADR-0109 § Riktning 10). En
+        // ny bilaga har inga, men nyckeln ska vara med som tom lista.
+        $attachment->loadMissing('transactions');
+
         return (new AttachmentResource($attachment))
             ->response()
             ->setStatusCode(201);
@@ -120,13 +124,15 @@ class AttachmentController extends Controller
      * AttachmentResource läser `mime_type`/`byte_size` respektive
      * `billed_account` därifrån — listningen gör ett konstant antal frågor
      * oavsett antalet bilagor (Beslut 5), aldrig en fråga per bilaga.
+     * `transactions` laddas av samma skäl: resursen bär bilagans transaktioner
+     * (issue 571 · ADR-0109 § Riktning 10).
      */
     public function index(Container $container, Item $item): JsonResponse
     {
         Gate::authorize('view', $item);
 
         $attachments = $item->attachments()
-            ->with(['storedFile', 'billedAccount'])
+            ->with(['storedFile', 'billedAccount', 'transactions'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
@@ -196,9 +202,10 @@ class AttachmentController extends Controller
         app(CountFeatureUse::class)->handle(Features::ATTACHMENT_MOVE, $request->user());
 
         // Flytten returnerar den LÅSTA raden utan relationer; resursen läser
-        // `storedFile` och `billedAccount`, så de laddas här i stället för ett
-        // oplanerat lazy-load per svar.
-        $moved->loadMissing(['storedFile', 'billedAccount']);
+        // `storedFile`, `billedAccount` och `transactions`, så de laddas här i
+        // stället för ett oplanerat lazy-load per svar. En flytt tar bort
+        // kopplingarna (ADR-0109 § Riktning 7), så listan är tom.
+        $moved->loadMissing(['storedFile', 'billedAccount', 'transactions']);
 
         return new AttachmentResource($moved);
     }
@@ -229,6 +236,10 @@ class AttachmentController extends Controller
         $copy = $copyAttachment->handle($attachment, $target, $request->user());
 
         app(CountFeatureUse::class)->handle(Features::ATTACHMENT_COPY, $request->user());
+
+        // Kopian får inga kopplingar (ADR-0109 § Riktning 7), men resursen
+        // bär bilagans transaktioner och nyckeln ska vara med som tom lista.
+        $copy->loadMissing('transactions');
 
         return (new AttachmentResource($copy))
             ->response()

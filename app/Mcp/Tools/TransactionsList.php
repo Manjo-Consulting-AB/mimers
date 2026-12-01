@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Models\Agent;
+use App\Models\Attachment;
 use App\Models\ItemTransaction;
 use App\Support\Agent\AgentGroup;
 use App\Support\Mcp\Cursor;
@@ -53,6 +54,7 @@ class TransactionsList extends ReadsItems
         $rows = ItemTransaction::query()->where('item_id', $item->id)
             ->when($args['kind'] ?? null, fn ($q, string $kind) => $q->where('kind', $kind))
             ->where('id', '>', $after)
+            ->with('attachments')
             ->orderBy('id')
             ->limit($limit + 1)
             ->get();
@@ -69,6 +71,17 @@ class TransactionsList extends ReadsItems
                 'currency' => $row->currency,
                 'quantity' => $row->quantity === null ? null : rtrim(rtrim((string) $row->quantity, '0'), '.'),
                 'counterparty' => $row->counterparty,
+                // Bilagorna (ADR-0109 § Riktning 10), samma form som
+                // ItemTransactionResource: ulid, filename och kind.
+                'attachments' => $row->attachments
+                    ->sortBy('filename')
+                    ->map(fn (Attachment $attachment): array => [
+                        'ulid' => $attachment->ulid,
+                        'filename' => $attachment->filename,
+                        'kind' => $attachment->kind,
+                    ])
+                    ->values()
+                    ->all(),
                 'content' => ['description' => $row->description],
             ])->values()->all(),
             'next_cursor' => $more ? Cursor::encode([(int) $rows->last()->id]) : null,

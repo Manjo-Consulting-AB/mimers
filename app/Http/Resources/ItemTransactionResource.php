@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Attachment;
 use App\Models\ItemTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,6 +32,14 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * § Beslut 2) — samma regel som ItemResource: nyckeln står kvar med sitt
  * `null`, och resursen hittar inget namn.
  *
+ * `attachments` är transaktionens bilagor (issue 571 · [[ADR-0109 Bilagor på
+ * transaktioner]] § Riktning 10): de levande bilagorna med `ulid`,
+ * `filename` och `kind`, sorterade på filnamn. Nyckeln är `whenLoaded` och
+ * inte alltid närvarande, eftersom resursen delas med `/costs`, som enligt
+ * samma riktning inte får något av det här. Varje väg i
+ * Api\TransactionController laddar relationen i förväg, så listningen gör
+ * ett konstant antal frågor.
+ *
  * @mixin ItemTransaction
  */
 class ItemTransactionResource extends JsonResource
@@ -53,6 +62,15 @@ class ItemTransactionResource extends JsonResource
             // (ADR-0102; tas bort efter 90 dagar, ADR-0087 § Riktning 15).
             'supplier' => $this->counterparty,
             'created_by_account' => $this->createdByAccount?->ulid,
+            'attachments' => $this->whenLoaded('attachments', fn (): array => $this->attachments
+                ->sortBy('filename')
+                ->map(fn (Attachment $attachment): array => [
+                    'ulid' => $attachment->ulid,
+                    'filename' => $attachment->filename,
+                    'kind' => $attachment->kind,
+                ])
+                ->values()
+                ->all()),
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];

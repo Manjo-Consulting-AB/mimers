@@ -1,8 +1,10 @@
 <?php
 
 use App\Actions\Access\ResolveItemScope;
+use App\Actions\Transaction\SyncTransactionAttachments;
 use App\Jobs\BuildContainerExport;
 use App\Models\Account;
+use App\Models\Attachment;
 use App\Models\Container;
 use App\Models\Export;
 use App\Models\Item;
@@ -142,8 +144,36 @@ it('transactions bär utgift och intäkt, men inte mjukraderade rader eller kont
         ->and($rader[1]['kind'])->toBe('income')
         ->and(array_keys($rader[0]))->toBe([
             'ulid', 'incurred_on', 'kind', 'amount', 'quantity', 'currency',
-            'description', 'counterparty', 'created_at', 'updated_at',
+            'description', 'counterparty', 'attachment_ulids', 'created_at', 'updated_at',
         ]);
+});
+
+it('transaktionen bär bilagornas ulid, och de finns bland samma items bilagor', function () {
+    [$container, $account, $user] = exporthistKontext();
+    $item = exporthistItem($container, $account, $user);
+
+    $zeta = Attachment::factory()->for($item, 'item')->create(['filename' => 'zeta.pdf']);
+    $alfa = Attachment::factory()->for($item, 'item')->create(['filename' => 'alfa.pdf']);
+    $borta = Attachment::factory()->for($item, 'item')->create(['filename' => 'borta.pdf']);
+    $borta->delete();
+
+    $rad = ItemTransaction::factory()->create(['item_id' => $item->id]);
+    app(SyncTransactionAttachments::class)->handle($rad, [$zeta->ulid, $alfa->ulid]);
+
+    [$payload] = exporthistKör($container, $user);
+
+    $transaktion = $payload['items'][0]['transactions'][0];
+    $förväntade = collect([$zeta->ulid, $alfa->ulid])->sort()->values()->all();
+
+    expect($transaktion['attachment_ulids'])->toBe($förväntade)
+        ->and($payload['format_version'])->toBe(1);
+
+    // Varje ULID pekar på en bilaga i SAMMA items `attachments`.
+    $bilageUlids = collect($payload['items'][0]['attachments'])->pluck('ulid');
+
+    foreach ($transaktion['attachment_ulids'] as $ulid) {
+        expect($bilageUlids)->toContain($ulid);
+    }
 });
 
 it('notes bär den nuvarande anteckningen och är null utan anteckning', function () {
@@ -261,7 +291,9 @@ it('kontoexportens containermappar bär versions, transactions och notes', funct
     [$container, $account, $user] = exporthistKontext();
     $item = exporthistItem($container, $account, $user, ['notes' => 'Kontoanteckning']);
     exporthistVersion($item, 'Kontoversion', 5);
-    ItemTransaction::factory()->create(['item_id' => $item->id]);
+    $bilaga = Attachment::factory()->for($item, 'item')->create();
+    $rad = ItemTransaction::factory()->create(['item_id' => $item->id]);
+    app(SyncTransactionAttachments::class)->handle($rad, [$bilaga->ulid]);
 
     $zipFil = tempnam(sys_get_temp_dir(), 'kx');
     $zip = new ZipArchive;
@@ -278,7 +310,8 @@ it('kontoexportens containermappar bär versions, transactions och notes', funct
 
     expect($payload['items'][0]['notes'])->toBe('Kontoanteckning')
         ->and($payload['items'][0]['versions'])->toHaveCount(1)
-        ->and($payload['items'][0]['transactions'])->toHaveCount(1);
+        ->and($payload['items'][0]['transactions'])->toHaveCount(1)
+        ->and($payload['items'][0]['transactions'][0]['attachment_ulids'])->toBe([$bilaga->ulid]);
 });
 
 it('texterna lovar inte längre history', function () {
