@@ -1,6 +1,6 @@
 # ADR-0102 Transaktioner på items
 
-**Status:** Antagen 2026-11-27 · Vidgar [[ADR-0016 Kostnadsregistrering]] från kostnader till transaktioner; övriga beslut i ADR-0016 och [[ADR-0038 Gränsen för Pro i kostnaderna]] gäller · [[ADR-index]]
+**Status:** Antagen 2026-11-27 · Vidgar [[ADR-0016 Kostnadsregistrering]] från kostnader till transaktioner; övriga beslut i ADR-0016 och [[ADR-0038 Gränsen för Pro i kostnaderna]] gäller · Kopplingen till bilagor i [[ADR-0109 Bilagor på transaktioner]] · [[ADR-index]]
 
 Tonys beslut 2026-11-27.
 

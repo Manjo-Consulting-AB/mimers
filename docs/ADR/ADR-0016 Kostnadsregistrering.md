@@ -1,6 +1,6 @@
 # ADR-0016 Kostnadsregistrering
 
-**Status:** Antagen 2026-08-04 · Pro-gränsen ersatt av [[ADR-0038 Gränsen för Pro i kostnaderna]]; övriga beslut gäller · Vidgad till transaktioner av [[ADR-0102 Transaktioner på items]] · [[ADR-index]]
+**Status:** Antagen 2026-08-04 · Pro-gränsen ersatt av [[ADR-0038 Gränsen för Pro i kostnaderna]]; övriga beslut gäller · Vidgad till transaktioner av [[ADR-0102 Transaktioner på items]] · Beslutet *Inga kvitton på kostnadsraden* ersatt av [[ADR-0109 Bilagor på transaktioner]] · [[ADR-index]]
 
 ## Kontext
 
@@ -27,7 +27,7 @@ Rapportdimensionerna hämtas från den organisation användaren redan gjort. Kos
 
 **Inget momsfält.** Se motiveringen nedan.
 
-**Inga kvitton på kostnadsraden.** Ett kvitto är en attachment på itemet, som alla andra filer. `attachment` ändras inte.
+**Inga kvitton på kostnadsraden.** Ett kvitto är en attachment på itemet, som alla andra filer. `attachment` ändras inte. Ersatt 2026-11-30 av [[ADR-0109 Bilagor på transaktioner]]: en transaktion kan kopplas till itemets bilagor; kvittot är fortfarande en vanlig bilaga och `attachment` ändras inte.
 
 **Ingen leverantörstabell.** Leverantör är en sträng, inte en entitet.
 

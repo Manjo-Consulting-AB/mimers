@@ -242,7 +242,7 @@ Index: `(item_id, deleted_at, incurred_on)`, `(container_id, deleted_at, incurre
 
 **Ingen koppling till `schedule_occurrence`.** Kostnaden hör till itemet, inte till ett enskilt utfört jobb. Gränssnittet erbjuder att registrera en kostnad när en uppgift bockas av, med förekomstens datum förifyllt — men ingen relation lagras. Se [[Scheman och uppgifter]] och motiveringen i ADR-0016.
 
-**Kvitton är vanliga attachments på itemet.** `attachment` har ingen koppling till en kostnadsrad. Se [[Filer och lagring]].
+**Kvitton är vanliga attachments på itemet.** En transaktion kan kopplas till itemets bilagor genom `item_transaction_attachment` nedan; `attachment` har ingen kolumn för det. Se [[ADR-0109 Bilagor på transaktioner]] och [[Filer och lagring]].
 
 **Ingen kolumn för att kostnadsutrymmet är aktiverat.** Sektionen renderas när det finns minst en rad; knappen för att lägga till den första finns alltid. Ett lagrat `has_costs` skulle kunna hamna i otakt med raderna.
 
@@ -273,6 +273,25 @@ Rapporten läser `cost_entry` och grupperar på det itemen redan är klassade me
 - per tidsperiod, på `incurred_on`
 
 **Summera alltid per valuta.** Ingen omräkning görs i MVP. Avrunda först vid presentation, aldrig per rad före summering — annars visar totalen inte samma sak som raderna ovanför.
+
+## item_transaction_attachment
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | | |
+| item_transaction_id | FK → item_transaction, `ON DELETE CASCADE` | |
+| attachment_id | FK → attachment, `ON DELETE CASCADE` | |
+| created_at | | |
+
+Index: `UNIQUE (item_transaction_id, attachment_id)`, `(attachment_id)`.
+
+**Samma item.** En transaktion kan bara kopplas till en levande bilaga på samma item, och servern prövar det vid varje skrivning. En container- eller personbilaga kan aldrig kopplas. Se [[ADR-0109 Bilagor på transaktioner]] § Riktning 2.
+
+**Synligheten följer ändarna.** En koppling syns bara när både transaktionen och bilagan lever. I papperskorgen finns den kvar men syns inte, och den syns igen vid återställning. Se [[ADR-0109 Bilagor på transaktioner]] § Riktning 5.
+
+**Hård radering.** En borttagen koppling raderas permanent och hamnar inte i papperskorgen. `MoveAttachment` raderar bilagans kopplingar i samma databastransaktion som flytten, också flytten till inboxen. `CopyAttachment` ger kopian inga kopplingar. Gallring raderar kopplingarna genom `ON DELETE CASCADE`. Se [[ADR-0109 Bilagor på transaktioner]] § Riktning 6 och 7.
+
+**Räknas inte mot kvoten.** Raderna har ingen text och räknas inte, på samma sätt som `item_tag` och `item_link`. Skrivbegränsningen skyddar dem, med ett tak på 20 bilagor per transaktion. Se [[ADR-0109 Bilagor på transaktioner]] § Riktning 9.
 
 ## container_allowed_currency
 
