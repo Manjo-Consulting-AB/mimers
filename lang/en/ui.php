@@ -5004,6 +5004,26 @@ return [
             'total_expenses' => 'Expenses',
             'total_income' => 'Income',
             'total_net' => 'Net',
+
+            // Issue 572 · [[ADR-0109 Bilagor på transaktioner]] § Riktning 4
+            // och 12: the *Documents* section in the transaction form. The
+            // upload is an ordinary attachment on the item, so the kind words
+            // are shared with the documents tab (`item.attachment.kind.*`);
+            // only the form's own labels live here. `documents_selected` is
+            // the picker's running count, worded for any number because
+            // translate.js has no pluralisation (issue 52 § Beslut 4).
+            'documents_heading' => 'Documents',
+            'documents_upload' => 'Upload',
+            'documents_upload_heading' => 'Upload documents',
+            'documents_select' => 'Select existing',
+            'documents_remove' => 'Remove',
+            'documents_picker_heading' => 'Select documents',
+            'documents_search' => 'Search by file name',
+            'documents_selected' => ':count selected',
+            'documents_done' => 'Done',
+            'documents_picker_empty' => 'The item has no documents yet.',
+            'documents_no_match' => 'No documents match the search.',
+            'documents_none' => 'No documents are linked to this transaction.',
         ],
 
         // The loan section on the detail view, see issue 67a decisions 2–8. The

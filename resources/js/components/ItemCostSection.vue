@@ -6,6 +6,7 @@ import CurrencyField from './CurrencyField.vue';
 import FormField from './FormField.vue';
 import IncludeChildrenSwitch from './IncludeChildrenSwitch.vue';
 import InlineCreate from './InlineCreate.vue';
+import TransactionDocuments from './TransactionDocuments.vue';
 import UiButton from './UiButton.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
 import UiEmptyState from './UiEmptyState.vue';
@@ -145,6 +146,19 @@ const { focusFirstError } = useErrorFocus();
 const page = usePage();
 
 const locale = computed(() => page.props.locale);
+
+/*
+ * Itemets EGNA bilagor ur sidans `attachments` (issue 572 · [[ADR-0109
+ * Bilagor på transaktioner]] § Riktning 4 och 12). Ättlingarnas bilagor
+ * ligger i `descendantAttachments` och får aldrig följa med hit: en
+ * transaktion kan bara kopplas till en bilaga på sitt eget item (Riktning 2).
+ * Samma proppar som bilagefliken använder för uppladdningen, ur de delade
+ * sidpropparna — sektionen behöver inga nya proppar från Show.vue.
+ */
+const itemAttachments = computed(() => page.props.attachments ?? []);
+const maxUploadBytes = computed(() => page.props.maxUploadBytes ?? 0);
+const containerAccount = computed(() => page.props.container?.account ?? '');
+const containerIsInbox = computed(() => page.props.containerIsInbox ?? false);
 
 /*
  * Växeln *Include child items* (issue 1248 · [[ADR-0068 Itemets sida och
@@ -440,6 +454,7 @@ const editForm = useForm({
     description: '',
     quantity: '',
     counterparty: '',
+    attachment_ids: [],
 });
 
 function startEdit(cost) {
@@ -452,6 +467,9 @@ function startEdit(cost) {
     editForm.description = cost.description;
     editForm.quantity = cost.quantity ?? '';
     editForm.counterparty = cost.counterparty ?? cost.supplier ?? '';
+    // Ändringsläget börjar med transaktionens bilagor ur
+    // ItemTransactionResource (issue 571/572 · ADR-0109 § Riktning 4).
+    editForm.attachment_ids = (cost.attachments ?? []).map((attachment) => attachment.ulid);
 
     savedAmount = editForm.amount;
     savedCurrency = editForm.currency;
@@ -504,6 +522,17 @@ function patchBody(cost) {
     if (editForm.amount !== savedAmount || editForm.currency !== savedCurrency) {
         body.amount = editForm.amount;
         body.currency = editForm.currency;
+    }
+
+    /*
+     * Dokumenten skickas ALLTID från itemets flik (issue 572 · ADR-0109
+     * § Riktning 4), också en tom lista när användaren tagit bort alla: en
+     * tom lista tar bort kopplingarna, medan en saknad nyckel lämnar dem
+     * orörda (Riktning 6). Undantaget är en ättlings rad — dess transaktion
+     * hör till ett annat item, och sidans bilagelista vore fel items.
+     */
+    if (! cost.item) {
+        body.attachment_ids = [...editForm.attachment_ids];
     }
 
     return body;
@@ -584,8 +613,10 @@ function destroy(cost) {
                     :container-ulid="containerUlid"
                     :item-ulid="itemUlid"
                     :cost-defaults="costDefaults"
+                    :attachments="itemAttachments"
                     @dirty="createDirty = $event"
                     @created="onCreated"
+                    @uploaded="loadSuppliers"
                 />
 
                 <button
@@ -821,6 +852,24 @@ function destroy(cost) {
                             list="cost-suppliers"
                         />
                     </FormField>
+
+                    <!--
+                        Dokumenten i ändringsläget (issue 572 · ADR-0109
+                        § Riktning 4 och 12). Bara itemets EGNA rad: en
+                        ättlings transaktion hör till ett annat item, och
+                        sidans bilagelista vore fel items.
+                    -->
+                    <TransactionDocuments
+                        v-if="!cost.item"
+                        v-model="editForm.attachment_ids"
+                        :attachments="itemAttachments"
+                        :container-ulid="containerUlid"
+                        :item-ulid="itemUlid"
+                        :max-upload-bytes="maxUploadBytes"
+                        :container-account="containerAccount"
+                        :container-is-inbox="containerIsInbox"
+                        @uploaded="loadSuppliers"
+                    />
 
                     <div class="flex flex-wrap items-center gap-3">
                         <UiButton type="submit" :pending="editForm.processing">

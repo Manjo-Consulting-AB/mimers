@@ -51,7 +51,8 @@ use Inertia\Middleware;
  * `auth.accounts` kommer ur samma API Resource-klasser som `/api` använder
  * ([[ADR-0021 Frontendteknik]] § "Inertia-props renderas ur samma API
  * Resource-klasser som /api"), `activeContainer` ur
- * App\Support\Frontend\ActiveContainer och `flash.status` ur sessionen.
+ * App\Support\Frontend\ActiveContainer och `flash.status`/`flash.attachment`
+ * ur sessionen.
  * `containerCounts` och `containerMonthCosts` är de enda som är nullbara av
  * ett skäl som inte är "gäst" — se respektive metod.
  *
@@ -373,6 +374,10 @@ class HandleInertiaRequests extends Middleware
             'translations' => fn (): array => Lang::get('ui'),
             'flash' => [
                 'status' => fn (): ?string => $request->session()->get('status'),
+                // Den nya bilagans ULID efter en lyckad uppladdning (issue 572
+                // · [[ADR-0109 Bilagor på transaktioner]] § Riktning 4), så
+                // att transaktionsformuläret kan lägga den bland sina val.
+                'attachment' => fn (): ?string => $request->session()->get('attachment'),
             ],
         ];
     }
