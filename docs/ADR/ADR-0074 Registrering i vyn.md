@@ -17,6 +17,8 @@ De tre flikarna löser samma uppgift, att lägga till något nytt, på tre olika
 
 Skalen är presentation och vet ingenting om uppgifter, items eller filer. Varje vy sätter ihop sitt eget formulär och sin egen skrivväg.
 
+Uppladdningen på *Documents* använder sedan 2026-12-01 en släppyta som alltid syns, se tillägget 2026-12-01.
+
 **2. Raden står före innehållet.** Ordningen är rubrik, flikrad och filter, sedan registreringsraden och sist listan. Raden är alltså rad noll i listan den fyller på. Det nya ska synas där det hamnar, och en ny rad markeras kort.
 
 **3. Raden står kvar efter sparning.** Att registrera flera saker i följd ska fungera utan extra klick. Efter en lyckad sparning töms fältet och fokus stannar i det. Escape tömmer först fältet och tar sedan bort fokus. Det infällbara formuläret stängs med Escape eller *Cancel*. Har det osparade ändringar frågar det först med bekräftelsedialogen.
@@ -79,3 +81,22 @@ Tonys beslut 2026-11-13. Itemets flikar *Documents*, *To do* och *Costs* lade in
 ## Tillägg 2026-11-18: plusknappen och `N`
 
 Tonys beslut 2026-11-18, som besvarar det § 7 sköt upp. Plusknappen på *To do*, *Items*, *Documents* och *Costs* öppnar flikens eget formulär i vyn (#1400). `N` gör samma sak som plusknappen på varje sida som har en (#1401). Flikar utan plusknapp har inget `N`.
+
+## Tillägg 2026-12-01: släppytan på Documents
+
+Testarna har framfört, genom Tony 2026-12-01, att uppladdningen på *Documents* kräver två klick innan filerna ens går att lämna: först *Add document* för att fälla ut formuläret, sedan *Upload* efter släppet. Släppytan finns redan, i `AttachmentUploadQueue.vue`, men den står inuti det infällbara formuläret (`InlineCreate`) både på itemets *Documents*-flik (`ItemAttachmentSection.vue`) och på containerns (`pages/Containers/Documents.vue`), så den syns först efter ett klick. Ytan visar inte heller att den tar emot något medan en fil dras över den, och på containerns flik är kön avstängd tills ett item är valt. Dialogen för transaktionens dokument (`TransactionDocuments.vue`) öppnas med ett eget klick och berörs inte.
+
+**Tonys beslut (2026-12-01):** släppytan syns alltid där användaren får ladda upp, och hela ytan går att klicka på.
+
+**Utformat av Claude:**
+
+- **Uppladdningen får snabbradens form.** § 1 säger att snabbraden används där det första fältet räcker för att skapa något. För en uppladdning räcker filen när itemet och kontot redan är givna. Därför ersätter en släppyta som alltid syns det infällbara formuläret på itemets och containerns *Documents*-flik. Ytan står där formuläret stod, som rad noll före listan (§ 2).
+- **Hela ytan är filväljaren.** Ytan är en `<label>` för den vanliga `<input type="file" multiple>`. Ett klick eller tryck var som helst på ytan öppnar väljaren, och på en telefon erbjuder väljaren också kameran. Fältet är visuellt dolt men går fortfarande att nå med tangentbordet, och fokusringen syns på ytan. Det håller fast vid issue 60 Beslut 3: väljaren är den väg som alltid fungerar, och att dra är en bekvämlighet ovanpå.
+- **Ytan visar när något dras över den.** Den skiftar kantlinje och bakgrund medan en fil hålls över den.
+- **Ett släpp eller ett val startar uppladdningen.** Ingen *Upload*-knapp efter valet. Kön, framdriften per fil och felen per fil fungerar som i dag, under ytan.
+- **Kontot står före ytan.** Förvalet är detsamma som i dag (containerns ägarkonto när användaren är medlem i det). Den som har flera konton ser väljaren ovanför ytan och byter innan hen släpper.
+- **På containerns flik kan itemet väljas efteråt.** Itemväljaren står på ytans rad. Släpps filer innan ett item är valt väntar de i kön, väljaren öppnas och en rad ber om ett item. När ett item är valt laddas filerna upp. Har containern exakt ett item är det förvalt som i dag.
+- **Plusknappen, plusmenyn och `N` fokuserar ytan** och rullar fram den, i stället för att fälla ut ett formulär (tillägget 2026-11-13 och 2026-11-18).
+- **Transaktionens dialog ändras inte.** Den öppnas med ett eget klick, och den får samma klickbara yta och markering eftersom de bor i kön, men behåller *Upload*-knappen.
+
+Rad: *Byggs som issue 582 (#1999) och 583 (#2000) i [[M118 Släppytan som alltid syns]].*
