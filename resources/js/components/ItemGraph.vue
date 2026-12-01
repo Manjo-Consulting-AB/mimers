@@ -2,7 +2,9 @@
 import { computed, onBeforeUnmount, ref, shallowReactive, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force';
+import { useItemPreview } from '../composables/useItemPreview.js';
 import { useTranslations } from '../composables/useTranslations.js';
+import ItemPreview from './ItemPreview.vue';
 import UiIcon from './UiIcon.vue';
 import { loadIcon } from './itemIconPresentation.js';
 
@@ -35,7 +37,10 @@ import { loadIcon } from './itemIconPresentation.js';
  *
  * **Noderna är länkar.** Ett klick gör noden till mitt på samma nivå
  * (`?view=map&focus=<nod>&depth=linked`), och de når med Tab. Fokus och hovring
- * visar namn och status. Ingen redigering och ingen plusmeny.
+ * öppnar förhandsvisningen (issue 576 · [[ADR-0110 Kartans förhandsvisning]]
+ * § 8 och 9), som ägs här och ritas av `ItemPreview`. Den gamla etiketten ovanför
+ * noden är borta; namnen under noderna står kvar. Ingen redigering och ingen
+ * plusmeny.
  *
  * **Läget `container` är nivån *Whole container*** (issue 394 · § 6, issue 397 ·
  * [[ADR-0084 Hela containern med itemets ikon]]): samma linjer över hela
@@ -78,6 +83,63 @@ const props = defineProps({
 const whole = computed(() => props.mode === 'container');
 
 const { t } = useTranslations();
+
+/*
+ * Förhandsvisningen (issue 576 · [[ADR-0110 Kartans förhandsvisning]] § 8, 9
+ * och 13). Varje grafnivå äger EN ruta: hämtningen, cachen och avbrotten bor i
+ * `useItemPreview`, formen i `ItemPreview`. Här finns bara hovringen, fokus,
+ * Escape och live-regionen.
+ */
+const {
+    active: previewNode,
+    data: previewData,
+    loading: previewLoading,
+    failed: previewFailed,
+    announcement: previewAnnouncement,
+    enter: previewEnter,
+    leave: previewLeave,
+    focus: previewFocus,
+    blur: previewBlur,
+    releaseFocus: previewReleaseFocus,
+    boxEnter: previewBoxEnter,
+    boxLeave: previewBoxLeave,
+    close: previewClose,
+} = useItemPreview(props.containerUlid);
+
+/*
+ * Fokus som flyttar in i rutan — ett musklick på en av rutans länkar — ska
+ * inte stänga den innan klicket hunnit bli en navigering.
+ */
+function onPreviewBlur(event) {
+    if (event.relatedTarget?.closest?.('[data-item-preview]')) {
+        previewReleaseFocus();
+
+        return;
+    }
+
+    previewBlur();
+}
+
+/*
+ * Escape stänger rutan när den visas, och händelsen stoppas så att
+ * helskärmen från issue 575 inte stängs samtidigt (§ 12). Med en stängd ruta
+ * får tangenten gå vidare.
+ */
+function onPreviewKeydown(event) {
+    if (event.key !== 'Escape' || previewNode.value === null) {
+        return;
+    }
+
+    // En öppen `<dialog>` är ett lager över rutan och äger sin egen Escape
+    // (§ 12). Tangenten får då gå vidare till dialogen.
+    if (event.target?.closest?.('dialog[open]')) {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    previewClose();
+}
 
 const STEPS = 300;
 /* Plattans radie; mitten är större. Layoutens avstånd räknas ur dem. */
@@ -355,11 +417,6 @@ function shortName(name) {
 
 const centerName = computed(() => props.nodes.find((node) => node.ulid === props.center)?.name ?? '');
 
-/* Noden som visar sin etikett: den man hovrar över eller har fokus på. */
-const active = ref(null);
-
-const activeNode = computed(() => placed.value.find((node) => node.ulid === active.value) ?? null);
-
 /*
  * Panorering och zoom (läget `container`). Vyn är `{k, x, y}`: lagret ritas
  * med `translate(x y) scale(k)` i viewBox-enheter. `svg` hålls för att räkna om
@@ -376,8 +433,6 @@ const svg = ref(null);
 
 /* Skärmstorlekar i pixlar (ADR-0084 § 3): oavsett zoom och antal ringar. */
 const NAME_PX = 14;
-const HOVER_NAME_PX = 16;
-const HOVER_STATUS_PX = 14;
 const OUTLINE_PX = 4;
 const LABEL_GAP = 4;
 
@@ -599,7 +654,10 @@ function go(event, href) {
 </script>
 
 <template>
-    <div class="hidden md:block" :class="fullscreen ? 'min-h-0 flex-1' : ''">
+    <div class="hidden md:block" :class="fullscreen ? 'min-h-0 flex-1' : ''" @keydown="onPreviewKeydown">
+        <!-- Live-regionen ligger i kartan, alltså inuti helskärmens lager (§ 13). -->
+        <p class="sr-only" aria-live="polite" data-item-preview-live>{{ previewAnnouncement }}</p>
+
         <p
             v-if="truncated"
             data-item-graph-truncated
@@ -662,10 +720,10 @@ function go(event, href) {
                         :opacity="whole && needle !== '' && !node.hit ? 0.25 : undefined"
                         class="outline-none [&:focus-visible>circle:first-child]:stroke-focus"
                         @click="go($event, node.href)"
-                        @mouseenter="active = node.ulid"
-                        @mouseleave="active = null"
-                        @focus="active = node.ulid"
-                        @blur="active = null"
+                        @mouseenter="previewEnter(node, $event.currentTarget)"
+                        @mouseleave="previewLeave()"
+                        @focus="previewFocus(node, $event.currentTarget)"
+                        @blur="onPreviewBlur($event)"
                     >
                         <circle :cx="node.x" :cy="node.y" r="22" fill="transparent" stroke-width="3" stroke="transparent" />
                         <circle
@@ -704,7 +762,7 @@ function go(event, href) {
                     <g aria-hidden="true" class="pointer-events-none">
                         <template v-for="node in placed" :key="node.ulid">
                             <text
-                                v-if="(showNames || node.hit || node.isCenter) && node.ulid !== active"
+                                v-if="showNames || node.hit || node.isCenter"
                                 :x="node.x"
                                 :y="node.y + (node.isCenter ? CENTER_PLATE_RADIUS : PLATE_RADIUS) + LABEL_GAP + layerUnits(NAME_PX) * 0.8"
                                 text-anchor="middle"
@@ -717,30 +775,6 @@ function go(event, href) {
                                 :opacity="needle !== '' && !node.hit ? 0.25 : undefined"
                             >{{ node.short }}</text>
                         </template>
-                    </g>
-
-                    <g v-if="activeNode" aria-hidden="true" class="pointer-events-none">
-                        <text
-                            :x="activeNode.x"
-                            :y="activeNode.y - (activeNode.isCenter ? CENTER_PLATE_RADIUS : PLATE_RADIUS) - LABEL_GAP - layerUnits(HOVER_STATUS_PX) * 1.3"
-                            text-anchor="middle"
-                            fill="var(--color-ink)"
-                            stroke="var(--color-surface)"
-                            :stroke-width="layerUnits(OUTLINE_PX)"
-                            paint-order="stroke"
-                            :font-size="layerUnits(HOVER_NAME_PX)"
-                            font-weight="600"
-                        >{{ activeNode.name }}</text>
-                        <text
-                            :x="activeNode.x"
-                            :y="activeNode.y - (activeNode.isCenter ? CENTER_PLATE_RADIUS : PLATE_RADIUS) - LABEL_GAP"
-                            text-anchor="middle"
-                            fill="var(--color-ink-muted)"
-                            stroke="var(--color-surface)"
-                            :stroke-width="layerUnits(OUTLINE_PX)"
-                            paint-order="stroke"
-                            :font-size="layerUnits(HOVER_STATUS_PX)"
-                        >{{ activeNode.statusLabel }}</text>
                     </g>
                 </g>
             </svg>
@@ -775,5 +809,20 @@ function go(event, href) {
                 </button>
             </div>
         </div>
+
+        <!--
+            Kartans enda ruta. Den ligger efter grafen i markupen men
+            positioneras fast i fönstret av `ItemPreview`.
+        -->
+        <ItemPreview
+            v-if="previewNode"
+            :node="previewNode"
+            :preview="previewData"
+            :loading="previewLoading"
+            :failed="previewFailed"
+            :container-ulid="containerUlid"
+            @enter="previewBoxEnter"
+            @leave="previewBoxLeave"
+        />
     </div>
 </template>

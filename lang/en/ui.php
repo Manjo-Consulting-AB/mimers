@@ -4434,6 +4434,30 @@ return [
             ],
         ],
 
+        // The preview on the map (issue 576 · [[ADR-0110 Kartans
+        // förhandsvisning]] § 7, 9 och 13). The group words are
+        // `todo.group.*`, the same words `/tasks` uses — the preview does not
+        // own a second name for a group. `summary_group` and `summary` build
+        // the ONE sentence the live region reads for the focused node;
+        // `summary_none` is the same answer as `no_tasks`, written as a
+        // sentence because it is read aloud. `loading` is announced only when
+        // the fetch takes more than a second, and `error` is the short line in
+        // the box, never a notification.
+        'preview' => [
+            'no_tasks' => 'No scheduled tasks',
+            'tasks_scope' => 'Counts cover this item and everything below it.',
+            'attachments' => ':count attachments',
+            'attachments_one' => '1 attachment',
+            'transactions' => ':count transactions',
+            'transactions_one' => '1 transaction',
+            'updated' => 'Updated :date',
+            'error' => 'Preview could not be loaded',
+            'loading' => 'Loading preview…',
+            'summary_group' => ':count :group',
+            'summary' => ':counts in this item and below.',
+            'summary_none' => 'No scheduled tasks.',
+        ],
+
         // The right-hand panel: the focus map (issue 156 · [[M23 Mobilen och
         // kartan]] § 156). The item sits in the middle, its parents above it,
         // its children below and the related items on the two sides, and the
