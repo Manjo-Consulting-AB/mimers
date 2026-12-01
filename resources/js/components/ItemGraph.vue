@@ -86,9 +86,9 @@ const { t } = useTranslations();
 
 /*
  * Förhandsvisningen (issue 576 · [[ADR-0110 Kartans förhandsvisning]] § 8, 9
- * och 13). Varje grafnivå äger EN ruta: hämtningen, cachen och avbrotten bor i
- * `useItemPreview`, formen i `ItemPreview`. Här finns bara hovringen, fokus,
- * Escape och live-regionen.
+ * och 13). Varje grafnivå äger EN ruta: hämtningen, cachen, avbrotten och
+ * Escape-lyssnaren bor i `useItemPreview`, formen i `ItemPreview`. Här finns
+ * bara hovringen, fokus och live-regionen.
  */
 const {
     active: previewNode,
@@ -103,7 +103,6 @@ const {
     releaseFocus: previewReleaseFocus,
     boxEnter: previewBoxEnter,
     boxLeave: previewBoxLeave,
-    close: previewClose,
 } = useItemPreview(props.containerUlid);
 
 /*
@@ -118,27 +117,6 @@ function onPreviewBlur(event) {
     }
 
     previewBlur();
-}
-
-/*
- * Escape stänger rutan när den visas, och händelsen stoppas så att
- * helskärmen från issue 575 inte stängs samtidigt (§ 12). Med en stängd ruta
- * får tangenten gå vidare.
- */
-function onPreviewKeydown(event) {
-    if (event.key !== 'Escape' || previewNode.value === null) {
-        return;
-    }
-
-    // En öppen `<dialog>` är ett lager över rutan och äger sin egen Escape
-    // (§ 12). Tangenten får då gå vidare till dialogen.
-    if (event.target?.closest?.('dialog[open]')) {
-        return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    previewClose();
 }
 
 const STEPS = 300;
@@ -654,7 +632,7 @@ function go(event, href) {
 </script>
 
 <template>
-    <div class="hidden md:block" :class="fullscreen ? 'min-h-0 flex-1' : ''" @keydown="onPreviewKeydown">
+    <div class="hidden md:block" :class="fullscreen ? 'min-h-0 flex-1' : ''">
         <!-- Live-regionen ligger i kartan, alltså inuti helskärmens lager (§ 13). -->
         <p class="sr-only" aria-live="polite" data-item-preview-live>{{ previewAnnouncement }}</p>
 

@@ -184,7 +184,6 @@ const {
     releaseFocus: previewReleaseFocus,
     boxEnter: previewBoxEnter,
     boxLeave: previewBoxLeave,
-    close: previewClose,
 } = useItemPreview(props.containerUlid);
 
 /*
@@ -231,27 +230,6 @@ const previewListeners = {
     'preview-focus': onPreviewFocus,
     'preview-blur': onPreviewBlur,
 };
-
-/*
- * Escape stänger rutan när den visas, och händelsen stoppas så att
- * helskärmen från issue 575 inte stängs samtidigt (§ 12). Med en stängd ruta
- * får tangenten gå vidare.
- */
-function onPreviewKeydown(event) {
-    if (event.key !== 'Escape' || previewNode.value === null) {
-        return;
-    }
-
-    // En öppen `<dialog>` är ett lager över rutan och äger sin egen Escape
-    // (§ 12). Tangenten får då gå vidare till dialogen.
-    if (event.target?.closest?.('dialog[open]')) {
-        return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    previewClose();
-}
 
 const base = computed(() => `/containers/${props.containerUlid}/items`);
 
@@ -561,7 +539,7 @@ function closeMenu() {
 </script>
 
 <template>
-    <div ref="mapRoot" :class="fullscreen ? 'flex h-full min-h-0 flex-col' : ''" @keydown="onPreviewKeydown">
+    <div ref="mapRoot" :class="fullscreen ? 'flex h-full min-h-0 flex-col' : ''">
         <!-- Live-regionen ligger i kartan, alltså inuti helskärmens lager (§ 13). -->
         <p class="sr-only" aria-live="polite" data-item-preview-live>{{ previewAnnouncement }}</p>
 

@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { useTranslations } from './useTranslations.js';
 
@@ -29,6 +29,14 @@ import { useTranslations } from './useTranslations.js';
  * för en nod som fortfarande har fokus, och en nod meddelas högst en gång per
  * fokus (`announcedFor`). *Loading preview…* skrivs först om hämtningen tar
  * mer än en sekund; felet skrivs bara om noden inte redan lämnats.
+ *
+ * **Escape fångas på fönstret.** Rutan kan vara öppen vid ren mushovring, då
+ * ligger fokus utanför kartan och en `@keydown` på kartans rot ser aldrig
+ * tangenten. Lyssnaren sitter därför på `window` i fångstfasen — båda kartorna
+ * delar den — och är bara registrerad medan `active` är satt. Den stoppar
+ * händelsen så att helskärmens lager från 575 inte stängs samtidigt (§ 12),
+ * och lämnar en öppen `<dialog>` ifred: dialogen är ett lager över rutan och
+ * äger sin egen Escape.
  */
 
 /** Pekaren ska stå stilla så här länge innan rutan öppnas (ADR-0110 § 9). */
@@ -294,10 +302,48 @@ export function useItemPreview(containerUlid) {
         announcement.value = '';
     }
 
+    /*
+     * Escape stänger rutan när den visas. Fångstfasen gör att händelsen aldrig
+     * når helskärmens lager, och `stopPropagation` håller den kvar där. Med en
+     * stängd ruta får tangenten gå vidare.
+     */
+    function onEscape(event) {
+        if (event.key !== 'Escape' || active.value === null) {
+            return;
+        }
+
+        // En öppen `<dialog>` är ett lager över rutan och äger sin egen Escape.
+        if (event.target?.closest?.('dialog[open]')) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+    }
+
+    // Lyssnaren finns bara medan en ruta är öppen (§ 12): en stängd ruta
+    // lämnar Escape till helskärmen och resten av sidan.
+    watch(active, (node) => {
+        if (typeof window === 'undefined') {
+            return;
+        }
+
+        if (node !== null) {
+            window.addEventListener('keydown', onEscape, true);
+        } else {
+            window.removeEventListener('keydown', onEscape, true);
+        }
+    });
+
     onBeforeUnmount(() => {
         clearTimers();
         controller?.abort();
         controller = null;
+
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('keydown', onEscape, true);
+        }
     });
 
     return {

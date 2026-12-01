@@ -235,14 +235,27 @@ it('bär aria-busy medan den hämtar och gömmer skelettraderna för skärmläsa
  * Klart när: Escape stänger en öppen ruta och stoppar händelsen. Med en stängd
  * ruta går händelsen vidare.
  */
-it('stänger rutan med Escape och låter tangenten gå vidare när rutan är stängd', function () {
-    foreach (['components/ItemGraph.vue', 'components/ItemMap.vue'] as $yta) {
-        $kod = kartforhandsvisningKod($yta);
+it('stänger rutan med Escape även när fokus står utanför kartan', function () {
+    $komposabel = kartforhandsvisningKod('composables/useItemPreview.js');
 
-        expect($kod)->toContain('@keydown="onPreviewKeydown"')
-            ->toContain("if (event.key !== 'Escape' || previewNode.value === null)")
-            ->toContain('event.stopPropagation()')
-            ->toContain('previewClose()');
+    /*
+     * Tangenten fångas på fönstret i fångstfasen. Vid ren mushovring ligger
+     * fokus utanför kartan, och en `@keydown` på kartans rot ser den aldrig —
+     * så lyssnaren får inte längre sitta där. Den ska bara vara registrerad
+     * medan en ruta är öppen.
+     */
+    expect($komposabel)->toContain("window.addEventListener('keydown', onEscape, true)")
+        ->toContain("window.removeEventListener('keydown', onEscape, true)")
+        ->toContain('watch(active')
+        ->toContain("if (event.key !== 'Escape' || active.value === null)")
+        ->toContain("event.target?.closest?.('dialog[open]')")
+        ->toContain('event.preventDefault()')
+        ->toContain('event.stopPropagation()')
+        ->toContain('close()');
+
+    // Ingen av kartorna fångar tangenten på sin rot.
+    foreach (['components/ItemGraph.vue', 'components/ItemMap.vue'] as $yta) {
+        expect(kartforhandsvisningKod($yta))->not->toContain('onPreviewKeydown');
     }
 });
 
