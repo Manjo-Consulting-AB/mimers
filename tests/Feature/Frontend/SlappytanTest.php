@@ -88,10 +88,53 @@ it('startar kön direkt med autoStart och ritar då ingen Upload-knapp', functio
     // som i dag.
     expect($kod)->toContain('<UiButton v-if="!autoStart"');
 
-    // Transaktionens dialog och containerns Documents-flik skickar inte
-    // propen och behåller därför *Upload*.
+    // Transaktionens dialog skickar inte propen och behåller därför *Upload*;
+    // containerns Documents-flik skickar den sedan issue 2000 tillsammans med
+    // `wait-for-item`.
     expect(File::get(resource_path('js/components/TransactionDocuments.vue')))->not->toContain('auto-start')
-        ->and(File::get(resource_path('js/pages/Containers/Documents.vue')))->not->toContain('auto-start');
+        ->and(File::get(resource_path('js/pages/Containers/Documents.vue')))->toContain('auto-start');
+});
+
+it('tar emot filer som väntande utan item med waitForItem', function () {
+    $kod = slappKod('AttachmentUploadQueue.vue');
+
+    // Propen är ny i issue 2000 och av som förval: bara containerns
+    // Documents-flik skickar den.
+    expect($kod)->toContain('waitForItem: { type: Boolean, default: false }')
+        // Utan item är ytan öppen när kön väntar på ett item …
+        ->toContain('const disabled = computed(() => props.itemUlid === null && ! props.waitForItem)')
+        // … filen läggs i kön som väntande och föräldern får öppna väljaren.
+        ->toContain("emit('needs-item')")
+        ->toContain("'busy', 'uploaded', 'finished', 'needs-item'");
+
+    // Raden under ytan säger vad som fattas, och den annonseras som status.
+    expect($kod)->toMatch('/<p\s+v-if="waitForItem && itemUlid === null"\s+role="status"/s')
+        ->toContain("t('item.attachment.choose_item_for_files')");
+
+    expect(Lang::get('ui.item.attachment.choose_item_for_files', [], 'en'))
+        ->toBe('Choose the item the files belong to.');
+});
+
+it('startar kön när itemet väljs efteråt och filer väntar', function () {
+    $kod = slappKod('AttachmentUploadQueue.vue');
+
+    // Övergången null → ett värde, med väntande filer och `autoStart`: kön
+    // startar av sig själv. Utan `autoStart` väntar den på knappen.
+    expect($kod)->toMatch('/watch\(\(\) => props\.itemUlid, \(value, previous\) => \{.*?previous !== null.*?props\.autoStart.*?hasWaiting\.value.*?submit\(\);/s');
+
+    // Anropet har ingen adress utan item, så kön kan inte skickas ändå.
+    expect($kod)->toMatch('/function submit\(\) \{\s+\/\*.*?\*\/\s+if \(props\.itemUlid === null\) \{\s+return;/s');
+});
+
+it('stänger av väljaren och släppytan utan item när waitForItem är falsk', function () {
+    $kod = slappKod('AttachmentUploadQueue.vue');
+
+    // Utan propen beter sig kön som efter issue 1999: avstängd och ber om
+    // ett val innan filen får lämnas.
+    expect($kod)->toContain('props.itemUlid === null && ! props.waitForItem')
+        ->toContain('props.itemUlid === null')
+        ->toContain(':disabled="disabled"')
+        ->toContain("t('item.attachment.choose_item_first')");
 });
 
 it('ritar kön direkt före listan bakom can.create och med auto-start', function () {

@@ -4978,6 +4978,9 @@ return [
             'account' => 'The account that pays',
             'dropzone' => 'Drag files here, or click to choose.',
             'choose_item_first' => 'Choose an item first.',
+            // Issue 2000 · [[M118 Släppytan som alltid syns]]: filerna ligger
+            // redan i kön och väntar på att ett item ska väljas.
+            'choose_item_for_files' => 'Choose the item the files belong to.',
 
             'status' => [
                 'waiting' => 'Waiting',

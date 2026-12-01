@@ -8,7 +8,6 @@ import AttachmentViewer from '../../components/AttachmentViewer.vue';
 import AttachmentUploadQueue from '../../components/AttachmentUploadQueue.vue';
 import DocumentFilterBar from '../../components/DocumentFilterBar.vue';
 import DocumentFilterColumn from '../../components/DocumentFilterColumn.vue';
-import InlineCreate from '../../components/InlineCreate.vue';
 import ItemTargetPicker from '../../components/ItemTargetPicker.vue';
 import ItemViewSwitch from '../../components/ItemViewSwitch.vue';
 import StorageBar from '../../components/StorageBar.vue';
@@ -77,16 +76,19 @@ defineOptions({
  * itemets bilagesektion använder: två grenar för samma sak glider isär, och
  * den ena hade ritat en trasig bild.
  *
- * **Uppladdningen sker här** (issue 1167 · [[ADR-0074 Registrering i vyn]]
- * § 1–3). *Add document* är det infällbara formuläret (`InlineCreate`) som
- * rad noll mellan filterraden och listan, och bara när `items` inte är tom:
- * en yta utan item att ladda upp till är en död yta (issue 174 § Beslut 5).
- * Överst i formuläret står itemväljaren — en `<details>` som platsknappen på
- * *To do* (issue 360) — och under den AttachmentUploadQueue (issue 1166) med
- * det valda itemets ULID, `null` tills ett item är valt. Har containern
- * exakt ett item är det förvalt, och valet står kvar så länge sidan är öppen.
- * Uppladdningen går till itemets `attachments` och svaret är `back()`, så
- * färska props landar här. Formuläret står kvar efter uppladdningen.
+ * **Uppladdningen sker här** (issue 1167 och 2000 · [[ADR-0074 Registrering
+ * i vyn]] § 1–3 och tillägget 2026-12-01). Släppytan och itemväljaren är rad
+ * noll mellan verktygsraden och listan, och bara när `items` inte är tom: en
+ * yta utan item att ladda upp till är en död yta (issue 174 § Beslut 5).
+ * Sedan issue 2000 står kön direkt på fliken i stället för inuti ett
+ * infällbart formulär: ytan syns alltid, och filer kan väljas eller släppas
+ * innan ett item är valt. De väntar då i kön och väljaren öppnas. Överst står
+ * itemväljaren — en `<details>` som platsknappen på *To do* (issue 360) — och
+ * under den AttachmentUploadQueue (issue 1166) med det valda itemets ULID,
+ * `null` tills ett item är valt, `auto-start` och `wait-for-item`. Har
+ * containern exakt ett item är det förvalt, och valet står kvar så länge
+ * sidan är öppen. Uppladdningen går till itemets `attachments` och svaret är
+ * `back()`, så färska props landar här. Kön står kvar efter uppladdningen.
  *
  * **Markeringen:** ULID:erna i `attachments.data` jämförs före och efter varje
  * `uploaded`. Nya rader får `bg-accent-soft` i 2000 ms. Kom ingen ny rad med —
@@ -187,39 +189,60 @@ const locale = computed(() => page.props.locale);
 const base = computed(() => `/containers/${props.container.ulid}/documents`);
 
 /*
- * Registreringen i vyn (issue 1167). `createOpen` och `uploading` styr det
- * infällbara formuläret: stängning mitt i en uppladdning frågar först.
+ * Registreringen i vyn (issue 1167). `uploading` säger om kön har en fil i
+ * luften; markeringen och `uploaded_hidden` läser den.
  */
-const createOpen = ref(false);
 const uploading = ref(false);
-
-/*
- * Plusknappen i skalet öppnar formuläret (issue 1400 · [[ADR-0074
- * Registrering i vyn]] § 7). Klicket kommer upp genom useInlineCreate, för
- * knappen ägs av skalet och formuläret av sidan. Formuläret rullas in i
- * bilden — på mobilen sitter knappen längst ned — och första fältet får
- * fokus; är raden redan öppen stängs den inte, den får fokus igen.
- */
-const createBox = ref(null);
-
-const { onRequest } = useInlineCreate();
-
-onRequest(async () => {
-    createOpen.value = true;
-
-    await nextTick();
-
-    createBox.value?.scrollIntoView({ block: 'nearest' });
-    createBox.value?.querySelector('summary, input, select, textarea, button')?.focus();
-});
 
 /* Itemet filerna laddas upp till, eller null. Ett enda item är förvalt. */
 const selectedItem = ref(props.items.length === 1 ? props.items[0] : null);
 const itemMenu = ref(null);
 
+/* Rad noll och kön, så att plusknappen och `N` kan rulla fram och fokusera. */
+const createBox = ref(null);
+const queue = ref(null);
+
+/*
+ * Plusknappen och `N` (issue 1400, 1999 och 2000 · [[ADR-0074 Registrering i
+ * vyn]] § 7). Klicket kommer upp genom useInlineCreate, för knappen ägs av
+ * skalet och ytan av sidan. Rad noll rullas in i bilden — på mobilen sitter
+ * knappen längst ned — och får fokus: itemväljarens `summary` när inget item
+ * är valt, annars filfältet i kön, som är det första som behövs när itemet
+ * redan är givet.
+ */
+const { onRequest } = useInlineCreate();
+
+onRequest(async () => {
+    await nextTick();
+
+    createBox.value?.scrollIntoView({ block: 'nearest' });
+
+    if (selectedItem.value === null) {
+        itemMenu.value?.querySelector('summary, input, select, textarea, button')?.focus();
+    } else {
+        queue.value?.focus();
+    }
+});
+
 function chooseItem(option) {
     selectedItem.value = option;
     itemMenu.value.open = false;
+}
+
+/*
+ * Filerna lämnades innan ett item var valt (issue 2000 · [[ADR-0074
+ * Registrering i vyn]] § Tillägg 2026-12-01): väljaren öppnas och fokus går
+ * till första itemet, så att valet kan göras direkt — och då startar kön.
+ */
+async function openItemMenu() {
+    await nextTick();
+
+    if (itemMenu.value === null) {
+        return;
+    }
+
+    itemMenu.value.open = true;
+    itemMenu.value.querySelector('li button')?.focus();
 }
 
 function closeItemMenu(event) {
@@ -795,55 +818,58 @@ function destroy() {
         </div>
 
         <!--
-            Rad noll (issue 1167 · ADR-0074 § 1–3): det infällbara formuläret
-            mellan verktygsraden och listan. Itemväljaren överst är en
-            `<details>` med absolut panel; kön under den är avstängd tills ett
-            item är valt. Formuläret står kvar efter uppladdningen.
+            Rad noll (issue 1167 och 2000 · ADR-0074 § 1–3 och tillägget
+            2026-12-01): itemväljaren och släppytan mellan verktygsraden och
+            listan. Kön står direkt på fliken i stället för inuti ett
+            infällbart formulär: ytan syns alltid, och en fil som väljs eller
+            släpps innan ett item är valt väntar i kön medan väljaren öppnas.
         -->
         <div v-if="items.length > 0" ref="createBox" class="mt-6">
-            <InlineCreate v-model:open="createOpen" :label="t('container.documents.add')" :dirty="uploading">
-                <details ref="itemMenu" class="relative" @keydown="closeItemMenu">
-                    <summary
-                        class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control border border-border bg-surface px-3 text-meta font-medium text-ink hover:bg-surface-sunken"
-                    >
-                        <span class="max-w-40 truncate">
-                            {{ selectedItem === null ? t('container.documents.add_choose_item') : selectedItem.name }}
-                        </span>
+            <details ref="itemMenu" class="relative" @keydown="closeItemMenu">
+                <summary
+                    class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control border border-border bg-surface px-3 text-meta font-medium text-ink hover:bg-surface-sunken"
+                >
+                    <span class="max-w-40 truncate">
+                        {{ selectedItem === null ? t('container.documents.add_choose_item') : selectedItem.name }}
+                    </span>
 
-                        <UiIcon name="chevron-down" :size="20" class="size-5 shrink-0" />
-                    </summary>
+                    <UiIcon name="chevron-down" :size="20" class="size-5 shrink-0" />
+                </summary>
 
-                    <div class="absolute left-0 z-10 mt-2 w-64 rounded-card border border-border bg-surface p-3 shadow-sm">
-                        <p class="text-meta text-ink-subtle">{{ t('container.documents.add_choose_item') }}</p>
+                <div class="absolute left-0 z-10 mt-2 w-64 rounded-card border border-border bg-surface p-3 shadow-sm">
+                    <p class="text-meta text-ink-subtle">{{ t('container.documents.add_choose_item') }}</p>
 
-                        <ul class="mt-1 flex max-h-80 flex-col overflow-y-auto">
-                            <li v-for="option in items" :key="option.ulid">
-                                <button
-                                    type="button"
-                                    :aria-current="selectedItem?.ulid === option.ulid ? 'true' : undefined"
-                                    class="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-2 text-left text-body text-ink hover:bg-surface-sunken"
-                                    :class="{ 'font-semibold': selectedItem?.ulid === option.ulid }"
-                                    @click="chooseItem(option)"
-                                >
-                                    <span class="truncate">{{ option.name }}</span>
-                                    <UiIcon v-if="selectedItem?.ulid === option.ulid" name="check" :size="16" class="size-4 shrink-0 text-accent" />
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                </details>
+                    <ul class="mt-1 flex max-h-80 flex-col overflow-y-auto">
+                        <li v-for="option in items" :key="option.ulid">
+                            <button
+                                type="button"
+                                :aria-current="selectedItem?.ulid === option.ulid ? 'true' : undefined"
+                                class="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-2 text-left text-body text-ink hover:bg-surface-sunken"
+                                :class="{ 'font-semibold': selectedItem?.ulid === option.ulid }"
+                                @click="chooseItem(option)"
+                            >
+                                <span class="truncate">{{ option.name }}</span>
+                                <UiIcon v-if="selectedItem?.ulid === option.ulid" name="check" :size="16" class="size-4 shrink-0 text-accent" />
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </details>
 
-                <AttachmentUploadQueue
-                    class="mt-3"
-                    :container-ulid="container.ulid"
-                    :item-ulid="selectedItem?.ulid ?? null"
-                    :max-upload-bytes="maxUploadBytes"
-                    :container-account="container.account"
-                    :container-is-inbox="containerIsInbox"
-                    @busy="uploading = $event"
-                    @uploaded="onUploaded"
-                />
-            </InlineCreate>
+            <AttachmentUploadQueue
+                ref="queue"
+                class="mt-3"
+                :container-ulid="container.ulid"
+                :item-ulid="selectedItem?.ulid ?? null"
+                :max-upload-bytes="maxUploadBytes"
+                :container-account="container.account"
+                :container-is-inbox="containerIsInbox"
+                auto-start
+                wait-for-item
+                @needs-item="openItemMenu"
+                @busy="uploading = $event"
+                @uploaded="onUploaded"
+            />
 
             <p v-if="hiddenNotice" role="status" class="mt-1 text-meta text-ink-muted">
                 {{ t('container.documents.uploaded_hidden') }}
