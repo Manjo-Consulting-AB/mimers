@@ -50,6 +50,7 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemFieldController;
 use App\Http\Controllers\ItemLinkController;
 use App\Http\Controllers\ItemMoveController;
+use App\Http\Controllers\ItemPreviewController;
 use App\Http\Controllers\ItemTransactionController;
 use App\Http\Controllers\ItemVersionController;
 use App\Http\Controllers\LoanController;
@@ -87,6 +88,7 @@ use App\Http\Controllers\TrashController;
 use App\Http\Controllers\TrashOverviewController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\WebhookEndpointController;
+use App\Support\Api\ApiError;
 use App\Support\Auth\BindsMagicLinkCodeThrottleToPendingLogin;
 use App\Support\Auth\BindsPasswordChangeThrottleToUser;
 use App\Support\Auth\LoginRateLimiter;
@@ -1380,6 +1382,26 @@ Route::middleware('auth')->group(function () {
     Route::get('/containers/{container}/items/{item}', [ItemController::class, 'show'])
         ->scopeBindings()
         ->name('containers.items.show');
+
+    /*
+     * M115 · issue 574 — kartans förhandsvisning, se
+     * App\Http\Controllers\ItemPreviewController och [[ADR-0110 Kartans
+     * förhandsvisning]] § 1.
+     *
+     * **Samma grupp, samma middleware och samma `scopeBindings()` som
+     * itemets sida ovan.** Grinden är `ItemPolicy::view` och ingenting annat,
+     * så förhandsvisningen kan aldrig visa mer än detaljvyn. Ett item i en
+     * annan container eller i papperskorgen blir 404 redan i bindningen.
+     *
+     * **`missing()` ger 404 i API-höljet.** Kartan hämtar svaret med `fetch`
+     * och översätter koden själv; utan callbacken hade bindningsfelet blivit
+     * Laravels vanliga JSON-svar med `message`, och klienten hade behövt
+     * hantera två felformat på samma yta (AGENTS.md § Felformat i API:et).
+     */
+    Route::get('/containers/{container}/items/{item}/preview', ItemPreviewController::class)
+        ->scopeBindings()
+        ->missing(fn () => ApiError::response('resource.not_found', [], 404))
+        ->name('containers.items.preview');
 
     /*
      * Issue 105 · Favoritmarkeringen — stjärnan i itemets huvud, se

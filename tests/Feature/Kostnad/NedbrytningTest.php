@@ -593,7 +593,9 @@ it('en tom container svarar med en tom nedbrytning', function () {
     $itemet = getJson("/api/containers/{$container->ulid}/items/{$item->ulid}/costs/summary", $headers);
 
     expect($containern->json('data'))->toBe(['totals' => [], 'breakdown' => []]);
-    expect($itemet->json('data'))->toBe(['totals' => [], 'breakdown' => []]);
+    // Itemets summering bär också antalet transaktioner sedan issue 574 —
+    // additivt, `totals` och `breakdown` betyder vad de gjorde förut.
+    expect($itemet->json('data'))->toBe(['totals' => [], 'breakdown' => [], 'count' => 0]);
 });
 
 it('itemrutten kräver samma view-grind som kostnadsraderna på itemet', function () {

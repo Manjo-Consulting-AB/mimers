@@ -199,6 +199,9 @@ it('har ingen ny rutt för skapandet', function () {
         'containers.items.fields',
         'containers.items.index',
         'containers.items.move',
+        // Issue 574: kartans förhandsvisning är en läsväg, inte en ny väg att
+        // skapa ett item — namnet fångas bara av samma prefix.
+        'containers.items.preview',
         'containers.items.show',
         'containers.items.store',
         'containers.items.update',

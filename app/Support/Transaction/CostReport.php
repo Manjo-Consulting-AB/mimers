@@ -460,7 +460,7 @@ final class CostReport
      * ser allt under det), men regeln ska inte bero på vilken grind som
      * råkar sitta på rutten.
      *
-     * @return array{totals: list<array{currency: string, amount: int, count: int, income: int, net: int}>, breakdown: list<array{key: mixed, totals: list<array{currency: string, amount: int, count: int}>}>}
+     * @return array{totals: list<array{currency: string, amount: int, count: int, income: int, net: int}>, breakdown: list<array{key: mixed, totals: list<array{currency: string, amount: int, count: int}>}>, count: int}
      */
     public function forItem(Container $container, Item $item, ItemScope $scope): array
     {
@@ -469,7 +469,16 @@ final class CostReport
         $query = $this->summaryQuery([$container->id => $scope])
             ->whereIn('item_transaction.item_id', $subtree);
 
-        return $this->summarise($query);
+        $summary = $this->summarise($query);
+
+        // Antalet TRANSAKTIONER, utgifter och intäkter tillsammans — radens
+        // `count` är utgifterna, och intäkterna bars inte som ett tal.
+        // Tillägget är additivt: `amount`, `count`, `income` och `net` i
+        // `totals` betyder exakt vad de gjorde förut (issue 574 ·
+        // [[ADR-0110 Kartans förhandsvisning]] § 5).
+        $summary['count'] = (int) (clone $query)->count();
+
+        return $summary;
     }
 
     /**
