@@ -22,6 +22,12 @@ use Illuminate\Support\Facades\Schema;
  * betjänar den omvända frågan, "vilka transaktioner har bilagan" — det
  * unika indexet hjälper inte där, eftersom `attachment_id` ligger sist.
  *
+ * Det unika indexet namnges explicit: Laravels härledda
+ * `{tabell}_{kolumner}_{typ}`-namn blir 68 tecken och spränger MySQL/MariaDB:s
+ * tak på 64 för indexnamn (error 1059). SQLite, som testsviten kör, har inget
+ * sådant tak — därför syns felet först i CI. Samma rättelse som
+ * `webhook_delivery` fick (se 2026_09_06_010000_create_webhook_delivery_table).
+ *
  * Kvoten: tabellen är INTE med i MetadataSize::COLUMNS eller
  * CountedRows::countedTables(). Raderna har ingen text och räknas inte
  * ([[ADR-0081 All lagrad data räknas mot kvoten]] § 2, Riktning 9).
@@ -39,7 +45,7 @@ return new class extends Migration
             $table->foreignId('attachment_id')->constrained('attachment')->cascadeOnDelete();
             $table->timestamp('created_at')->nullable();
 
-            $table->unique(['item_transaction_id', 'attachment_id']);
+            $table->unique(['item_transaction_id', 'attachment_id'], 'item_transaction_attachment_pair_unique');
             $table->index('attachment_id');
         });
     }
