@@ -1,5 +1,9 @@
 <script setup>
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import { formatSignedAmount } from './TransactionDonut.vue';
+import { financesTabUrl } from './attachmentPresentation.js';
+import { formatDateOnly } from './itemPresentation.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -19,19 +23,48 @@ import { useTranslations } from '../composables/useTranslations.js';
  * till ett element som fortfarande finns, och det vet bara den här filen.
  * Därför sätts fokus uttryckligen i stället för att litas på.
  *
+ * **Bilagans transaktioner står under filen** (issue 573 · [[ADR-0109 Bilagor
+ * på transaktioner]] § Riktning 12): samma rader som bilagefliken ritar, med
+ * beskrivning, datum och belopp, och de leder till itemets flik *Finances*.
+ * Raderna kommer ur `attachment.transactions`, som AttachmentResource bär när
+ * servern har eager-laddat relationen; saknas nyckeln ritas ingenting.
+ *
  * Bilden ritas som förut — källan är `medium` och originalet när den varianten
  * saknas. En PDF ritas i SAMMA dialog, i en ram mot filoriginet, och ramen
  * skapas först när dialogen öppnas — ingen förfrågan mot filoriginet förrän
  * användaren ber om den.
  */
-defineProps({
+const props = defineProps({
     attachment: { type: Object, default: null },
     preview: { type: Object, default: null },
+    /*
+     * Var bilagan hör hemma, för raderna under filen (issue 573 ·
+     * [[ADR-0109 Bilagor på transaktioner]] § Riktning 12). Bilagans
+     * transaktioner leder till itemets flik *Finances*, och `container-ulid`
+     * är containern adressen byggs i. `item-ulid` är reserven: en ättlings
+     * rad bär sitt eget `item`, medan itemets egen bilaga inte gör det.
+     */
+    containerUlid: { type: String, default: null },
+    itemUlid: { type: String, default: null },
 });
 
 const emit = defineEmits(['update:attachment']);
 
 const { t } = useTranslations();
+const page = usePage();
+
+const locale = computed(() => page.props.locale);
+
+/*
+ * Transaktionernas adress. Alla rader under samma bilaga hör till samma item
+ * — en koppling kräver samma item (ADR-0109 § Riktning 2) — så adressen
+ * räknas en gång och inte per rad.
+ */
+const transactionsHref = computed(() => {
+    const itemUlid = props.attachment?.item?.ulid ?? props.itemUlid;
+
+    return props.containerUlid && itemUlid ? financesTabUrl(props.containerUlid, itemUlid) : null;
+});
 
 const viewerTrigger = ref(null);
 const viewerElement = ref(null);
@@ -126,6 +159,32 @@ defineExpose({ open });
                 >
                     {{ t('item.attachment.viewer_close') }}
                 </button>
+            </div>
+
+            <!--
+                Bilagans transaktioner (issue 573 · [[ADR-0109 Bilagor på
+                transaktioner]] § Riktning 12): samma rader som bilagefliken
+                och containerns *Documents* ritar, med beskrivning, datum och
+                belopp, och varje rad leder till itemets flik *Finances*.
+                Blocket ritas bara när bilagan är kopplad till något.
+            -->
+            <div v-if="(attachment.transactions ?? []).length > 0" class="border-t border-border pt-3">
+                <p class="text-sm font-medium text-ink-subtle">
+                    {{ t('item.attachment.transactions_heading') }}
+                </p>
+
+                <div class="mt-1 flex flex-col gap-1">
+                    <Link
+                        v-for="transaction in attachment.transactions"
+                        :key="transaction.ulid"
+                        :href="transactionsHref"
+                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-accent hover:underline"
+                    >
+                        <span class="font-medium">{{ transaction.description }}</span>
+                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, locale) }}</span>
+                        <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
+                    </Link>
+                </div>
             </div>
         </div>
     </dialog>

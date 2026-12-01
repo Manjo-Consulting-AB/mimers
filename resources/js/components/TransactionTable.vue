@@ -2,7 +2,9 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { formatSignedAmount, unitPriceParts } from './TransactionDonut.vue';
+import { attachmentKindIcon } from './attachmentPresentation.js';
 import { formatDateOnly } from './itemPresentation.js';
+import UiIcon from './UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -45,7 +47,9 @@ const props = defineProps({
     /*
      * En sida rader ur App\Actions\Transaction\ListContainerCosts:
      * `{ulid, incurred_on, description, supplier, amount, currency,
-     * item: {ulid, name}}`. `supplier` är nullbar och ritas då inte alls.
+     * item: {ulid, name}, attachments: [{ulid, filename, kind}]}`.
+     * `supplier` är nullbar och ritas då inte alls, och `attachments` är de
+     * levande bilagorna — en tom lista ritar ingenting (issue 573).
      */
     rows: { type: Array, required: true },
     /*
@@ -85,6 +89,14 @@ const unitLine = (row) => {
 const wrap = computed(() => (props.showContainer ? '[overflow-wrap:anywhere]' : ''));
 
 const date = (row) => formatDateOnly(row.incurred_on, locale.value);
+
+/*
+ * Den kopplade bilagans vanliga adress (issue 573 · [[ADR-0109 Bilagor på
+ * transaktioner]] § Riktning 12). Tabellen öppnar den i en ny flik och aldrig
+ * i visaren: här möts rader ur flera containrar, och visaren hör till itemets
+ * egen flik. Rutten prövar `view` på itemet före leveransen (issue 19a).
+ */
+const fileUrl = (attachment) => `/files/${attachment.ulid}`;
 </script>
 
 <template>
@@ -122,7 +134,39 @@ const date = (row) => formatDateOnly(row.incurred_on, locale.value);
                     <time :datetime="row.incurred_on">{{ date(row) }}</time>
                 </td>
 
-                <td :class="['py-1 pr-4 text-body text-ink', wrap]">{{ row.description }}</td>
+                <!--
+                    Beskrivningen, och under den de kopplade bilagornas
+                    filnamn som länkar (issue 573 · [[ADR-0109 Bilagor på
+                    transaktioner]] § Riktning 12). Ingen ny kolumn: raden är
+                    beskrivningens andra rad, i metans storlek. Länken öppnar
+                    filens vanliga adress i en ny flik — samma väg som
+                    bilagefliken använder för en fil visaren inte kan visa.
+                    En transaktion utan bilagor ser ut som förut.
+                -->
+                <td :class="['py-1 pr-4 text-body text-ink', wrap]">
+                    <span class="block">{{ row.description }}</span>
+
+                    <span
+                        v-if="(row.attachments ?? []).length > 0"
+                        class="mt-1 flex flex-wrap items-center gap-x-3"
+                    >
+                        <a
+                            v-for="attachment in row.attachments"
+                            :key="attachment.ulid"
+                            :href="fileUrl(attachment)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1 text-meta text-accent hover:underline"
+                        >
+                            <UiIcon
+                                :name="attachmentKindIcon(attachment.kind)"
+                                :size="16"
+                                class="h-4 w-4 shrink-0"
+                            />
+                            {{ attachment.filename }}
+                        </a>
+                    </span>
+                </td>
 
                 <!--
                     Itemet är en länk och inte bara ett namn: en kostnad hör

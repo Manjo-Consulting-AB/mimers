@@ -18,8 +18,10 @@ import UiCard from '../../components/UiCard.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import UiInput from '../../components/UiInput.vue';
 import UiSelect from '../../components/UiSelect.vue';
-import { attachmentPreview, formatByteSize } from '../../components/attachmentPresentation.js';
+import { attachmentPreview, financesTabUrl, formatByteSize } from '../../components/attachmentPresentation.js';
 import { documentFilterQuery } from '../../components/documentFilter.js';
+import { formatSignedAmount } from '../../components/TransactionDonut.vue';
+import { formatDateOnly } from '../../components/itemPresentation.js';
 import { useInlineCreate } from '../../composables/useInlineCreate.js';
 import { useRelativeDate } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -180,6 +182,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { eventDate } = useRelativeDate();
 const page = usePage();
+const locale = computed(() => page.props.locale);
 
 const base = computed(() => `/containers/${props.container.ulid}/documents`);
 
@@ -389,6 +392,13 @@ const itemUrl = (row) => `/containers/${props.container.ulid}/items/${row.item.u
 /* Filen själv, genom appens leveransrutt (issue 19a): rutten prövar `view`. */
 const fileUrl = (ulid) => `/files/${ulid}`;
 
+/*
+ * Bilagans transaktioner leder till radens item på fliken *Finances* (issue
+ * 573 · [[ADR-0109 Bilagor på transaktioner]] § Riktning 12). Här möts rader
+ * ur containerns items, så adressen byggs ur radens eget `item`.
+ */
+const transactionsUrl = (row) => financesTabUrl(props.container.ulid, row.item.ulid);
+
 /* Radens förhandsvisning, ur samma regel som itemets bilagesektion. */
 const preview = (row) => attachmentPreview(row, props.variants, props.inlineEnabled);
 
@@ -400,6 +410,13 @@ const size = (row) => formatByteSize(row.byte_size);
  * Namnet är en öppnare bara när filen går att visa — samma regel som på
  * itemets bilageflik — och ren text annars. Att öppna visaren loggas av
  * `/files/{ulid}` när bilden hämtas, så vyn skriver ingenting.
+ *
+ * **En kopplad bilaga bär raden *Transactions*** (issue 573 · [[ADR-0109
+ * Bilagor på transaktioner]] § Riktning 12): beskrivning, datum och belopp för
+ * bilagans levande transaktioner, ur samma `AttachmentResource` som
+ * `transactions` nu fyller. raden leder till bilagans item på fliken
+ * *Finances*, och samma rader ritas i visaren. Blocket ritas bara när
+ * bilagan är kopplad.
  */
 const viewer = ref(null);
 const viewerElement = ref(null);
@@ -938,6 +955,32 @@ function destroy() {
 
                                 <span class="font-medium text-ink">{{ row.filename }}</span>
                             </span>
+
+                            <!--
+                                Bilagans transaktioner (issue 573 ·
+                                [[ADR-0109 Bilagor på transaktioner]]
+                                § Riktning 12): beskrivning, datum och belopp,
+                                och raden leder till itemets flik *Finances*.
+                                Blocket ritas bara när bilagan är kopplad.
+                            -->
+                            <div v-if="(row.transactions ?? []).length > 0" class="mt-1">
+                                <p class="text-meta font-medium text-ink-subtle">
+                                    {{ t('item.attachment.transactions_heading') }}
+                                </p>
+
+                                <div class="flex flex-col">
+                                    <Link
+                                        v-for="transaction in row.transactions"
+                                        :key="transaction.ulid"
+                                        :href="transactionsUrl(row)"
+                                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta text-accent hover:underline"
+                                    >
+                                        <span class="font-medium">{{ transaction.description }}</span>
+                                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, locale) }}</span>
+                                        <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
+                                    </Link>
+                                </div>
+                            </div>
                         </td>
 
                         <td class="py-1 pr-4">
@@ -1028,6 +1071,25 @@ function destroy() {
                 </Link>
 
                 <span class="text-meta text-ink-muted">{{ row.item.name }}</span>
+
+                <!-- Samma transaktionsrader som listan (issue 573). -->
+                <div v-if="(row.transactions ?? []).length > 0">
+                    <p class="text-meta font-medium text-ink-subtle">
+                        {{ t('item.attachment.transactions_heading') }}
+                    </p>
+
+                    <Link
+                        v-for="transaction in row.transactions"
+                        :key="transaction.ulid"
+                        :href="transactionsUrl(row)"
+                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta text-accent hover:underline"
+                    >
+                        <span class="font-medium">{{ transaction.description }}</span>
+                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, locale) }}</span>
+                        <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
+                    </Link>
+                </div>
+
                 <time :datetime="row.created_at" class="text-meta text-ink-subtle">{{ opened(row) }}</time>
                 <span class="text-meta text-ink-subtle">{{ size(row) }}</span>
             </li>
@@ -1063,6 +1125,7 @@ function destroy() {
         ref="viewerElement"
         v-model:attachment="viewer"
         :preview="viewer ? viewerPreview : null"
+        :container-ulid="container.ulid"
     />
 
     <!--

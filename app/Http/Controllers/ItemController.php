@@ -869,9 +869,12 @@ class ItemController extends Controller
         // oavsett antalet bilagor, aldrig en fråga per rad (Beslut 10).
         // `storedFile.derivatives` kom med issue 61b av samma skäl: vilka
         // varianter som finns är `variants`-propen nedan, och den får inte
-        // kosta en fråga per rad.
+        // kosta en fråga per rad. `transactions` kom med issue 573
+        // ([[ADR-0109 Bilagor på transaktioner]] § Riktning 12): bilagefliken
+        // ritar bilagans transaktioner, och AttachmentResource bär dem bara
+        // när relationen är laddad.
         $attachments = $item->attachments()
-            ->with(['storedFile.derivatives', 'billedAccount'])
+            ->with(['storedFile.derivatives', 'billedAccount', 'transactions'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
@@ -895,7 +898,10 @@ class ItemController extends Controller
         $descendantAttachments = $request->query('tab') === 'attachments' && $includeChildren
             ? Attachment::query()
                 ->whereIn('item_id', $resolveVisibleDescendants->handle($user, $item)->all())
-                ->with(['storedFile.derivatives', 'billedAccount', 'item'])
+                // `transactions` av samma skäl som itemets egna bilagor ovan:
+                // en ättlings rad ritar sina transaktioner med samma rad
+                // (issue 573 · ADR-0109 § Riktning 12).
+                ->with(['storedFile.derivatives', 'billedAccount', 'item', 'transactions'])
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->get()

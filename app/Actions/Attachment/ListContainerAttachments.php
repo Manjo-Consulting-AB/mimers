@@ -166,8 +166,11 @@ class ListContainerAttachments
             ->select('attachment.*')
             // `billedAccount` bär AttachmentResource (`billed_account`), och
             // `storedFile.derivatives` bär `variants` i kontrollern: utan dem
-            // hade båda blivit en fråga per rad.
-            ->with(['item', 'storedFile.derivatives', 'billedAccount']);
+            // hade båda blivit en fråga per rad. `transactions` bär bilagans
+            // kopplade transaktioner (issue 573 · [[ADR-0109 Bilagor på
+            // transaktioner]] § Riktning 12) — en fråga för hela sidan, inte
+            // en per bilaga.
+            ->with(['item', 'storedFile.derivatives', 'billedAccount', 'transactions']);
 
         $this->applyItemFilter($query, $filters['item'] ?? []);
         $this->applyScalarFilters($query, $user, $filters);
