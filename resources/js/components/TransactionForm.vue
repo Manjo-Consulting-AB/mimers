@@ -3,6 +3,7 @@ import { computed, onMounted, watch } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import CurrencyField from './CurrencyField.vue';
 import FormField from './FormField.vue';
+import TransactionDocuments from './TransactionDocuments.vue';
 import UiButton from './UiButton.vue';
 import UiInput from './UiInput.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -29,6 +30,15 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * **Leverantörerna är en OPTIONAL prop** (`costSuppliers`), hämtad med en
  * partiell omladdning när formuläret ritas och om efter varje skrivning — en
  * skrivning är en vanlig besökning och bär inte en optional prop.
+ *
+ * **Dokumenten är en OPTIONAL prop** (`attachments`, issue 572 ·
+ * [[ADR-0109 Bilagor på transaktioner]] § Riktning 4 och 12). Skickas den
+ * ritar formuläret avsnittet *Documents* och skickar `attachment_ids`;
+ * containerns kostnadsflik skickar ingen, och då ritas inget avsnitt och
+ * `attachment_ids` lämnar aldrig formuläret — kopplingarna står kvar
+ * (Riktning 10). Uppladdningen sker före sparandet, genom
+ * AttachmentUploadQueue.vue, så en misslyckad sparning lämnar filen på
+ * itemet och valet i formuläret.
  */
 const props = defineProps({
     containerUlid: { type: String, required: true },
@@ -36,6 +46,8 @@ const props = defineProps({
     /* Formulärets förval: `{currency}` ur containerns arv ([[ADR-0037 Valutans arv]]). */
     costDefaults: { type: Object, required: true },
     returnTo: { type: String, default: null },
+    /* Itemets egna bilagor, eller `null` där formuläret inte ska ha *Documents*. */
+    attachments: { type: Array, default: null },
 });
 
 const emit = defineEmits(['created', 'dirty']);
@@ -45,6 +57,14 @@ const { focusFirstError } = useErrorFocus();
 const page = usePage();
 
 const suppliers = computed(() => page.props.costSuppliers ?? []);
+
+/* Dokumentavsnittet ritas bara där föräldern skickar itemets bilagor. */
+const hasDocuments = computed(() => props.attachments !== null);
+
+/* Uppladdningsytans och kvotens värden, samma delade proppar som bilagefliken. */
+const maxUploadBytes = computed(() => page.props.maxUploadBytes ?? 0);
+const containerAccount = computed(() => page.props.container?.account ?? '');
+const containerIsInbox = computed(() => page.props.containerIsInbox ?? false);
 
 /*
  * Containerns urval av valutor för kostnader — issue 1254 · [[ADR-0078
@@ -122,6 +142,7 @@ const form = useForm({
     quantity: '',
     kind: 'expense',
     counterparty: '',
+    attachment_ids: [],
 });
 
 /* Motpartens etikett följer riktningen, och förslagen hämtas om när den byts. */
@@ -139,7 +160,18 @@ function submit() {
     }
 
     form
-        .transform((data) => (props.returnTo === null ? data : { ...data, return: props.returnTo }))
+        .transform((data) => {
+            const body = props.returnTo === null ? data : { ...data, return: props.returnTo };
+
+            // Utan itemets bilagor — containerns kostnadsflik — skickas ingen
+            // lista alls, och då rör servern inte kopplingarna (ADR-0109
+            // § Riktning 10).
+            if (! hasDocuments.value) {
+                delete body.attachment_ids;
+            }
+
+            return body;
+        })
         .post(`/containers/${props.containerUlid}/items/${props.itemUlid}/costs`, {
             // Sidan är lång, och ett hopp till toppen efter en skriven rad tappar
             // läsarens plats.
@@ -149,6 +181,10 @@ function submit() {
             // ny fråga om samma sak. Förvalet flyttas till det som står kvar
             // (form.defaults()), så nästa rad mäts mot det och isDirty blir falsk.
             onSuccess: () => {
+                // Dokumentvalen hör till raden som sparades; nästa rad börjar
+                // tom. Sätts före reset() så att defaults() mäter mot det nya
+                // förvalet och isDirty blir falsk.
+                form.attachment_ids = [];
                 form.reset('amount', 'description', 'counterparty', 'quantity');
                 form.defaults();
                 loadSuppliers();
@@ -308,6 +344,23 @@ function submit() {
                 list="cost-suppliers"
             />
         </FormField>
+
+        <!--
+            Dokumenten (issue 572 · ADR-0109 § Riktning 4 och 12). Avsnittet
+            finns bara där föräldern skickar itemets bilagor — itemets
+            *Finances*-flik — och aldrig på containerns sida.
+        -->
+        <TransactionDocuments
+            v-if="hasDocuments"
+            v-model="form.attachment_ids"
+            :attachments="attachments"
+            :container-ulid="containerUlid"
+            :item-ulid="itemUlid"
+            :max-upload-bytes="maxUploadBytes"
+            :container-account="containerAccount"
+            :container-is-inbox="containerIsInbox"
+            @uploaded="loadSuppliers"
+        />
 
         <div class="flex flex-wrap items-center gap-3">
             <UiButton type="submit" :pending="form.processing" :disabled="itemUlid === null">

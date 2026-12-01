@@ -1001,7 +1001,10 @@ class ItemController extends Controller
         // antal frågor oavsett antal rader (issue 45a § Beslut 14).
         // Mjukraderade rader faller ut genom SoftDeletes' globala scope.
         $costs = $item->transactions()
-            ->with('createdByAccount')
+            // `attachments` laddas eager så att ItemTransactionResource kan
+            // bära transaktionens bilagor utan en fråga per rad (issue 572 ·
+            // [[ADR-0109 Bilagor på transaktioner]] § Riktning 4 och 5).
+            ->with(['createdByAccount', 'attachments'])
             ->orderByDesc('incurred_on')
             ->orderByDesc('id')
             ->get();
@@ -1025,7 +1028,7 @@ class ItemController extends Controller
         $descendantCosts = $request->query('tab') === 'costs' && $includeChildren
             ? ItemTransaction::query()
                 ->whereIn('item_id', $resolveVisibleDescendants->handle($user, $item)->all())
-                ->with(['createdByAccount', 'item'])
+                ->with(['createdByAccount', 'item', 'attachments'])
                 ->orderByDesc('incurred_on')
                 ->orderByDesc('id')
                 ->get()

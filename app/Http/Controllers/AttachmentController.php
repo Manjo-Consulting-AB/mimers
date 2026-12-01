@@ -113,7 +113,7 @@ class AttachmentController extends Controller
             $entitlements->assertFileWithinLimit($account, $byteSize);
             $entitlements->assertStorageWithinLimit($account, $byteSize);
 
-            $storeAttachment->handle(
+            $attachment = $storeAttachment->handle(
                 item: $item,
                 file: $file,
                 user: $request->user(),
@@ -125,7 +125,14 @@ class AttachmentController extends Controller
 
         app(CountFeatureUse::class)->handle(Features::ATTACHMENT_UPLOAD, $request->user());
 
-        return back()->with('status', 'attachment-uploaded');
+        // Den nya bilagans ULID följer med flashen (issue 572 · [[ADR-0109
+        // Bilagor på transaktioner]] § Riktning 4): transaktionsformuläret
+        // lägger den bland sina val utan att ställa en egen fråga. Kön i
+        // AttachmentUploadQueue.vue läser den ur `flash.attachment` och
+        // skickar den vidare i `uploaded`.
+        return back()
+            ->with('status', 'attachment-uploaded')
+            ->with('attachment', $attachment->ulid);
     }
 
     /**

@@ -21,9 +21,13 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * och komponenten ber användaren välja ett item först.
  *
  * Händelser: `busy` (sann medan en fil väntar eller laddas upp), `uploaded`
- * (filens namn, efter varje lyckad fil) och `finished` (kön är klar och inget
- * anrop har nekats). Listan över bilagor äger föräldern — den kommer med
- * serverns svar (Beslut 6) och kön lägger aldrig in en rad i den.
+ * (filens namn och den nya bilagans ULID, efter varje lyckad fil) och
+ * `finished` (kön är klar och inget anrop har nekats). Listan över bilagor
+ * äger föräldern — den kommer med serverns svar (Beslut 6) och kön lägger
+ * aldrig in en rad i den. ULID:n kommer ur `flash.attachment` som
+ * AttachmentController lägger i sessionen (issue 572 · [[ADR-0109 Bilagor på
+ * transaktioner]] § Riktning 4); en lyssnare som bara vill ha namnet påverkas
+ * inte av det andra argumentet.
  *
  * Ingen svensk sträng i den här filen: varje ord kommer ur `lang/` genom `t()`.
  */
@@ -200,10 +204,10 @@ function upload(entry) {
         onProgress: (event) => {
             entry.percentage = event.percentage ?? 0;
         },
-        onSuccess: () => {
+        onSuccess: (page) => {
             entry.status = 'done';
             accountError.value = null;
-            emit('uploaded', entry.name);
+            emit('uploaded', entry.name, page.props.flash?.attachment ?? null);
             next();
         },
         onError: (errors) => onRejected(errors, entry),
