@@ -57,6 +57,7 @@ use App\Mcp\Tools\TransactionsList;
 use App\Mcp\Tools\TransactionsUpdate;
 use App\Models\Agent;
 use App\Support\Mcp\AgentRules;
+use App\Support\Mcp\RateLimitInstructions;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Contracts\Transport;
 use Laravel\Mcp\Server\ServerContext;
@@ -153,13 +154,15 @@ class MimersServer extends Server
     }
 
     /**
-     * Instruktionerna byggs per anrop för den autentiserade agentens
-     * användare: har hen regler läggs de till sist. Utan agent (eller utan
-     * regler) gäller den fasta texten.
+     * Instruktionerna byggs per anrop: den fasta texten, sedan gränsstycket
+     * ur `config('mcp.rate_limits')` och sist den autentiserade agentens
+     * användares regler. Utan agent (eller utan regler) gäller den fasta
+     * texten och gränsstycket.
      */
     public function createContext(): ServerContext
     {
-        $this->instructions = self::BASE_INSTRUCTIONS;
+        $this->instructions = self::BASE_INSTRUCTIONS
+            ."\n\n".app(RateLimitInstructions::class)->text();
 
         $agent = request()->attributes->get('mcp.agent');
         $rules = $agent instanceof Agent ? app(AgentRules::class)->forUser($agent->user) : null;
