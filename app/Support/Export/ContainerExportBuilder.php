@@ -178,7 +178,11 @@ class ContainerExportBuilder
         $versionLimit = VersionLimit::for($container);
 
         $with = ['category', 'tags', 'attachments.storedFile', 'schedules.occurrences', 'loans', 'ownFields', 'fieldValues',
-            'transactions' => fn ($query) => $query->orderBy('incurred_on')->orderBy('id')];
+            'transactions' => fn ($query) => $query->orderBy('incurred_on')->orderBy('id'),
+            // Transaktionernas bilagor (issue 571 · ADR-0109 § Riktning 11):
+            // `attachment_ulids` pekar på bilagorna i samma items
+            // `attachments`, så de laddas i samma fråga per item.
+            'transactions.attachments' => fn ($query) => $query->orderBy('filename')];
 
         if ($versionLimit > 0) {
             $with['versions'] = fn ($query) => $query->limit($versionLimit);
@@ -573,6 +577,9 @@ class ContainerExportBuilder
             'currency' => $transaction->currency,
             'description' => $transaction->description,
             'counterparty' => $transaction->counterparty,
+            // De levande bilagornas ULID, sorterade (ADR-0109 § Riktning 11).
+            // De pekar på samma items `attachments`.
+            'attachment_ulids' => $transaction->attachments->pluck('ulid')->sort()->values()->all(),
             'created_at' => self::toTime($transaction->created_at),
             'updated_at' => self::toTime($transaction->updated_at),
         ];

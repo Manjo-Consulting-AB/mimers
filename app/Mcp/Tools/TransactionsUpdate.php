@@ -47,6 +47,7 @@ class TransactionsUpdate extends McpTool
             'quantity' => $schema->string()->description('How many units, as a decimal string with at most six decimals; null clears it.')->nullable(),
             'description' => $schema->string()->description('What the transaction was.'),
             'counterparty' => $schema->string()->description('Who was paid (an expense) or who paid (an income).'),
+            'attachment_ids' => $schema->array()->items($schema->string())->max(20)->description('ULIDs of attachments on the same item to link. Replaces the current links when given; omit to leave them unchanged.'),
         ];
     }
 
@@ -64,6 +65,8 @@ class TransactionsUpdate extends McpTool
             'currency' => ['required_with:amount', 'string', new IsoCurrency],
             'description' => ['sometimes', 'string', 'max:255'],
             'counterparty' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'attachment_ids' => ['sometimes', 'array', 'max:20'],
+            'attachment_ids.*' => ['string', 'distinct'],
         ]);
 
         $this->guardCopy($agent, app(ItemAudience::class)->forItem($container, $item));

@@ -44,6 +44,7 @@ class TransactionsCreate extends WritesItems
             'quantity' => $schema->string()->description('How many units, as a decimal string with at most six decimals, for example "3" or "1.5".'),
             'description' => $schema->string()->description('What the transaction was.')->required(),
             'counterparty' => $schema->string()->description('Who was paid (an expense) or who paid (an income).'),
+            'attachment_ids' => $schema->array()->items($schema->string())->max(20)->description('ULIDs of attachments on the same item to link. Replaces the current links when given; omit to leave them unchanged.'),
         ];
     }
 
@@ -63,6 +64,8 @@ class TransactionsCreate extends WritesItems
             'currency' => ['nullable', 'string', new IsoCurrency],
             'description' => ['required', 'string', 'max:255'],
             'counterparty' => ['nullable', 'string', 'max:255'],
+            'attachment_ids' => ['sometimes', 'array', 'max:20'],
+            'attachment_ids.*' => ['string', 'distinct'],
         ]);
 
         $args['kind'] ??= ItemTransaction::KIND_EXPENSE;

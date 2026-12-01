@@ -2,6 +2,7 @@
 
 use App\Actions\Inbox\ResolveInbox;
 use App\Actions\Item\SearchAccessibleItems;
+use App\Actions\Transaction\SyncTransactionAttachments;
 use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\CalendarFeed;
@@ -615,4 +616,66 @@ it('transactions_list filtrerar på kind och bär kind, quantity och counterpart
     expect(array_column($alla, 'ulid'))->toEqualCanonicalizing([$utgift->ulid, $intakt->ulid])
         ->and(array_column($bara, 'ulid'))->toBe([$intakt->ulid])
         ->and($bara[0])->toMatchArray(['kind' => 'income', 'quantity' => '2.5', 'counterparty' => 'Kund AB']);
+});
+
+// ─── bilagorna i läsverktygen (issue 571 · ADR-0109 § Riktning 10) ──────────
+
+it('transactions_list bär bilagorna per rad, sorterade på filnamn', function () {
+    [$agent, $token] = mcpAgentMedToken();
+    [$container, $i] = mcpTrad($agent);
+    $item = $i['batan'];
+
+    $zeta = Attachment::factory()->for($item, 'item')->create(['filename' => 'zeta.pdf', 'kind' => 'document']);
+    $alfa = Attachment::factory()->for($item, 'item')->create(['filename' => 'alfa.png', 'kind' => 'image']);
+    $rad = ItemTransaction::factory()->create(['item_id' => $item->id, 'container_id' => $container->id]);
+    app(SyncTransactionAttachments::class)->handle($rad, [$zeta->ulid, $alfa->ulid]);
+
+    $rader = mcpResultat(mcpVerktyg($token, 'transactions_list', ['item' => $item->ulid]))['transactions'];
+
+    expect($rader[0]['attachments'])->toBe([
+        ['ulid' => $alfa->ulid, 'filename' => 'alfa.png', 'kind' => 'image'],
+        ['ulid' => $zeta->ulid, 'filename' => 'zeta.pdf', 'kind' => 'document'],
+    ]);
+});
+
+it('attachments_get bär bilagans transaktioner, sorterade på datum och rad', function () {
+    [$agent, $token] = mcpAgentMedToken();
+    $item = lasItem(mcpEgenContainer($agent), 'Med kvitto');
+    // En stor fil ger det strukturerade svaret (download_url), där
+    // transaktionerna läses som ett fält.
+    $bilaga = bilagaMed($item, 'application/pdf', 11 * 1024 * 1024, '%PDF-1.4');
+
+    $senare = ItemTransaction::factory()->create([
+        'item_id' => $item->id, 'container_id' => $item->container_id,
+        'incurred_on' => '2026-05-02', 'kind' => 'income', 'amount' => 250000,
+        'currency' => 'EUR', 'description' => 'Såldes',
+    ]);
+    $tidigare = ItemTransaction::factory()->create([
+        'item_id' => $item->id, 'container_id' => $item->container_id,
+        'incurred_on' => '2026-05-01', 'kind' => 'expense', 'amount' => 12050,
+        'currency' => 'EUR', 'description' => 'Service',
+    ]);
+    app(SyncTransactionAttachments::class)->handle($senare, [$bilaga->ulid]);
+    app(SyncTransactionAttachments::class)->handle($tidigare, [$bilaga->ulid]);
+
+    $svar = mcpResultat(mcpVerktyg($token, 'attachments_get', ['attachment' => $bilaga->ulid]));
+
+    expect($svar['transactions'])->toBe([
+        [
+            'ulid' => $tidigare->ulid,
+            'kind' => 'expense',
+            'incurred_on' => '2026-05-01',
+            'amount' => 12050,
+            'currency' => 'EUR',
+            'description' => 'Service',
+        ],
+        [
+            'ulid' => $senare->ulid,
+            'kind' => 'income',
+            'incurred_on' => '2026-05-02',
+            'amount' => 250000,
+            'currency' => 'EUR',
+            'description' => 'Såldes',
+        ],
+    ]);
 });
