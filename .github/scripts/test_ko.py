@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import omfangsruta  # noqa: E402
-from ko import agent, ci, flode, kropp, lokalt, prompter, steg, tillstand  # noqa: E402
+from ko import agent, ci, flode, kropp, lokalt, proc, prompter, steg, tillstand  # noqa: E402
 from ko.konfig import ARKITEKTSVAR_MARKOR, CI_STEG_OMFANG, CI_STEG_TESTER, SPARRADE_VERKTYG  # noqa: E402
 
 FEL = []
@@ -131,6 +131,16 @@ fall("granskaren ska öppna dokumenten", "Öppna och läs varje dokument i läsl
 fall("tomt CI säger det", "Inget gick att läsa" in ci.fynd({"steg": set(), "rader": [], "loggar": []}), True)
 lang = ci.fynd({"steg": {"Tester"}, "rader": ["fel"], "loggar": [("test", "x" * 50000)]})
 fall("CI-fynd kapas", len(lang) < 8000, True)
+
+# --- kapa och ANSI-färgkoder --------------------------------------------
+fall("färgkoder bort", proc.kapa("\x1b[32;1m✓\x1b[39;22m Tests: 12 passed", 3000), "✓ Tests: 12 passed")
+ofargad = proc.kapa("a" * 2000, 1000)
+fall("ofärgad text kapas som förut", ofargad.startswith("a" * 250) and ofargad.endswith("a" * 750), True)
+fall("ofärgad text räknar utelämnade", "[... 1000 tecken utelämnade ...]" in ofargad, True)
+fargad_lang = "".join(f"\x1b[32m{c}\x1b[39m" for c in "x" * 2000)
+fargad_kapad = proc.kapa(fargad_lang, 1000)
+fall("färgad text över gränsen visar svansen", fargad_kapad.endswith("x" * 750) and "\x1b" not in fargad_kapad, True)
+fall("färgkoder äter inte av gränsen", "[... 1000 tecken utelämnade ...]" in fargad_kapad, True)
 
 # --- övrigt --------------------------------------------------------------
 nu = datetime(2026, 11, 30, 10, 0, tzinfo=timezone.utc)

@@ -1,5 +1,6 @@
 """Processanrop och notiser."""
 import os
+import re
 import subprocess
 
 
@@ -26,10 +27,14 @@ def utskrift(res):
     return f"{res.stdout or ''}\n{res.stderr or ''}"
 
 
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
 def kapa(text, grans):
     """Kortar text till ungefär `grans` tecken; svansen (där Pest och skripten
-    skriver sin sammanfattning) får tre fjärdedelar."""
-    text = text or ""
+    skriver sin sammanfattning) får tre fjärdedelar. ANSI-färgkoder tas bort
+    först: de syns annars som skräptecken i kommentaren och äter av gränsen."""
+    text = _ANSI.sub("", text or "")
     if len(text) <= grans:
         return text
     huvud = grans // 4
