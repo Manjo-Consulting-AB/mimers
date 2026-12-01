@@ -54,6 +54,8 @@ Index: `(item_id, deleted_at)`, `(container_id, deleted_at)`, `(user_id, deleted
 
 Läsarna frågar **vilket item, vilken container eller vilken person** bilagan hör till genom `Attachment::accessSubject()` och `Attachment::owningContainer()`, inte genom `$attachment->item`. Papperskorgen listar aldrig en containerbilaga: uppslaget joinar mot `item`, och en container- eller personbilaga har `item_id = NULL`.
 
+**En itembilaga kan kopplas till transaktioner** på samma item genom `item_transaction_attachment` ([[Items och organisation]]). Kolumnerna här ändras inte. `MoveAttachment` raderar bilagans kopplingar i samma databastransaktion som flytten, också flytten till inboxen, och `CopyAttachment` ger kopian inga kopplingar. Se [[ADR-0109 Bilagor på transaktioner]] § Riktning 7.
+
 ## image_derivative
 
 Miniatyrer genereras vid uppladdning, inte vid visning. De är små och sparar mycket levererad data.
