@@ -117,3 +117,27 @@ export function attachmentPreview(attachment, variants, inlineEnabled) {
 
     return { display: 'file', thumbnail: null, image: null, frame: null };
 }
+
+/*
+ * Slaget → ikonrollen (issue 573 · [[ADR-0109 Bilagor på transaktioner]]
+ * § Riktning 12). Filnamnet under transaktionens beskrivning bär en liten
+ * ikon för slaget, och rollerna är listans egna: `image` för en bild och
+ * `document` för allt annat, också `other` — en neutral filikon är samma
+ * val som raden i bilagefliken gör för en fil utan miniatyr.
+ *
+ * Funktionen bor här och inte i varje vy: fyra ytor ritar samma rad, och en
+ * egen gren i varje hade kunnat ge samma fil två ikoner.
+ */
+export function attachmentKindIcon(kind) {
+    return kind === 'image' ? 'image' : 'document';
+}
+
+/*
+ * Adressen till bilagans transaktioner på itemets flik *Finances* (issue 573 ·
+ * ADR-0109 § Riktning 12). `?tab=costs` är flikens egen parameter i itemvyn,
+ * samma adress som itemvyns flikrad och `TransactionTable` bygger — en rad
+ * som ledde någon annanstans hade varit en andra väg till samma flik.
+ */
+export function financesTabUrl(containerUlid, itemUlid) {
+    return `/containers/${containerUlid}/items/${itemUlid}?tab=costs`;
+}

@@ -11,7 +11,9 @@ import UiButton from './UiButton.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
 import UiEmptyState from './UiEmptyState.vue';
 import UiIcon from './UiIcon.vue';
-import { attachmentPreview, formatByteSize } from './attachmentPresentation.js';
+import { attachmentPreview, financesTabUrl, formatByteSize } from './attachmentPresentation.js';
+import { formatSignedAmount } from './TransactionDonut.vue';
+import { formatDateOnly } from './itemPresentation.js';
 import { useIncludeChildren } from '../composables/useIncludeChildren.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -223,6 +225,7 @@ const { t } = useTranslations();
  */
 const page = usePage();
 const itemName = computed(() => page.props.item?.name ?? '');
+const locale = computed(() => page.props.locale);
 
 /*
  * Växeln (issue 1247): läget, vänteläget och navigeringen ur den delade
@@ -262,6 +265,16 @@ function rowItemUrl(attachment) {
     return attachment.item
         ? `/containers/${props.containerUlid}/items/${attachment.item.ulid}`
         : itemUrl();
+}
+
+/*
+ * Bilagans transaktioner leder till RADENS item flik *Finances* (issue 573 ·
+ * [[ADR-0109 Bilagor på transaktioner]] § Riktning 12). En ättlings bilaga
+ * hör till ättlingens item, så adressen byggs ur radens `item` när den finns
+ * — samma regel som `rowItemUrl()` ovan.
+ */
+function transactionsUrl(attachment) {
+    return financesTabUrl(props.containerUlid, attachment.item?.ulid ?? props.itemUlid);
 }
 
 /*
@@ -731,6 +744,39 @@ function toInbox(attachment) {
                 </div>
 
                 <!--
+                    Bilagans transaktioner (issue 573 · [[ADR-0109 Bilagor på
+                    transaktioner]] § Riktning 12). Raden ritas bara när
+                    bilagan är kopplad till minst en levande transaktion —
+                    relationen är eager-laddad och filtrerar papperskorgen
+                    själv — och varje rad leder till itemets flik *Finances*.
+                    Beskrivningen är transaktionens eget ord och slås aldrig
+                    upp i katalogen; datumet går genom datumregeln och
+                    beloppet genom samma `formatSignedAmount` som
+                    `TransactionTable` ritar med.
+                -->
+                <div
+                    v-if="(attachment.transactions ?? []).length > 0"
+                    class="border-t border-border pt-2"
+                >
+                    <p class="text-sm font-medium text-ink-subtle">
+                        {{ t('item.attachment.transactions_heading') }}
+                    </p>
+
+                    <div class="mt-1 flex flex-col gap-1">
+                        <Link
+                            v-for="transaction in attachment.transactions"
+                            :key="transaction.ulid"
+                            :href="transactionsUrl(attachment)"
+                            class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-accent hover:underline"
+                        >
+                            <span class="font-medium">{{ transaction.description }}</span>
+                            <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, locale) }}</span>
+                            <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
+                        </Link>
+                    </div>
+                </div>
+
+                <!--
                     Radens fel (issue 243): kvotfelet ur fältfelet på
                     `attachment`, eller 403:an ur `onHttpException`. Det står
                     under raden det gäller och lämnar resten av listan orörd —
@@ -750,6 +796,8 @@ function toInbox(attachment) {
             ref="viewerElement"
             v-model:attachment="viewer"
             :preview="viewer ? viewer.preview : null"
+            :container-ulid="containerUlid"
+            :item-ulid="itemUlid"
         />
 
         <!--

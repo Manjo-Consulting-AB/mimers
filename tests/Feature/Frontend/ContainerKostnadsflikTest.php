@@ -257,7 +257,8 @@ it('tabellen visar containerns rader nyast först, tjugofem per sida', function 
     $medLeverantor = kostnadsflikProps(actingAs($anvandare)->get(kostnadsflikUrl($container))->assertOk());
 
     // Den nya raden skapades sist och står därför ÖVERST samma dag — det är
-    // `id` som andrasortering.
+    // `id` som andrasortering. `attachments` kom med issue 573 (ADR-0109
+    // § Riktning 12): en tom lista ritar ingenting, men nyckeln finns alltid.
     expect($medLeverantor['rows']['data'][0])->toBe([
         'ulid' => $sista->ulid,
         'incurred_on' => $sammaDag,
@@ -269,6 +270,7 @@ it('tabellen visar containerns rader nyast först, tjugofem per sida', function 
         'amount' => 1250,
         'currency' => 'EUR',
         'item' => ['ulid' => $item->ulid, 'name' => 'Motorn'],
+        'attachments' => [],
     ]);
 });
 

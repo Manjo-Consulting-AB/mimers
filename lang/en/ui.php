@@ -4918,6 +4918,13 @@ return [
             'file_icon' => 'The file is shown as an icon',
             'pdf_fallback' => 'Cannot display the PDF? Download it instead.',
 
+            // Issue 573 · [[ADR-0109 Bilagor på transaktioner]] § Riktning 12:
+            // the heading over the transactions an attachment belongs to,
+            // shown in the attachments tab, on the container's Documents page
+            // and in the viewer. The rows themselves are the transaction's own
+            // words and numbers, so this is the block's only string.
+            'transactions_heading' => 'Transactions',
+
             'billing_note' => 'Storage is charged to the account below, not to the container owner.',
             'account' => 'The account that pays',
             'file' => 'Files',

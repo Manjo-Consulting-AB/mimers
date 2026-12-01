@@ -94,7 +94,14 @@ final class ListContainerCosts
      * Formen på varje rad, led för led — tabellens kontrakt:
      *
      *     {ulid, incurred_on: 'YYYY-MM-DD', description, supplier|null, amount,
-     *      currency, item: {ulid, name}}
+     *      currency, item: {ulid, name}, attachments: [{ulid, filename, kind}]}
+     *
+     * `attachments` är transaktionens levande bilagor (issue 573 · [[ADR-0109
+     * Bilagor på transaktioner]] § Riktning 12), sorterade på filnamn. De
+     * hämtas i EN fråga för hela sidan — kopplingarna och bilagorna läses med
+     * ett `whereIn` över sidans löpnummer — så tabellen kostar samma antal
+     * frågor med tio rader som med en, och en bilaga i papperskorgen faller
+     * bort i samma villkor som skrivningen prövar (Riktning 5).
      *
      * `amount` är heltalet i minsta valutaenhet, aldrig en formaterad sträng
      * ([[ADR-0016 Kostnadsregistrering]] § Konsekvenser) — formateringen sker i
@@ -128,6 +135,7 @@ final class ListContainerCosts
 
         $sidor = $query
             ->select([
+                'item_transaction.id as transaction_id',
                 'item_transaction.ulid',
                 'item_transaction.incurred_on',
                 'item_transaction.description',
@@ -143,6 +151,13 @@ final class ListContainerCosts
             ->orderByDesc('item_transaction.id')
             ->paginate(self::PER_PAGE);
 
+        // Bilagorna hämtas för HELA sidan i en fråga (issue 573 · ADR-0109
+        // § Riktning 12). `transaction_id` är sorteringsnyckeln och lämnar
+        // aldrig svaret — samma regel som `id` i ordningen ovan.
+        $attachments = $this->attachmentsFor(
+            $sidor->getCollection()->pluck('transaction_id')->map(static fn (mixed $id): int => (int) $id)->all(),
+        );
+
         // Raden byggs med uttryckliga omvandlingar: en `DB::table`-rad är
         // `mixed` i varje led, och formen är tabellens kontrakt — den ska stå
         // skriven, inte härledas.
@@ -157,7 +172,57 @@ final class ListContainerCosts
             'amount' => (int) $rad->amount,
             'currency' => (string) $rad->currency,
             'item' => ['ulid' => (string) $rad->item_ulid, 'name' => (string) $rad->item_name],
+            'attachments' => $attachments[(int) $rad->transaction_id] ?? [],
         ]);
+    }
+
+    /**
+     * Sidans bilagor, per transaktion: `{transaction_id: [{ulid, filename,
+     * kind}]}` med de levande bilagorna sorterade på filnamn (issue 573 ·
+     * ADR-0109 § Riktning 12).
+     *
+     * **Ett `whereIn` över hela sidan och inte en fråga per rad.** Det är
+     * hela skillnaden mellan ett konstant antal frågor och en N+1, och det är
+     * samma form som `ItemTransactionResource` läser relationen med.
+     *
+     * **Papperskorgen faller bort på båda leden.** Bilagans `deleted_at` står
+     * i villkoret, eftersom en rå `DB::table`-fråga inte bär SoftDeletes'
+     * globala scope — kopplingen syns bara när båda ändarna lever
+     * (Riktning 5). Transaktionen är redan filtrerad av frågan ovan.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, list<array{ulid: string, filename: string, kind: string}>>
+     */
+    private function attachmentsFor(array $transactionIds): array
+    {
+        if ($transactionIds === []) {
+            return [];
+        }
+
+        $rader = DB::table('item_transaction_attachment')
+            ->join('attachment', 'attachment.id', '=', 'item_transaction_attachment.attachment_id')
+            ->whereIn('item_transaction_attachment.item_transaction_id', $transactionIds)
+            ->whereNull('attachment.deleted_at')
+            ->orderBy('attachment.filename')
+            ->orderBy('attachment.id')
+            ->get([
+                'item_transaction_attachment.item_transaction_id as transaction_id',
+                'attachment.ulid',
+                'attachment.filename',
+                'attachment.kind',
+            ]);
+
+        $perTransaktion = [];
+
+        foreach ($rader as $rad) {
+            $perTransaktion[(int) $rad->transaction_id][] = [
+                'ulid' => (string) $rad->ulid,
+                'filename' => (string) $rad->filename,
+                'kind' => (string) $rad->kind,
+            ];
+        }
+
+        return $perTransaktion;
     }
 
     /**

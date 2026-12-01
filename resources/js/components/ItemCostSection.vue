@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
+import AttachmentViewer from './AttachmentViewer.vue';
 import TransactionForm from './TransactionForm.vue';
 import CurrencyField from './CurrencyField.vue';
 import FormField from './FormField.vue';
@@ -10,9 +11,11 @@ import TransactionDocuments from './TransactionDocuments.vue';
 import UiButton from './UiButton.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
 import UiEmptyState from './UiEmptyState.vue';
+import UiIcon from './UiIcon.vue';
 import UiInput from './UiInput.vue';
 import UiStat from './UiStat.vue';
 import { formatAmount, formatSignedAmount, unitPriceParts } from './TransactionDonut.vue';
+import { attachmentKindIcon, attachmentPreview } from './attachmentPresentation.js';
 import { formatDateOnly } from './itemPresentation.js';
 import { useIncludeChildren } from '../composables/useIncludeChildren.js';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -44,6 +47,14 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * som App\Support\Transaction\CostReport::totals() — och vyn ritar den utan att lägga
  * ihop något själv. En summa som räknades i vyn hade kunnat gå isär från
  * listan under sig, och två valutor summeras aldrig över.
+ *
+ * **De kopplade bilagorna står under beskrivningen** (issue 573 ·
+ * [[ADR-0109 Bilagor på transaktioner]] § Riktning 12). Raden bär bara
+ * `{ulid, filename, kind}` ur ItemTransactionResource, medan visaren behöver
+ * `mime_type` och bilagans varianter — de läses ur sidans egna proppar
+ * (`attachments` och `variants`), samma uppslag som bilagefliken gör. En
+ * bilaga som inte finns där är en ättlings, och då öppnas filens vanliga
+ * adress i stället: visaren kan inte avgöra vad den kan visa utan datan.
  *
  * **En ättlings rad går mot radens eget item.** `url()` bygger adressen ur
  * radens `item` när den finns, och `rowCan()` läser radens `can` — servern
@@ -159,6 +170,46 @@ const itemAttachments = computed(() => page.props.attachments ?? []);
 const maxUploadBytes = computed(() => page.props.maxUploadBytes ?? 0);
 const containerAccount = computed(() => page.props.container?.account ?? '');
 const containerIsInbox = computed(() => page.props.containerIsInbox ?? false);
+
+/*
+ * De kopplade bilagorna under varje transaktions beskrivning (issue 573 ·
+ * [[ADR-0109 Bilagor på transaktioner]] § Riktning 12). Raden bär bara
+ * `{ulid, filename, kind}` ur ItemTransactionResource; visaren behöver
+ * dessutom `mime_type` och bilagans varianter, och de finns i sidans
+ * `attachments`- och `variants`-proppar — samma uppslag som bilagefliken
+ * läser. En bilaga som inte finns där (en ättlings transaktion hör till ett
+ * annat item) öppnas genom filens vanliga adress, precis som en fil visaren
+ * inte kan visa.
+ */
+const attachmentVariants = computed(() => page.props.variants ?? {});
+const inlineEnabled = computed(() => page.props.inlineEnabled === true);
+const attachmentsByUlid = computed(() => Object.fromEntries(
+    itemAttachments.value.map((attachment) => [attachment.ulid, attachment]),
+));
+
+function attachmentPreviewFor(attachment) {
+    const full = attachmentsByUlid.value[attachment.ulid];
+
+    return full === undefined ? null : attachmentPreview(full, attachmentVariants.value, inlineEnabled.value);
+}
+
+function attachmentViewable(attachment) {
+    const preview = attachmentPreviewFor(attachment);
+
+    return preview !== null && (preview.image !== null || preview.frame !== null);
+}
+
+/* Bilagans vanliga adress — vägen vidare när visaren inte kan visa filen. */
+const fileUrl = (attachment) => `/files/${attachment.ulid}`;
+
+const viewerAttachment = ref(null);
+const viewerPreview = ref(null);
+const viewerElement = ref(null);
+
+function openAttachmentViewer(attachment, event) {
+    viewerPreview.value = attachmentPreviewFor(attachment);
+    viewerElement.value?.open(attachmentsByUlid.value[attachment.ulid] ?? attachment, event.currentTarget);
+}
 
 /*
  * Växeln *Include child items* (issue 1248 · [[ADR-0068 Itemets sida och
@@ -688,7 +739,54 @@ function destroy(cost) {
                 :class="{ 'bg-accent-soft': highlight.includes(cost.ulid) }"
             >
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span class="text-title text-ink">{{ cost.description }}</span>
+                    <!--
+                        Beskrivningen, och under den de kopplade bilagornas
+                        filnamn som länkar (issue 573 · [[ADR-0109 Bilagor på
+                        transaktioner]] § Riktning 12). Filnamnet öppnar
+                        bilagan i samma visare som bilagefliken — den här
+                        fliken har `attachments` och `variants` i sidans
+                        proppar. En fil visaren inte kan visa öppnas genom
+                        filens vanliga adress, som i bilagefliken.
+                    -->
+                    <span class="flex min-w-0 flex-col">
+                        <span class="text-title text-ink">{{ cost.description }}</span>
+
+                        <span
+                            v-if="(cost.attachments ?? []).length > 0"
+                            class="mt-1 flex flex-wrap items-center gap-x-3"
+                        >
+                            <template v-for="attachment in cost.attachments" :key="attachment.ulid">
+                                <button
+                                    v-if="attachmentViewable(attachment)"
+                                    type="button"
+                                    class="inline-flex min-h-11 items-center gap-1 text-meta text-accent hover:underline"
+                                    @click="openAttachmentViewer(attachment, $event)"
+                                >
+                                    <UiIcon
+                                        :name="attachmentKindIcon(attachment.kind)"
+                                        :size="16"
+                                        class="h-4 w-4 shrink-0"
+                                    />
+                                    {{ attachment.filename }}
+                                </button>
+
+                                <a
+                                    v-else
+                                    :href="fileUrl(attachment)"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex min-h-11 items-center gap-1 text-meta text-accent hover:underline"
+                                >
+                                    <UiIcon
+                                        :name="attachmentKindIcon(attachment.kind)"
+                                        :size="16"
+                                        class="h-4 w-4 shrink-0"
+                                    />
+                                    {{ attachment.filename }}
+                                </a>
+                            </template>
+                        </span>
+                    </span>
 
                     <!--
                         Platsen (issue 1248 · ADR-0068 § Uppföljning punkt 3):
@@ -905,6 +1003,20 @@ function destroy(cost) {
             :trigger="dialogTrigger"
             @confirm="discard"
             @cancel="confirmingCancel = false"
+        />
+
+        <!--
+            Visaren (issue 573 · ADR-0109 § Riktning 12): samma komponent som
+            bilagefliken och containerns *Documents* använder, en per sida.
+            Den får `container-ulid` och `item-ulid` så att bilagans
+            transaktioner i visaren leder till rätt flik.
+        -->
+        <AttachmentViewer
+            ref="viewerElement"
+            v-model:attachment="viewerAttachment"
+            :preview="viewerAttachment ? viewerPreview : null"
+            :container-ulid="containerUlid"
+            :item-ulid="itemUlid"
         />
     </section>
 </template>

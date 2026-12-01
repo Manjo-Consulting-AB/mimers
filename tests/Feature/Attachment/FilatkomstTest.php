@@ -547,6 +547,10 @@ it('A8 · ingen resurs som bär en bilaga innehåller content_hash eller storage
         'mime_type',
         'byte_size',
         'billed_account',
+        // Issue 573 · ADR-0109 § Riktning 12: bilagefliken ritar bilagans
+        // transaktioner, så ItemController eager-laddar relationen och
+        // AttachmentResource bär den.
+        'transactions',
         'created_at',
         'updated_at',
     ]);

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Transaction\CostReport;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Transaktionsraderna över flera containrar, en sida i taget — underlaget för
@@ -16,8 +17,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * Radmängden är `CostReport::rowsForContainers()`, alltså exakt den fråga
  * rapporten räknar ur — omfånget per container, levande items, filtren och
  * regeln att kategori bara gäller med exakt en container. Raden har
- * `ListContainerCosts`s form plus `container: {ulid, name}`. Femtio rader per
- * sida, nyast först, med `id` fallande som andrasortering.
+ * `ListContainerCosts`s form plus `container: {ulid, name}` — bilagorna
+ * inräknade (issue 573 · [[ADR-0109 Bilagor på transaktioner]] § Riktning 12).
+ * Femtio rader per sida, nyast först, med `id` fallande som andrasortering.
  *
  * `$scopes` är det anroparen får visa: den fria tabellen får `all`, en fråga
  * med filter får `reportable` (ADR-0103 Riktning 5). Den här klassen avgör
@@ -44,6 +46,7 @@ final class ListAccessibleTransactions
 
         $pages = $query
             ->select([
+                'item_transaction.id as transaction_id',
                 'item_transaction.ulid',
                 'item_transaction.incurred_on',
                 'item_transaction.description',
@@ -61,6 +64,10 @@ final class ListAccessibleTransactions
             ->orderByDesc('item_transaction.id')
             ->paginate(self::PER_PAGE);
 
+        $attachments = $this->attachmentsFor(
+            $pages->getCollection()->pluck('transaction_id')->map(static fn (mixed $id): int => (int) $id)->all(),
+        );
+
         return $pages->through(static fn (object $row): array => [
             'ulid' => (string) $row->ulid,
             'incurred_on' => substr((string) $row->incurred_on, 0, 10),
@@ -73,6 +80,49 @@ final class ListAccessibleTransactions
             'currency' => (string) $row->currency,
             'item' => ['ulid' => (string) $row->item_ulid, 'name' => (string) $row->item_name],
             'container' => ['ulid' => (string) $row->container_ulid, 'name' => (string) $row->container_name],
+            'attachments' => $attachments[(int) $row->transaction_id] ?? [],
         ]);
+    }
+
+    /**
+     * Sidans bilagor, per transaktion — samma fråga och samma skäl som
+     * `ListContainerCosts::attachmentsFor()` (issue 573 · ADR-0109
+     * § Riktning 12): ett `whereIn` över sidan, levande bilagor, sorterade på
+     * filnamn. Två avskrifter av frågan hade glidit isär, men de två
+     * actionsen äger var sin radform och delar därför bara regeln.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, list<array{ulid: string, filename: string, kind: string}>>
+     */
+    private function attachmentsFor(array $transactionIds): array
+    {
+        if ($transactionIds === []) {
+            return [];
+        }
+
+        $rader = DB::table('item_transaction_attachment')
+            ->join('attachment', 'attachment.id', '=', 'item_transaction_attachment.attachment_id')
+            ->whereIn('item_transaction_attachment.item_transaction_id', $transactionIds)
+            ->whereNull('attachment.deleted_at')
+            ->orderBy('attachment.filename')
+            ->orderBy('attachment.id')
+            ->get([
+                'item_transaction_attachment.item_transaction_id as transaction_id',
+                'attachment.ulid',
+                'attachment.filename',
+                'attachment.kind',
+            ]);
+
+        $perTransaktion = [];
+
+        foreach ($rader as $rad) {
+            $perTransaktion[(int) $rad->transaction_id][] = [
+                'ulid' => (string) $rad->ulid,
+                'filename' => (string) $rad->filename,
+                'kind' => (string) $rad->kind,
+            ];
+        }
+
+        return $perTransaktion;
     }
 }
