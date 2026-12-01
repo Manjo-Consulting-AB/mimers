@@ -1,6 +1,6 @@
 # ADR-0059 Kartan med en mitt
 
-**Status:** Antagen 2026-10-18 · Ersätter kolumnerna, *en öppen gren per nivå* och `?path=` i [[ADR-0046 Containerns karta]]; nodernas status, platsmarkeringen och läget i itemfliken gäller · § 3, 5 och 7 ändrade av [[ADR-0061 Kartans kort och kanter]]: öppna-ikonen i kortets hörn, ingen räknare för barn, böjda linjer med pilspetsar · Ändrar [[ADR-0058 Trädet som tabell]] § 7: kartan filtreras · Bygger vidare på [[ADR-0041 Itemets vy]], [[ADR-0040 Underträdets summor]] och [[ADR-0028 Åtkomst på itemnivå]] · § 6 och 10 ändrade av [[ADR-0067 Itemfliken utan listläge]]: länkarna leder till trädet · § 7 (ingen zoom) ändras av [[ADR-0082 Kartan är relationernas yta]]: gäller bara nivån *Focus* · [[ADR-index]]
+**Status:** Antagen 2026-10-18 · Ersätter kolumnerna, *en öppen gren per nivå* och `?path=` i [[ADR-0046 Containerns karta]]; nodernas status, platsmarkeringen och läget i itemfliken gäller · § 3, 5 och 7 ändrade av [[ADR-0061 Kartans kort och kanter]]: öppna-ikonen i kortets hörn, ingen räknare för barn, böjda linjer med pilspetsar · Ändrar [[ADR-0058 Trädet som tabell]] § 7: kartan filtreras · Bygger vidare på [[ADR-0041 Itemets vy]], [[ADR-0040 Underträdets summor]] och [[ADR-0028 Åtkomst på itemnivå]] · § 6 och 10 ändrade av [[ADR-0067 Itemfliken utan listläge]]: länkarna leder till trädet · § 7 (ingen zoom) ändras av [[ADR-0082 Kartan är relationernas yta]]: gäller bara nivån *Focus* · § 2 ändrad för pekskärm av [[ADR-0110 Kartans förhandsvisning]]: ett tryck öppnar förhandsvisningen med *Centre here* · `full=1` i adressen av [[ADR-0111 Kartan i helskärm]] · [[ADR-index]]
 
 Tonys beslut 2026-10-18, vid genomgången av `docs/Design/items-map.png`.
 
@@ -12,9 +12,9 @@ Mockupen ritar något annat: ett item i mitten med föräldrarna ovanför, barne
 
 ## Beslut
 
-**1. Kartläget är en fokuskarta med en mitt.** Mitten står i adressen som `?view=map&focus=<item-ULID>`. Utan `focus` är mitten containern, och under den står rötterna enligt rotregeln i ADR-0041. Med `focus` är mitten itemet, med föräldrarna ovanför, barnen under och de relaterade på sidorna. Kolumnerna, *en öppen gren per nivå* och kartans `?path=` utgår.
+**1. Kartläget är en fokuskarta med en mitt.** Mitten står i adressen som `?view=map&focus=<item-ULID>`. Utan `focus` är mitten containern, och under den står rötterna enligt rotregeln i ADR-0041. Med `focus` är mitten itemet, med föräldrarna ovanför, barnen under och de relaterade på sidorna. Kolumnerna, *en öppen gren per nivå* och kartans `?path=` utgår. Helskärmen står i samma adress som `full=1` ([[ADR-0111 Kartan i helskärm]] § 3).
 
-**2. Klick på en nod gör den till mitten.** Det är en länk med en ny `focus`, och den läggs alltså i webbläsarens historik. Bakåtknappen går till förra mitten och en omladdning visar samma mitt. Ett `focus` som inte finns, är raderat eller ligger utanför omfånget ger containern som mitt, utan fel och utan en rad om varför. Det är samma regel som för en kapad `?path=` i ADR-0046.
+**2. Klick på en nod gör den till mitten.** Det är en länk med en ny `focus`, och den läggs alltså i webbläsarens historik. Bakåtknappen går till förra mitten och en omladdning visar samma mitt. Ett `focus` som inte finns, är raderat eller ligger utanför omfånget ger containern som mitt, utan fel och utan en rad om varför. Det är samma regel som för en kapad `?path=` i ADR-0046. På pekskärm öppnar ett tryck i stället förhandsvisningens bottenark, där *Centre here* gör noden till mitten ([[ADR-0110 Kartans förhandsvisning]] § 10).
 
 **3. Varje nod har en öppna-ikon** som leder till itemets sida. Ikonen är en egen roll, `open`, kopierad från Lucide (`arrow-up-right`) enligt [[ADR-0057 Ikoner och typsnitt]] § 1. Noden och ikonen är två mål för tangentbordet. Noden centrerar och ikonen öppnar, och ikonen har ett `aria-label` som namnger itemet.
 
