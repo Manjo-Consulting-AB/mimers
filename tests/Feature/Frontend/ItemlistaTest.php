@@ -545,7 +545,7 @@ it('ritar filterraden i båda lägena', function () {
     $vy = itemlistaKod();
 
     $trad = strpos($vy, '<section v-if="view === \'tree\'"');
-    $karta = strpos($vy, '<section v-else class="mt-6">');
+    $karta = strpos($vy, '<section v-else class="mt-6" :class="full ? \'flex min-h-0 flex-1 flex-col\' : \'\'">');
 
     expect($trad)->not->toBeFalse()
         ->and($karta)->toBeGreaterThan((int) $trad);

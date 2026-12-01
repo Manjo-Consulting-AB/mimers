@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowReactive, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force';
 import { useTranslations } from '../composables/useTranslations.js';
+import UiIcon from './UiIcon.vue';
 import { loadIcon } from './itemIconPresentation.js';
 
 /*
@@ -65,6 +66,13 @@ const props = defineProps({
     query: { type: String, default: null },
     /* Containern är över taket: en mening i stället för grafen. */
     truncated: { type: Boolean, default: false },
+    /*
+     * Helskärmen (issue 575 · [[ADR-0111 Kartan i helskärm]] § 3, 5 och 8):
+     * sant när grafen står i lagret. Nodernas adresser bär då `full=1`, och
+     * ramen fyller ytan som finns kvar under kontrollerna i stället för
+     * `clamp(...)`.
+     */
+    fullscreen: { type: Boolean, default: false },
 });
 
 const whole = computed(() => props.mode === 'container');
@@ -280,6 +288,9 @@ const lines = computed(() => props.edges
     })));
 
 /* Sökningen: en nod är en träff när namnet innehåller `q` (skiftlägesfritt). */
+/* Helskärmen, som samma slag av svans som filtret: `&full=1` eller ingenting. */
+const fullTail = computed(() => (props.fullscreen ? '&full=1' : ''));
+
 const needle = computed(() => (props.query ?? '').trim().toLowerCase());
 
 function isHit(node) {
@@ -294,8 +305,8 @@ const placed = computed(() => props.nodes.map((node) => ({
     tone: TONE_CLASS[node.icon_color] ?? TONE_CLASS.slate,
     short: shortName(node.name),
     href: whole.value
-        ? `/containers/${props.containerUlid}/items?view=map&focus=${node.ulid}`
-        : `/containers/${props.containerUlid}/items?view=map&focus=${node.ulid}&depth=linked`,
+        ? `/containers/${props.containerUlid}/items?view=map&focus=${node.ulid}${fullTail.value}`
+        : `/containers/${props.containerUlid}/items?view=map&focus=${node.ulid}&depth=linked${fullTail.value}`,
     hit: isHit(node),
     statusLabel: t(`item.graph.status.${node.status === 'overdue' ? 'overdue' : 'ok'}`),
 })));
@@ -446,6 +457,16 @@ function zoomButton(factor) {
     zoomAround(factor, viewCenter.value.x, viewCenter.value.y);
 }
 
+/*
+ * *Fit to screen* (issue 575 · [[ADR-0111 Kartan i helskärm]] § 5): vyn
+ * återgår till `{k: 1, x: 0, y: 0}`, som visar hela `viewBox`. Tangenten `0`
+ * betyder fortfarande *tillbaka till mitten* och rörs inte; *Fit* får ingen
+ * egen tangent.
+ */
+function fitToScreen() {
+    view.value = { k: 1, x: 0, y: 0 };
+}
+
 function pointOf(event) {
     const rect = svg.value.getBoundingClientRect();
     const scale = unitsPerPixel();
@@ -578,14 +599,14 @@ function go(event, href) {
 </script>
 
 <template>
-    <div class="hidden md:block">
+    <div class="hidden md:block" :class="fullscreen ? 'min-h-0 flex-1' : ''">
         <p
             v-if="truncated"
             data-item-graph-truncated
             class="rounded-card border border-border bg-surface p-4 text-sm text-ink-muted"
         >{{ t('item.graph.truncated') }}</p>
 
-        <div v-else class="relative">
+        <div v-else class="relative" :class="fullscreen ? 'h-full' : ''">
             <svg
                 ref="svg"
                 :viewBox="viewBox"
@@ -593,6 +614,7 @@ function go(event, href) {
                 :aria-label="whole ? t('item.graph.label_all') : t('item.graph.label', { name: centerName })"
                 data-item-graph
                 class="hidden h-[clamp(32rem,calc(100dvh-14rem),56rem)] w-full touch-none cursor-grab rounded-card border border-border bg-surface md:block"
+                :style="fullscreen ? { height: '100%' } : null"
                 preserveAspectRatio="xMidYMid meet"
                 :tabindex="0"
                 @wheel="onWheel($event)"
@@ -736,6 +758,21 @@ function go(event, href) {
                     class="flex h-11 w-11 items-center justify-center rounded-card border border-border bg-surface text-lg font-semibold text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus"
                     @click="zoomButton(1 / ZOOM_STEP)"
                 >&minus;</button>
+                <!--
+                    *Fit to screen* (issue 575 · [[ADR-0111 Kartan i
+                    helskärm]] § 5): samma form som `+` och `−`, men utan
+                    tangent. Den visas i båda lägena — den behövs lika mycket
+                    utanför lagret.
+                -->
+                <button
+                    type="button"
+                    :aria-label="t('item.graph.fit')"
+                    :title="t('item.graph.fit')"
+                    class="flex h-11 w-11 items-center justify-center rounded-card border border-border bg-surface text-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus"
+                    @click="fitToScreen"
+                >
+                    <UiIcon name="fit" :size="16" />
+                </button>
             </div>
         </div>
     </div>

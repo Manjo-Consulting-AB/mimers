@@ -41,6 +41,12 @@ const props = defineProps({
     filterQuery: { type: String, default: '' },
     /* Filtren uppräknade, ur `filterSummary` — listans tomma mening. */
     summary: { type: String, required: true },
+    /*
+     * Helskärmen (issue 575 · [[ADR-0111 Kartan i helskärm]] § 3): en träff
+     * är en adress kartan bygger, och `full=1` följer med den. *Show all N in
+     * tree* lämnar kartan och bär den därför inte.
+     */
+    fullscreen: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -50,8 +56,11 @@ const base = computed(() => `/containers/${props.containerUlid}/items`);
 /* Samma form som växelns `filterTail`: `&` och strängen, eller ingenting. */
 const filterTail = computed(() => (props.filterQuery === '' ? '' : `&${props.filterQuery}`));
 
+/* Helskärmen, som samma slag av svans: `&full=1` eller ingenting. */
+const fullTail = computed(() => (props.fullscreen ? '&full=1' : ''));
+
 /* En träff centrerar kartan och behåller filtret i adressen. */
-const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}`;
+const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}${fullTail.value}`;
 
 /* Trädet med samma filter — ingen `view`, som växelns *Träd*. */
 const treeHref = computed(

@@ -318,4 +318,25 @@ export const icons = {
         ['path', { d: 'M12 16v-4' }],
         ['path', { d: 'M12 8h.01' }],
     ],
+    // maximize-2 · lucide-static 1.59.0
+    fullscreen: [
+        ['path', { d: 'M15 3h6v6' }],
+        ['path', { d: 'm21 3-7 7' }],
+        ['path', { d: 'm3 21 7-7' }],
+        ['path', { d: 'M9 21H3v-6' }],
+    ],
+    // minimize-2 · lucide-static 1.59.0
+    'fullscreen-exit': [
+        ['path', { d: 'm14 10 7-7' }],
+        ['path', { d: 'M20 10h-6V4' }],
+        ['path', { d: 'm3 21 7-7' }],
+        ['path', { d: 'M4 14h6v6' }],
+    ],
+    // maximize · lucide-static 1.59.0
+    fit: [
+        ['path', { d: 'M8 3H5a2 2 0 0 0-2 2v3' }],
+        ['path', { d: 'M21 8V5a2 2 0 0 0-2-2h-3' }],
+        ['path', { d: 'M3 16v3a2 2 0 0 0 2 2h3' }],
+        ['path', { d: 'M16 21h3a2 2 0 0 0 2-2v-3' }],
+    ],
 };

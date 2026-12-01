@@ -562,7 +562,7 @@ it('lämnar containerkartan oförändrad utan compact', function () {
         ->toContain('items-end gap-3 md:flex')
         ->toContain('items-start gap-3 md:flex')
         ->toContain('flex w-full items-center justify-center md:mt-14 md:gap-12')
-        ->toContain('const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}`;');
+        ->toContain('const focusHref = (node) => `${base.value}?view=map&focus=${node.ulid}${filterTail.value}${fullTail.value}`;');
 });
 
 // --- ytorna: panelen och fokusläget --------------------------------------

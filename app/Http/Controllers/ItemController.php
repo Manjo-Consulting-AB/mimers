@@ -566,6 +566,13 @@ class ItemController extends Controller
             // fråga som `structure` och `map` nedan.
             'view' => $view,
 
+            // Helskärmen (issue 575 · [[ADR-0111 Kartan i helskärm]] § 3):
+            // läget står i adressen som `full=1`, på samma sätt som `focus`
+            // och `depth`, så att ett nivåbyte och en omladdning behåller
+            // det. Sant bara i kartläget: under `md:` och i trädet är `full`
+            // utan betydelse, och vyn ritar då normalläget med adressen kvar.
+            'fullscreen' => $view === 'map' && $request->query('full') === '1',
+
             // Strukturen, och BARA i trädläget (samma linje som historikens
             // rader i show(): en yta som inte ritas ska inte kosta en fråga).
             // Upplösningen är issue 94:s — App\Actions\Item\ResolveItemTree,

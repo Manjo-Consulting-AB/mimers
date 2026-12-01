@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import ContainerLayout from '../../../layouts/ContainerLayout.vue';
 import InlineCreate from '../../../components/InlineCreate.vue';
@@ -9,10 +9,12 @@ import ItemForm from '../../../components/ItemForm.vue';
 import ItemGraph from '../../../components/ItemGraph.vue';
 import ItemMap from '../../../components/ItemMap.vue';
 import ItemMapDepthSwitch from '../../../components/ItemMapDepthSwitch.vue';
+import ItemMapFullscreen from '../../../components/ItemMapFullscreen.vue';
 import ItemMapHits from '../../../components/ItemMapHits.vue';
 import ItemTreeTable from '../../../components/ItemTreeTable.vue';
 import ItemViewSwitch from '../../../components/ItemViewSwitch.vue';
 import UiConfirmDialog from '../../../components/UiConfirmDialog.vue';
+import UiIcon from '../../../components/UiIcon.vue';
 import { activeFilters, filterSummary } from '../../../components/itemFilter.js';
 import { useInlineCreate } from '../../../composables/useInlineCreate.js';
 import { useTranslations } from '../../../composables/useTranslations.js';
@@ -180,6 +182,13 @@ const props = defineProps({
      * `tree` — och vyn faller därför aldrig tillbaka själv på något eget.
      */
     view: { type: String, required: true },
+    /*
+     * Kartan i helskärm (issue 575 · [[ADR-0111 Kartan i helskärm]] § 3):
+     * sant bara när adressen bär `view=map&full=1`. Läget står i adressen av
+     * samma skäl som `view` och `focus` — en omladdning och ett nivåbyte
+     * behåller det — och vyn håller inget eget tillstånd för det.
+     */
+    fullscreen: { type: Boolean, default: false },
     /*
      * Containerns struktur i trädläget, ur App\Actions\Item\ResolveItemTree:
      * `{ulid, name, match, children}` per nod, rötterna enligt [[ADR-0041
@@ -484,6 +493,68 @@ const filterQuery = computed(() => {
 });
 
 /*
+ * Helskärmen (issue 575 · [[ADR-0111 Kartan i helskärm]] § 3): läget slås på
+ * och av direkt i klienten, och adressen följer efter med en GET och
+ * `replace`. `preserveState` håller kvar samma sidinstans — och därmed kartans
+ * zoom och position — och `replace` gör att läget inte skapar en post i
+ * historiken. `page.url` är Inertias läsning av adressen, så filtret och
+ * nivån som redan står där följer med oförändrade.
+ */
+const full = ref(props.fullscreen);
+const fullPending = ref(false);
+const fullButton = ref(null);
+
+watch(() => props.fullscreen, (value) => {
+    full.value = value;
+});
+
+/* `full=1` i varje adress kartan själv bygger, och ingenting annars. */
+const fullTail = computed(() => (full.value ? '&full=1' : ''));
+
+function fullscreenUrl(on) {
+    const [path, query = ''] = page.url.split('?');
+    const params = new URLSearchParams(query);
+
+    if (on) {
+        params.set('full', '1');
+    } else {
+        params.delete('full');
+    }
+
+    const search = params.toString();
+
+    return search === '' ? path : `${path}?${search}`;
+}
+
+function toggleFullscreen() {
+    full.value = ! full.value;
+
+    router.get(fullscreenUrl(full.value), {}, {
+        replace: true,
+        preserveState: true,
+        preserveScroll: true,
+        onStart: () => { fullPending.value = true; },
+        onFinish: () => {
+            fullPending.value = false;
+
+            /*
+             * Samma element i båda lägena: fokus står kvar på knappen, också
+             * när Escape stängde lagret.
+             */
+            nextTick(() => fullButton.value?.focus());
+        },
+    });
+}
+
+function exitFullscreen() {
+    if (! full.value) {
+        return;
+    }
+
+    toggleFullscreen();
+}
+
+/*
  * Växelns lägen, i ritad ordning. Det FÖRSTA är förvalet och skrivs utan
  * `view` — samma val som ItemTabs gör med `tab` (issue 100 och 102).
  */
@@ -516,15 +587,15 @@ const depthLevels = computed(() => {
     const tail = query === '' ? '' : `&${query}`;
     const focus = props.map?.center.kind === 'item' ? `&focus=${props.map.center.ulid}` : '';
     const levels = [
-        { key: 'focus', label: t('item.depth.focus'), href: `${base.value}?view=map${focus}${tail}` },
+        { key: 'focus', label: t('item.depth.focus'), href: `${base.value}?view=map${focus}${tail}${fullTail.value}` },
     ];
 
     // *Neighbourhood* har ett item som mitt; kring containern finns den inte.
     if (focus !== '') {
-        levels.push({ key: 'neighbourhood', label: t('item.depth.neighbourhood'), href: `${base.value}?view=map${focus}&depth=linked${tail}` });
+        levels.push({ key: 'neighbourhood', label: t('item.depth.neighbourhood'), href: `${base.value}?view=map${focus}&depth=linked${tail}${fullTail.value}` });
     }
 
-    levels.push({ key: 'all', label: t('item.depth.all'), href: `${base.value}?view=map${focus}&depth=all${tail}` });
+    levels.push({ key: 'all', label: t('item.depth.all'), href: `${base.value}?view=map${focus}&depth=all${tail}${fullTail.value}` });
 
     return levels;
 });
@@ -595,6 +666,18 @@ const overflowHref = computed(() => base.value);
         *Collapse all* när trädet är öppet; en andra tryckning återgår till
         utgångsläget. Den ritas med `v-if` på läget.
     -->
+    <!--
+        Helskärmen (issue 575 · [[ADR-0111 Kartan i helskärm]] § 1 och 2):
+        kartans yta — filterraden, träfflistan, nivåväxeln och kartan — ligger
+        i samma `ItemMapFullscreen`, och i kartläget flyttas hela ytan till ett
+        lager över skalet. Slotten monteras aldrig om: `Teleport` flyttar
+        samma DOM-träd, och därför finns zoom, position och fokus kvar.
+        Trädläget ritar samma sak på samma plats; lagret är då avstängt.
+    -->
+    <ItemMapFullscreen
+        :fullscreen="view === 'map' && full"
+        @close="exitFullscreen"
+    >
     <div
         class="mt-6 flex flex-wrap items-end gap-3 [&>div]:order-last [&>div]:w-full [&>form]:mt-0 [&>form]:min-w-0 [&>form]:flex-1 [&>p]:order-last [&>p]:w-full"
     >
@@ -613,6 +696,7 @@ const overflowHref = computed(() => base.value);
             :fields="filterFields"
             :filter="filter"
             :view="view === 'map' ? 'map' : null"
+            :fullscreen="view === 'map' && full"
         />
 
         <!--
@@ -737,8 +821,8 @@ const overflowHref = computed(() => base.value);
         (issue 73 § Beslut 6). Ett filter UTAN träffar är däremot den tomma
         texten, ritad av `ItemMapHits` på samma sätt som trädet.
     -->
-    <section v-else class="mt-6">
-        <div class="flex flex-col gap-4 md:flex-row md:items-start">
+    <section v-else class="mt-6" :class="full ? 'flex min-h-0 flex-1 flex-col' : ''">
+        <div class="flex flex-col gap-4 md:flex-row md:items-start" :class="full ? 'min-h-0 flex-1' : ''">
             <ItemMapHits
                 v-if="hits !== null"
                 :hits="hits"
@@ -746,20 +830,41 @@ const overflowHref = computed(() => base.value);
                 :container-ulid="container.ulid"
                 :filter-query="filterQuery"
                 :summary="summary"
+                :fullscreen="full"
             />
 
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1" :class="full ? 'flex min-h-0 flex-col' : ''">
                 <!--
                     Växeln och grannskapet finns från `md:` (§ 7); under `md:`
                     ritas ingen växel och kartan nedan är *Focus*, även när
                     `depth` står i adressen.
+
+                    Helskärmsknappen står till höger i samma rad (issue 575 ·
+                    [[ADR-0111 Kartan i helskärm]] § 5). Det är SAMMA element
+                    i båda lägena — bara ordet och ikonen byts — så fokus
+                    stannar på det när läget slås på och av. Raden och knappen
+                    finns bara från `md:`, som växeln.
                 -->
-                <ItemMapDepthSwitch
-                    :levels="depthLevels"
-                    :current="depthCurrent"
-                    :label="t('item.depth.label')"
-                    class="mb-3"
-                />
+                <div class="mb-3 hidden items-center justify-between gap-2 md:flex">
+                    <ItemMapDepthSwitch
+                        :levels="depthLevels"
+                        :current="depthCurrent"
+                        :label="t('item.depth.label')"
+                    />
+
+                    <button
+                        ref="fullButton"
+                        type="button"
+                        :disabled="fullPending"
+                        :aria-label="full ? t('item.map.exit_fullscreen') : t('item.map.fullscreen')"
+                        :title="full ? t('item.map.exit_fullscreen') : t('item.map.fullscreen')"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-control border border-border px-3 font-medium text-ink outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        @click="toggleFullscreen"
+                    >
+                        <UiIcon :name="full ? 'fullscreen-exit' : 'fullscreen'" :size="16" />
+                        {{ full ? t('item.map.exit_fullscreen') : t('item.map.fullscreen') }}
+                    </button>
+                </div>
 
                 <ItemGraph
                     v-if="showGraph"
@@ -768,6 +873,7 @@ const overflowHref = computed(() => base.value);
                     :truncated="neighbourhood.truncated"
                     :center="map.center.ulid"
                     :container-ulid="container.ulid"
+                    :fullscreen="full"
                 />
 
                 <ItemGraph
@@ -779,9 +885,13 @@ const overflowHref = computed(() => base.value);
                     :center="map.center.kind === 'item' ? map.center.ulid : null"
                     :query="filter.q"
                     :container-ulid="container.ulid"
+                    :fullscreen="full"
                 />
 
-                <div :class="showGraph || showWhole ? 'md:hidden' : ''">
+                <div
+                    :class="showGraph || showWhole ? 'md:hidden' : ''"
+                    :style="full ? { minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column' } : null"
+                >
                     <ItemMap
                         :map="map"
                         :statuses="statuses"
@@ -791,11 +901,14 @@ const overflowHref = computed(() => base.value);
                         :expanded="expanded"
                         :unlinkable="unlinkable"
                         :link-form="linkForm"
+                        :fullscreen="full"
                     />
                 </div>
             </div>
         </div>
     </section>
+
+    </ItemMapFullscreen>
 
     <!-- Frågan före ett byte av öppet formulär (issue 1164). -->
     <UiConfirmDialog
