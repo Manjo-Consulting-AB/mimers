@@ -54,13 +54,15 @@ it('renderar Help med nio kategorier och ankarkartan för en gäst och en inlogg
         ->where('categories.0.title', 'Getting started')
         ->where('categories.0.description', 'The basics of Mimers, containers and items.')
         ->where('categories.0.count', 6)
+        // Agentkategorin fick frågan om gränserna i issue 579.
+        ->where('categories.7.count', 8)
         ->where('categories.8.id', 'privacy-and-data')
         ->where('categories.8.count', 6)
         // De gamla adresserna: en fråga och en kategori, ur kartan.
         ->where('anchors.how-do-i-share-a-container', '/help/sharing#how-do-i-share-a-container')
         ->where('anchors.sharing', '/help/sharing')
-        // En post för varje artikel (66) och varje kategori (9).
-        ->has('anchors', 75);
+        // En post för varje artikel (67) och varje kategori (9).
+        ->has('anchors', 76);
 
     get('/help')->assertOk()->assertInertia($kontroll);
     actingAs(User::factory()->create())->get('/help')->assertOk()->assertInertia($kontroll);
@@ -140,8 +142,8 @@ it('tar bort script och javascript-länkar ur markdown', function () {
     expect($html)->not->toContain('javascript:');
 });
 
-it('har 66 artikelfiler och inget kvar av de gamla kategorifilerna', function () {
-    expect(glob(lang_path('en/help/articles/*.md')))->toHaveCount(66);
+it('har 67 artikelfiler och inget kvar av de gamla kategorifilerna', function () {
+    expect(glob(lang_path('en/help/articles/*.md')))->toHaveCount(67);
     expect(glob(lang_path('en/help/*.md')))->toBe([]);
     expect(is_file(lang_path('en/help/categories.yaml')))->toBeTrue();
     expect(is_file(lang_path('en/help/synonyms.yaml')))->toBeTrue();
@@ -161,7 +163,7 @@ it('har 66 artikelfiler och inget kvar av de gamla kategorifilerna', function ()
 it('låter varje artikel-id vara Str::slug av titeln', function () {
     $artiklar = (new HelpLibrary)->catalog('en')->articles();
 
-    expect($artiklar)->toHaveCount(66);
+    expect($artiklar)->toHaveCount(67);
 
     // Undantag: titeln på kostnadsartikeln utvidgades (ADR-0102) men id:t
     // står kvar så att länkarna inte går sönder.
@@ -244,6 +246,7 @@ it('har exakt de gamla ankarna som artikel-id:n', function () {
         'how-do-i-control-what-an-ai-agent-can-access',
         'can-other-peoples-ai-agents-access-a-shared-container',
         'what-can-an-ai-agent-do-in-my-containers',
+        'is-there-a-limit-to-how-much-an-ai-agent-can-do',
         'how-do-i-stop-an-ai-agent',
         'can-i-see-what-an-ai-agent-has-done',
         'what-happens-if-an-ai-agent-changes-or-deletes-something-by-mistake',
