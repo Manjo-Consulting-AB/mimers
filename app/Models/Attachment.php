@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\RouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -167,5 +168,25 @@ class Attachment extends Model
     public function billedAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'billed_account_id');
+    }
+
+    /**
+     * Transaktionerna bilagan är kopplad till, över
+     * `item_transaction_attachment` (issue 570 · [[ADR-0109 Bilagor på
+     * transaktioner]] § Riktning 1). Bara en itembilaga kan ha kopplingar;
+     * en container- eller personbilaga har `item_id = NULL` och kan aldrig
+     * kopplas (Riktning 2).
+     *
+     * ItemTransaction bär SoftDeletes, så relationens fråga filtrerar bort en
+     * transaktion i papperskorgen — kopplingen syns bara när båda ändarna
+     * lever (Riktning 5). Det är inget eget villkor här; det följer av
+     * modellen.
+     *
+     * @return BelongsToMany<ItemTransaction, $this>
+     */
+    public function transactions(): BelongsToMany
+    {
+        return $this->belongsToMany(ItemTransaction::class, 'item_transaction_attachment')
+            ->withPivot('created_at');
     }
 }

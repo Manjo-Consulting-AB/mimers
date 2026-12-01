@@ -100,6 +100,12 @@ class StoreItemTransactionRequest extends FormRequest
             'kind' => ['nullable', 'in:expense,income'],
             'quantity' => ['nullable', 'numeric', 'gt:0', 'max:999999999999.999999', 'decimal:0,6'],
             'counterparty' => ['nullable', 'string', 'max:255'],
+            // Bilagorna på samma item (issue 570 · ADR-0109 § Riktning 10).
+            // Formen prövas här; att varje ULID är en levande bilaga på just
+            // det här itemet prövas i App\Actions\Transaction\
+            // SyncTransactionAttachments, som är ensam om den regeln.
+            'attachment_ids' => ['sometimes', 'array', 'max:20'],
+            'attachment_ids.*' => ['string', 'distinct'],
             // Returadressen (issue 369 · M56). Formen prövas inte här: den
             // avgörs av TaskCreateController::safeReturn() i kontrollern, och
             // en adress som inte godkänns faller tyst tillbaka på itemets flik.

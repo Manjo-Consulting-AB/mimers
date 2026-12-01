@@ -116,6 +116,18 @@ class MoveAttachment
             $rad->billed_account_id = $newOwnerId;
             $rad->save();
 
+            // Kopplingarna till transaktioner raderas hårt i SAMMA
+            // databastransaktion som flytten (issue 570 · [[ADR-0109 Bilagor
+            // på transaktioner]] § Riktning 7). Det gäller varje koppling,
+            // också den till en transaktion i papperskorgen: bilagan hör nu
+            // till ett annat item, och en koppling på det gamla itemet vore
+            // fel. Anropet ligger efter kvotprövningen, så en flytt som
+            // kastar lämnar kopplingarna kvar. En flytt tillbaka gör
+            // kopplingen om, inte återställd.
+            DB::table('item_transaction_attachment')
+                ->where('attachment_id', $rad->getKey())
+                ->delete();
+
             // Bytena flyttas i SAMMA transaktion som raden (issue 26a).
             // Ingen ändring när ägaren står kvar — en flytt inom samma
             // container rör alltså ingen räknare alls.
