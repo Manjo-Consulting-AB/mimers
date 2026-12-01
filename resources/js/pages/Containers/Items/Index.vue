@@ -527,6 +527,15 @@ function fullscreenUrl(on) {
 }
 
 function toggleFullscreen() {
+    /*
+     * Besöket är på väg. En vakt här i stället för `disabled` på knappen:
+     * knappen är samma element i båda lägena och behåller fokus under
+     * adressvisiten (§ 3).
+     */
+    if (fullPending.value) {
+        return;
+    }
+
     full.value = ! full.value;
 
     router.get(fullscreenUrl(full.value), {}, {
@@ -844,6 +853,12 @@ const overflowHref = computed(() => base.value);
                     i båda lägena — bara ordet och ikonen byts — så fokus
                     stannar på det när läget slås på och av. Raden och knappen
                     finns bara från `md:`, som växeln.
+
+                    Vänteläget står i `aria-disabled` och `:pending`, aldrig i
+                    `disabled`: en inaktiverad knapp lämnar fokus till `body`,
+                    och då är det inte längre samma element (samma form som
+                    klockan i NotificationBell, granskningen av #1315). Klicket
+                    ignoreras i stället av vakten i `toggleFullscreen`.
                 -->
                 <div class="mb-3 hidden items-center justify-between gap-2 md:flex">
                     <ItemMapDepthSwitch
@@ -855,10 +870,11 @@ const overflowHref = computed(() => base.value);
                     <button
                         ref="fullButton"
                         type="button"
-                        :disabled="fullPending"
+                        :aria-disabled="fullPending"
+                        :pending="fullPending"
                         :aria-label="full ? t('item.map.exit_fullscreen') : t('item.map.fullscreen')"
                         :title="full ? t('item.map.exit_fullscreen') : t('item.map.fullscreen')"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-control border border-border px-3 font-medium text-ink outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-control border border-border px-3 font-medium text-ink outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 aria-disabled:opacity-60"
                         @click="toggleFullscreen"
                     >
                         <UiIcon :name="full ? 'fullscreen-exit' : 'fullscreen'" :size="16" />

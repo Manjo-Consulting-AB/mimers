@@ -247,7 +247,21 @@ it('stanger med Escape i lagret och lamnar fokus pa knappen', function () {
 
     expect($kod)->toContain('@keydown="onKeydown"')
         ->toContain("event.key !== 'Escape'")
-        ->toContain("emit('close')");
+        ->toContain("emit('close')")
+        // Under `md:` finns inget läge att lämna, och adressen står kvar.
+        ->toContain('! active.value')
+        // Ett inre lager går före: Escape i en öppen `<dialog>` bubblar hit
+        // men får inte stänga helskärmen samtidigt.
+        ->toContain('event.defaultPrevented')
+        ->toContain("closest?.('dialog[open]')");
+
+    // Vakterna står före `emit('close')`, annars stängs lagret ändå.
+    $vakt = strpos($kod, 'event.defaultPrevented');
+    $stang = strpos($kod, "emit('close')");
+
+    expect($vakt)->not->toBeFalse()
+        ->and($stang)->not->toBeFalse()
+        ->and((int) $vakt)->toBeLessThan((int) $stang);
 
     $vy = helskarmKod('pages/Containers/Items/Index.vue');
 

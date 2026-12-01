@@ -26,9 +26,11 @@ import { useTranslations } from '../composables/useTranslations.js';
  * än `md:` — det sista följer av att `active` blir falskt.
  *
  * **Escape lyssnas på lagret.** Lyssnaren sitter här och inte på `window`, så
- * ett inre lager — förhandsvisningen — hinner hantera tangenten och stoppa
- * den först (§ 7). Komponenten stänger ingenting själv: den säger till, och
- * anroparen äger adressen och fokus.
+ * ett inre lager — förhandsvisningen — hinner hantera tangenten först (§ 7).
+ * En öppen `<dialog>` inne i lagret stoppar inte tangenten själv, så
+ * lyssnaren hoppar också över Escape när målet ligger i en öppen dialog.
+ * Komponenten stänger ingenting själv: den säger till, och anroparen äger
+ * adressen och fokus.
  */
 const props = defineProps({
     /* Läget är på: adressen bär `full=1` och ytan är kartan. */
@@ -91,7 +93,22 @@ onBeforeUnmount(() => {
 });
 
 function onKeydown(event) {
-    if (event.key !== 'Escape') {
+    /*
+     * Under `md:` finns inget läge att lämna, och adressen ska stå kvar
+     * (§ 5). Utan vakten skulle en Escape där ändå ta bort `full=1` ur
+     * adressen genom anroparens `close`.
+     */
+    if (event.key !== 'Escape' || ! active.value) {
+        return;
+    }
+
+    /*
+     * Ett inre lager går före (§ 7). Escape som stänger en öppen `<dialog>` —
+     * bekräftelserutan eller relationsformuläret — bubblar hit, och
+     * helskärmen ska stanna när dialogen stängs. Samma sak om tangenten redan
+     * är hanterad.
+     */
+    if (event.defaultPrevented || event.target?.closest?.('dialog[open]')) {
         return;
     }
 
