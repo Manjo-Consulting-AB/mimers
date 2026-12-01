@@ -886,3 +886,25 @@ it('ritar tomläget som en rubrik med vägledning och en vanlig länk', function
         ->toContain('inline-flex min-h-11 items-center text-blue-700 hover:underline');
     expect($åtgärd)->not->toContain('<Link');
 });
+
+/*
+ * Klart när (issue 2004): fältet binds med `v-model` mot en lokal `ref` och
+ * har ingen `:value="query"`.
+ *
+ * `pending = true` i submit ritar om komponenten innan webbläsaren läser
+ * formuläret, och Vue skriver alltid tillbaka en bunden `value` vid
+ * omritningen. Med `:value` ur serverns `q` — tom utanför söksidan — blev
+ * det skrivna ordet `''`, och varje sökning skickades som `q=`. Provet läser
+ * koden utan kommentarer, eftersom docblocken beskriver just det mönstret.
+ */
+it('behåller det skrivna sökordet när formuläret skickas', function () {
+    $sök = File::get(resource_path('js/components/SearchField.vue'));
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', $sök);
+    $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
+
+    expect($kod)->toContain("const query = ref(page.props.q ?? '')")
+        ->toContain('v-model="query"')
+        ->toContain('@submit="pending = true"');
+
+    expect($kod)->not->toContain(':value=');
+});
