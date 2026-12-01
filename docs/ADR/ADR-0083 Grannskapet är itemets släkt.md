@@ -1,6 +1,6 @@
 # ADR-0083 Grannskapet är itemets släkt
 
-**Status:** Antagen 2026-11-16 · Ändrar [[ADR-0082 Kartan är relationernas yta]] § 4 (`depth=2`), § 5 (*två steg*, *kraftbaserad*) och § 9 (`d3-force` för *Neighbourhood*) · Bygger vidare på [[ADR-0028 Åtkomst på itemnivå]] och [[ADR-0061 Kartans kort och kanter]] · Noden delas med *Whole container* genom [[ADR-0084 Hela containern med itemets ikon]] · [[ADR-index]]
+**Status:** Antagen 2026-11-16 · Ändrar [[ADR-0082 Kartan är relationernas yta]] § 4 (`depth=2`), § 5 (*två steg*, *kraftbaserad*) och § 9 (`d3-force` för *Neighbourhood*) · Bygger vidare på [[ADR-0028 Åtkomst på itemnivå]] och [[ADR-0061 Kartans kort och kanter]] · Noden delas med *Whole container* genom [[ADR-0084 Hela containern med itemets ikon]] · § 6 (etiketten vid hovring) ändrad av [[ADR-0110 Kartans förhandsvisning]] · [[ADR-index]]
 
 Tonys beslut 2026-11-16, efter att ha sett nivån *Neighbourhood* byggd i [[M62 Kartan är relationernas yta]] § 393.
 
@@ -24,7 +24,7 @@ Av kortaste avstånd följer att en kant bara kan gå mellan två noder på samm
 
 **5. Linjerna är oförändrade.** [[ADR-0061 Kartans kort och kanter]] § 5 gäller: heldragna till föräldrar och barn, streckade till de relaterade, inga pilspetsar.
 
-**6. Noden är itemets ikon.** Varje nod ritas med itemets valda ikon i dess färg (`icon`, `icon_color`, som kartan redan får), med namnet under, avkortat med ellips. Mitten markeras med `accent`. Fokus eller hovring visar fullt namn och status, som i ADR-0082 § 5. Ett klick på en nod gör den till mitt på samma nivå.
+**6. Noden är itemets ikon.** Varje nod ritas med itemets valda ikon i dess färg (`icon`, `icon_color`, som kartan redan får), med namnet under, avkortat med ellips. Mitten markeras med `accent`. Fokus eller hovring visar fullt namn och status, som i ADR-0082 § 5. Sedan [[ADR-0110 Kartans förhandsvisning]] visar fokus och hovring förhandsvisningen i stället för etiketten. Ett klick på en nod gör den till mitt på samma nivå.
 
 **7. Vyn går att zooma och panorera.** Eftersom släkten kan vara stor får *Neighbourhood* samma panorering och zoom som *Whole container*: dra, hjul, nyp, knapparna `+` och `−` och tangentbordet. Vyn börjar inpassad så att hela släkten syns, centrerad på mitten. Namnen ritas från samma zoomnivå som i *Whole container*.
 
@@ -33,7 +33,7 @@ Av kortaste avstånd följer att en kant bara kan gå mellan två noder på samm
 - [[ADR-0082 Kartan är relationernas yta]] § 5 gäller inte längre i sina ord *två steg* och *kraftbaserad*; resten av paragrafen står. § 9 gäller bara *Whole container*. I § 4 ersätts `depth=2` av `depth=linked`.
 - `ResolveItemNeighbourhood` förlorar `STEPS` och får taket; `ItemGraph.vue` får en radial layout för läget `neighbourhood` och delar panorering och zoom med läget `container`.
 - `ItemetsGrannskapTest` prövar i dag gränsen på två steg och skrivs om. `KartansZoomTest`, växelns adresser i `Index.vue`, nodernas länkar i `ItemGraph.vue` och villkoret i `ItemController::index()` byter `depth=2` mot `depth=linked`.
-- Itemets översikt i en ruta vid hovring är föreslagen men pausad tills grafen är klar. Den kräver fler fält i svaret (bild, kategori, beskrivning, antal) och ett beslut om pekskärmar.
+- Itemets översikt i en ruta vid hovring är föreslagen men pausad tills grafen är klar. Den kräver fler fält i svaret (bild, kategori, beskrivning, antal) och ett beslut om pekskärmar. Löst 2026-12-01 av [[ADR-0110 Kartans förhandsvisning]], som hämtar rutan separat i stället för att bära fälten i kartans svar.
 - Byggs i [[M63 Itemets släkt]]: 395 är Beslut 1–3 (frågan), 396 är Beslut 4–7 (ritningen). 396 beror på 395.
 
 ## Alternativ som valts bort

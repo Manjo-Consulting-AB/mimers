@@ -1,6 +1,6 @@
 # ADR-0084 Hela containern med itemets ikon
 
-**Status:** Antagen 2026-11-16 · Ändrar [[ADR-0082 Kartan är relationernas yta]] § 6 (*noderna färgas efter status*, *namnen ritas först när man zoomat in*) · Bygger vidare på [[ADR-0083 Grannskapet är itemets släkt]] § 6 och [[ADR-0061 Kartans kort och kanter]] § 5 · [[ADR-index]]
+**Status:** Antagen 2026-11-16 · Ändrar [[ADR-0082 Kartan är relationernas yta]] § 6 (*noderna färgas efter status*, *namnen ritas först när man zoomat in*) · Bygger vidare på [[ADR-0083 Grannskapet är itemets släkt]] § 6 och [[ADR-0061 Kartans kort och kanter]] § 5 · § 2 (fokus och hovring) ändrad av [[ADR-0110 Kartans förhandsvisning]] · [[ADR-index]]
 
 Tonys beslut 2026-11-16, efter att ha jämfört *Whole container* med en förlaga där varje nod är en rund platta med itemets ikon och namnet bredvid.
 
@@ -12,7 +12,7 @@ Tonys beslut 2026-11-16, efter att ha jämfört *Whole container* med en förlag
 
 **1. Noden är samma som i *Neighbourhood*.** Varje nod ritas som en rund platta med itemets valda ikon i dess färg (`icon`, `icon_color`, som frågan redan lämnar), med samma komponent och samma mått som *Neighbourhood*. Är ett item mitt (`focus`) ritas det större, som en fylld platta i `accent`. Alla noder är lika stora i övrigt: storleken bär ingen mening och ska inte se ut att göra det.
 
-**2. Statusen är en prick.** Noden färgas inte längre efter status, eftersom färgen nu är ikonens. Ett item med status `overdue` får en liten prick i `danger` nere till höger på plattan, med en ring i `surface` så att den syns mot alla ikonfärger. Status `ok` får ingen prick. Fokus och hovring visar fullt namn och status som i dag.
+**2. Statusen är en prick.** Noden färgas inte längre efter status, eftersom färgen nu är ikonens. Ett item med status `overdue` får en liten prick i `danger` nere till höger på plattan, med en ring i `surface` så att den syns mot alla ikonfärger. Status `ok` får ingen prick. Fokus och hovring visar fullt namn och status som i dag. Sedan [[ADR-0110 Kartans förhandsvisning]] visar fokus och hovring förhandsvisningen i stället för namn och status. Pricken och statusmodellen ändras inte.
 
 **3. Namnen ska vara tydliga.** Namnet står under noden i `ink`, halvfett, med en kontur i `surface` bakom texten så att det går att läsa ovanpå linjer. Det ritas i samma storlek på skärmen oavsett zoom, så att det aldrig krymper till oläsligt, och avkortas med ellips efter en fast bredd. Fullt namn visas vid fokus och hovring.
 
