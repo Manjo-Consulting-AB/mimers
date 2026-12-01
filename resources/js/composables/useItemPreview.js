@@ -37,6 +37,16 @@ import { useTranslations } from './useTranslations.js';
  * händelsen så att helskärmens lager från 575 inte stängs samtidigt (§ 12),
  * och lämnar en öppen `<dialog>` ifred: dialogen är ett lager över rutan och
  * äger sin egen Escape.
+ *
+ * **Tre lager, en nod** (issue 577 · [[ADR-0110 Kartans förhandsvisning]]
+ * § 10–13). `mode` säger vilket lager som visas för `active`: `hover` (rutan
+ * vid hovring och fokus, 576), `sheet` (bottenarket vid ett tryck) eller
+ * `interactive` (tangentbordsläget). Escape stänger det översta först —
+ * `interactive`, sedan `sheet`, sedan rutan — och `stopPropagation` håller
+ * tangenten borta från helskärmen. Fokus går tillbaka till noden varje gång.
+ * Live-regionen töms när ett lager öppnas och skrivs inte i medan `sheet` eller
+ * `interactive` är öppet; *Preview loaded* är det enda undantaget, en gång, när
+ * läget öppnats innan svaret kommit (§ 13).
  */
 
 /** Pekaren ska stå stilla så här länge innan rutan öppnas (ADR-0110 § 9). */
@@ -71,6 +81,8 @@ export function useItemPreview(containerUlid) {
 
     /* Noden som rutan visar: kartans data plus `anchor`, DOM-elementet. */
     const active = ref(null);
+    /* Lagret som visas för `active`: `hover`, `sheet` eller `interactive`. */
+    const mode = ref(null);
     /* Svaret från `GET …/items/{item}/preview`, eller null medan det hämtas. */
     const data = ref(null);
     const loading = ref(false);
@@ -86,6 +98,8 @@ export function useItemPreview(containerUlid) {
     let closeTimer = null;
     let loadingTimer = null;
     let controller = null;
+    /* *Preview loaded* läses högst en gång per öppnat interaktivt läge. */
+    let loadedAnnounced = false;
 
     const urlFor = (ulid) => `/containers/${containerUlid}/items/${ulid}/preview`;
 
@@ -104,6 +118,12 @@ export function useItemPreview(containerUlid) {
     }
 
     function maybeAnnounce(ulid, payload) {
+        // Ett öppet ark eller tangentbordsläge äger uppläsningen: bara
+        // *Preview loaded* får skrivas dit, och bara en gång (§ 13).
+        if (mode.value !== 'hover') {
+            return;
+        }
+
         // Fokus har lämnat noden, eller noden har redan meddelats i det här
         // fokuset: regionen ska stå still.
         if (focusedUlid.value !== ulid || announcedFor.value === ulid) {
@@ -131,8 +151,9 @@ export function useItemPreview(containerUlid) {
         controller = current;
 
         loadingTimer = setTimeout(() => {
-            // Bara en nod som har fokus meddelar något (§ 13).
-            if (focusedUlid.value === ulid && active.value?.ulid === ulid && loading.value) {
+            // Bara en nod som har fokus meddelar något (§ 13), och bara rutan
+            // vid hovring: arket och läget har sin egen uppläsning.
+            if (mode.value === 'hover' && focusedUlid.value === ulid && active.value?.ulid === ulid && loading.value) {
                 announcement.value = t('item.preview.loading');
             }
         }, LOADING_ANNOUNCE_DELAY);
@@ -159,6 +180,19 @@ export function useItemPreview(containerUlid) {
                 data.value = payload;
                 loading.value = false;
                 clearTimeout(loadingTimer);
+
+                // Det interaktiva läget öppnades innan svaret kom: dialogen
+                // lämnar `aria-busy`, och regionen säger *Preview loaded* en
+                // gång — aldrig sammanfattningen också (§ 13).
+                if (mode.value === 'interactive') {
+                    if (! loadedAnnounced) {
+                        loadedAnnounced = true;
+                        announcement.value = t('item.preview.loaded');
+                    }
+
+                    return;
+                }
+
                 maybeAnnounce(ulid, payload);
             })
             .catch((error) => {
@@ -170,14 +204,15 @@ export function useItemPreview(containerUlid) {
                 loading.value = false;
                 clearTimeout(loadingTimer);
 
-                if (focusedUlid.value === ulid) {
+                if (mode.value === 'hover' && focusedUlid.value === ulid) {
                     announcement.value = t('item.preview.error');
                 }
             });
     }
 
-    function activate(node, anchor) {
+    function activate(node, anchor, nextMode = 'hover') {
         clearTimeout(openTimer);
+        mode.value = nextMode;
         active.value = { ...node, anchor };
         announcement.value = '';
         failed.value = false;
@@ -202,6 +237,11 @@ export function useItemPreview(containerUlid) {
             return;
         }
 
+        // Arket och tangentbordsläget äger ytan tills de stängs.
+        if (mode.value === 'sheet' || mode.value === 'interactive') {
+            return;
+        }
+
         clearTimeout(closeTimer);
         closeTimer = null;
 
@@ -219,7 +259,7 @@ export function useItemPreview(containerUlid) {
         openTimer = null;
 
         // Fokus äger rutan: pekaren som lämnar en fokuserad nod stänger den inte.
-        if (active.value === null || focusedUlid.value === active.value.ulid) {
+        if (mode.value !== 'hover' || active.value === null || focusedUlid.value === active.value.ulid) {
             return;
         }
 
@@ -236,6 +276,11 @@ export function useItemPreview(containerUlid) {
             return;
         }
 
+        // Ett öppet ark har ingen nod med fokus; trycket äger det.
+        if (mode.value === 'sheet') {
+            return;
+        }
+
         clearTimeout(openTimer);
         clearTimeout(closeTimer);
         openTimer = null;
@@ -245,7 +290,7 @@ export function useItemPreview(containerUlid) {
         // Har hovringen redan öppnat rutan behöver fokus inte hämta igen:
         // svaret som är på väg meddelar regionen när det kommer.
         if (active.value?.ulid === node.ulid) {
-            if (data.value !== null && ! loading.value) {
+            if (mode.value === 'hover' && data.value !== null && ! loading.value) {
                 maybeAnnounce(node.ulid, data.value);
             }
 
@@ -253,6 +298,56 @@ export function useItemPreview(containerUlid) {
         }
 
         activate(node, anchor);
+    }
+
+    /*
+     * Ett tryck på en nod eller ett kort (pekskärm, ADR-0110 § 10). Arket
+     * hämtar direkt — ett tryck är redan ett val, som tangentbordsfokus — och
+     * tar inte fokus. Live-regionen töms och skrivs inte i medan arket är
+     * öppet (§ 13).
+     */
+    function openSheet(node, anchor) {
+        if (! node?.ulid) {
+            return;
+        }
+
+        clearTimers();
+        focusedUlid.value = null;
+        announcedFor.value = null;
+        announcement.value = '';
+
+        if (active.value?.ulid === node.ulid) {
+            mode.value = 'sheet';
+
+            return;
+        }
+
+        activate(node, anchor, 'sheet');
+    }
+
+    /*
+     * Tangentbordsläget (ADR-0110 § 11): Shift+F10 eller Menu-tangenten på en
+     * nod som redan har fokus. Rutan blir en icke-modal dialog, hämtningen är
+     * densamma som för hovringen och `ItemPreview` flyttar in fokus.
+     */
+    function openInteractive(node, anchor) {
+        if (! node?.ulid) {
+            return;
+        }
+
+        clearTimers();
+        loadedAnnounced = false;
+        focusedUlid.value = node.ulid;
+        announcedFor.value = node.ulid;
+        announcement.value = '';
+
+        if (active.value?.ulid === node.ulid) {
+            mode.value = 'interactive';
+
+            return;
+        }
+
+        activate(node, anchor, 'interactive');
     }
 
     function blur() {
@@ -264,7 +359,8 @@ export function useItemPreview(containerUlid) {
         focusedUlid.value = null;
         announcedFor.value = null;
 
-        if (active.value?.ulid === left) {
+        // Arket stängs av sitt eget tryck, aldrig av att fokus flyttar sig.
+        if (mode.value !== 'sheet' && active.value?.ulid === left) {
             close();
         }
     }
@@ -286,9 +382,23 @@ export function useItemPreview(containerUlid) {
     }
 
     function boxLeave() {
-        if (focusedUlid.value === null) {
+        if (mode.value === 'hover' && focusedUlid.value === null) {
             scheduleClose();
         }
+    }
+
+    /*
+     * Stängningen av arket, från *Close*, ett tryck utanför eller ett drag
+     * nedåt. Fokus går tillbaka till noden (§ 12) — men bara när arket
+     * faktiskt var det som visades.
+     */
+    function closeSheet() {
+        if (mode.value !== 'sheet') {
+            return;
+        }
+
+        focusAnchor();
+        close();
     }
 
     function close() {
@@ -296,10 +406,52 @@ export function useItemPreview(containerUlid) {
         controller?.abort();
         controller = null;
         active.value = null;
+        mode.value = null;
         data.value = null;
         loading.value = false;
         failed.value = false;
         announcement.value = '';
+        loadedAnnounced = false;
+    }
+
+    /* Fokus tillbaka till noden som ägde lagret (ADR-0110 § 12). */
+    function focusAnchor() {
+        active.value?.anchor?.focus?.();
+    }
+
+    /*
+     * Escape stänger det ÖVERSTA lagret och inget mer (ADR-0110 § 12): det
+     * interaktiva läget först, sedan bottenarket, sedan rutan vid hovring
+     * eller fokus. Varje steg lämnar tillbaka fokus till noden; helskärmen
+     * ligger under allt och får tangenten först när inget av de tre är öppet.
+     */
+    function dismissTopLayer() {
+        if (mode.value === 'interactive') {
+            mode.value = active.value === null ? null : 'hover';
+
+            // Noden har redan fått sin uppläsning i det här fokuset:
+            // sammanfattningen ska inte komma en gång till när fokus går
+            // tillbaka (§ 13).
+            announcedFor.value = active.value?.ulid ?? null;
+            focusAnchor();
+
+            return true;
+        }
+
+        if (mode.value === 'sheet') {
+            closeSheet();
+
+            return true;
+        }
+
+        if (active.value !== null) {
+            focusAnchor();
+            close();
+
+            return true;
+        }
+
+        return false;
     }
 
     /*
@@ -317,9 +469,12 @@ export function useItemPreview(containerUlid) {
             return;
         }
 
+        if (! dismissTopLayer()) {
+            return;
+        }
+
         event.preventDefault();
         event.stopPropagation();
-        close();
     }
 
     // Lyssnaren finns bara medan en ruta är öppen (§ 12): en stängd ruta
@@ -348,6 +503,7 @@ export function useItemPreview(containerUlid) {
 
     return {
         active,
+        mode,
         data,
         loading,
         failed,
@@ -357,6 +513,9 @@ export function useItemPreview(containerUlid) {
         focus,
         blur,
         releaseFocus,
+        openSheet,
+        openInteractive,
+        closeSheet,
         boxEnter,
         boxLeave,
         close,

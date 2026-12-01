@@ -48,6 +48,9 @@ function kartforhandsvisningMall(string $fil): string
  * Klart när: `ItemGraph.vue` och `ItemMap.vue` använder båda `ItemPreview` och
  * `useItemPreview` med en ruta per karta, och det finns ingen annan komponent
  * som ritar förhandsvisningen.
+ *
+ * Sedan issue 577 har varje karta också ett bottenark: samma `ItemPreview` i
+ * `ItemPreviewSheet`, så kartan har fortfarande EN ruta och EN hämtning.
  */
 it('äger en ruta per karta och ingen annan komponent ritar den', function () {
     $grafen = kartforhandsvisningKod('components/ItemGraph.vue');
@@ -56,11 +59,14 @@ it('äger en ruta per karta och ingen annan komponent ritar den', function () {
 
     foreach ([$grafen, $kartan] as $yta) {
         expect($yta)->toContain("import ItemPreview from './ItemPreview.vue'")
+            ->toContain("import ItemPreviewSheet from './ItemPreviewSheet.vue'")
             ->toContain("import { useItemPreview } from '../composables/useItemPreview.js'")
             ->toContain('useItemPreview(props.containerUlid)');
 
-        // En ruta per karta, inte en per nod.
-        expect(substr_count($yta, '<ItemPreview'))->toBe(1);
+        // En ruta och ett ark per karta, inte en per nod. `\b` håller
+        // `ItemPreviewSheet` utanför räknaren.
+        expect(preg_match_all('/<ItemPreview\b/', $yta))->toBe(1);
+        expect(preg_match_all('/<ItemPreviewSheet\b/', $yta))->toBe(1);
     }
 
     // Rutan är HTML och bär sin egen markör.
@@ -75,9 +81,10 @@ it('äger en ruta per karta och ingen annan komponent ritar den', function () {
     expect($noden)->toContain("'preview-enter'")
         ->toContain("'preview-focus'");
 
-    // Ingen tredje komponent ritar förhandsvisningen.
+    // Ingen tredje komponent ritar förhandsvisningen. Arket är den enda
+    // andra, och den ritar samma `ItemPreview`.
     foreach (File::allFiles(resource_path('js/components')) as $fil) {
-        if (in_array($fil->getFilename(), ['ItemGraph.vue', 'ItemMap.vue', 'ItemPreview.vue'], true)) {
+        if (in_array($fil->getFilename(), ['ItemGraph.vue', 'ItemMap.vue', 'ItemPreview.vue', 'ItemPreviewSheet.vue'], true)) {
             continue;
         }
 

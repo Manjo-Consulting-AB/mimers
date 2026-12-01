@@ -76,6 +76,7 @@ it('har d3-force för Whole container och inget annat nytt paket', function () {
         '../composables/useItemPreview.js',
         '../composables/useTranslations.js',
         './ItemPreview.vue',
+        './ItemPreviewSheet.vue',
         './UiIcon.vue',
         './itemIconPresentation.js',
     ]);
@@ -377,5 +378,5 @@ it('drar inte in något nytt paket för noden (issue 397)', function () {
 
     preg_match_all('/^import .* from \'([^\']+)\';$/m', kartanszoomKod('components/ItemGraph.vue'), $importer);
 
-    expect($importer[1])->toBe(['vue', '@inertiajs/vue3', 'd3-force', '../composables/useItemPreview.js', '../composables/useTranslations.js', './ItemPreview.vue', './UiIcon.vue', './itemIconPresentation.js']);
+    expect($importer[1])->toBe(['vue', '@inertiajs/vue3', 'd3-force', '../composables/useItemPreview.js', '../composables/useTranslations.js', './ItemPreview.vue', './ItemPreviewSheet.vue', './UiIcon.vue', './itemIconPresentation.js']);
 });

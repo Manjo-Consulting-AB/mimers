@@ -4443,6 +4443,13 @@ return [
         // sentence because it is read aloud. `loading` is announced only when
         // the fetch takes more than a second, and `error` is the short line in
         // the box, never a notification.
+        //
+        // `open_item`, `centre_here`, `close` and `sheet` belong to the touch
+        // sheet and the interactive mode (issue 577 · [[ADR-0110 Kartans
+        // förhandsvisning]] § 10–13): *Open item* is the item's own page and
+        // *Centre here* is the node's existing address. `loaded` is the ONE
+        // sentence the live region reads when the interactive mode was opened
+        // before the answer arrived — never the summary on top of it.
         'preview' => [
             'no_tasks' => 'No scheduled tasks',
             'tasks_scope' => 'Counts cover this item and everything below it.',
@@ -4456,6 +4463,11 @@ return [
             'summary_group' => ':count :group',
             'summary' => ':counts in this item and below.',
             'summary_none' => 'No scheduled tasks.',
+            'open_item' => 'Open item',
+            'centre_here' => 'Centre here',
+            'close' => 'Close',
+            'sheet' => 'Item preview',
+            'loaded' => 'Preview loaded',
         ],
 
         // The right-hand panel: the focus map (issue 156 · [[M23 Mobilen och

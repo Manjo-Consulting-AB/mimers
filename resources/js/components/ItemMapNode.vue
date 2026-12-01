@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import ContainerCover from './ContainerCover.vue';
 import ItemIcon from './ItemIcon.vue';
@@ -102,6 +102,15 @@ const emit = defineEmits([
     'preview-leave',
     'preview-focus',
     'preview-blur',
+    /*
+     * Bottenarket och tangentbordsläget (issue 577 · [[ADR-0110 Kartans
+     * förhandsvisning]] § 10 och 11): ett tryck med `pointerType` `touch`
+     * eller `pen` öppnar arket, och Shift+F10 eller Menu-tangenten på det
+     * fokuserade kortet öppnar det interaktiva läget. Kortet ritar inget av
+     * dem själv — `ItemMap.vue` äger kartans enda ark och ruta.
+     */
+    'preview-tap',
+    'preview-interactive',
 ]);
 
 /*
@@ -109,7 +118,7 @@ const emit = defineEmits([
  * färg och status — men statusen kommer som en egen propp. Här läggs den in i
  * nodens form, så att rutan kan visa den innan svaret har kommit.
  */
-const previewPayload = computed(() => ({ ...props.node, status: props.status }));
+const previewPayload = computed(() => ({ ...props.node, status: props.status, href: props.href }));
 
 /*
  * Fokus kan flytta sig mellan kortets egna mål — kortet, ögat och
@@ -126,6 +135,67 @@ function onPreviewFocusOut(event) {
     }
 
     emit('preview-blur', { relatedTarget: event.relatedTarget });
+}
+
+/*
+ * Trycket (ADR-0110 § 10). `pointerType` avgör, inte bredden: bara `touch`
+ * och `pen` öppnar arket. Länken får inte följas samtidigt, så lyssnaren
+ * sitter i FÅNGSTFASEN på raden — Inertias egen klickhanterare sitter på
+ * `<a>`-elementet, och en fångstlyssnare på en förfader hinner före den.
+ * Ögat, plusmenyn och *Unlink* är syskon till kortets länk och träffas inte:
+ * bara ett klick inuti `a[data-map-node]` räknas.
+ */
+const root = ref(null);
+let pointerType = 'mouse';
+
+function rememberPointer(event) {
+    pointerType = event.pointerType || 'mouse';
+}
+
+function onCapturedClick(event) {
+    const type = pointerType;
+    pointerType = 'mouse';
+
+    // Ett klick från tangentbordet (Enter) följer länken som förut.
+    if (event.detail === 0 || (type !== 'touch' && type !== 'pen')) {
+        return;
+    }
+
+    const card = event.target?.closest?.('a[data-map-node]');
+
+    if (! card || props.node.kind === 'container' || ! props.href) {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    emit('preview-tap', { node: previewPayload.value, element: card });
+}
+
+onMounted(() => {
+    root.value?.addEventListener('click', onCapturedClick, true);
+});
+
+onBeforeUnmount(() => {
+    root.value?.removeEventListener('click', onCapturedClick, true);
+});
+
+/*
+ * Tangentbordsläget (ADR-0110 § 11): Shift+F10 och Menu-tangenten på det
+ * fokuserade kortet. Enter, Shift+Enter och Ctrl+Enter lämnas orörda åt
+ * webbläsaren, som förut.
+ */
+function onCardKeydown(event) {
+    if (! props.href) {
+        return;
+    }
+
+    if (event.key !== 'ContextMenu' && ! (event.key === 'F10' && event.shiftKey)) {
+        return;
+    }
+
+    event.preventDefault();
+    emit('preview-interactive', { node: previewPayload.value, element: event.currentTarget });
 }
 
 const { t } = useTranslations();
@@ -165,7 +235,9 @@ const overdueWord = computed(() => t('item.index.status_overdue'));
 
 <template>
     <li
+        ref="root"
         class="flex items-stretch gap-1"
+        @pointerdown="rememberPointer"
         @mouseenter="emit('preview-enter', { node: previewPayload, element: $event.currentTarget })"
         @mouseleave="emit('preview-leave')"
         @focusin="onPreviewFocusIn"
@@ -183,12 +255,14 @@ const overdueWord = computed(() => t('item.index.status_overdue'));
                 :is="href ? Link : 'span'"
                 :href="href ?? undefined"
                 :aria-current="current ? 'page' : undefined"
+                :aria-keyshortcuts="href ? 'Shift+F10' : undefined"
                 :data-map-node="node.ulid"
                 :data-map-kind="current ? 'center' : kind"
                 class="flex min-h-11 min-w-0 items-center rounded-card border shadow-card outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                 :class="current
                     ? ['w-56 flex-col justify-center gap-1 border-accent bg-accent-soft py-3 pl-8 pr-12 text-center', sizeClass.center]
                     : ['w-48 gap-3 border-border bg-surface py-2 pl-3 pr-10 text-left', sizeClass.card, sizeClass.gap]"
+                @keydown="onCardKeydown"
             >
                 <!-- Mitten: bilden eller ikonen ovanför namnet, ordet under. -->
                 <template v-if="current">
