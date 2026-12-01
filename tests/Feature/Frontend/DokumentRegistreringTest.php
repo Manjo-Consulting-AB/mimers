@@ -55,24 +55,32 @@ function dokregKontext(): array
     return [$konto, $anvandare, $container, $item];
 }
 
-it('ritar InlineCreate mellan filterraden och listan och ingen meny i huvudet', function () {
+it('ritar itemväljaren och kön som rad noll mellan verktygsraden och listan', function () {
     $vy = dokregKod('pages/Containers/Documents.vue');
 
-    expect($vy)->not->toContain('<details v-if="items.length > 0"')
+    // Sedan issue 2000 står kön direkt på fliken: det finns inget infällbart
+    // formulär att fälla ut, och ingen meny i huvudet.
+    expect($vy)->not->toContain('<InlineCreate')
+        ->and($vy)->not->toContain('<details v-if="items.length > 0"')
         ->and($vy)->not->toContain('absolute right-0')
         ->and($vy)->toContain('<StorageBar');
 
     $filter = strpos($vy, '<DocumentFilterBar');
-    $rad = strpos($vy, '<InlineCreate');
+    $valjare = strpos($vy, '<details ref="itemMenu"');
+    $ko = strpos($vy, '<AttachmentUploadQueue');
     $lista = strpos($vy, '<tbody>');
 
     expect($filter)->not->toBeFalse()
-        ->and($rad)->toBeGreaterThan((int) $filter)
-        ->and($lista)->toBeGreaterThan((int) $rad);
+        ->and($valjare)->toBeGreaterThan((int) $filter)
+        ->and($ko)->toBeGreaterThan((int) $valjare)
+        ->and($lista)->toBeGreaterThan((int) $ko);
 
+    // Raden finns bara när det finns items att ladda upp till, och kön
+    // startar av sig själv och väntar på ett item.
     expect($vy)->toContain('v-if="items.length > 0"')
-        ->and($vy)->toContain(":label=\"t('container.documents.add')\"")
-        ->and($vy)->toContain(':dirty="uploading"')
+        ->and($vy)->toContain('auto-start')
+        ->and($vy)->toContain('wait-for-item')
+        ->and($vy)->toContain('@needs-item="openItemMenu"')
         ->and($vy)->toContain('@busy="uploading = $event"');
 });
 
@@ -129,7 +137,30 @@ it('ger kön det valda itemets ULID, taket, kontot och inboxflaggan', function (
         ->and($ko)->toContain('router.post(`${itemUrl()}/attachments`');
 });
 
-it('låter formuläret stå kvar efter uppladdningen och frågar före stängning', function () {
+it('öppnar itemväljaren och fokuserar första itemet när filerna väntar', function () {
+    $vy = dokregKod('pages/Containers/Documents.vue');
+
+    expect($vy)->toContain('@needs-item="openItemMenu"');
+
+    preg_match('/async function openItemMenu\(\) \{(.*?)\n\}/s', $vy, $funktion);
+
+    expect($funktion)->not->toBeEmpty()
+        ->and($funktion[1])->toContain('itemMenu.value.open = true')
+        ->and($funktion[1])->toContain("querySelector('li button')?.focus()");
+});
+
+it('fokuserar itemväljarens summary utan valt item och filfältet med valt', function () {
+    $vy = dokregKod('pages/Containers/Documents.vue');
+
+    preg_match('/onRequest\(async \(\) => \{(.*?)\n\}\);/s', $vy, $funktion);
+
+    expect($funktion)->not->toBeEmpty()
+        ->and($funktion[1])->toContain("querySelector('summary, input, select, textarea, button')?.focus()")
+        ->and($funktion[1])->toContain('queue.value?.focus()')
+        ->and($funktion[1])->toContain("scrollIntoView({ block: 'nearest' })");
+});
+
+it('låter kön stå kvar efter uppladdningen utan formulär att stänga', function () {
     $vy = dokregKod('pages/Containers/Documents.vue');
 
     preg_match('/async function onUploaded\(\) \{(.*?)\n\}/s', $vy, $funktion);
@@ -137,11 +168,14 @@ it('låter formuläret stå kvar efter uppladdningen och frågar före stängnin
     expect($funktion)->not->toBeEmpty()
         ->and($funktion[1])->not->toContain('createOpen');
 
-    // Stängningsfrågan ägs av InlineCreate och styrs av `dirty`.
-    $rad = dokregKod('components/InlineCreate.vue');
-
-    expect($rad)->toContain('if (props.dirty)')
-        ->and($rad)->toContain('confirming.value = true');
+    // Sedan issue 2000 finns inget infällbart formulär att fråga före
+    // stängning av: raden ritas alltid när containern har items, och kön
+    // står kvar efter uppladdningen.
+    expect($vy)->not->toContain('<InlineCreate')
+        ->and($vy)->not->toContain('import InlineCreate')
+        ->and($vy)->not->toContain('createOpen')
+        ->and($vy)->toContain('@busy="uploading = $event"')
+        ->and($vy)->toContain('@uploaded="onUploaded"');
 });
 
 it('markerar nya dokument med bg-accent-soft i 2000 ms och säger till när de är dolda', function () {

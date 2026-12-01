@@ -17,8 +17,10 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  *
  * Adressen byggs ur `containerUlid` och `itemUlid`, så att containerns
  * Documents-flik kan ladda upp till olika items med samma kö. `itemUlid =
- * null` betyder att inget item är valt: väljaren och släppytan är avstängda
- * och komponenten ber användaren välja ett item först.
+ * null` betyder att inget item är valt: utan `waitForItem` är väljaren och
+ * släppytan avstängda och komponenten ber användaren välja ett item först.
+ * Med `waitForItem` (issue 2000) tar ytan emot filerna ändå, lägger dem som
+ * väntande, skickar `needs-item` och startar kön när itemet är valt.
  *
  * Sedan issue 1999 ([[M118 Släppytan som alltid syns]]) är släppytan en
  * `<label>` för filfältet: hela ytan går att klicka på, `dragging` visar
@@ -53,9 +55,16 @@ const props = defineProps({
      * den; transaktionens dialog skickar den inte och behåller knappen.
      */
     autoStart: { type: Boolean, default: false },
+    /*
+     * Sant när filerna får väljas eller släppas innan ett item är valt
+     * (issue 2000 · [[ADR-0074 Registrering i vyn]] § Tillägg 2026-12-01):
+     * ytan och fältet är då öppna, filen läggs i kön som väntande och kön
+     * skickar `needs-item` så att föräldern kan öppna itemväljaren.
+     */
+    waitForItem: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['busy', 'uploaded', 'finished']);
+const emit = defineEmits(['busy', 'uploaded', 'finished', 'needs-item']);
 
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
@@ -73,8 +82,11 @@ const dragging = ref(false);
  */
 let dragDepth = 0;
 
-/* Inget item valt: väljaren och släppytan är avstängda. */
-const disabled = computed(() => props.itemUlid === null);
+/*
+ * Inget item valt: väljaren och släppytan är avstängda — utom när kön väntar
+ * på ett item (`waitForItem`), då ytan tar emot filerna och de väntar i kön.
+ */
+const disabled = computed(() => props.itemUlid === null && ! props.waitForItem);
 
 /*
  * Kontolistan ur den delade propen `auth.accounts`, samma väg som ItemForm
@@ -167,6 +179,17 @@ function enqueue(files) {
     }
 
     /*
+     * Inget item valt men ytan är öppen (`waitForItem`): filerna ligger kvar
+     * som väntande och föräldern får öppna itemväljaren (issue 2000 · M118).
+     * Kön startar när `itemUlid` sätts — se vakten nedan.
+     */
+    if (props.itemUlid === null) {
+        emit('needs-item');
+
+        return;
+    }
+
+    /*
      * Itemets Documents-flik har ingen *Upload*-knapp: filen är det enda som
      * behövs när itemet och kontot redan är givna, och kön startar när filerna
      * ligger i den (issue 1999 · [[ADR-0074 Registrering i vyn]] § Tillägg
@@ -219,10 +242,31 @@ function onDrop(event) {
 }
 
 /*
+ * Itemet valdes efteråt (issue 2000): väntande filer startar kön när
+ * `autoStart` är sann. Utan `autoStart` väntar de på knappen som i dag.
+ * Vakten mot `running` är densamma som i `enqueue()` — en pågående kedja får
+ * inte avbrytas av en andra.
+ */
+watch(() => props.itemUlid, (value, previous) => {
+    if (previous !== null || value === null || ! props.autoStart || running.value) {
+        return;
+    }
+
+    if (hasWaiting.value) {
+        submit();
+    }
+});
+
+/*
  * Knappen kör kön. Den är avstängd när ingenting väntar, så en kö som stannat
  * på takgränsen startas om med samma knapp — filen ligger kvar som väntande.
  */
 function submit() {
+    /* Inget item valt: anropet har ingen adress — väljaren måste öppnas först. */
+    if (props.itemUlid === null) {
+        return;
+    }
+
     blocked.value = null;
     accountError.value = null;
     next();
@@ -501,6 +545,19 @@ defineExpose({ focus });
             </li>
         </ul>
 
+        <!--
+            Filerna väntar på ett item (issue 2000 · [[ADR-0074 Registrering
+            i vyn]] § Tillägg 2026-12-01): ytan tog emot dem, och raden säger
+            vad som fattas. `role="status"` gör att den läses upp.
+        -->
+        <p
+            v-if="waitForItem && itemUlid === null"
+            role="status"
+            class="text-sm text-ink-muted"
+        >
+            {{ t('item.attachment.choose_item_for_files') }}
+        </p>
+
         <!-- Inget item valt: väljaren och släppytan är avstängda. -->
         <p v-if="disabled" class="text-sm text-ink-muted">{{ t('item.attachment.choose_item_first') }}</p>
 
@@ -517,7 +574,7 @@ defineExpose({ focus });
              takgränsen (Beslut 4 och 7). -->
         <p v-if="blocked" class="text-sm text-danger">{{ blocked }}</p>
 
-        <UiButton v-if="!autoStart" type="submit" :pending="running || !hasWaiting || disabled" class="self-start">
+        <UiButton v-if="!autoStart" type="submit" :pending="running || !hasWaiting || itemUlid === null" class="self-start">
             {{ running ? t('common.pending.upload') : t('item.attachment.submit') }}
         </UiButton>
     </form>

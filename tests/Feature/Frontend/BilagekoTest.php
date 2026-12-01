@@ -502,7 +502,7 @@ it('skickar busy, uploaded och finished', function () {
     // `uploaded` bär filnamnet och, sedan issue 572, den nya bilagans ULID
     // som andra argument (ADR-0109 § Riktning 4). Befintliga lyssnare som
     // bara läser namnet påverkas inte.
-    expect($ko)->toContain("defineEmits(['busy', 'uploaded', 'finished'])")
+    expect($ko)->toContain("defineEmits(['busy', 'uploaded', 'finished', 'needs-item'])")
         ->toContain("emit('uploaded', entry.name, page.props.flash?.attachment ?? null)")
         ->toContain("emit('busy', value)")
         ->toContain("emit('finished')");

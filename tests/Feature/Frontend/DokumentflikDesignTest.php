@@ -36,12 +36,14 @@ it('ritar rubrikraden med ikon, rubrik och underrad om containern', function () 
         ->toBe('All documents belonging to Min båt');
 });
 
-it('ritar Lägg till dokument som infällbart formulär och inte som meny i huvudet', function () {
+it('ritar uppladdningen direkt på fliken och inte som meny i huvudet', function () {
     $vy = File::get(resource_path('js/pages/Containers/Documents.vue'));
 
-    // Issue 1167: menyn med länkar till itemets bilageflik är borta; uppladdningen
-    // sker i InlineCreate på fliken (se DokumentRegistreringTest).
-    expect($vy)->toContain('<InlineCreate');
+    // Issue 1167: menyn med länkar till itemets bilageflik är borta. Sedan
+    // issue 2000 står kön direkt på fliken i stället för inuti InlineCreate
+    // (se DokumentRegistreringTest).
+    expect($vy)->toContain('<AttachmentUploadQueue');
+    expect($vy)->not->toContain('<InlineCreate');
     expect($vy)->not->toContain('<details v-if="items.length > 0"');
     expect($vy)->not->toContain('absolute right-0');
 });
