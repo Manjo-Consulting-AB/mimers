@@ -1,5 +1,9 @@
 <?php
 
+// rott-pa-basen: testfix, ingen kodändring (issue 1969) — provet daterar raderna
+// i mottagarens tidszon och låser klockan till 2026-11-30 23:13 UTC. Beteendet
+// är detsamma som på basen; det är bara provets datum som var tidszonsberoende.
+
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\ContainerAccess;
@@ -339,18 +343,27 @@ it('håller valutorna åtskilda i summeringen', function () {
 it('räknar inte in en rad utanför mottagarens omfång', function () {
     withoutVite();
 
+    // Klockan är låst till 2026-11-30 23:13 UTC — ögonblicket kön pausade i
+    // #1959. I Europe/Stockholm är det då 00:13 den 1 december, så UTC- och
+    // Stockholmsdatumet skiljer sig. Mottagaren har ingen egen tidszon och
+    // inget konto, så hennes månad är november. Raderna dateras därför i
+    // HENNES tidszon; en rad daterad i Stockholmstid hade hamnat i december
+    // och fallit utanför månaden i `HeroFigures::currentMonth()`. Utan låst
+    // klocka föll provet varje natt mellan 00:00 och 01:00 svensk tid.
+    Carbon::setTestNow(Carbon::parse('2026-11-30 23:13:00', 'UTC'));
+
     [$ägarkonto] = kostnadKonto();
     $container = kostnadPärm($ägarkonto);
 
     $dold = kostnadItem($container, 'Hemlig motor');
     $nådd = kostnadItem($container, 'Motorn');
 
-    $idag = Carbon::now('Europe/Stockholm')->toDateString();
+    $mottagare = kostnadMottagare($container, $nådd);
+
+    $idag = Carbon::now($mottagare->preferredTimezone())->toDateString();
 
     kostnadRad($dold, 999999, $idag);
     kostnadRad($nådd, 1000, $idag);
-
-    $mottagare = kostnadMottagare($container, $nådd);
 
     $svar = actingAs($mottagare)->get('/dashboard')->assertOk();
     $kostnader = kostnadProps($svar);
@@ -359,6 +372,8 @@ it('räknar inte in en rad utanför mottagarens omfång', function () {
 
     expect($svar->getContent())->not->toContain('999999')
         ->and($svar->getContent())->not->toContain('Hemlig motor');
+
+    Carbon::setTestNow();
 });
 
 // --- friheten --------------------------------------------------------------
