@@ -75,9 +75,14 @@ it('startar kön direkt med autoStart och ritar då ingen Upload-knapp', functio
     expect($kod)->toContain('autoStart: { type: Boolean, default: false }');
 
     // Ett släpp eller ett val hamnar i `enqueue()`, och med `autoStart`
-    // startar kön där — utan att användaren trycker på något mer.
-    expect($kod)->toContain('if (props.autoStart) {')
-        ->toContain('submit();');
+    // startar kön där — utan att användaren trycker på något mer. Vakten mot
+    // `running` hindrar en andra kedja medan en POST är i luften: Inertia
+    // avbryter det pågående besöket när ett nytt startar, och den väntande
+    // filen plockas i stället upp av den pågående kedjans `next()`. Ett stopp
+    // nollställer `running` i `stop()`, så nästa släpp återupptar kön.
+    expect($kod)->toContain('if (props.autoStart && !running.value) {')
+        ->toContain('submit();')
+        ->toContain('running.value = false;');
 
     // Knappen ritas bara när `autoStart` är falsk. Utan propen beter sig kön
     // som i dag.

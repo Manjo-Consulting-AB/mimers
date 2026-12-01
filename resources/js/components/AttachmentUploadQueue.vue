@@ -171,8 +171,15 @@ function enqueue(files) {
      * behövs när itemet och kontot redan är givna, och kön startar när filerna
      * ligger i den (issue 1999 · [[ADR-0074 Registrering i vyn]] § Tillägg
      * 2026-12-01). Utan `autoStart` väntar kön på knappen, som i dag.
+     *
+     * Vakten mot `running`: en ny fil som släpps medan en POST är i luften får
+     * INTE starta en andra kedja — Inertia avbryter det pågående besöket när
+     * ett nytt startar, så den första filens uppladdning hade avbrutits. Filen
+     * läggs i kön som väntande och den pågående kedjans `next()` plockar upp
+     * den när den är klar. Ett stopp (kvot, konto, takgräns) nollställer
+     * `running` i `stop()`, så nästa släpp eller val återupptar kön där.
      */
-    if (props.autoStart) {
+    if (props.autoStart && !running.value) {
         submit();
     }
 }
