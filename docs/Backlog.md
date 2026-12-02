@@ -142,7 +142,7 @@ Alla issues förutsätter konventionerna i [[Datamodell – översikt]] — ULID
 | [[M116 Agenten känner sina gränser]] | **578–579** | agenten får gränserna i sina instruktioner när den ansluter, och hjälpcentret får en fråga om dem — kompletterar [[ADR-0087 MCP-server för agenter]] |
 | [[M118 Släppytan som alltid syns]] | **582–583** | uppladdningen på itemets och containerns *Documents* blir en släppyta som alltid syns och går att klicka på, ett släpp eller ett val startar uppladdningen, och på containerns flik kan itemet väljas efteråt — kompletterar [[ADR-0074 Registrering i vyn]] |
 | [[M119 Konto efter dödsfall]] | **584–591** | en betrodd kontakt som användaren utser i förväg och ett dödsboärende som personalen sköter med `estate:*`, båda till ägarbyte, läsrätt, export eller radering; anmält dödsfall pausar raderingen, bekräftat låser kontot med sex månaders tak — bygger [[ADR-0112 Konto efter dödsfall]]; juridisk granskning parallellt som 591 |
-| [[M122 Format för tal och datum]] | **600–607** | belopp och datum i användarens format, med webbläsaren som förval och ett val i profilen; beloppsfältet läser formatet; datum och beskrivning blir frivilliga när en transaktion registreras — bygger [[ADR-0114 Format för tal och datum]], föreslagen |
+| [[M122 Format för tal och datum]] | **600–607** | belopp och datum i användarens format, med webbläsaren som förval och ett val i profilen; beloppsfältet läser formatet; datum och beskrivning blir frivilliga när en transaktion registreras — bygger [[ADR-0114 Format för tal och datum]] |
 | [[Att sortera efter mockuparna]] | — | identifierat arbete som ännu inte fått en plats — ingen milstolpe |
 | [[Efter MVP]] | efter lansering | idéer som inte är beslutade |
 

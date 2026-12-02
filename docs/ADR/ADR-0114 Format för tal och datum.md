@@ -1,10 +1,10 @@
 # ADR-0114 Format för tal och datum
 
-**Status:** Föreslagen 2026-12-02 · Byggs i [[M122 Format för tal och datum]] · Ändrar en mening i [[ADR-0034 Engelska vid lansering]] och en rad i [[ADR-0016 Kostnadsregistrering]] · Rör [[ADR-0085 Profilen bär personkontot]], [[ADR-0087 MCP-server för agenter]] och [[ADR-0102 Transaktioner på items]] · [[ADR-index]]
+**Status:** Antagen 2026-12-02 · Byggs i [[M122 Format för tal och datum]] · Ändrar en mening i [[ADR-0034 Engelska vid lansering]] och en rad i [[ADR-0016 Kostnadsregistrering]] · Rör [[ADR-0085 Profilen bär personkontot]], [[ADR-0087 MCP-server för agenter]] och [[ADR-0102 Transaktioner på items]] · [[ADR-index]]
 
 Tonys fynd 2026-12-02: *"Under 'Finances' visas summor som 'SEK 33,100.00' men de måste anges som 33100.00 eller 33100,00. Antingen följer vi browserns inställningar … eller så låter vi användaren välja hur kostnad ska registreras under sin profil precis som 'metric/imperial'. Detsamma gäller datum."* Samma dag: *"vi ska inte tvinga användaren att ange ett datum, anges inget sätter vi dagens per automatik. Vi ska inte heller tvinga en description."*
 
-Förslaget är skrivet på Tonys begäran. **Inget av det är beslutat** förrän Tony har svarat på § Öppna frågor.
+Tony bad samma dag om förslaget och issuerna och antog det med svar på de fyra öppna frågorna (§ Beslut 2026-12-02).
 
 ## Kontext
 
@@ -80,7 +80,7 @@ Beloppet som förifylls vid redigering visas i användarens format, utan tusenta
 
 - **`incurred_on` får utelämnas** när en transaktion skapas, i webben, i REST och i MCP (`transactions_create` och `costs_create`). Servern sätter då dagens datum i användarens tidszon, alltså `User::today()`. Kolumnen förblir `NOT NULL`. Vid ändring kan datumet bytas men inte tömmas.
 - **`description` får utelämnas, vara `null` eller vara tom.** Den lagras som `NULL` efter trimning. Kolumnen blir `VARCHAR(255) NULL`.
-- **Där beskrivningen saknas visar listorna motparten** och annars ett streck (*—*) i dämpad text. Det gäller itemets *Costs*, containerns *Finances*, kontots `/finances` och PDF-pärmen.
+- **Där beskrivningen saknas visas ingenting i dess ställe**, varken motparten, ett streck eller transaktionens typ. Raden visar sina övriga fält som vanligt. Det gäller itemets *Costs*, containerns *Finances*, kontots `/finances` och PDF-pärmen (§ Beslut 2026-12-02, punkt 3).
 - Skapaformuläret visar *Today if left empty* under datumfältet.
 
 ### 9. PDF-pärmen följer formatet när det är valt
@@ -108,16 +108,20 @@ Pärmen ([[ADR-0091 PDF-pärmen]]) skrivs på servern, som inte ser webbläsaren
 - **[[ADR-0085 Profilen bär personkontot]] får ett tillägg** om fältet *Number and date format* och att det inte har något konto som reserv.
 - **MCP-verktygen ändrar beskrivning** men inte namn: `incurred_on` och `description` blir valfria i `transactions_create` och `costs_create`. Ändringen lägger bara till, så den behöver ingen avveckling ([[ADR-0087 MCP-server för agenter]] § Riktning 15). REST-svaret kan ha `description: null`.
 - **Exporten** ([[ADR-0098 Kontoexporten]]) kan få `null` i `description`. Formatet för export ändras inte, eftersom exporten är maskinläsbar.
-- **Språkvalet i profilen rörs inte.** Att det visar ett språk som inte levereras är ett eget fynd, se § Öppna frågor.
+- **Språkvalet i profilen står kvar.** Svenska kommer, och då är det valet som byter språk medan formatet står för sig (§ Beslut 2026-12-02, punkt 4).
 
 ## Öppna frågor
 
-Varje fråga har ett förslag. Om Tony svarar ja på alla fyra blir ADR:en antagen som den står.
+Inga. De fyra frågorna besvarades 2026-12-02, se nedan.
 
-1. **Ska *Same as browser* finnas, eller ska webbläsarens format sparas vid registreringen?** Förslag: *Same as browser* finns och sparar `NULL`. Då följer formatet med om användaren byter dator. Nackdelen är att pärmen inte vet formatet förrän användaren valt ett.
-2. **Är listan i § 3 rätt?** Förslag: de tio formaten ovan. De täcker Norden, de största marknaderna i Europa och båda engelska varianterna.
-3. **Vad visas när beskrivningen saknas?** Förslag: motparten, och annars ett dämpat streck. Alternativet är transaktionens typ, *Expense* eller *Income*, som är sant men inte säger något som inte redan syns av tecknet.
-4. **Ska språkvalet i profilen tas bort?** Det visar *Svenska* fast svenska inte levereras ([[ADR-0034 Engelska vid lansering]] § Beslut: *"Ingen språkväljare byggs nu."*). Förslag: ja, i en egen issue utanför den här milstolpen, eftersom valet blir mer förvirrande när det står bredvid formatet.
+## Beslut 2026-12-02
+
+Tonys svar på de fyra öppna frågorna:
+
+1. **Ska *Same as browser* finnas, eller ska webbläsarens format sparas vid registreringen?** *"Ja om inget annat är valt i settings."* Webbläsaren gäller så länge användaren inte har valt ett format i profilen. *Same as browser* finns och sparar `NULL`, som i § 2 och § 3.
+2. **Är listan i § 3 rätt?** Ja, de tio formaten.
+3. **Vad visas när beskrivningen saknas?** *"Inget."* Varken motparten, ett streck eller typen, se § 8.
+4. **Ska språkvalet i profilen tas bort?** *"Nej, svenska kommer."* Valet står kvar.
 
 ## Alternativ
 
