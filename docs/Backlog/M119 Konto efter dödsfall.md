@@ -137,6 +137,8 @@ GitHub #2015. Hjälpcentret får en artikel för anhöriga som går att läsa ut
 
 GitHub #2016. Ingen agentuppgift, och ingen Build. En jurist med kompetens för Sverige, EU, Storbritannien och USA svarar på [[Digitalt arv – underlag]] § 5. Svaren förs in som ett tillägg i [[ADR-0112 Konto efter dödsfall]], villkorens text för båda vägarna skrivs, [[Registerförteckning]] får de två behandlingarna med rättslig grund och gallringsfrist, och `estate_case` får sin gallringsfrist i [[Konton och åtkomst]]. Kräver svaren ändringar i det som byggts blir de egna issues.
 
+**Användartext:** —
+
 **Klart när:**
 - [ ] Varje fråga i underlaget § 5 är besvarad eller uttryckligen lämnad öppen
 - [ ] Villkoren, registerförteckningen och gallringsfristen är skrivna
