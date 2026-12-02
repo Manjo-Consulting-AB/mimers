@@ -46,13 +46,16 @@ use Illuminate\Support\Facades\DB;
  * få två leveransrader på samma kanal. Dedupe-spärrarna gäller alltså
  * oförändrat även för den nya kanalen.
  *
- * **Ett bekräftat dödsfall tystar leveransen** (issue 586 · [[ADR-0112 Konto
- * efter dödsfall]] § 9). Raden skrivs ändå: outboxen är händelseloggen
- * ([[ADR-0010 Notisarkitektur]] § Beslut), och en händelse som inträffade ska
- * gå att läsa. Men ingen leveransrad och ingen webhook skapas, så personen
- * får varken mejl eller en rad i appen. Frågan ställs på det konto notisen
- * adresseras till — en `container.locked` till en mottagare med eget konto
- * går alltså fram.
+ * **Ett bekräftat dödsfall tystar leveransen till personen** (issue 586 ·
+ * [[ADR-0112 Konto efter dödsfall]] § 9). Raden skrivs ändå: outboxen är
+ * händelseloggen ([[ADR-0010 Notisarkitektur]] § Beslut), och en händelse som
+ * inträffade ska gå att läsa. Men ingen leveransrad skapas, så personen får
+ * varken mejl eller en rad i appen. Frågan ställs på MOTTAGAREN, aldrig på
+ * kontot notisen adresseras till: en levande medlem i den avlidnes container
+ * har ett eget konto och ska fortfarande få `task.due`, medan den avlidne som
+ * gäst i någon annans container inte ska få något. Webhookarna ställs på det
+ * adresserade kontot i stället — en endpoint är kontots egen och följer
+ * kontot, inte mottagaren.
  *
  * **`$channels` är ett undantag för en typ vars kanalval inte kan bo i
  * preferensmodellen.** Nycklarna i `NotificationPreferences` ritas som
@@ -110,10 +113,12 @@ class CreateNotification
                 $notification->available_at = Carbon::instance($this->quietHours->availableAt($user, now()));
                 $notification->save();
 
-                // Ett bekräftat dödsfall tystar leveransen (issue 586). Raden
-                // ovan står kvar som händelselogg, men varken personen eller
-                // hennes webhooks ska få något. Se klassdocblocket.
-                if (! $account->isDeceasedConfirmed()) {
+                // Ett bekräftat dödsfall tystar leveransen till personen
+                // (issue 586), men raden ovan står kvar som händelselogg.
+                // Frågan ställs på mottagaren, inte på kontot notisen
+                // adresseras till — se klassdocblocket. Saknas en mottagare
+                // finns ingen person att tysta, och då gäller kontot.
+                if (! $this->isDeliverySilenced($account, $user)) {
                     // Kanalerna kommer från preferenserna (Beslut 6), eller
                     // från anroparen när typen inte får en växel på
                     // inställningssidan (issue 586 · `container.locked`). En
@@ -150,21 +155,26 @@ class CreateNotification
                         $delivery->sent_at = $channel === NotificationDelivery::CHANNEL_IN_APP ? now() : null;
                         $delivery->save();
                     }
+                }
 
-                    // Utfläkningen till webhook-endpoints, issue 37b § Beslut 3:
-                    // den sker här, när notisen skapas, i samma transaktion —
-                    // inte i leveransloopen. Vid skapandet är mängden känd och
-                    // transaktionen redan öppen; i loopen i stället skulle
-                    // kräva en fråga "vilka notiser har ännu inte fläkts ut",
-                    // utan naturlig avgränsning. En endpoint som registreras
-                    // imorgon får inte gårdagens händelser: webhooken är en
-                    // prenumeration framåt, inte ett arkiv.
-                    //
-                    // `event_types` är en JSON-kolumn (i sqlite TEXT, castad
-                    // till array på modellen, 37a). Endpointsen läses och
-                    // filtreras i PHP — ett konto har enstaka endpoints, och en
-                    // JSON_CONTAINS skulle göra frågan omöjlig att köra i
-                    // sqlite-testsviten.
+                // Utfläkningen till webhook-endpoints, issue 37b § Beslut 3:
+                // den sker här, när notisen skapas, i samma transaktion —
+                // inte i leveransloopen. Vid skapandet är mängden känd och
+                // transaktionen redan öppen; i loopen i stället skulle
+                // kräva en fråga "vilka notiser har ännu inte fläkts ut",
+                // utan naturlig avgränsning. En endpoint som registreras
+                // imorgon får inte gårdagens händelser: webhooken är en
+                // prenumeration framåt, inte ett arkiv.
+                //
+                // Webhookarna prövas på det adresserade kontot, inte på
+                // mottagaren: en endpoint är kontots egen (issue 586).
+                //
+                // `event_types` är en JSON-kolumn (i sqlite TEXT, castad
+                // till array på modellen, 37a). Endpointsen läses och
+                // filtreras i PHP — ett konto har enstaka endpoints, och en
+                // JSON_CONTAINS skulle göra frågan omöjlig att köra i
+                // sqlite-testsviten.
+                if (! $account->isDeceasedConfirmed()) {
                     foreach ($this->webhookEndpointsFor($account, $type) as $endpoint) {
                         $delivery = new WebhookDelivery;
                         $delivery->webhook_endpoint_id = $endpoint->getKey();
@@ -198,6 +208,18 @@ class CreateNotification
                 return $existing;
             }
         });
+    }
+
+    /**
+     * Ska leveransraderna till personen utelämnas? Frågan ställs på
+     * mottagarens egna konton — se klassdocblocket — och faller tillbaka på
+     * det adresserade kontot när notisen saknar mottagare.
+     */
+    private function isDeliverySilenced(Account $account, ?User $user): bool
+    {
+        return $user === null
+            ? $account->isDeceasedConfirmed()
+            : Account::hasConfirmedDeceased($user);
     }
 
     private function findByDedupeKey(string $dedupeKey, bool $locking = false): ?Notification

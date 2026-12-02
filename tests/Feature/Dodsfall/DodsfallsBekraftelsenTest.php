@@ -16,9 +16,12 @@ use App\Models\Plan;
 use App\Models\SecurityLog;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Models\WebhookDelivery;
+use App\Models\WebhookEndpoint;
 use App\Notifications\DeceasedConfirmedNotification;
 use App\Notifications\MagicLinkNotification;
 use App\Support\Auth\MagicLinkBroker;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +36,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withoutVite;
 
 /*
@@ -269,21 +273,78 @@ it('estate:confirm-death bekräftar, låser och återkallar i samma transaktion'
     });
 });
 
-it('notiser till personen upphör efter bekräftelsen', function () {
+it('tystar den avlidnes gäst-notiser men behåller levande medlemmars', function () {
     [$konto, $person] = dodsfallKonto();
     $arende = dodsfallArende($konto, $person);
+    $container = Container::factory()->for($konto, 'account')->create();
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    beviljaAccess($container, $mottagare, 'write', 'guest');
 
     [$utgang] = dodsfallBekrafta($arende);
     expect($utgang)->toBe(Command::SUCCESS);
 
-    $notis = app(CreateNotification::class)->handle(
+    // Den avlidne som gäst i någon annans container: ingen leverans.
+    [$annansKonto] = dodsfallKonto('levande-agare@example.com');
+    $annansContainer = Container::factory()->for($annansKonto, 'account')->create();
+
+    $gast = app(CreateNotification::class)->handle(
         type: Notification::TYPE_TASK_DUE,
-        account: $konto->refresh(),
+        account: $annansKonto,
         user: $person,
+        container: $annansContainer,
         payload: ['title' => 'Olja', 'item' => 'Motor', 'container' => 'Båten', 'date' => '2026-12-02'],
     );
 
-    expect(NotificationDelivery::query()->where('notification_id', $notis->id)->count())->toBe(0);
+    expect(NotificationDelivery::query()->where('notification_id', $gast->id)->count())->toBe(0);
+
+    // En levande medlem i den avlidnes container har ett eget konto och ska
+    // fortfarande få sin uppgiftspåminnelse.
+    $levande = app(CreateNotification::class)->handle(
+        type: Notification::TYPE_TASK_DUE,
+        account: $konto->refresh(),
+        user: $mottagare,
+        container: $container,
+        payload: ['title' => 'Olja', 'item' => 'Motor', 'container' => 'Båten', 'date' => '2026-12-02'],
+    );
+
+    expect(NotificationDelivery::query()->where('notification_id', $levande->id)->exists())->toBeTrue();
+});
+
+it('stänger leveranser som redan väntade när dödsfallet bekräftas', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+    $container = Container::factory()->for($konto, 'account')->create();
+
+    // Kontots egen endpoint prenumererar, så notisen får en väntande
+    // webhookleverans bredvid e-postraden (task.due går som digest).
+    WebhookEndpoint::factory()->for($konto, 'account')->create();
+
+    $notis = app(CreateNotification::class)->handle(
+        type: Notification::TYPE_TASK_DUE,
+        account: $konto,
+        user: $person,
+        container: $container,
+        payload: ['title' => 'Olja', 'item' => 'Motor', 'container' => 'Båten', 'date' => '2026-12-02'],
+    );
+
+    $leverans = NotificationDelivery::query()
+        ->where('notification_id', $notis->id)
+        ->where('channel', NotificationDelivery::CHANNEL_EMAIL)
+        ->sole();
+    $webhook = WebhookDelivery::query()->where('notification_id', $notis->id)->sole();
+
+    expect($leverans->status)->toBe(NotificationDelivery::STATUS_PENDING)
+        ->and($leverans->digest)->toBeTrue()
+        ->and($webhook->status)->toBe(WebhookDelivery::STATUS_PENDING);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    // E-posten stängs som suppressed, webhookraden finns inte kvar.
+    expect($leverans->refresh()->status)->toBe(NotificationDelivery::STATUS_SUPPRESSED)
+        ->and($leverans->claimed_at)->toBeNull()
+        ->and(WebhookDelivery::query()->whereKey($webhook->id)->exists())->toBeFalse();
 });
 
 // --- Klart när 4: mottagarna får container.locked -------------------------
@@ -363,6 +424,28 @@ it('inloggning med magic link nekas med auth.account_closed på webben och i API
         ->assertJsonPath('error.code', 'auth.account_closed');
 });
 
+it('nekas med auth.account_closed före tvåfaktorsteget i magic link', function () {
+    [$konto, $person] = dodsfallKonto();
+
+    // Bekräftad tvåfaktor: annars hade provet gått genom samma gren som
+    // provet ovan och aldrig träffat kodsidan.
+    $person->forceFill(['totp_confirmed_at' => now()])->save();
+
+    $arende = dodsfallArende($konto, $person);
+    $lank = dodsfallMagicLink($person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    post('/login/magic-link/confirm', $lank)
+        ->assertSessionHasErrors(['email' => __('auth.account_closed')]);
+
+    // Ingen kodsida: väntetillståndet startas inte för ett låst konto.
+    expect(session('auth.magic-link-pending'))->toBeNull();
+
+    assertGuest();
+});
+
 it('inloggning med passkey nekas med auth.account_closed', function () {
     [$konto, $person] = dodsfallKonto();
     $arende = dodsfallArende($konto, $person);
@@ -375,9 +458,13 @@ it('inloggning med passkey nekas med auth.account_closed', function () {
     $enhet = dodsfallPasskeyEnhet($person);
     $alternativ = dodsfallPasskeyAlternativ();
 
-    postJson('/login/passkey', ['credential' => dodsfallPasskeySvar($enhet, $alternativ)])
+    $svar = postJson('/login/passkey', ['credential' => dodsfallPasskeySvar($enhet, $alternativ)])
         ->assertStatus(403)
         ->assertJsonPath('error.code', 'auth.account_closed');
+
+    // usePasskey.js läser bara `message`; utan den hade användaren sett den
+    // allmänna "passkey failed" i stället för orsaken.
+    expect($svar->json('message'))->toBe(__('auth.account_closed'));
 
     assertGuest();
 });
@@ -411,6 +498,35 @@ it('en token som skapas efter bekräftelsen nekas av middlewaret', function () {
         ->assertJsonPath('error.code', 'auth.account_closed');
 });
 
+it('loggar ut en webbsession som skapats efter bekräftelsen med formulärfelet', function () {
+    config(['session.driver' => 'database']);
+
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    // Sessionen skapas EFTER bekräftelsen, så provet träffar middlewarets
+    // webbgren och inte den återkallelse som redan tömt tabellen. Id:t är
+    // 40 tecken, annars förkastas det tyst.
+    $id = str_repeat('s', 40);
+    DB::table(config('session.table'))->insert([
+        'id' => $id,
+        'user_id' => $person->id,
+        'payload' => base64_encode(json_encode([
+            'login_web_'.sha1(SessionGuard::class) => $person->getKey(),
+        ])),
+        'last_activity' => now()->timestamp,
+    ]);
+
+    withCookie(config('session.cookie'), $id)->get('/containers')
+        ->assertRedirect(route('login.create'))
+        ->assertSessionHasErrors(['email' => __('auth.account_closed')]);
+
+    expect(DB::table(config('session.table'))->where('id', $id)->exists())->toBeFalse();
+});
+
 it('en agent via MCP nekas efter bekräftelsen', function () {
     config(['mcp.enabled' => true]);
     mcpSakerstallNycklar();
@@ -426,6 +542,98 @@ it('en agent via MCP nekas efter bekräftelsen', function () {
 
     expect(DB::table('agent_account_grant')->where('agent_id', $agent->id)->count())->toBe(0)
         ->and(DB::table('agent_container_grant')->where('agent_id', $agent->id)->count())->toBe(0);
+});
+
+it('en agenttoken som finns efter bekräftelsen nekas av ResolveAgent', function () {
+    config(['mcp.enabled' => true]);
+    mcpSakerstallNycklar();
+
+    [$konto, $person] = dodsfallKonto();
+
+    // Anslutningen kräver Pro vid godkännandet.
+    Subscription::factory()
+        ->for($konto, 'account')
+        ->for(Plan::query()->where('code', 'pro')->firstOrFail(), 'plan')
+        ->create(['current_period_end' => now()->addYear()]);
+
+    $arende = dodsfallArende($konto, $person);
+
+    // Auktoriseringskoden hämtas före bekräftelsen. Den återkallas inte när
+    // kontot låses, så den kan växlas mot en token EFTER — samma sak som en
+    // token som hann skapas i en kapplöpning.
+    $klient = mcpKlient();
+    $redirectUri = mcpRedirectUri($klient);
+    $props = mcpSidprops(mcpAuktorisera($person, $klient, $redirectUri));
+    $kod = mcpKod(mcpGodkann($person, $props));
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $token = (string) mcpVaxlaKod($klient, $kod, $redirectUri)->assertOk()->json('access_token');
+
+    mcpAnropa($token, 'tools/list')
+        ->assertStatus(403)
+        ->assertJsonPath('error.code', 'auth.account_closed');
+});
+
+it('en levande medlems agent nekas skriva i den avlidnes container men får läsa', function () {
+    config(['mcp.enabled' => true]);
+    mcpSakerstallNycklar();
+
+    // MCP krävs på båda kontona, så den avlidnes konto är Pro.
+    [$konto, $person] = dodsfallKonto();
+    Subscription::factory()
+        ->for($konto, 'account')
+        ->for(Plan::query()->where('code', 'pro')->firstOrFail(), 'plan')
+        ->create(['current_period_end' => now()->addYear()]);
+
+    $container = Container::factory()->for($konto, 'account')->create();
+    $item = Item::factory()->for($container, 'container')->create(['name' => 'Motorn']);
+
+    // Den levande medlemmens agent har den högsta skrivnivån, så provet visar
+    // att spärren gäller även den — inte bara en nivå som redan var för låg.
+    [$agent, $token, $medlem] = mcpAgentMedToken();
+    $rad = beviljaAccess($container, $medlem, 'delete', 'member');
+    $rad->agent_level = 'delete';
+    $rad->save();
+    mcpSlaPaI($agent, $container, 'delete');
+
+    mcpResultat(mcpVerktyg($token, 'items_update', ['item' => $item->ulid, 'name' => 'Före']));
+
+    $arende = dodsfallArende($konto, $person);
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    // Läsrätten finns kvar.
+    mcpResultat(mcpVerktyg($token, 'items_get', ['item' => $item->ulid]));
+    mcpResultat(mcpVerktyg($token, 'containers_list'));
+
+    // Skrivrätten är kapad till read: auth.forbidden, inte agent.forbidden.
+    foreach ([
+        ['items_create', ['container' => $container->ulid, 'name' => 'Efter']],
+        ['items_update', ['item' => $item->ulid, 'name' => 'Efter']],
+        ['items_delete', ['item' => $item->ulid]],
+    ] as [$namn, $argument]) {
+        expect(mcpFel(mcpVerktyg($token, $namn, $argument))['code'])->toBe('auth.forbidden', $namn);
+    }
+
+    // Hävningen släpper spärren utan att någon grant-rad har rörts.
+    expect(DB::table('agent_container_grant')->where('agent_id', $agent->id)->count())->toBeGreaterThan(0);
+
+    $utgang = Artisan::call('estate:revert', [
+        'reference' => $arende->reference,
+        '--by' => 'Bo Handläggare',
+    ]);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    // Prenumerationen förblir avslutad efter hävningen (arkitektsvaret
+    // 2026-12-02); användaren tecknar om, och då släpps skrivrätten igen.
+    $konto->refresh()->subscription?->forceFill([
+        'status' => 'active',
+        'current_period_end' => now()->addYear(),
+    ])->save();
+
+    mcpResultat(mcpVerktyg($token, 'items_update', ['item' => $item->ulid, 'name' => 'Igen']));
 });
 
 it('ett kalenderflöde som fungerade före bekräftelsen nekas efter den', function () {
@@ -538,6 +746,65 @@ it('estate:revert återställer kontot och skriver account.deceased_revoked', fu
         ->assertRedirect();
 
     expect(auth()->check())->toBeTrue();
+});
+
+it('estate:revert på ett obekräftat ärende låser inte upp kontot', function () {
+    [$konto, $person] = dodsfallKonto();
+    $bekraftat = dodsfallArende($konto, $person);
+
+    // Ett andra ärende kopplat till samma konto medan det är anmält.
+    $obekraftat = EstateCase::factory()->create([
+        'account_id' => $konto->id,
+        'user_id' => $person->id,
+    ]);
+
+    [$utgang] = dodsfallBekrafta($bekraftat);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $utgang = Artisan::call('estate:revert', [
+        'reference' => $obekraftat->reference,
+        '--by' => 'Bo Handläggare',
+    ]);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and($konto->refresh()->deceased_status)->toBe(Account::DECEASED_STATUS_CONFIRMED)
+        ->and($bekraftat->refresh()->status)->toBe(EstateCase::STATUS_DEATH_VERIFIED)
+        ->and($bekraftat->death_verified_at)->not->toBeNull()
+        ->and($obekraftat->refresh()->status)->toBe(EstateCase::STATUS_RECEIVED)
+        ->and(SecurityLog::query()
+            ->where('action', RevertDeceasedConfirmation::SECURITY_ACTION)
+            ->exists())->toBeFalse();
+});
+
+it('skickar container.locked igen efter en hävning och en ny bekräftelse', function () {
+    [$konto, $person] = dodsfallKonto();
+    $container = Container::factory()->for($konto, 'account')->create(['name' => 'Båten']);
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    beviljaAccess($container, $mottagare, 'write', 'guest');
+
+    $forsta = dodsfallArende($konto, $person);
+    [$utgang] = dodsfallBekrafta($forsta);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $utgang = Artisan::call('estate:revert', [
+        'reference' => $forsta->reference,
+        '--by' => 'Bo Handläggare',
+    ]);
+    expect($utgang)->toBe(Command::SUCCESS)
+        ->and($konto->refresh()->deceased_status)->toBeNull();
+
+    $andra = dodsfallArende($konto, $person);
+    [$utgang] = dodsfallBekrafta($andra);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $notiser = Notification::query()
+        ->where('type', NotifyContainerLocked::TYPE)
+        ->where('user_id', $mottagare->id)
+        ->get();
+
+    expect($notiser)->toHaveCount(2)
+        ->and($notiser->pluck('dedupe_key')->unique())->toHaveCount(2);
 });
 
 // --- Klart när 7: invändningen --------------------------------------------

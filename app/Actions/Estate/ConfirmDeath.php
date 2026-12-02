@@ -8,7 +8,10 @@ use App\Actions\Security\RecordSecurityEvent;
 use App\Models\Account;
 use App\Models\EstateCase;
 use App\Models\EstateCaseEvent;
+use App\Models\Notification;
+use App\Models\NotificationDelivery;
 use App\Models\Subscription;
+use App\Models\WebhookDelivery;
 use App\Notifications\DeceasedConfirmedNotification;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +29,8 @@ use InvalidArgumentException;
  * sätts, med `security:revoke-all` som förlaga (issue 548): sessioner,
  * Sanctum-token, passkeys, agenternas OAuth-token och behörigheter, och
  * kalenderflöden. Prenumerationen avslutas utan ny period — billing finns
- * inte, så inget externt anrop görs.
+ * inte, så inget externt anrop görs. Leveranser som redan låg `pending`
+ * stängs också: annars hade de gått ut efter bekräftelsen.
  *
  * **Efter commit** mejlas personens adress med länken för en levande
  * (App\Notifications\DeceasedConfirmedNotification), och mottagarna med
@@ -173,7 +177,43 @@ class ConfirmDeath
                     ->whereIn('user_id', $userIds)
                     ->whereNull('revoked_at')
                     ->update(['revoked_at' => now()]);
+
+                // Leveranser som redan väntade får inte gå ut efter
+                // bekräftelsen: e-post i kön, veckosammanfattningens
+                // digest-rader, rader uppskjutna av tysta timmar och
+                // omförsök. Notisraden står kvar som händelselogg — bara
+                // leveransen stängs. Kontonotiser utan mottagare räknas via
+                // kontot, samma fallback som CreateNotification gör.
+                $pendingNotificationIds = Notification::query()
+                    ->where(fn ($query) => $query
+                        ->whereIn('user_id', $userIds)
+                        ->orWhere(fn ($konto) => $konto
+                            ->whereNull('user_id')
+                            ->where('account_id', $account->getKey())))
+                    ->pluck('id');
+
+                if ($pendingNotificationIds->isNotEmpty()) {
+                    NotificationDelivery::query()
+                        ->whereIn('notification_id', $pendingNotificationIds)
+                        ->where('status', NotificationDelivery::STATUS_PENDING)
+                        ->update([
+                            'status' => NotificationDelivery::STATUS_SUPPRESSED,
+                            'claimed_at' => null,
+                            'last_error' => 'account_closed',
+                        ]);
+                }
             }
+
+            // Väntande webhookleveranser hör till kontots egna endpoints och
+            // skulle annars skickas efter bekräftelsen. Ingen endpoint har
+            // fått dem, så det finns ingen leverans att bevara; raderna tas
+            // bort i samma transaktion.
+            WebhookDelivery::query()
+                ->whereIn('webhook_endpoint_id', DB::table('webhook_endpoint')
+                    ->where('account_id', $account->getKey())
+                    ->select('id'))
+                ->where('status', WebhookDelivery::STATUS_PENDING)
+                ->delete();
 
             // Säkerhetsloggen och ärendets händelse, i samma transaktion.
             $this->recordSecurityEvent->handle(
@@ -200,7 +240,7 @@ class ConfirmDeath
             $user->notify(new DeceasedConfirmedNotification($this->objectionUrl($case)));
         }
 
-        $this->notifyContainerLocked->handle($account);
+        $this->notifyContainerLocked->handle($account, $case);
 
         return $case->refresh();
     }

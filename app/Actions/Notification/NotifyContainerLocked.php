@@ -5,6 +5,7 @@ namespace App\Actions\Notification;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\ContainerAccess;
+use App\Models\EstateCase;
 use App\Models\NotificationDelivery;
 use App\Models\User;
 use App\Support\Account\ActingAccount;
@@ -36,8 +37,9 @@ use Illuminate\Support\Facades\DB;
  * Kontots egna medlemmar utesluts — det är den avlidne och hens eventuella
  * medlemmar, och notiser till det kontot upphör vid bekräftelsen.
  *
- * En notis per container och person, med en `dedupe_key` som gör en omkörning
- * till samma rad i stället för en andra.
+ * En notis per container, person och bekräftelse. `dedupe_key` bär ärendets
+ * ULID, så en omkörning av samma bekräftelse blir samma rad — men en hävning
+ * följd av en ny, riktig bekräftelse i ett nytt ärende ger en ny notis.
  */
 final class NotifyContainerLocked
 {
@@ -52,7 +54,7 @@ final class NotifyContainerLocked
         private readonly ActingAccount $actingAccount,
     ) {}
 
-    public function handle(Account $account): void
+    public function handle(Account $account, EstateCase $case): void
     {
         $accountMemberIds = DB::table('account_user')
             ->where('account_id', $account->getKey())
@@ -83,7 +85,7 @@ final class NotifyContainerLocked
                     user: $recipient,
                     container: $container,
                     payload: ['container' => $container->name],
-                    dedupeKey: self::TYPE.':'.$container->ulid.':'.$recipient->ulid,
+                    dedupeKey: self::TYPE.':'.$container->ulid.':'.$recipient->ulid.':'.$case->ulid,
                     channels: [NotificationDelivery::CHANNEL_IN_APP],
                 );
             }

@@ -93,9 +93,17 @@ class PasskeyLoginController extends Controller
         // vara giltig och kontot ändå låst. Svaret är JSON eftersom
         // `navigator.credentials` inte kan följa en omdirigering, och koden
         // är den egna `auth.account_closed` — inte `auth.passkey_failed`,
-        // som hade påstått att nyckeln var fel.
+        // som hade påstått att nyckeln var fel. `message` läggs ovanpå
+        // höljet: usePasskey.js läser bara `data.message`, och annars hade
+        // användaren bara sett den allmänna `auth.passkey_failed`.
         if (Account::hasConfirmedDeceased($user)) {
-            return ApiError::response('auth.account_closed', [], 403);
+            $svar = ApiError::response('auth.account_closed', [], 403);
+
+            /** @var array<string, mixed> $kropp */
+            $kropp = $svar->getData(true);
+            $kropp['message'] = __('auth.account_closed');
+
+            return $svar->setData($kropp);
         }
 
         // Den lyckade inloggningens eget försök ges tillbaka, som i

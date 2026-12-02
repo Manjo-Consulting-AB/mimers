@@ -41,9 +41,9 @@ class RevertDeceasedConfirmation
     /**
      * @param  string  $actor  Handläggarens namn ur `--by`.
      *
-     * @throws InvalidArgumentException när ärendet inte hör till ett konto
-     *                                  eller kontot inte är bekräftat;
-     *                                  ingenting har då skrivits.
+     * @throws InvalidArgumentException när ärendet inte hör till ett konto,
+     *                                  inte har bekräftats eller kontot inte
+     *                                  är bekräftat; ingenting har då skrivits.
      * @throws ModelNotFoundException när ärendets konto inte finns; ingenting
      *                                har då skrivits.
      */
@@ -54,6 +54,14 @@ class RevertDeceasedConfirmation
 
             if ($lockedCase->account_id === null) {
                 throw new InvalidArgumentException('Ärendet är inte kopplat till ett konto.');
+            }
+
+            // Bara det ärende som faktiskt bekräftades får häva låsningen.
+            // Två ärenden kan vara kopplade till samma konto medan kontot är
+            // `reported`; att häva via det obekräftade hade låst upp kontot
+            // och lämnat det bekräftade ärendet i `death_verified`.
+            if ($lockedCase->death_verified_at === null) {
+                throw new InvalidArgumentException('Ärendet har inget bekräftat dödsfall att häva.');
             }
 
             $account = Account::query()->whereKey($lockedCase->account_id)->lockForUpdate()->firstOrFail();
