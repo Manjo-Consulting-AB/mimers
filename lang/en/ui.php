@@ -1199,6 +1199,7 @@ return [
         'trash' => [
             'parent_deleted' => 'It cannot be restored: what the content belongs to is still in the trash. Restore that first.',
             'legal_hold' => 'The trash cannot be emptied right now.',
+            'deceased_paused' => 'The trash cannot be emptied right now.',
         ],
 
         // Issue 1060: the storage view deletes for good, so a legal hold stops
@@ -1926,9 +1927,12 @@ return [
 
                 'blocker' => [
                     'sole_owner' => 'You are the only owner of :account, which has other members. An account cannot be left without an owner — hand the ownership over to another member first.',
-                    // Neutralt med flit: spärren bär ingen data, och meningen
-                    // får inte avslöja vilket konto den gäller.
-                    'legal_hold' => 'The deletion is stopped by a legal hold. Contact us if you want to know more.',
+                    // Neutralt med flit: nyckeln bär ingen data, meningen får
+                    // inte avslöja vilket konto den gäller, och samma rad
+                    // används för en rättslig spärr och för ett anmält
+                    // dödsfall — det senare ska inte beskrivas som en
+                    // rättslig spärr som inte finns.
+                    'legal_hold' => 'The deletion can\'t be done right now. Contact us if you want to know more.',
                 ],
 
                 'code_note' => 'Two-factor authentication is on. The deletion needs a code from your authenticator app, or one of your recovery codes.',
@@ -2720,6 +2724,27 @@ return [
             'title' => 'Agent disconnected',
             'heading' => 'The agent has been disconnected',
             'body' => 'Its access and its tokens no longer work. You can connect a new agent from the same client whenever you want — it starts without access.',
+        ],
+    ],
+
+    /*
+     * M119 · Länken i mejlet som avbryter en anmälan om dödsfall (issue 585 ·
+     * [[ADR-0112 Konto efter dödsfall]] § 9). Den enda webbdelen i ärendet.
+     * Sidan ritas utan inloggning, och texten säger att kontot fungerar som
+     * vanligt och att ingenting har raderats.
+     */
+    'estate' => [
+        'cancel_report' => [
+            'title' => 'Cancel the reported death',
+            'heading' => 'A death has been reported for this account',
+            'body' => 'If you are alive, you can cancel the report. Your account works as usual, and nothing has been deleted.',
+            'confirm' => 'Cancel the report',
+            'cancel' => 'Leave it',
+        ],
+        'report_cancelled' => [
+            'title' => 'The report was cancelled',
+            'heading' => 'The reported death was cancelled',
+            'body' => 'Your account works as usual. Nothing has been deleted.',
         ],
     ],
 

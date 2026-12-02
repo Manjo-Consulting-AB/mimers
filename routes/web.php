@@ -34,6 +34,7 @@ use App\Http\Controllers\ContainerTrashController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DismissedTipController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\EstateReportCancelController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExportDownloadController;
 use App\Http\Controllers\FavoriteController;
@@ -2834,6 +2835,28 @@ Route::post('/agents/disconnect/{agent}', [DisconnectAgentController::class, 'st
     ->middleware('signed')
     ->withoutMiddleware(PreventRequestForgery::class)
     ->name('mcp.agents.disconnect.store');
+
+/*
+ * M119 · issue 585 · Länken i mejlet som avbryter en anmälan om dödsfall, se
+ * App\Http\Controllers\EstateReportCancelController och [[ADR-0112 Konto
+ * efter dödsfall]] § 9.
+ *
+ * **Utanför `auth`-gruppen med flit:** den som får mejlet är inte
+ * nödvändigtvis inloggad, och adressen i sig — en slumpad ULID — är beviset.
+ * Det finns ingen annan webbdel i ärendet; det sköts annars med `estate:*`
+ * över SSH.
+ *
+ * **GET bekräftar, POST avbryter.** Mejlskannrar och länkförhandsvisningar
+ * hämtar länkar automatiskt; en GET som nollställde anmälan hade kunnat
+ * avbryta en riktig anmälan innan någon hann läsa mejlet. POST:en går till
+ * samma adress och samma ULID, så en använd eller okänd länk ger 404 på båda
+ * metoderna.
+ */
+Route::get('/estate/{estateCase}/cancel', [EstateReportCancelController::class, 'confirm'])
+    ->name('estate.report.cancel');
+
+Route::post('/estate/{estateCase}/cancel', [EstateReportCancelController::class, 'store'])
+    ->name('estate.report.cancel.store');
 
 /*
  * Issue 36b · ICS-kalenderfeed, se App\Http\Controllers\CalendarFeedDownloadController,

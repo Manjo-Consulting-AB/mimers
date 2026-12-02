@@ -10,6 +10,7 @@ use App\Actions\Trash\PurgeContent;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\ContainerAccess;
+use App\Models\EstateCase;
 use App\Models\Invitation;
 use App\Models\Item;
 use App\Models\LegalHold;
@@ -128,12 +129,21 @@ class DeleteUser
         $blockers = [];
 
         foreach ($this->accounts($user) as $account) {
-            // Den rättsliga spärren frågas med LegalHold::covers() — samma
-            // enda formulering som papperskorgens gallring och livscykeln
-            // använder. Ett kontos innehåll är bevis, och en person som är
-            // medlem i ett spärrat konto raderas inte. Spärren bär bara sin
-            // kod — aldrig kontot den gäller (se DeletionBlocker::legalHold).
-            if (LegalHold::covers($account)) {
+            // Två spärrar, en rad. Den rättsliga spärren frågas med
+            // LegalHold::covers() — samma enda formulering som
+            // papperskorgens gallring och livscykeln använder. Ett anmält
+            // dödsfall pausar all hårdradering av kontot, också personens
+            // egen radering, och frågas med EstateCase::pauses()
+            // ([[ADR-0112 Konto efter dödsfall]] § 9). Villkoren slås ihop så
+            // att ett konto med båda spärrarna inte får samma rad två gånger.
+            //
+            // Båda bär samma neutrala kod, och meningen i
+            // `lang/en/ui.php` säger bara att raderingen inte går att göra
+            // just nu — den avslöjar inte om det är en rättslig spärr eller
+            // ett anmält dödsfall. En egen kod för dödsfallet hör till
+            // App\Support\User\DeletionBlocker, som ligger utanför den här
+            // issuen — se PR:ens frågor.
+            if (LegalHold::covers($account) || EstateCase::pauses($account)) {
                 $blockers[] = DeletionBlocker::legalHold();
             }
 
