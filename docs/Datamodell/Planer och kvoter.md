@@ -127,11 +127,13 @@ Varningar går ut vid steg 1, samt en månad och en vecka innan steg 4.
 | 15 mån | Kontot stängs (`closed`), data behålls |
 | 18 mån | Kontot raderas |
 
-Tre villkor som **måste** kontrolleras innan något raderas:
+Villkor som **måste** kontrolleras innan något raderas:
 
 **Delade containrar spärrar inte.** Ett inaktivt konto raderas efter 18 månader med sina containrar, oavsett medlemmar. Skälet är GDPR: används kontot inte av ägaren får vi inte behålla det hur länge som helst. Medlemmarna förlorar åtkomsten och får notisen `container.deleted`. Se [[ADR-0045 Radering av konto och person]] § Uppföljning 2026-11-14.
 
 **Aktiv prenumeration undantar alltid.** Hur sällan någon än loggar in.
+
+**Ett dödsboärende pausar.** Har kontot `deceased_status` satt raderas det inte av livscykeln. Ett bekräftat dödsfall har ett eget tak: sex månader efter bekräftelsen, se [[Konton och åtkomst]] § Konto efter dödsfall och [[ADR-0112 Konto efter dödsfall]] § 9.
 
 **Aktivitet är aktivitet i webben, i REST-API:et eller ett verktygsanrop från användarens agent via MCP**, inte bara inloggning. Det som inte räknas: anrop från en pausad agent, från ett konto utan plan med MCP, anrop som stoppas av rate limit och protokollanrop som `tools/list`.
 

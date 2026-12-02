@@ -1,8 +1,8 @@
 # ADR-0112 Konto efter dödsfall
 
-**Status:** Föreslagen 2026-12-02. Väntar på Tonys beslut och på juridisk granskning, se [[Digitalt arv – underlag]] § 5 · Bygger vidare på [[ADR-0045 Radering av konto och person]], [[ADR-0095 Integritetsbegäranden]] (ärenden som sköts med kommandon), [[ADR-0098 Kontoexporten]] och [[ADR-0043 Tre loggar]] (den rättsliga spärren som mönster) · Rör [[ADR-0017 Missbruksvektorer]], [[ADR-0054 Inboxen]], [[ADR-0092 Tvåfaktor som krav för delade containrar]] och [[ADR-0093 Ägarbytets bonus till nya kunder]] · [[ADR-index]]
+**Status:** Antagen 2026-12-02 · Bygget väntar på juridisk granskning, se [[Digitalt arv – underlag]] § 5 och [[M119 Konto efter dödsfall]] · Bygger vidare på [[ADR-0045 Radering av konto och person]], [[ADR-0095 Integritetsbegäranden]] (ärenden som sköts med kommandon), [[ADR-0098 Kontoexporten]] och [[ADR-0043 Tre loggar]] (den rättsliga spärren som mönster) · Rör [[ADR-0017 Missbruksvektorer]], [[ADR-0054 Inboxen]], [[ADR-0092 Tvåfaktor som krav för delade containrar]] och [[ADR-0093 Ägarbytets bonus till nya kunder]] · [[ADR-index]]
 
-Tonys fråga 2026-12-02: *"Om en användare avlider är hens konto låst för efterlevande. Vi behöver en funktion och process för att hantera account transfer/lock."* Frågan är inte akut, och förslaget ska få mogna. Underlaget, med källor, står i [[Digitalt arv – underlag]].
+Tonys fråga 2026-12-02: *"Om en användare avlider är hens konto låst för efterlevande. Vi behöver en funktion och process för att hantera account transfer/lock."* Frågan är inte akut, och förslaget fick mogna. Tony antog det samma dag, med taket i § 9 satt till sex månader (§ Beslut 2026-12-02). Underlaget, med källor, står i [[Digitalt arv – underlag]].
 
 ## Kontext
 
@@ -126,7 +126,7 @@ Det nya fältet är `account.deceased_status`, `NULL` \| `reported` \| `confirme
 | **Bekräftat** | Personalen har prövat underlaget för dödsfallet enligt § 7. Behörigheten kan prövas senare. | Sessioner, API-token, passkeys, agentbehörigheter och kalenderflöden återkallas, och inloggning nekas med en ny felkod, förslagsvis `auth.account_closed`. Prenumerationen avslutas utan ny debitering. Notiser till personen upphör. Kontot behandlas som `read_only` gentemot medlemmarna ([[Konton och åtkomst]] § Behörighetsregler, regel 4): **de behåller läsrätten** men kan inte skriva. |
 
 - Frågan ställs av `EstateCase::pauses($account)`, med samma form som `LegalHold::covers()`. `DeletesDormantAccounts`, `EnforcesDowngrades` och alla andra jobb som hårdraderar ställer den.
-- **Pausen har ett tak.** När ärendet stängs, eller tolv månader efter bekräftelsen om ingen hört av sig, raderas det som är kvar i kontot med `DeleteAccount`. Medlemmarna i delade containrar får `container.deleted` som vid annan radering, och dessutom ett besked **tre månader innan**, så att de hinner be dödsboet om ett ägarbyte. Datan finns inte kvar för alltid bara för att någon dött.
+- **Pausen har ett tak.** När ärendet stängs, eller **sex månader** efter bekräftelsen om ingen hört av sig, raderas det som är kvar i kontot med `DeleteAccount`. Medlemmarna i delade containrar får `container.deleted` som vid annan radering, och dessutom ett besked **tre månader innan**, så att de hinner be dödsboet om ett ägarbyte. Datan finns inte kvar för alltid bara för att någon dött.
 - **En felaktig bekräftelse kan hävas.** Mejlet vid bekräftelsen har en länk som en levande användare använder för att styrka att hen lever. Personalen prövar det och sätter tillbaka kontot. Sessionerna har då redan återkallats, men ingenting har raderats.
 
 ### 10. Missbruk
@@ -181,12 +181,16 @@ Två nya vektorer, som läggs till i [[ADR-0017 Missbruksvektorer]]:
 - **Verifiera dödsfallet mot SPAR.** Det kräver personnummer, som Mimers inte lagrar, och ett avtal med SPAR. Det kan prövas om ärendena blir många.
 - **En enskild delägares begäran räcker.** Det strider mot att boet förvaltas gemensamt och gör Mimers till part i en arvstvist.
 
-## Öppna frågor till Tony
+## Beslut 2026-12-02
 
-1. **Ska den betrodda kontakten ingå i alla planer?** Branschen har den gratis, och förslaget utgår från det.
-2. **Kvoten vid ett arv.** Ska en mottagare som får en container genom en betrodd kontakt eller ett dödsboärende få en frist, till exempel tolv månader Pro, i stället för att stoppas av sin kvot? Förslaget säger nej, för att inte öppna en ny väg till gratis Pro, men det är hårt mot en anhörig i sorg.
-3. **Beskedet till medlemmarna** när kontot bekräftas. Ska det säga att ägaren har dött, eller bara att containern inte längre kan ändras? Förslaget är det senare, eftersom medlemmarna inte alltid är anhöriga.
-4. **Återbetalning** av prenumerationens outnyttjade tid till dödsboet. Ska den göras om boet begär det, eller alltid?
-5. **Väntetidernas steg** (7, 14, 30 och 60 dagar) och **taket på tolv månader** efter bekräftelsen.
-6. **Vilka marknader granskningen ska täcka.** Förslaget är Sverige, EU, Storbritannien och USA, eller de länder där de första kunderna faktiskt finns ([[Digitalt arv – underlag]] § 5.6).
-7. **Gallringsfristen** för dödsboärendet, efter den juridiska granskningen ([[Digitalt arv – underlag]] § 5.4).
+Tony svarade på de öppna frågorna 2026-12-02: *"Sätt 6 månader på #5 utöver det kör på förslagen."*
+
+1. **Den betrodda kontakten ingår i alla planer.**
+2. **Ingen kvotfrist vid ett arv.** En mottagare prövas mot sin egen plan, som vid andra ägarbyten utan bonus. Det öppnar ingen ny väg till gratis Pro.
+3. **Beskedet till medlemmarna** säger att containern inte längre kan ändras, inte att ägaren har dött. Medlemmarna är inte alltid anhöriga.
+4. **Återbetalning** av prenumerationens outnyttjade tid görs till dödsboet om boet begär det.
+5. **Väntetiderna** är 7, 14, 30 och 60 dagar med förval 30. **Taket efter bekräftelsen är sex månader**, inte tolv. Medlemmarnas besked tre månader före raderingen står kvar.
+6. **Granskningen täcker Sverige, EU, Storbritannien och USA.**
+7. **Gallringsfristen** för dödsboärendet sätts efter granskningen. Till dess gallras inga ärenden.
+
+**Den juridiska granskningen är en grind för bygget.** Inga GitHub-issues skapas för [[M119 Konto efter dödsfall]] förrän granskningen har svarat på [[Digitalt arv – underlag]] § 5. Till dess gäller nödlösningen: personalen sätter en `legal_hold` med ärendet som skäl.

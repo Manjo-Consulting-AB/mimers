@@ -1,6 +1,6 @@
 # ADR-0017 Missbruksvektorer
 
-**Status:** Antagen 2026-08-04 · Punkt 7 om utlåningspåminnelser tillagd 2026-08-22 · Mätningen kompletterad 2026-11-15 · § 4 ersatt av [[ADR-0093 Ägarbytets bonus till nya kunder]] 2026-11-22 · [[ADR-index]]
+**Status:** Antagen 2026-08-04 · Punkt 7 om utlåningspåminnelser tillagd 2026-08-22 · Mätningen kompletterad 2026-11-15 · § 4 ersatt av [[ADR-0093 Ägarbytets bonus till nya kunder]] 2026-11-22 · Punkt 8 om dödsfall tillagd 2026-12-02 · [[ADR-index]]
 
 ## Kontext
 
@@ -67,6 +67,12 @@ Tillagd 2026-08-22. En utlåning bär en fritt inskriven `borrower_email` som in
 **Motmedel:** systemet mejlar aldrig låntagaren. Påminnelsen går till den som lånat ut, med adressen synlig i vyn så att hen själv tar kontakt. Se [[Items och organisation]] § loan.
 
 Det kostar en aning bekvämlighet och tar bort hela vektorn — ingen avanmälningslänk, inga studsar från adresser vi inte äger relationen till, ingen påverkan på leveransryktet hos e-postleverantören. Ska automatiska påminnelser till låntagaren någon gång byggas kräver de verifiering av adressen först, och då är det ett eget beslut.
+
+### 8. Dödsanmälan och betrodd kontakt som väg in i ett konto
+
+Tillagd 2026-12-02. [[ADR-0112 Konto efter dödsfall]] öppnar två vägar till någon annans containrar: en falsk anmälan om dödsfall och en betrodd kontakt som begär för tidigt.
+
+**Motmedel:** en anmälan låser ingenting och pausar bara raderingen, och användaren får besked direkt. Bara personalen bekräftar ett dödsfall, mot en offentlig handling, och inget lämnas ut utan en handling som visar behörigheten att företräda boet. En betrodd kontakt måste ha tvåfaktor, väntetiden löper med påminnelser, och aktivitet hos användaren stoppar verkställigheten. Detaljerna står i ADR-0112 § 10.
 
 ### Mätningen
 
