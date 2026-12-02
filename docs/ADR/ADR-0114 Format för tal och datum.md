@@ -39,16 +39,16 @@ Fältet står bredvid *Unit system*. Första valet är *Same as browser (sv-SE)*
 
 | Val | Exempel |
 |---|---|
-| Sweden | `33 100,00` · `2026-12-02` |
-| United States | `33,100.00` · `12/2/2026` |
-| United Kingdom | `33,100.00` · `02/12/2026` |
-| Germany | `33.100,00` · `2.12.2026` |
+| Sweden | `33 100,00` · `2026-12-02` · `14:05` |
+| United States | `33,100.00` · `12/2/2026` · `02:05 PM` |
+| United Kingdom | `33,100.00` · `02/12/2026` · `14:05` |
+| Germany | `33.100,00` · `2.12.2026` · `14:05` |
 
 Exemplen räknas fram med `Intl` och skrivs inte in för hand. Listan står i `config('formats.locales')` och valideras med `Rule::in()`. Förslaget till lista är `en-US`, `en-GB`, `sv-SE`, `nb-NO`, `da-DK`, `fi-FI`, `de-DE`, `nl-NL`, `fr-FR` och `es-ES`, i den ordningen. Att lägga till ett format är en rad i konfigurationen.
 
 ### 4. Siffror följer formatet, ord följer språket
 
-Formatet styr allt som är siffror: belopp, antal, styckpris, tal i egna fält och numeriska datum. Allt som är ord följer gränssnittets språk: månadsnamn, veckodagar och relativa datum som *in 3 days*. Diagrammets månadsetikett (`Dec 26`) är alltså fortfarande engelsk.
+Formatet styr allt som är siffror: belopp, antal, styckpris, tal i egna fält, numeriska datum och klockslag. Klockslaget skrivs med 12 eller 24 timmar efter formatet, så `sv-SE` ger `14:05` och `en-US` ger `02:05 PM` (Tonys fynd 2026-12-02 om *Container details*). Allt som är ord följer gränssnittets språk: månadsnamn, veckodagar och relativa datum som *in 3 days*. Diagrammets månadsetikett (`Dec 26`) är alltså fortfarande engelsk.
 
 Utan den regeln skulle en svensk få *dec. 26* i ett i övrigt engelskt gränssnitt.
 
