@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Actions\Estate;
+
+use App\Actions\Security\RecordSecurityEvent;
+use App\Jobs\BuildAccountExport;
+use App\Models\Account;
+use App\Models\EstateCase;
+use App\Models\Export;
+use App\Models\SecurityLog;
+use App\Models\User;
+use App\Notifications\EstateExportReadyNotification;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use InvalidArgumentException;
+use RuntimeException;
+
+/**
+ * Beställer en kontoexport åt dödsboet — `estate:export`, se [[ADR-0112
+ * Konto efter dödsfall]] § 8 och [[ADR-0098 Kontoexporten]].
+ *
+ * **Samma export som personen själv kan beställa, byggd av samma kod.** En
+ * rad i `export` med `kind = account` skapas och App\Jobs\BuildAccountExport
+ * bygger ZIP:en. Beställaren är kontots person, för det är hens uppgifter
+ * som samlas in; raden kan inte bära dödsboets adress, eftersom
+ * `requested_by_user_id` pekar på en `user`.
+ *
+ * **Länken går till `requester_email`.** Mejlet skickas on-demand till
+ * adressen i ärendet och aldrig till kontots adress. Den notis som
+ * App\Jobs\BuildAccountExport annars skapar till beställaren tystas av
+ * App\Actions\Notification\CreateNotification när personen är avliden — men
+ * exportraden finns kvar som spår.
+ *
+ * **Exporten byggs synkront.** Kommandot körs av personalen, och länken ska
+ * finnas när det är klart: `dispatchSync` gör att ett byggfel blir ett
+ * felmeddelande i terminalen i stället för en `pending`-rad som ingen tittar
+ * på. Högst en export åt gången per konto, som i
+ * App\Actions\Export\RequestAccountExport.
+ *
+ * Kraven är trappade (§ 7): behörigheten att företräda boet krävs, och en
+ * öppen invändning stoppar exporten. `exported` skrivs i ärendet och
+ * `account.export_requested` i säkerhetsloggen.
+ */
+class RequestEstateExport
+{
+    /**
+     * Händelsen i ärendet. `EstateCaseEvent::EVENT_TYPES` räknar redan upp
+     * slaget; någon konstant finns ännu inte för det.
+     */
+    private const EVENT_TYPE = 'exported';
+
+    public function __construct(
+        private readonly RecordEstateCaseEvent $recordEvent,
+        private readonly RecordSecurityEvent $recordSecurityEvent,
+    ) {}
+
+    /**
+     * @param  string  $actor  Handläggarens namn ur `--by`.
+     *
+     * @throws InvalidArgumentException när ärendet saknar konto, behörigheten
+     *                                  inte är prövad, en invändning är öppen
+     *                                  eller en export redan pågår;
+     *                                  ingenting har då skrivits.
+     * @throws RuntimeException när exporten inte kunde byggas; exportraden
+     *                          står då kvar som `failed`.
+     * @throws ModelNotFoundException när
+     *                                ärendets konto inte finns; ingenting har då
+     *                                skrivits.
+     */
+    public function handle(EstateCase $case, string $actor): Export
+    {
+        [$export, $requesterEmail] = DB::transaction(function () use ($case): array {
+            $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
+
+            EstateRequirements::requireAccount($lockedCase);
+            EstateRequirements::requireAuthorityVerified($lockedCase);
+            EstateRequirements::requireNoObjection($lockedCase);
+
+            $account = Account::query()->whereKey($lockedCase->account_id)->lockForUpdate()->firstOrFail();
+
+            $existing = Export::query()
+                ->where('kind', Export::KIND_ACCOUNT)
+                ->where('account_id', $account->id)
+                ->whereIn('status', [Export::STATUS_PENDING, Export::STATUS_RUNNING])
+                ->first();
+
+            if ($existing instanceof Export) {
+                throw new InvalidArgumentException('En kontoexport pågår redan för kontot.');
+            }
+
+            // Beställaren är personen vars uppgifter exporteras. Ärendet
+            // sätter `user_id` när det kopplas; ett ärende som kopplats förbi
+            // `estate:link` faller tillbaka på kontots första medlem.
+            $requester = $lockedCase->user_id === null
+                ? null
+                : User::query()->find($lockedCase->user_id);
+
+            $requester ??= $account->users()->orderBy('user.id')->first();
+
+            if ($requester === null) {
+                throw new InvalidArgumentException('Kontot saknar en person att exportera.');
+            }
+
+            $export = new Export;
+            $export->container_id = null;
+            $export->account_id = $account->id;
+            $export->requested_by_user_id = $requester->id;
+            $export->kind = Export::KIND_ACCOUNT;
+            $export->status = Export::STATUS_PENDING;
+            $export->save();
+
+            return [$export, (string) $lockedCase->requester_email];
+        });
+
+        BuildAccountExport::dispatchSync($export);
+
+        $export->refresh();
+
+        if ($export->status !== Export::STATUS_READY) {
+            throw new RuntimeException("Kontoexporten kunde inte byggas: {$export->failure_reason}");
+        }
+
+        // Länken och adressen: mejlet går till ärendets adress, aldrig till
+        // den avlidnes. Se klassdocblocket.
+        Notification::route('mail', $requesterEmail)
+            ->notify(new EstateExportReadyNotification(route('exports.download', ['export' => $export->ulid])));
+
+        $this->recordSecurityEvent->handle(
+            action: SecurityLog::ACTION_ACCOUNT_EXPORT_REQUESTED,
+            account: Account::query()->find($export->account_id),
+            // Handläggaren är inte en inloggad användare; raden bär namnet ur
+            // --by i meta i stället, som de andra estate-kommandona.
+            user: null,
+            meta: ['export' => $export->ulid, 'by' => $actor],
+        );
+
+        $this->recordEvent->handle(
+            case: $case->refresh(),
+            type: self::EVENT_TYPE,
+            actor: $actor,
+            meta: ['export' => $export->ulid],
+        );
+
+        return $export;
+    }
+}

@@ -48,6 +48,30 @@ return [
         'action' => 'Open Mimers',
     ],
     /*
+     * Kontoexporten till dödsboet (issue 587 · [[ADR-0112 Konto efter
+     * dödsfall]] § 8). Mejlet går till ärendets adress, aldrig till den
+     * avlidnes, och länken bär exportens ULID.
+     */
+    'estate_export_ready' => [
+        'subject' => 'The estate export is ready',
+        'greeting' => 'Hello!',
+        'line' => 'The export of the account is ready to download.',
+        'action' => 'Download the export',
+        'expires' => 'The file is deleted 24 hours after it was created.',
+    ],
+    /*
+     * Medlemmarna får veta att containern raderas om tre månader (issue 587 ·
+     * [[ADR-0112 Konto efter dödsfall]] § 9). Meningen säger inte varför:
+     * ett dödsfall är personuppgifter om någon annan, samma avvägning som
+     * `container.locked`.
+     */
+    'container_deletion_ahead' => [
+        'subject' => 'The container ":container" will be deleted',
+        'greeting' => 'Hello!',
+        'line' => 'The container ":container" will be deleted in three months, because its owner can no longer manage the account. If you want to keep it, ask the account\'s representatives to transfer it to you before then.',
+        'action' => 'Go to Mimers',
+    ],
+    /*
      * Containern raderades med kontot som ägde den (issue 1235 ·
      * [[ADR-0045 Radering av konto och person]] § Uppföljning 2026-11-14).
      * En mening per skäl: mottagaren ska veta om ägaren raderade sig själv

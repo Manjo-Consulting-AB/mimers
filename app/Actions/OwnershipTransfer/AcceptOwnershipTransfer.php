@@ -74,13 +74,19 @@ use Illuminate\Support\Facades\DB;
 class AcceptOwnershipTransfer
 {
     /**
+     * @param  string|null  $via  Vem som verkställer bytet, när det inte är
+     *                            en vanlig accept: `estate_case` för
+     *                            dödsboärendet (ADR-0112 § 11). Läggs i
+     *                            `audit_log.meta.via`; null lämnar nyckeln
+     *                            borta, så andra bytens rader är oförändrade.
+     *
      * @throws ApiException 422 `transfer.expired`, 403
      *                      `transfer.account_frozen`, 422
      *                      `transfer.legal_hold`, 422
      *                      `transfer.recipient_two_factor_required`, 422
      *                      `transfer.not_pending`, 403 `quota.*`.
      */
-    public function handle(OwnershipTransfer $transfer, Account $toAccount): Container
+    public function handle(OwnershipTransfer $transfer, Account $toAccount, ?string $via = null): Container
     {
         // Beslut 5: ett utgånget ägarbyte avvisas innan transaktionen öppnas.
         // Kolumnen står kvar på `pending` — utgången härleds ur `created_at`,
@@ -115,7 +121,7 @@ class AcceptOwnershipTransfer
             throw ApiException::make('transfer.recipient_two_factor_required', [], 422);
         }
 
-        return DB::transaction(function () use ($transfer, $toAccount, $fromAccount, $kravFranKontot): Container {
+        return DB::transaction(function () use ($transfer, $toAccount, $fromAccount, $kravFranKontot, $via): Container {
             // Beslut 5: statusövergången är en villkorad UPDATE, först i
             // transaktionen. Databasen serialiserar UPDATE-satser mot samma
             // rad, så två samtidiga accept-anrop kan aldrig båda lyckas —
@@ -255,6 +261,21 @@ class AcceptOwnershipTransfer
             /** @var User|null $actingUser */
             $actingUser = auth('sanctum')->user();
 
+            $meta = [
+                'from_account' => $fromAccount->ulid,
+                'to_account' => $toAccount->ulid,
+                'excluded_item_count' => count($transfer->excluded_item_ids ?? []),
+                'retain_access_level' => $transfer->retain_access_level,
+                'pro_bonus_granted' => $proBonusGranted,
+            ];
+
+            // Dödsboets byte och den betrodda kontaktens (issue 589) bär
+            // `via`; ett vanligt ägarbyte lämnar nyckeln borta, så de
+            // befintliga raderna är oförändrade.
+            if ($via !== null) {
+                $meta['via'] = $via;
+            }
+
             (new RecordAuditEvent)->handle(
                 action: AuditLog::ACTION_CONTAINER_TRANSFERRED,
                 account: $fromAccount,
@@ -262,13 +283,7 @@ class AcceptOwnershipTransfer
                 container: $container,
                 subjectType: 'ownership_transfer',
                 subjectUlid: $transfer->ulid,
-                meta: [
-                    'from_account' => $fromAccount->ulid,
-                    'to_account' => $toAccount->ulid,
-                    'excluded_item_count' => count($transfer->excluded_item_ids ?? []),
-                    'retain_access_level' => $transfer->retain_access_level,
-                    'pro_bonus_granted' => $proBonusGranted,
-                ],
+                meta: $meta,
             );
 
             return $container;
