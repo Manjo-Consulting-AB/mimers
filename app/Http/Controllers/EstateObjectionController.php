@@ -26,8 +26,9 @@ use Inertia\Response;
  *
  * Länken ligger utanför `auth`: den som får mejlet är inte nödvändigtvis
  * inloggad, och adressen i sig (en slumpad ULID) är beviset. Ett ärende som
- * inte längre hör till ett bekräftat konto ger 404 — efter en hävning gäller
- * länken inte.
+ * inte självt är bekräftat, eller inte längre hör till ett bekräftat konto,
+ * ger 404 — efter en hävning gäller länken inte, inte heller om ett annat
+ * ärende bekräftas för samma konto.
  */
 class EstateObjectionController extends Controller
 {
@@ -88,9 +89,11 @@ class EstateObjectionController extends Controller
     }
 
     /**
-     * Ärendet ska höra till ett konto vars dödsfall är bekräftat. Efter en
-     * hävning, eller för ett ärende som aldrig bekräftats, gäller länken
-     * inte — samma 404 oavsett orsak.
+     * Just det här ärendet ska vara det bekräftade, och dess konto ska vara
+     * bekräftat. Kontot ensamt räcker inte: ett hävt eller obekräftat
+     * syskonärende delar konto med det bekräftade. Efter en hävning, eller
+     * för ett ärende som aldrig bekräftats, gäller länken inte — samma 404
+     * oavsett orsak.
      */
     private function ensureConfirmed(EstateCase $estateCase): void
     {
@@ -98,6 +101,11 @@ class EstateObjectionController extends Controller
             ? null
             : Account::query()->find($estateCase->account_id);
 
-        abort_unless($account !== null && $account->isDeceasedConfirmed(), 404);
+        abort_unless(
+            $estateCase->death_verified_at !== null
+                && $account !== null
+                && $account->isDeceasedConfirmed(),
+            404,
+        );
     }
 }

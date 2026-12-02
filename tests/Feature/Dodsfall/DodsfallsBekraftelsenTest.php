@@ -708,6 +708,21 @@ it('ägarkontot och en medlem med write får läsa men inte skriva i containern'
         ->and(Gate::forUser($mottagare)->denies('delete', $item))->toBeTrue();
 });
 
+it('ägaren nekas ändra det egna kontot efter bekräftelsen men får fortfarande se lagringen', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    expect(Gate::forUser($person)->allows('update', $konto->refresh()))->toBeTrue()
+        ->and(Gate::forUser($person)->allows('create', [Container::class, $konto]))->toBeTrue();
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    expect(Gate::forUser($person)->denies('update', $konto->refresh()))->toBeTrue()
+        ->and(Gate::forUser($person)->denies('create', [Container::class, $konto]))->toBeTrue()
+        ->and(Gate::forUser($person)->allows('viewStorage', $konto))->toBeTrue();
+});
+
 // --- Klart när 6: estate:revert -------------------------------------------
 
 it('estate:revert återställer kontot och skriver account.deceased_revoked', function () {
@@ -856,6 +871,42 @@ it('en invändningslänk till ett konto som inte är bekräftat ger 404', functi
 
     get('/estate/'.$arende->ulid.'/objection')->assertNotFound();
     post('/estate/'.$arende->ulid.'/objection')->assertNotFound();
+});
+
+it('en invändningslänk gäller bara det bekräftade ärendet, inte ett hävt eller obekräftat syskonärende', function () {
+    withoutVite();
+
+    [$konto, $person] = dodsfallKonto();
+    $havt = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($havt);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $utgang = Artisan::call('estate:revert', [
+        'reference' => $havt->reference,
+        '--by' => 'Bo Handläggare',
+    ]);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $bekraftat = dodsfallArende($konto, $person);
+    $obekraftat = EstateCase::factory()->create([
+        'account_id' => $konto->id,
+        'user_id' => $person->id,
+    ]);
+
+    [$utgang] = dodsfallBekrafta($bekraftat);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    foreach ([$havt, $obekraftat] as $syskon) {
+        get('/estate/'.$syskon->ulid.'/objection')->assertNotFound();
+        post('/estate/'.$syskon->ulid.'/objection')->assertNotFound();
+
+        expect($syskon->events()->where('type', 'objection')->exists())->toBeFalse();
+    }
+
+    post('/estate/'.$bekraftat->ulid.'/objection')->assertOk();
+
+    expect($bekraftat->events()->where('type', 'objection')->count())->toBe(1);
 });
 
 // --- Passkey-ceremonin, utan webbläsare -----------------------------------
