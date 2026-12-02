@@ -4,9 +4,9 @@ Del av [[Backlog]]. Konventionerna som varje issue förutsätter står i indexet
 
 Tillagd 2026-12-02. När en användare dör är kontot låst för de efterlevande. Kortet slutar fungera och kontot nedgraderas. Efter 18 månader raderas det med containrarna. Medlemmarna i delade containrar förlorar sin åtkomst. Milstolpen bygger två vägar in: en **betrodd kontakt** som användaren utser i förväg, och ett **dödsboärende** som personalen sköter med `estate:*`. Båda slutar i ägarbyte, läsrätt, kontoexport eller radering. Ingen loggar in som den avlidne.
 
-> **Grind: skapa inga GitHub-issues förrän den juridiska granskningen har svarat.** Frågorna står i [[Digitalt arv – underlag]] § 5. Granskningen ska täcka Sverige, EU, Storbritannien och USA. Svaren kan ändra § 7 och § 8 i ADR:en och villkorstexten. Kön tar äldsta öppna issue med Build och läser inte den här raden, så grinden håller bara om issuerna inte finns. Till dess gäller nödlösningen: personalen sätter en `legal_hold` med ärendet som skäl.
+> **Bygget startar före den juridiska granskningen** (Tony 2026-12-02). Granskningen går parallellt som issue 591, utanför kön. Dess svar kan ändra § 7 och § 8 i ADR:en, villkoren och gallringsfristen, och förs då in som rättelser.
 
-**Ordningen:** en Docs-issue (584) och sex implementationsissues. 585 väntar på 584. 586 och 588 väntar på 585. 587 väntar på 586. 589 väntar på 588. 590 väntar på 587 och 589. GitHub-numren förs in när issuerna skapas.
+**Ordningen:** en Docs-issue (584), sex implementationsissues (585–590) och granskningen (591). 585 väntar på 584. 586 och 588 väntar på 585. 587 väntar på 586. 589 väntar på 588. 590 väntar på 587 och 589. 591 står utanför kön. Issuerna är skapade i GitHub och sammanfattade här. GitHub-issuerna är bindande.
 
 ## Beslut
 
@@ -14,23 +14,13 @@ Tillagd 2026-12-02. När en användare dör är kontot låst för de efterlevand
 
 ---
 
-### 584. Granskningens svar i ADR:en och villkoren
+### 584. ADR:en, datamodellen och milstolpen
 
-Docs-issue. För in den juridiska granskningens svar i [[ADR-0112 Konto efter dödsfall]] som ett tillägg, och i [[Digitalt arv – underlag]] § 5. Skriv villkorens nya avsnitt om betrodd kontakt och dödsfall, nya poster i [[Registerförteckning]] för betrodda kontakter och dödsboärenden, och gallringsfristen för `estate_case`. Justera issuerna nedan om svaren kräver det.
+Docs-issue. [[ADR-0112 Konto efter dödsfall]], [[Digitalt arv – underlag]], tillägget i [[ADR-0017 Missbruksvektorer]] § 8, [[Konton och åtkomst]] § Konto efter dödsfall, villkoret i [[Planer och kvoter]] § Kontolivscykel och den här milstolpen. Skrivet på grenen `claude/affectionate-fermi-c5vmbj`.
 
-**Läs:** [[ADR-0112 Konto efter dödsfall]], [[Digitalt arv – underlag]] § 3 och § 5, granskningens svar
-
-**Axlar:** `ambiguity` high · `blast_radius` cross-module · `risk_class` elevated
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
 
 **Användartext:** —
-
-**Beror på:** den juridiska granskningen
-
-**Klart när:**
-- [ ] ADR-0112 har ett tillägg med granskningens svar, och varje fråga i underlaget § 5 är besvarad eller uttryckligen lämnad öppen
-- [ ] Villkoren har en text för båda vägarna
-- [ ] Registerförteckningen har de två behandlingarna med rättslig grund och gallringsfrist
-- [ ] `estate_case` har en gallringsfrist i [[Konton och åtkomst]]
 
 ### 585. Dödsboärendet och pausen
 
@@ -42,7 +32,7 @@ Tabellerna `estate_case` och `estate_case_event`, kolumnerna `deceased_status`, 
 
 **Användartext:** —
 
-**Beror på:** 584
+**Beror på:** 584 (docs)
 
 **Klart när:**
 - [ ] Ett konto med ett anmält dödsfall raderas inte av livscykeln, nedgraderingen eller någon annan hårdradering, och fungerar i övrigt som vanligt
@@ -142,3 +132,11 @@ Hjälpcentret får en artikel för anhöriga som går att läsa utan att logga i
 **Klart när:**
 - [ ] Artikeln går att läsa utan att logga in
 - [ ] Kontaktformuläret har ämnet, och en begäran med det öppnar ett `estate_case`
+
+### 591. Juridisk granskning
+
+Ingen agentuppgift, och ingen Build. En jurist med kompetens för Sverige, EU, Storbritannien och USA svarar på [[Digitalt arv – underlag]] § 5. Svaren förs in som ett tillägg i [[ADR-0112 Konto efter dödsfall]], villkorens text för båda vägarna skrivs, [[Registerförteckning]] får de två behandlingarna med rättslig grund och gallringsfrist, och `estate_case` får sin gallringsfrist i [[Konton och åtkomst]]. Kräver svaren ändringar i det som byggts blir de egna issues.
+
+**Klart när:**
+- [ ] Varje fråga i underlaget § 5 är besvarad eller uttryckligen lämnad öppen
+- [ ] Villkoren, registerförteckningen och gallringsfristen är skrivna

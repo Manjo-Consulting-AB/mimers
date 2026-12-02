@@ -1,6 +1,6 @@
 # ADR-0112 Konto efter dödsfall
 
-**Status:** Antagen 2026-12-02 · Bygget väntar på juridisk granskning, se [[Digitalt arv – underlag]] § 5 och [[M119 Konto efter dödsfall]] · Bygger vidare på [[ADR-0045 Radering av konto och person]], [[ADR-0095 Integritetsbegäranden]] (ärenden som sköts med kommandon), [[ADR-0098 Kontoexporten]] och [[ADR-0043 Tre loggar]] (den rättsliga spärren som mönster) · Rör [[ADR-0017 Missbruksvektorer]], [[ADR-0054 Inboxen]], [[ADR-0092 Tvåfaktor som krav för delade containrar]] och [[ADR-0093 Ägarbytets bonus till nya kunder]] · [[ADR-index]]
+**Status:** Antagen 2026-12-02 · Byggs i [[M119 Konto efter dödsfall]]; den juridiska granskningen ([[Digitalt arv – underlag]] § 5) går parallellt · Bygger vidare på [[ADR-0045 Radering av konto och person]], [[ADR-0095 Integritetsbegäranden]] (ärenden som sköts med kommandon), [[ADR-0098 Kontoexporten]] och [[ADR-0043 Tre loggar]] (den rättsliga spärren som mönster) · Rör [[ADR-0017 Missbruksvektorer]], [[ADR-0054 Inboxen]], [[ADR-0092 Tvåfaktor som krav för delade containrar]] och [[ADR-0093 Ägarbytets bonus till nya kunder]] · [[ADR-index]]
 
 Tonys fråga 2026-12-02: *"Om en användare avlider är hens konto låst för efterlevande. Vi behöver en funktion och process för att hantera account transfer/lock."* Frågan är inte akut, och förslaget fick mogna. Tony antog det samma dag, med taket i § 9 satt till sex månader (§ Beslut 2026-12-02). Underlaget, med källor, står i [[Digitalt arv – underlag]].
 
@@ -166,8 +166,8 @@ Två nya vektorer, som läggs till i [[ADR-0017 Missbruksvektorer]]:
 - Nya notiser för kontakternas inbjudan, begäran, påminnelser, besked och verkställighet, och för medlemmarnas besked inför radering ([[Notiser]]).
 - Inloggningen, API:et, MCP-servern och kalenderflödena nekar ett bekräftat konto.
 - En egen milstolpe, med `risk_class: elevated` för allt utom hjälpartikeln. Arbetet rör autentisering, behörighet, ägande och radering.
-- Den juridiska granskningen är ett **krav** för att milstolpen ska påbörjas, inte en uppgift i den.
-- Till dess gäller nödlösningen: personalen sätter en `legal_hold` med ärendet som skäl.
+- Den juridiska granskningen går parallellt med bygget (se § Beslut 2026-12-02).
+- Till dess att låsningen är byggd gäller nödlösningen: personalen sätter en `legal_hold` med ärendet som skäl.
 
 ## Alternativ som valts bort
 
@@ -193,4 +193,4 @@ Tony svarade på de öppna frågorna 2026-12-02: *"Sätt 6 månader på #5 utöv
 6. **Granskningen täcker Sverige, EU, Storbritannien och USA.**
 7. **Gallringsfristen** för dödsboärendet sätts efter granskningen. Till dess gallras inga ärenden.
 
-**Den juridiska granskningen är en grind för bygget.** Inga GitHub-issues skapas för [[M119 Konto efter dödsfall]] förrän granskningen har svarat på [[Digitalt arv – underlag]] § 5. Till dess gäller nödlösningen: personalen sätter en `legal_hold` med ärendet som skäl.
+**Bygget väntar inte på den juridiska granskningen** (Tony 2026-12-02, när issuerna skapades). Granskningen går parallellt som issue 591 i [[M119 Konto efter dödsfall]]. Svar som ändrar § 7, § 8, villkoren eller gallringsfristen förs in som ett tillägg här och rättas i koden med egna issues. Fram till att låsningen är byggd gäller nödlösningen: personalen sätter en `legal_hold` med ärendet som skäl.
