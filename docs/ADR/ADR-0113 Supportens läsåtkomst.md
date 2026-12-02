@@ -1,8 +1,8 @@
 # ADR-0113 Supportens läsåtkomst
 
-**Status:** Föreslagen 2026-12-02, inte beslutad · Byggs i [[M121 Supportens läsåtkomst]] om den antas · Bygger vidare på [[ADR-0003 Åtkomstmodell]], [[ADR-0028 Åtkomst på itemnivå]], [[ADR-0092 Tvåfaktor som krav för delade containrar]] och [[ADR-0096 Kontaktformuläret]] · Rör [[ADR-0043 Tre loggar]], [[ADR-0054 Inboxen]], [[ADR-0087 MCP-server för agenter]] och [[ADR-0104 Säkerhetslöften]] · [[ADR-index]]
+**Status:** Antagen 2026-12-02 · Byggs i [[M121 Supportens läsåtkomst]] · Bygger vidare på [[ADR-0003 Åtkomstmodell]], [[ADR-0028 Åtkomst på itemnivå]], [[ADR-0092 Tvåfaktor som krav för delade containrar]] och [[ADR-0096 Kontaktformuläret]] · Rör [[ADR-0043 Tre loggar]], [[ADR-0054 Inboxen]], [[ADR-0087 MCP-server för agenter]] och [[ADR-0104 Säkerhetslöften]] · [[ADR-index]]
 
-Tonys fråga 2026-12-02: *"Jag, och förmodligen en framtida support, får ibland frågor från användare om hur saker fungerar i deras containers. Vissa företag så som Fortnox har en knapp som användaren kan aktivera för att ge supporten tillfällig access till användarens konto för att se det användaren ser. Vore det en lämplig lösning även för oss?"* Svaret blev ja, med två förbehåll: åtkomsten ska gälla en container och inte kontot, och den ska byggas på delningen som redan finns, inte på att logga in som användaren. Tony bad samma dag om förslaget och issuerna. Inget är beslutat.
+Tonys fråga 2026-12-02: *"Jag, och förmodligen en framtida support, får ibland frågor från användare om hur saker fungerar i deras containers. Vissa företag så som Fortnox har en knapp som användaren kan aktivera för att ge supporten tillfällig access till användarens konto för att se det användaren ser. Vore det en lämplig lösning även för oss?"* Svaret blev ja, med två förbehåll: åtkomsten ska gälla en container och inte kontot, och den ska byggas på delningen som redan finns, inte på att logga in som användaren. Tony bad samma dag om förslaget och issuerna och antog det med förslagen på alla fyra öppna frågor (§ Beslut 2026-12-02).
 
 ## Kontext
 
@@ -24,7 +24,7 @@ Undantagen är de vägar som redan finns och har egna regler: drift och incident
 
 Det blir en femte form bredvid `member`, `managed`, `guest` och ägarskapet ([[ADR-0003 Åtkomstmodell]]):
 
-- **Mottagaren är supportkontot**, `grantee_type = account`. Vilket konto det är står i `config('support.account')` som ett ULID. Kontot är ett vanligt personkonto med en användare, `support@mimers.app`, och regeln om en användare per konto gäller som vanligt.
+- **Mottagaren är supportkontot**, `grantee_type = account`. Vilket konto det är står i `config('support.account')` som ett ULID. Kontot är ett vanligt personkonto med en användare, och regeln om en användare per konto gäller som vanligt. I dag är det Manjos administratörskonto (§ Beslut 2026-12-02).
 - **Nivån är alltid `read`.** Supporten ändrar aldrig något åt användaren. Behöver något ändras gör användaren det själv, med supportens vägledning.
 - **Hela containern eller ett item med dess ättlingar**, enligt [[ADR-0028 Åtkomst på itemnivå]]. Förvalet är hela containern.
 - **`agent_level` är alltid `NULL`.** Inga agenter når containern genom supportåtkomsten ([[ADR-0087 MCP-server för agenter]] Riktning 6).
@@ -79,7 +79,7 @@ Supportens användare kan lämna containern som vilken mottagare som helst (rege
 
 ## Öppna frågor
 
-Tonys att besvara innan förslaget antas:
+Besvarade 2026-12-02, se § Beslut 2026-12-02.
 
 1. **Tiderna.** 24 timmar, 72 timmar och 7 dagar, med 72 som förval?
 2. **`read_only`-kontot.** Får ett konto som är nedgraderat till `read_only` ge supporten åtkomst? Förslaget är ja. Det är just de kontona som oftast har frågor, och en läsåtkomst för supporten ökar inte det kontot kan göra.
@@ -102,6 +102,7 @@ Tonys att besvara innan förslaget antas:
 - [[ADR-0104 Säkerhetslöften]] får löftet i § 1, och säkerhetssidan säger att supporten bara ser det användaren har gett den åtkomst till. Säkerhetssidan och `/privacy` är godkänd copy, och de nya meningarna är Tonys att godkänna.
 - [[Registerförteckning]] får raden *Supportåtkomst*: vad som behandlas, att grunden är avtalet och användarens egen begäran (art. 6.1 b), och att raden i `container_access` och säkerhetsloggen följer sina vanliga frister.
 - **Supportkontot måste finnas i varje miljö** där funktionen ska användas, med tvåfaktor. Saknas `config('support.account')` döljs knappen och rutan.
+- **Supportkontot kan inte få vanlig delning** (§ 5). Det gäller också Manjos administratörskonto. Rader som kontot redan har fått som `member`, `managed` eller `guest` rörs inte av bygget, och de ska ses över för hand innan `SUPPORT_ACCOUNT` sätts.
 - **Om användaren krypterar sin data själv** ([[Tankar]], krypteringsfrågan) kan supporten inte läsa den, inte ens med åtkomst. Det är avsiktligt.
 
 ## Alternativ som valts bort
@@ -110,3 +111,13 @@ Tonys att besvara innan förslaget antas:
 - **Åtkomst till hela kontot**, som hos Fortnox. Det ger mer än frågorna kräver, och kontosidorna har ingen läsform för någon annan än kontots egen användare.
 - **Gästdelning till en supportadress utan egen form.** Det fungerar delvis redan i dag, men gästen räknas mot delningstaket, kan ges skrivrätt och kan ges utan utgångstid. Inget skiljer den från en vanlig deltagare i loggarna eller i deltagarlistan.
 - **Bara skärmbilder.** De räcker för frågor om gränssnittet, och personalen ber om dem i svaret ([[ADR-0096 Kontaktformuläret]] § Konsekvenser). De räcker inte när svaret beror på hur strukturen, fälten eller scheman ser ut.
+
+## Beslut 2026-12-02
+
+Tony samma dag: *"Ja på alla fyra, kör förslagen. Support i det här fallet är manjo admin."*
+
+1. **Tiderna** är 24 timmar, 72 timmar och 7 dagar, med 72 timmar som förval (§ 3).
+2. **Ett `read_only`-konto får ge supporten åtkomst** (§ 4). Det är ett undantag från regel 4 i [[Konton och åtkomst]] § Behörighetsregler.
+3. **Notisen i klockan räcker.** `support_access.opened` skickas inte med mejl (§ 8).
+4. **Supporten kan inte be om åtkomst.** Användaren startar alltid, på delningssidan eller i formuläret.
+5. **Supportkontot är Manjos administratörskonto.** Dess ULID sätts i `SUPPORT_ACCOUNT` i de miljöer där funktionen ska användas.
