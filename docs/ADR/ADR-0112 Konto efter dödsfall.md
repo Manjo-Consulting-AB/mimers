@@ -1,13 +1,13 @@
 # ADR-0112 Konto efter dödsfall
 
-**Status:** Föreslagen 2026-12-02. Väntar på Tonys beslut och på juridisk granskning, se [[Digitalt arv – underlag]] § 4 · Bygger vidare på [[ADR-0045 Radering av konto och person]], [[ADR-0095 Integritetsbegäranden]] (ärenden som sköts med kommandon), [[ADR-0098 Kontoexporten]] och [[ADR-0043 Tre loggar]] (den rättsliga spärren som mönster) · Rör [[ADR-0017 Missbruksvektorer]], [[ADR-0054 Inboxen]], [[ADR-0092 Tvåfaktor som krav för delade containrar]] och [[ADR-0093 Ägarbytets bonus till nya kunder]] · [[ADR-index]]
+**Status:** Föreslagen 2026-12-02. Väntar på Tonys beslut och på juridisk granskning, se [[Digitalt arv – underlag]] § 5 · Bygger vidare på [[ADR-0045 Radering av konto och person]], [[ADR-0095 Integritetsbegäranden]] (ärenden som sköts med kommandon), [[ADR-0098 Kontoexporten]] och [[ADR-0043 Tre loggar]] (den rättsliga spärren som mönster) · Rör [[ADR-0017 Missbruksvektorer]], [[ADR-0054 Inboxen]], [[ADR-0092 Tvåfaktor som krav för delade containrar]] och [[ADR-0093 Ägarbytets bonus till nya kunder]] · [[ADR-index]]
 
 Tonys fråga 2026-12-02: *"Om en användare avlider är hens konto låst för efterlevande. Vi behöver en funktion och process för att hantera account transfer/lock."* Frågan är inte akut, och förslaget ska få mogna. Underlaget, med källor, står i [[Digitalt arv – underlag]].
 
 ## Kontext
 
 - Ett konto har exakt en användare ([[Konton och åtkomst]] § account). Ingen annan kan logga in i det, och det är meningen.
-- När en användare dör händer följande av sig självt, och inget av det är bra ([[Digitalt arv – underlag]] § 3):
+- När en användare dör händer följande av sig självt, och inget av det är bra ([[Digitalt arv – underlag]] § 4):
   - kortet slutar fungera och kontot nedgraderas,
   - kontot raderas efter 18 månader utan aktivitet, med containrarna,
   - medlemmar i delade containrar förlorar åtkomsten,
@@ -16,6 +16,8 @@ Tonys fråga 2026-12-02: *"Om en användare avlider är hens konto låst för ef
 - Det Mimers förvaltar är ofta just det de efterlevande behöver: husets dokumentation, båtens servicehistorik och kvitton för försäkringar. Det gör frågan större för oss än för en meddelandetjänst.
 - Branschen har två mönster ([[Digitalt arv – underlag]] § 1): en kontakt som användaren själv utser i förväg (Bitwarden, Apple, Google, Meta) och ett ärende hos supporten för de anhöriga som inte har utsetts (alla). **Ingen lämnar ut inloggningen**, och ingen låter en anmälan om dödsfall stå oprövad.
 - Svensk rätt: dödsbodelägarna förvaltar boet gemensamt, och ett val i inställningarna är inget testamente ([[Digitalt arv – underlag]] § 2).
+- **De flesta kunder kommer inte att vara svenska** (Tony 2026-12-02). Arvet följer den avlidnes lag, och Skatteverkets handlingar finns bara för den som var folkbokförd i Sverige. Processen måste fungera utan att personalen kan varje lands arvsrätt ([[Digitalt arv – underlag]] § 3).
+- USA (RUFADAA) och Frankrike (artikel 85 i *Loi Informatique et Libertés*) ger redan användarens eget val **i tjänsten** företräde framför testamente och villkor ([[Digitalt arv – underlag]] § 3).
 
 ## Beslut
 
@@ -79,20 +81,30 @@ Det här är tillägget till Bitwardens modell. En levande användare som inte l
 
 ### 7. Underlaget i ärendet
 
-**Dödsfallet** visas med ett dödsfallsintyg från Skatteverket, eller motsvarande utländsk handling.
+Mimers tolkar inte arvsrätt. **Mimers bestämmer bara vilka handlingar som godtas, och kriterierna är desamma i alla länder.** Exemplen per land står i [[Digitalt arv – underlag]] § 3.
 
-**Behörigheten att företräda boet** visas med något av följande:
-
-| Underlag | När |
+| Vad som ska visas | Vad som godtas |
 |---|---|
-| En fullmakt från **samtliga** dödsbodelägare, med släktutredningen som visar vilka de är | Innan bouppteckningen är registrerad |
-| En registrerad bouppteckning eller dödsboanmälan, och en fullmakt från samtliga delägare som den visar | Efter registreringen |
-| Ett förordnande som boutredningsman eller testamentsexekutor | När boet förvaltas av en sådan |
-| En arvskifteshandling som tilldelar en namngiven person kontots innehåll | Efter arvskiftet. Då företräder mottagaren sig själv. |
+| **Dödsfallet** | En offentlig handling om dödsfallet, utfärdad av en myndighet i det land där dödsfallet registrerades. I Sverige ett dödsfallsintyg från Skatteverket. |
+| **Behörigheten att företräda boet** | En handling **utfärdad eller bestyrkt av en domstol, en notarie eller en myndighet** som namnger den som skriver, eller den som har gett fullmakt, som företrädare för boet eller som arvinge till kontots innehåll. Exempel: det europeiska arvsintyget, *Grant of Probate*, *Letters Testamentary*, *Erbschein*, en svensk bouppteckning med fullmakt från samtliga delägare. |
+| **Reservvägen** | Ett domstolsbeslut riktat till Mimers, som namnger den avlidne, kontots e-postadress, mottagaren och vad Mimers ska göra. Det godtas överallt, och det är vad personalen hänvisar till när en handling inte går att bedöma. |
+| **Identiteten** | Den som skriver styrker sin identitet med en giltig legitimationshandling. |
 
-Den som skriver till oss styrker sin identitet. **Ingen kopia av en handling sparas.** Ärendet antecknar dokumenttyp, utfärdare, datum och vad det visade, på samma sätt som verifieringen i [[ADR-0095 Integritetsbegäranden]] § 2.
+- **Språk.** Handlingar på engelska eller svenska godtas som de är. Andra språk kräver en översättning.
+- **Äkthet.** Apostille krävs bara när handlingen ger anledning att tvivla, inte som regel.
+- **Ingen kopia av en handling sparas.** Ärendet antecknar dokumenttyp, land, utfärdare, datum och vad det visade, på samma sätt som verifieringen i [[ADR-0095 Integritetsbegäranden]] § 2.
+- **Flera företrädare.** När handlingen visar att flera personer förvaltar boet gemensamt, som delägarna i ett svenskt dödsbo, krävs att alla står bakom begäran. En av dem kan anmäla dödsfallet och **invända** mot att något verkställs, men kan inte ensam få något utlämnat eller överfört. Är de oense tar Mimers inte ställning, och ärendet väntar med kontot skyddat enligt § 9.
 
-**En enskild delägare** kan anmäla dödsfallet och **invända** mot att något verkställs, men kan inte ensam få något utlämnat eller överfört. Det följer av att delägarna förvaltar boet gemensamt (ärvdabalken 18 kap. 1 §). Är delägarna oense tar Mimers inte ställning, och ärendet väntar med kontot skyddat enligt § 9.
+**Kraven är trappade efter vad som begärs:**
+
+| Begäran | Underlag |
+|---|---|
+| Pausa raderingen (anmält, § 9) | Ingen handling. Att pausa skadar ingen. |
+| Låsa kontot (bekräftat, § 9) | Handlingen om dödsfallet och identiteten hos den som skriver |
+| Radera kontot i förtid | Handlingen om dödsfallet, och att den som skriver är nära anhörig eller företräder boet |
+| Kontoexport eller ägarbyte | Handlingen om dödsfallet **och** behörigheten att företräda boet |
+
+Det är samma trappa som Apple och Google har: det är lättare att stänga ett konto än att få ut innehållet.
 
 ### 8. Det dödsboet kan välja
 
@@ -102,7 +114,7 @@ Dödsboet väljer ett eller flera av följande, för hela kontot eller per conta
 2. **Ägarbyte** av utvalda containrar till ett namngivet Mimers-konto, med samma regler som i § 5.
 3. **Radering** med `DeleteAccount`.
 
-En betrodd kontakt som användaren själv har utsett verkställs **före** dödsboets val, om dödsboet inte har invänt innan verkställigheten ([[Digitalt arv – underlag]] § 4.1, väntar på juridisk granskning).
+En betrodd kontakt som användaren själv har utsett verkställs **före** dödsboets val. Det är den rangordning som RUFADAA och den franska artikel 85 redan har, och den gör att den betrodda kontakten fungerar lika i alla länder, utan någon handling alls. Valet verkställs om dödsboet inte har invänt innan verkställigheten ([[Digitalt arv – underlag]] § 5.1, väntar på juridisk granskning).
 
 ### 9. Låsningen i två steg
 
@@ -164,6 +176,8 @@ Två nya vektorer, som läggs till i [[ADR-0017 Missbruksvektorer]]:
 - **Bara inaktivitet**, som Googles *Inactive Account Manager*. Det kräver ingen anmälan och inga bevis, men även den kortaste perioden är månader, och livscykeln raderar redan efter 18. Det hjälper inte heller den som inte har förberett sig.
 - **En åtkomstnyckel**, som Apple. Den skyddar mot en kontakt som begär utan att användaren velat det, men en nyckel som tappas bort går inte att ersätta, och Apple har ingen annan väg än supporten för den som tappat den. Väntetiden, beskeden och aktivitetsspärren ger samma skydd utan nyckeln.
 - **Dödsboärendet som en ny typ i `privacy_request`.** Det hade återanvänt tabellen, men integritetsärenden har en frist på en månad enligt art. 12.3, en gallring på tre år och en part som är den registrerade själv. Ett dödsboärende har ingen av de tre.
+- **En lista över godkända handlingar per land.** Den skulle bli lång, fel och föråldrad, och personalen hade ändå behövt bedöma det som inte står på den. Kriteriet *utfärdad eller bestyrkt av en domstol, en notarie eller en myndighet* med domstolsbeslutet som reserv fungerar överallt.
+- **Bara svenska handlingar.** Det hade stängt ute de flesta kunderna.
 - **Verifiera dödsfallet mot SPAR.** Det kräver personnummer, som Mimers inte lagrar, och ett avtal med SPAR. Det kan prövas om ärendena blir många.
 - **En enskild delägares begäran räcker.** Det strider mot att boet förvaltas gemensamt och gör Mimers till part i en arvstvist.
 
@@ -174,4 +188,5 @@ Två nya vektorer, som läggs till i [[ADR-0017 Missbruksvektorer]]:
 3. **Beskedet till medlemmarna** när kontot bekräftas. Ska det säga att ägaren har dött, eller bara att containern inte längre kan ändras? Förslaget är det senare, eftersom medlemmarna inte alltid är anhöriga.
 4. **Återbetalning** av prenumerationens outnyttjade tid till dödsboet. Ska den göras om boet begär det, eller alltid?
 5. **Väntetidernas steg** (7, 14, 30 och 60 dagar) och **taket på tolv månader** efter bekräftelsen.
-6. **Gallringsfristen** för dödsboärendet, efter den juridiska granskningen ([[Digitalt arv – underlag]] § 4.4).
+6. **Vilka marknader granskningen ska täcka.** Förslaget är Sverige, EU, Storbritannien och USA, eller de länder där de första kunderna faktiskt finns ([[Digitalt arv – underlag]] § 5.6).
+7. **Gallringsfristen** för dödsboärendet, efter den juridiska granskningen ([[Digitalt arv – underlag]] § 5.4).

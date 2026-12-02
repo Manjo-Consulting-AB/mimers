@@ -2,7 +2,7 @@
 
 Underlaget till [[ADR-0112 Konto efter dödsfall]]: hur andra tjänster gör, vad svensk rätt säger, och vad det betyder för Mimers. Sammanställt 2026-12-02.
 
-**Källornas status.** Tjänsternas beskrivningar kommer från deras egna hjälpsidor. Ärvdabalken är kontrollerad mot Skatteverkets vägledning, inte mot SFS. Den tyska domen bygger på referat och har inte lästs i original. Det som ska stå i villkoren behöver juridisk granskning innan något byggs, se § 4.
+**Källornas status.** Tjänsternas beskrivningar kommer från deras egna hjälpsidor. RUFADAA, den franska artikel 85 och det europeiska arvsintyget bygger på sammanfattningar och har inte lästs i lagtext. Ärvdabalken är kontrollerad mot Skatteverkets vägledning, inte mot SFS. Den tyska domen bygger på referat och har inte lästs i original. Det som ska stå i villkoren behöver juridisk granskning innan något byggs, se § 5.
 
 Tillbaka till [[00 Index]].
 
@@ -58,7 +58,48 @@ Sverige har ingen lag om digitalt arv, och någon prejudicerande dom är inte k�
 - **Det betyder inte att ett dödsboärende saknar personuppgifter.** Släktutredningen innehåller levande släktingars personnummer, fullmakterna innehåller delägarnas namn och adresser, och containrarna kan innehålla uppgifter om levande personer, till exempel medlemmar och motparter i transaktioner. Ärendet behöver alltså en egen post i [[Registerförteckning]], med en rättslig grund och en gallringsfrist.
 - Mimers är biträde för det användaren lagt in ([[Registerförteckning]] § Användarens innehåll). Kontoinnehavaren var den personuppgiftsansvarige. Efter dödsfallet är det dödsboet som för innehavarens talan.
 
-## 3. Hur det ser ut i Mimers i dag
+## 3. Utanför Sverige
+
+De flesta kunder kommer inte att vara svenska, och Skatteverkets handlingar finns bara för den som var folkbokförd i Sverige. Avsnittet beskriver vad som gäller på de marknader som är troligast och vad som är gemensamt för dem.
+
+### Vilket lands lag som gäller
+
+Arvet följer **den avlidnes** lag, inte Mimers och inte villkorens. Inom EU (utom Danmark och Irland) är huvudregeln lagen i det land där den avlidne hade sin hemvist (förordning (EU) nr 650/2012). Villkoren kan bestämma vad avtalet med Mimers säger, men inte vem som ärver. **Mimers kan alltså inte bestämma vem som företräder ett dödsbo, bara vilka handlingar Mimers godtar som bevis på det.**
+
+### Två länder har redan reglerat det digitala arvet, och båda ger det egna valet i tjänsten företräde
+
+- **USA.** *Revised Uniform Fiduciary Access to Digital Assets Act* (RUFADAA) är antagen i de allra flesta delstaterna. Den bestämmer en rangordning: ett **verktyg i tjänsten** där användaren själv angett vem som får åtkomst går först, före testamente och fullmakt, och tjänstens villkor kommer sist. Det gäller så länge användaren kan ändra eller ta bort valet. Utan ett sådant val får en exekutor i regel bara en katalog över innehållet, inte innehållet självt, om testamentet inte uttryckligen säger något annat.
+- **Frankrike.** Artikel 85 i *Loi Informatique et Libertés*, införd 2016 genom *Loi pour une République numérique*, låter en person ge **direktiv** om sina uppgifter efter döden. Särskilda direktiv registreras hos den personuppgiftsansvarige själv, och de binder arvingarna. Utan direktiv får arvingarna det som behövs för att avveckla boet.
+
+Det betyder att den betrodda kontakten **inte bara är en bekvämlighet**. I USA och Frankrike är den sannolikt det rättsligt starkaste underlaget som finns, och den löser stora delar av konflikten i § 5.1 på just de marknaderna. Hur Mimers val ska utformas för att räknas som ett sådant verktyg och ett sådant direktiv är en fråga för granskningen.
+
+### Handlingar som visar vem som företräder boet
+
+Varje rättsordning har en handling för detta, men ingen av dem ser ut som en annan:
+
+| Land eller område | Handling som visar behörigheten |
+|---|---|
+| Sverige | Bouppteckning och fullmakt från samtliga delägare, eller förordnande som boutredningsman eller testamentsexekutor (§ 2) |
+| EU (utom Danmark och Irland) | **Europeiskt arvsintyg** (förordning 650/2012 art. 62–73). Det är gjort just för att visa ställning som arvinge, testamentsexekutor eller förvaltare i ett annat land, och har ett standardformulär som ser likadant ut i alla medlemsstater. Nationella handlingar finns vid sidan av, till exempel tyska *Erbschein* och franska *acte de notoriété*. |
+| Storbritannien | *Grant of Probate* eller *Letters of Administration* (England och Wales), *Confirmation* (Skottland) |
+| USA | *Letters Testamentary* eller *Letters of Administration* från en domstol. För små dödsbon ofta en *small estate affidavit*. |
+| Övriga | Ett domstolsbeslut riktat till Mimers, i Apples form: det namnger den avlidne och kontot, den som ska få åtkomst och vad Mimers ska göra |
+
+Gemensamt för dem: **de är utfärdade eller bestyrkta av en domstol, en notarie eller en myndighet.** Det är det kriterium som går att tillämpa överallt, utan att personalen behöver kunna varje lands arvsrätt.
+
+### Hur de stora tjänsterna gör globalt
+
+- **Apple** godtar dödsfallsintyg när det finns en Legacy Contact. Utan en sådan kräver Apple i USA och flera andra länder ett **domstolsbeslut** som namnger den som ska få åtkomst, och anger att kraven varierar per land. Utan domstolsbeslut går det bara att begära att kontot raderas.
+- **Google** gör en prövning från fall till fall och lovar inget innehåll.
+
+Ingen av dem försöker tolka varje lands arvsrätt. **De flyttar bevisbördan till en handling från en myndighet eller en domstol, och har en enklare väg för att stänga ett konto än för att få ut innehållet.**
+
+### Praktiska frågor
+
+- **Språk.** En handling på ett annat språk än engelska eller svenska behöver en översättning. Om den ska vara auktoriserad avgörs i granskningen.
+- **Äkthet.** En utländsk offentlig handling kan bestyrkas med en *apostille* enligt Haagkonventionen 1961, och inom EU behövs det i regel inte (förordning (EU) 2016/1191). Att alltid kräva apostille vore tungt för de efterlevande. Ett rimligare förslag är att kräva den bara när handlingen ger anledning att tvivla.
+
+## 4. Hur det ser ut i Mimers i dag
 
 Det finns redan byggstenar som kan användas:
 
@@ -79,7 +120,7 @@ Det som går fel i dag när en användare dör:
 4. **Det finns ingen väg in för anhöriga.** De kan bara skriva till supporten, och supporten har inget verktyg. Nödlösningen är en `legal_hold` som pausar raderingen, men den är avsedd för rättsliga krav.
 5. **Agenter och kalenderflöden** fortsätter att använda sina token så länge de inte återkallas.
 
-## 4. Det som behöver juridisk granskning
+## 5. Det som behöver juridisk granskning
 
 Detta ska granskas av en jurist **innan** villkoren skrivs och koden byggs.
 
@@ -88,6 +129,9 @@ Detta ska granskas av en jurist **innan** villkoren skrivs och koden byggs.
 3. **Vad måste villkoren säga?** Det gäller både den betrodda kontakten och dödsboärendet, och att avtalet upphör vid dödsfallet eller går över till boet.
 4. **Gallringsfristen** för dödsboärendet. Det måste vägas mellan behovet av bevis om någon i efterhand ifrågasätter ett utlämnande (den allmänna preskriptionstiden är tio år, preskriptionslagen 2 §) och att släktutredningen innehåller levande personers uppgifter.
 5. **Behöver Mimers kontrollera dödsfallet mot folkbokföringen?** SPAR visar om en person avregistrerats på grund av dödsfall, men Mimers lagrar inga personnummer, och ett avtal med SPAR är ett eget åtagande.
+
+6. **Granskningen måste vara internationell.** En svensk jurist kan bedöma villkoren och svensk rätt, men frågan om valet räknas som ett verktyg enligt RUFADAA och som ett direktiv enligt fransk rätt, och vilka handlingar som räcker i USA och Storbritannien, behöver någon med den kompetensen. Granskningen bör åtminstone täcka de marknader där Mimers först får kunder.
+7. **Villkorens lagval.** Vilket lands lag avtalet med Mimers följer, och hur det samspelar med att arvet följer den avlidnes lag.
 
 ## Källor
 
@@ -98,4 +142,8 @@ Detta ska granskas av en jurist **innan** villkoren skrivs och koden byggs.
 - Skatteverket: [Dödsfallsintyg med släktutredning](https://www.skatteverket.se/privat/folkbokforing/narenanhorigdor/dodsfallsintygmedslaktutredning), [När en anhörig dör](https://www.skatteverket.se/privat/folkbokforing/narenanhorigdor)
 - Proposition 2025/26:46: [riksdagen.se](https://data.riksdagen.se/dokument/HD0346)
 - BGH III ZR 183/17, referat: [Haufe](https://www.haufe.de/recht/familien-erbrecht/erben-duerfen-auf-facebook-konto-von-verstorbenen-zugreifen_220_457696.html), [beck-aktuell](https://www.beck-aktuell.de/daily/meldung/detail/UrteilsanmerkungFDErbR201808)
+- RUFADAA: [Nolo](https://www.nolo.com/legal-encyclopedia/ufadaa.html), [FPA Journal](https://www.financialplanningassociation.org/article/journal/APR18-estate-planning-digital-assets-understanding-revised-uniform-fiduciary-access-digital-0)
+- Frankrike, artikel 85: [CNIL, Mort numérique](https://www.cnil.fr/fr/mort-numerique-ou-eternite-virtuelle-que-deviennent-vos-donnees-apres-la-mort-0)
+- Europeiskt arvsintyg, förordning 650/2012: [EUR-Lex](https://eur-lex.europa.eu/eli/reg/2012/650/2012-07-05), [art. 63](https://www.legislation.gov.uk/eur/2012/650/article/63)
+- Apple utan Legacy Contact: [Request access to a deceased family member's Apple Account](https://support.apple.com/102431)
 - GDPR skäl 27: [privacy-regulation.eu](https://www.privacy-regulation.eu/sv/r27.htm)
