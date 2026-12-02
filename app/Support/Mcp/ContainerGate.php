@@ -3,6 +3,7 @@
 namespace App\Support\Mcp;
 
 use App\Actions\Access\ResolveItemScope;
+use App\Actions\Agent\ResolveAgentAccess;
 use App\Models\Agent;
 use App\Models\AgentAccountGrant;
 use App\Models\AgentContainerGrant;
@@ -11,10 +12,10 @@ use App\Support\Access\AccessLevel;
 use App\Support\Agent\AgentLevels;
 
 /**
- * Grinden för containers_list och containers_tree, se [[ADR-0087 MCP-server
- * för agenter]] Riktning 16. En container står i listan precis när trädet
- * skulle svara på den — båda verktygen anropar den här klassen så att de
- * inte kan glida isär.
+ * Grinden för containers_list, containers_tree och items_search, se
+ * [[ADR-0087 MCP-server för agenter]] Riktning 16. En container står i
+ * listan precis när trädet skulle svara på den — verktygen anropar den här
+ * klassen så att de inte kan glida isär.
  *
  * Två villkor:
  *
@@ -22,17 +23,28 @@ use App\Support\Agent\AgentLevels;
  * 2. användaren når containern, antingen på containernivå eller genom minst
  *    ett item i den (en item-delning).
  *
+ * **Planprövningen skiljer på kontona.** Agentens eget konto prövas som
+ * förut (`AgentLevels::planIncludesMcp`); containerns ägarkonto prövas genom
+ * `ResolveAgentAccess::planIncludesMcpFor`, som bär dödsfallsundantaget. Ett
+ * konto med bekräftat dödsfall har en avslutad prenumeration, men
+ * medlemmarnas agenter behåller läsrätten ([[ADR-0112 Konto efter dödsfall]]
+ * § 9). Undantaget ska gälla varje verktyg — annars svarar `items_get`
+ * medan listorna och sökningen tiger.
+ *
  * Åtkomsten per item prövas fortfarande av ResolveAgentAccess i verktygen.
  */
 class ContainerGate
 {
-    public function __construct(private readonly ResolveItemScope $scope) {}
+    public function __construct(
+        private readonly ResolveItemScope $scope,
+        private readonly ResolveAgentAccess $resolveAgentAccess,
+    ) {}
 
     public function reaches(Agent $agent, Container $container): bool
     {
         if ($agent->isPaused()
             || ! AgentLevels::planIncludesMcp($agent->account)
-            || ! AgentLevels::planIncludesMcp($container->account)) {
+            || ! $this->resolveAgentAccess->planIncludesMcpFor($container->account)) {
             return false;
         }
 

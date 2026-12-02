@@ -107,8 +107,9 @@ class AccountPolicy
     }
 
     /**
-     * Regel 4: kontots skrivspärr. `read_only` (nedgraderingen, issue 28) och
-     * `closed` (kontolivscykeln, issue 29a) fryser skrivandet; läsning
+     * Regel 4: kontots skrivspärr. `read_only` (nedgraderingen, issue 28),
+     * `closed` (kontolivscykeln, issue 29a) och ett bekräftat dödsfall
+     * ([[ADR-0112 Konto efter dödsfall]] § 9) fryser skrivandet; läsning
      * påverkas aldrig.
      *
      * Identisk med ContainerPolicy::isFrozen() — medvetet en tredje kopia.
@@ -121,6 +122,7 @@ class AccountPolicy
      */
     private function isFrozen(Account $account): bool
     {
-        return in_array($account->status, ['read_only', 'closed'], true);
+        return in_array($account->status, ['read_only', 'closed'], true)
+            || $account->isDeceasedConfirmed();
     }
 }

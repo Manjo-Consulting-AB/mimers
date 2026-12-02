@@ -8,7 +8,9 @@ use App\Actions\Auth\Passkey\PasskeyLoginFailed;
 use App\Actions\Security\NotifyNewSignIn;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Http\Controllers\Controller;
+use App\Models\Account;
 use App\Models\SecurityLog;
+use App\Support\Api\ApiError;
 use App\Support\Auth\LoginRateLimiter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,6 +87,23 @@ class PasskeyLoginController extends Controller
             );
 
             return response()->json(['message' => __('auth.passkey_failed')], 422);
+        }
+
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: en passkey kan
+        // vara giltig och kontot ändå låst. Svaret är JSON eftersom
+        // `navigator.credentials` inte kan följa en omdirigering, och koden
+        // är den egna `auth.account_closed` — inte `auth.passkey_failed`,
+        // som hade påstått att nyckeln var fel. `message` läggs ovanpå
+        // höljet: usePasskey.js läser bara `data.message`, och annars hade
+        // användaren bara sett den allmänna `auth.passkey_failed`.
+        if (Account::hasConfirmedDeceased($user)) {
+            $svar = ApiError::response('auth.account_closed', [], 403);
+
+            /** @var array<string, mixed> $kropp */
+            $kropp = $svar->getData(true);
+            $kropp['message'] = __('auth.account_closed');
+
+            return $svar->setData($kropp);
         }
 
         // Den lyckade inloggningens eget försök ges tillbaka, som i

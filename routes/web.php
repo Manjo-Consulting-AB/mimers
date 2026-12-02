@@ -34,6 +34,7 @@ use App\Http\Controllers\ContainerTrashController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DismissedTipController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\EstateObjectionController;
 use App\Http\Controllers\EstateReportCancelController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExportDownloadController;
@@ -2857,6 +2858,23 @@ Route::get('/estate/{estateCase}/cancel', [EstateReportCancelController::class, 
 
 Route::post('/estate/{estateCase}/cancel', [EstateReportCancelController::class, 'store'])
     ->name('estate.report.cancel.store');
+
+/*
+ * M119 · issue 586 · Länken i mejlet vid ett bekräftat dödsfall, se
+ * App\Http\Controllers\EstateObjectionController och [[ADR-0112 Konto efter
+ * dödsfall]] § 9.
+ *
+ * **Samma form som avbrottet ovan och av samma skäl:** länken ligger utanför
+ * `auth` — mottagaren är inte nödvändigtvis inloggad — och en GET får inte
+ * skriva, eftersom mejlskannrar hämtar länkar automatiskt. POST:en skriver
+ * `objection` i ärendet och häver ingenting själv. En länk som inte längre
+ * hör till ett bekräftat konto ger 404 på båda metoderna.
+ */
+Route::get('/estate/{estateCase}/objection', [EstateObjectionController::class, 'confirm'])
+    ->name('estate.objection');
+
+Route::post('/estate/{estateCase}/objection', [EstateObjectionController::class, 'store'])
+    ->name('estate.objection.store');
 
 /*
  * Issue 36b · ICS-kalenderfeed, se App\Http\Controllers\CalendarFeedDownloadController,

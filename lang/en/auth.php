@@ -17,4 +17,7 @@ return [
     'totp_required' => 'Enter the code from your authenticator app.',
     'totp_invalid' => 'That code is not valid. Try again.',
     'passkey_failed' => 'That passkey could not be used.',
+    // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9. Webben visar
+    // formulärfelet; API:et svarar med koden `auth.account_closed`.
+    'account_closed' => 'This account is closed.',
 ];

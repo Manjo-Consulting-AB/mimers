@@ -7,6 +7,7 @@ use App\Actions\Security\RecordSecurityEvent;
 use App\Exceptions\Api\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Account;
 use App\Models\SecurityLog;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Auth\TotpInvalidException;
@@ -55,6 +56,13 @@ class AuthenticatedTokenController extends Controller
             throw ApiException::make('auth.totp_required');
         } catch (TotpInvalidException) {
             throw ApiException::make('auth.totp_invalid');
+        }
+
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: ett bekräftat
+        // dödsfall låser kontot. Koden är egen — uppgifterna kan vara
+        // riktiga — och skiljer sig från `auth.invalid_credentials`.
+        if (Account::hasConfirmedDeceased($user)) {
+            throw ApiException::make('auth.account_closed', [], 403);
         }
 
         // Uppföljning till issue 7: en lyckad inloggning rensar

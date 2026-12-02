@@ -6,6 +6,7 @@ use App\Actions\Security\NotifyNewSignIn;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ConsumeMagicLinkRequest;
+use App\Models\Account;
 use App\Models\SecurityLog;
 use App\Models\User;
 use App\Support\Auth\ConsumeMagicLinkCodeRequest;
@@ -86,6 +87,17 @@ class MagicLinkLoginController extends Controller
             $user = $request->consume();
         } catch (MagicLinkInvalidException|MagicLinkExpiredException) {
             abort(403);
+        }
+
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: spärren måste slå
+        // till FÖRE tvåfaktorsteget. Låg den bara i completeLogin() hade en
+        // användare med bekräftad tvåfaktor fått kodsidan, och där syns bara
+        // `code`-fel — `auth.account_closed` hade tystnat på vägen. Länken är
+        // redan förbrukad här, den får inte ligga kvar och gälla.
+        if (Account::hasConfirmedDeceased($user)) {
+            throw ValidationException::withMessages([
+                'email' => __('auth.account_closed'),
+            ]);
         }
 
         if (! TwoFactorChallenge::isRequired($user)) {
@@ -184,6 +196,17 @@ class MagicLinkLoginController extends Controller
         RecordSecurityEvent $recordSecurityEvent,
         NotifyNewSignIn $notifyNewSignIn,
     ): RedirectResponse {
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: ett bekräftat
+        // dödsfall nekar inloggning även när länken är riktig. Första spärren
+        // står i confirm(), före tvåfaktorsteget; den här tar det fall där ett
+        // väntetillstånd redan fanns när kontot låstes. Länken är redan
+        // förbrukad — den får inte ligga kvar och gälla.
+        if (Account::hasConfirmedDeceased($user)) {
+            throw ValidationException::withMessages([
+                'email' => __('auth.account_closed'),
+            ]);
+        }
+
         LoginRateLimiter::clear($request, $user->email);
 
         Auth::guard('web')->login($user);

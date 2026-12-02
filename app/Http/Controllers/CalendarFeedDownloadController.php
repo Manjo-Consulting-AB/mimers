@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Access\ResolveItemScope;
+use App\Models\Account;
 use App\Models\CalendarFeed;
 use App\Models\Container;
 use App\Models\Item;
@@ -78,6 +79,14 @@ class CalendarFeedDownloadController extends Controller
             ->first();
 
         abort_if($feed === null, 404);
+
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: ett bekräftat
+        // dödsfall återkallar personens feeds, och den här kontrollen stänger
+        // även en feed som hann skapas efter återkallandet. Svaret är 404,
+        // samma som för en återkallad token — kalenderklienten ska inte
+        // kunna skilja fallen åt. En mottagare med giltig åtkomst till
+        // containern har ett eget, levande konto och berörs inte.
+        abort_if(Account::hasConfirmedDeceased($feed->user), 404);
 
         // Containern hämtas med withTrashed(): en mjukraderad container (i
         // papperskorgen i upp till 30 dagar, [[ADR-0008 Soft delete och

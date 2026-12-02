@@ -7,6 +7,7 @@ use App\Actions\Security\RecordSecurityEvent;
 use App\Exceptions\Api\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ConsumeMagicLinkRequest;
+use App\Models\Account;
 use App\Models\SecurityLog;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Auth\MagicLinkExpiredException;
@@ -70,6 +71,14 @@ class MagicLinkLoginController extends Controller
             throw ApiException::make('auth.magic_link_invalid');
         } catch (MagicLinkExpiredException) {
             throw ApiException::make('auth.magic_link_expired');
+        }
+
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: länken kan vara
+        // riktig och kontot ändå låst. Kontrollen ligger efter resolve() och
+        // före tvåfaktorn/konsumtionen — en låst adress ska inte få en token,
+        // och tokenet behöver inte brännas för att svaret ändå är nej.
+        if (Account::hasConfirmedDeceased($user)) {
+            throw ApiException::make('auth.account_closed', [], 403);
         }
 
         if (TwoFactorChallenge::isRequired($user)) {

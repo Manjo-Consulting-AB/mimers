@@ -42,10 +42,12 @@ use Illuminate\Support\Facades\DB;
  * kunde en item-rad med högt tak lyfta en container-bred rad som ägaren
  * stängt. Taket gäller medlemmens agenter gemensamt (Riktning 6, *Takets regler*).
  *
- * Är kontot fruset (`read_only` eller `closed`) kapas nivån till `read`:
- * agenten kan läsa men inte skriva, som användaren (Riktning 11). Spärren
+ * Är kontot fruset (`read_only` eller `closed`) eller bär det ett bekräftat
+ * dödsfall kapas nivån till `read`: agenten kan läsa men inte skriva, som
+ * användaren (Riktning 11, [[ADR-0112 Konto efter dödsfall]] § 9). Spärren
  * gäller agentens eget konto och containerns ägarkonto lika, se regel 4 i
- * [[Konton och åtkomst]] § Behörighetsregler.
+ * [[Konton och åtkomst]] § Behörighetsregler. Ett bekräftat dödsfall står
+ * utanför `status`, så det måste prövas för sig.
  *
  * Inkorgen är användarens egen när hen äger den; någon annans inkorg ger
  * `ResolveItemScope` ingen åtkomst alls.
@@ -74,8 +76,8 @@ class ResolveAgentAccess
 
         $user = $agent->user;
 
-        if (! AgentLevels::planIncludesMcp($agent->account)
-            || ! AgentLevels::planIncludesMcp($container->account)) {
+        if (! $this->planIncludesMcpFor($agent->account)
+            || ! $this->planIncludesMcpFor($container->account)) {
             return null;
         }
 
@@ -111,11 +113,12 @@ class ResolveAgentAccess
 
         $level = AgentLevels::min($accountLevel, $containerLevel, $ceiling, $userLevel);
 
-        // Skrivspärren (regel 4): ett fruset konto — `read_only` eller
-        // `closed` — tillåter läsning men inte skrivning, och det gäller
-        // agenten som användaren. Policyn prövar det för användaren men ligger
-        // utanför MCP-verktygens väg, så taket sätts här (issue 409). Både
-        // agentens eget konto och containerns ägarkonto räknas (#1456).
+        // Skrivspärren (regel 4): ett fruset konto — `read_only`, `closed`
+        // eller ett bekräftat dödsfall — tillåter läsning men inte skrivning,
+        // och det gäller agenten som användaren. Policyn prövar det för
+        // användaren men ligger utanför MCP-verktygens väg, så taket sätts
+        // här (issue 409, issue 586). Både agentens eget konto och
+        // containerns ägarkonto räknas (#1456).
         if ($respectWriteLock
             && $level !== null
             && AccessLevel::rank($level) > AccessLevel::rank(AccessLevel::READ)
@@ -129,7 +132,8 @@ class ResolveAgentAccess
     /**
      * Är något av kontona låst för skrivning? Regel 4 gäller utan skillnad
      * agentens eget konto och containerns ägarkonto: ett `read_only` eller
-     * `closed` konto nekar allt skrivande oavsett behörighet.
+     * `closed` konto, eller ett konto med bekräftat dödsfall, nekar allt
+     * skrivande oavsett behörighet.
      */
     public function isWriteLocked(Agent $agent, Container $container): bool
     {
@@ -139,7 +143,41 @@ class ResolveAgentAccess
 
     private function accountIsWriteLocked(Account $account): bool
     {
-        return in_array($account->status, ['read_only', 'closed'], true);
+        return $account->isDeceasedConfirmed()
+            || in_array($account->status, ['read_only', 'closed'], true);
+    }
+
+    /**
+     * Ingår MCP i kontots plan? Ett bekräftat dödsfall avslutar
+     * prenumerationen i samma transaktion ([[ADR-0112 Konto efter dödsfall]]
+     * § 9), så `currentPlan()` faller till `free` — men läsrätten för
+     * medlemmarnas agenter ska bestå. Den avslutade prenumerationens plan
+     * räknas därför fortfarande, och bara för ett konto med bekräftat
+     * dödsfall. Nivån kapas sedan till `read` av skrivspärren nedan.
+     *
+     * **Bara prenumerationen som var aktiv när dödsfallet bekräftades
+     * räknas.** `ConfirmDeath` flyttar slutet på en rad som bar sin plan då
+     * (`isCurrent()`); en rad som redan löpt ut rörs inte. Undantaget kräver
+     * därför att slutet ligger vid eller efter `deceased_confirmed_at` — en
+     * sedan länge utgången Pro-rad ger ingen MCP-åtkomst (arkitektsvar på
+     * PR #2021, 2026-12-02).
+     *
+     * Publik eftersom `ContainerGate` prövar containerns ägarkonto på samma
+     * sätt som verktygen gör; annars kunde listan och verktygen glida isär.
+     */
+    public function planIncludesMcpFor(Account $account): bool
+    {
+        if (AgentLevels::planIncludesMcp($account)) {
+            return true;
+        }
+
+        $subscription = $account->subscription;
+
+        return $account->isDeceasedConfirmed()
+            && $account->deceased_confirmed_at !== null
+            && $subscription?->plan !== null
+            && in_array($subscription->plan->code, AgentLevels::PLAN_CODES, true)
+            && $subscription->current_period_end->greaterThanOrEqualTo($account->deceased_confirmed_at);
     }
 
     /**

@@ -2,7 +2,9 @@
 
 namespace App\Mcp\Middleware;
 
+use App\Models\Account;
 use App\Models\Agent;
+use App\Support\Api\ApiError;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,6 +43,14 @@ class ResolveAgent
         if ($agent === null) {
             return response()->json(['error' => ['code' => 'auth.unauthenticated', 'data' => new \stdClass]], 401)
                 ->header('WWW-Authenticate', 'Bearer realm="mcp", resource_metadata="'.route('mcp.oauth.protected-resource.nested', ['path' => $request->path()]).'"');
+        }
+
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: en agent till
+        // ett konto vars dödsfall är bekräftat nekas, även om tokenen skulle
+        // ha överlevt återkallandet (t.ex. en som skapats i en kapplöpning).
+        // Kontot låses för personen, inte för mottagare med egen åtkomst.
+        if (Account::hasConfirmedDeceased($user)) {
+            return ApiError::response('auth.account_closed', [], 403);
         }
 
         $interval = (int) config('mcp.last_used_interval_seconds', 60);
