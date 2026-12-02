@@ -352,6 +352,6 @@ return [
         'subject' => 'A death has been reported for your Mimers account',
         'line' => 'Someone has reported that the owner of this account has died. Your account works as usual, and nothing has been deleted.',
         'action' => 'Cancel the report',
-        'not_you' => 'If you are alive, cancel the report with the button above. If you did not ask for this, you can ignore this email.',
+        'not_you' => 'If you are alive, cancel the report with the button above — even if you did not expect this email. Until you cancel, the report stays and the account is paused from deletion.',
     ],
 ];
