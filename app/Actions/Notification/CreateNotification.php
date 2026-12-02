@@ -45,6 +45,21 @@ use Illuminate\Support\Facades\DB;
  * dubbletter och gäller även när `dedupe_key` är null: samma notis kan aldrig
  * få två leveransrader på samma kanal. Dedupe-spärrarna gäller alltså
  * oförändrat även för den nya kanalen.
+ *
+ * **Ett bekräftat dödsfall tystar leveransen** (issue 586 · [[ADR-0112 Konto
+ * efter dödsfall]] § 9). Raden skrivs ändå: outboxen är händelseloggen
+ * ([[ADR-0010 Notisarkitektur]] § Beslut), och en händelse som inträffade ska
+ * gå att läsa. Men ingen leveransrad och ingen webhook skapas, så personen
+ * får varken mejl eller en rad i appen. Frågan ställs på det konto notisen
+ * adresseras till — en `container.locked` till en mottagare med eget konto
+ * går alltså fram.
+ *
+ * **`$channels` är ett undantag för en typ vars kanalval inte kan bo i
+ * preferensmodellen.** Nycklarna i `NotificationPreferences` ritas som
+ * växlar på inställningssidan, och `container.locked` (issue 586) ska bara
+ * synas i appen utan att bli en inställning. Anroparen som vet det skickar
+ * kanalerna explicit; alla andra lämnar parametern null och får
+ * preferensvalet precis som förut.
  */
 class CreateNotification
 {
@@ -53,6 +68,12 @@ class CreateNotification
         private readonly QuietHours $quietHours,
     ) {}
 
+    /**
+     * @param  list<string>|null  $channels  Kanalerna att leverera på, när
+     *                                       typens val inte ska komma ur
+     *                                       preferensmodellen. Null = det
+     *                                       vanliga valet.
+     */
     public function handle(
         string $type,
         Account $account,
@@ -61,8 +82,9 @@ class CreateNotification
         ?Model $subject = null,
         array $payload = [],
         ?string $dedupeKey = null,
+        ?array $channels = null,
     ): Notification {
-        return DB::transaction(function () use ($type, $account, $user, $container, $subject, $payload, $dedupeKey): Notification {
+        return DB::transaction(function () use ($type, $account, $user, $container, $subject, $payload, $dedupeKey, $channels): Notification {
             if ($dedupeKey !== null) {
                 $existing = $this->findByDedupeKey($dedupeKey);
 
@@ -88,59 +110,70 @@ class CreateNotification
                 $notification->available_at = Carbon::instance($this->quietHours->availableAt($user, now()));
                 $notification->save();
 
-                // Kanalerna kommer från preferenserna (Beslut 6). En notis
-                // vars enda kanal är avstängd får INGEN leveransrad — men
-                // notisraden ovan skapades ändå: outboxen är händelseloggen,
-                // och 35 (veckosammanfattningen) och 37b (webhookarna) läser
-                // `notification`, inte `notification_delivery`.
-                //
-                // `in_app` skrivs som `sent` redan här (issue 383 § 4):
-                // listan läser till deliveryraden och ingen kö behövs, så
-                // det finns ingenting att vänta på. Tysta timmar påverkar
-                // den inte ([[ADR-0077 Notislistan i appen]] § 6) — de
-                // skjuter `notification.available_at`, och listan läser
-                // `notification.created_at`. `attempts` står kvar på 0: det
-                // är inget leveransförsök, bara en direkt skrivning.
-                foreach ($this->preferences->channelsFor($user, $type) as $channel) {
-                    $delivery = new NotificationDelivery;
-                    $delivery->notification_id = $notification->getKey();
-                    $delivery->channel = $channel;
-                    // Valet mellan direktleverans och veckosammanfattning
-                    // fryses in här, från samma preferensuppslag som avgjorde
-                    // `enabled` (35 § Beslut 2): en användare som ändrar sin
-                    // inställning på tisdagen ska inte retroaktivt ändra hur
-                    // måndagens redan skapade notis levereras. För `in_app`
-                    // är svaret alltid falskt.
-                    $delivery->digest = $this->preferences->digest($user, $type, $channel);
-                    $delivery->status = $channel === NotificationDelivery::CHANNEL_IN_APP
-                        ? NotificationDelivery::STATUS_SENT
-                        : NotificationDelivery::STATUS_PENDING;
-                    $delivery->attempts = 0;
-                    $delivery->sent_at = $channel === NotificationDelivery::CHANNEL_IN_APP ? now() : null;
-                    $delivery->save();
-                }
+                // Ett bekräftat dödsfall tystar leveransen (issue 586). Raden
+                // ovan står kvar som händelselogg, men varken personen eller
+                // hennes webhooks ska få något. Se klassdocblocket.
+                if (! $account->isDeceasedConfirmed()) {
+                    // Kanalerna kommer från preferenserna (Beslut 6), eller
+                    // från anroparen när typen inte får en växel på
+                    // inställningssidan (issue 586 · `container.locked`). En
+                    // notis vars enda kanal är avstängd får INGEN leveransrad
+                    // — men notisraden ovan skapades ändå: outboxen är
+                    // händelseloggen, och 35 (veckosammanfattningen) och 37b
+                    // (webhookarna) läser `notification`, inte
+                    // `notification_delivery`.
+                    //
+                    // `in_app` skrivs som `sent` redan här (issue 383 § 4):
+                    // listan läser till deliveryraden och ingen kö behövs, så
+                    // det finns ingenting att vänta på. Tysta timmar påverkar
+                    // den inte ([[ADR-0077 Notislistan i appen]] § 6) — de
+                    // skjuter `notification.available_at`, och listan läser
+                    // `notification.created_at`. `attempts` står kvar på 0:
+                    // det är inget leveransförsök, bara en direkt skrivning.
+                    $leveransKanaler = $channels ?? $this->preferences->channelsFor($user, $type);
 
-                // Utfläkningen till webhook-endpoints, issue 37b § Beslut 3:
-                // den sker här, när notisen skapas, i samma transaktion — inte
-                // i leveransloopen. Vid skapandet är mängden känd och
-                // transaktionen redan öppen; i loopen i stället skulle kräva
-                // en fråga "vilka notiser har ännu inte fläkts ut", utan
-                // naturlig avgränsning. En endpoint som registreras imorgon
-                // får inte gårdagens händelser: webhooken är en prenumeration
-                // framåt, inte ett arkiv.
-                //
-                // `event_types` är en JSON-kolumn (i sqlite TEXT, castad till
-                // array på modellen, 37a). Endpointsen läses och filtreras i
-                // PHP — ett konto har enstaka endpoints, och en JSON_CONTAINS
-                // skulle göra frågan omöjlig att köra i sqlite-testsviten.
-                foreach ($this->webhookEndpointsFor($account, $type) as $endpoint) {
-                    $delivery = new WebhookDelivery;
-                    $delivery->webhook_endpoint_id = $endpoint->getKey();
-                    $delivery->notification_id = $notification->getKey();
-                    $delivery->status = WebhookDelivery::STATUS_PENDING;
-                    $delivery->attempts = 0;
-                    $delivery->next_attempt_at = now();
-                    $delivery->save();
+                    foreach ($leveransKanaler as $channel) {
+                        $delivery = new NotificationDelivery;
+                        $delivery->notification_id = $notification->getKey();
+                        $delivery->channel = $channel;
+                        // Valet mellan direktleverans och veckosammanfattning
+                        // fryses in här, från samma preferensuppslag som
+                        // avgjorde `enabled` (35 § Beslut 2): en användare som
+                        // ändrar sin inställning på tisdagen ska inte
+                        // retroaktivt ändra hur måndagens redan skapade notis
+                        // levereras. För `in_app` är svaret alltid falskt.
+                        $delivery->digest = $this->preferences->digest($user, $type, $channel);
+                        $delivery->status = $channel === NotificationDelivery::CHANNEL_IN_APP
+                            ? NotificationDelivery::STATUS_SENT
+                            : NotificationDelivery::STATUS_PENDING;
+                        $delivery->attempts = 0;
+                        $delivery->sent_at = $channel === NotificationDelivery::CHANNEL_IN_APP ? now() : null;
+                        $delivery->save();
+                    }
+
+                    // Utfläkningen till webhook-endpoints, issue 37b § Beslut 3:
+                    // den sker här, när notisen skapas, i samma transaktion —
+                    // inte i leveransloopen. Vid skapandet är mängden känd och
+                    // transaktionen redan öppen; i loopen i stället skulle
+                    // kräva en fråga "vilka notiser har ännu inte fläkts ut",
+                    // utan naturlig avgränsning. En endpoint som registreras
+                    // imorgon får inte gårdagens händelser: webhooken är en
+                    // prenumeration framåt, inte ett arkiv.
+                    //
+                    // `event_types` är en JSON-kolumn (i sqlite TEXT, castad
+                    // till array på modellen, 37a). Endpointsen läses och
+                    // filtreras i PHP — ett konto har enstaka endpoints, och en
+                    // JSON_CONTAINS skulle göra frågan omöjlig att köra i
+                    // sqlite-testsviten.
+                    foreach ($this->webhookEndpointsFor($account, $type) as $endpoint) {
+                        $delivery = new WebhookDelivery;
+                        $delivery->webhook_endpoint_id = $endpoint->getKey();
+                        $delivery->notification_id = $notification->getKey();
+                        $delivery->status = WebhookDelivery::STATUS_PENDING;
+                        $delivery->attempts = 0;
+                        $delivery->next_attempt_at = now();
+                        $delivery->save();
+                    }
                 }
 
                 return $notification;

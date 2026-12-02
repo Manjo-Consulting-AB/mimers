@@ -2179,6 +2179,13 @@ return [
                         'owner_deleted' => 'The container ":container" was deleted by its owner, who deleted their account. You no longer have access to it, or to anything you added there.',
                         'account_inactive' => 'The container ":container" was deleted because the account that owned it had been inactive for 18 months. You no longer have access to it, or to anything you added there.',
                     ],
+                    /*
+                     * Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9. The
+                     * container is locked and can only be read; the sentence
+                     * deliberately gives no reason. A death is someone else's
+                     * personal data and must not leak through a notification.
+                     */
+                    'locked' => 'The container ":container" can no longer be changed. You can still read what is there.',
                 ],
                 'transfer' => [
                     'requested' => 'A transfer request is waiting for the container ":container".',
@@ -2745,6 +2752,24 @@ return [
             'title' => 'The report was cancelled',
             'heading' => 'The reported death was cancelled',
             'body' => 'Your account works as usual. Nothing has been deleted.',
+        ],
+        /*
+         * M119 · Issue 586 · the link in the confirmation email, see
+         * App\Http\Controllers\EstateObjectionController and
+         * [[ADR-0112 Konto efter dödsfall]] § 9. The objection is registered
+         * for staff to review; the link itself changes nothing.
+         */
+        'objection' => [
+            'title' => 'Report that you are alive',
+            'heading' => 'Are you the owner of this account?',
+            'body' => 'If you are alive, tell us. We will review your report, and the account stays locked until we have done so.',
+            'confirm' => 'Yes, I am alive',
+            'cancel' => 'Leave it',
+        ],
+        'objection_recorded' => [
+            'title' => 'Your report has been received',
+            'heading' => 'We have received your report',
+            'body' => 'Our staff will review it. The account remains locked until they have done so.',
         ],
     ],
 

@@ -354,4 +354,18 @@ return [
         'action' => 'Cancel the report',
         'not_you' => 'If you are alive, cancel the report with the button above — even if you did not expect this email. Until you cancel, the report stays and the account is paused from deletion.',
     ],
+
+    /*
+     * M119 · Mejlet när dödsfallet har bekräftats och kontot låsts (issue 586
+     * · [[ADR-0112 Konto efter dödsfall]] § 9). Det går till kontots egen
+     * adress, och länken skriver en invändning i ärendet för den som lever.
+     * Länken häver ingenting själv — personalen prövar den — och texten säger
+     * att ingenting har raderats.
+     */
+    'deceased_confirmed' => [
+        'subject' => 'Your Mimers account has been closed',
+        'line' => 'We have received and verified documents confirming that the owner of this account has died. The account is now locked, and nothing has been deleted.',
+        'action' => 'I am alive — report this',
+        'not_you' => 'If you are alive, use the button above. Our staff will review your report; the link does not reopen the account by itself.',
+    ],
 ];

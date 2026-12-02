@@ -91,6 +91,37 @@ class Account extends Model
     }
 
     /**
+     * Är dödsfallet bekräftat? Då är kontot låst: inloggning nekas och
+     * skrivning nekas enligt regel 4, se [[Konton och åtkomst]]
+     * § Konto efter dödsfall och [[ADR-0112 Konto efter dödsfall]] § 9.
+     * Sätts bara av `estate:confirm-death` och nollställs av `estate:revert`.
+     */
+    public function isDeceasedConfirmed(): bool
+    {
+        return $this->deceased_status === self::DECEASED_STATUS_CONFIRMED;
+    }
+
+    /**
+     * Är personen medlem i ett konto vars dödsfall är bekräftat? Frågan
+     * ställs av inloggningens alla vägar, API-middlewaret, MCP och
+     * kalenderflödet — ett låst konto ska inte kunna användas genom någon
+     * av dem, se [[ADR-0112 Konto efter dödsfall]] § 9.
+     *
+     * Frågan läses på PERSONENS konton och inte på ett konto som råkar ägas
+     * av någon annan: en mottagare med giltig åtkomst till en låst container
+     * är medlem i sitt eget, levande konto och ska fortfarande kunna läsa
+     * containern (regel 4).
+     */
+    public static function hasConfirmedDeceased(User $user): bool
+    {
+        // Relationen läses som egenskap och inte som fråga: listan behövs
+        // redan av policies och omfångsupplösningen, och en förladdad
+        // `accounts` återanvänds där i stället för att kosta en andra fråga.
+        return $user->accounts
+            ->contains(fn (Account $account): bool => $account->isDeceasedConfirmed());
+    }
+
+    /**
      * Kontots medlemmar. Rollen (`owner` | `admin` | `member`) lagras på
      * kopplingstabellen `account_user`, se [[Konton och åtkomst]]
      * § account_user.

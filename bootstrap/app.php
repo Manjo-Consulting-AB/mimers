@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CountRouteView;
+use App\Http\Middleware\EnsureAccountNotClosed;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogSlowRequests;
 use App\Http\Middleware\RestrictFileOriginToDelivery;
@@ -61,6 +62,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [LogSlowRequests::class]);
 
         $middleware->web(append: [
+            // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: ett
+            // bekräftat dödsfall loggar ut webben innan något annat hinner
+            // skriva. Se App\Http\Middleware\EnsureAccountNotClosed.
+            EnsureAccountNotClosed::class,
             SetLocale::class,
             HandleInertiaRequests::class,
             UpdateLastActiveAt::class,
@@ -73,7 +78,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Issue 3: last_active_at uppdateras av alla autentiserade
         // API-anrop, inte bara inloggning. Se App\Http\Middleware\UpdateLastActiveAt.
+        //
+        // Issue 586: EnsureAccountNotClosed ligger FÖRE UpdateLastActiveAt —
+        // en token som hann skapas innan låsningen ska nekas utan att röra
+        // personens aktivitet.
         $middleware->api(append: [
+            EnsureAccountNotClosed::class,
             UpdateLastActiveAt::class,
             RestrictFileOriginToDelivery::class,
             ThrottleWrites::class,

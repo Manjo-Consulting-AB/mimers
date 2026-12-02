@@ -6,6 +6,7 @@ use App\Actions\Security\NotifyNewSignIn;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Account;
 use App\Models\SecurityLog;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Auth\TotpInvalidException;
@@ -74,6 +75,16 @@ class AuthenticatedSessionController extends Controller
         } catch (TotpInvalidException) {
             throw ValidationException::withMessages([
                 'code' => __('auth.totp_invalid'),
+            ]);
+        }
+
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: ett konto vars
+        // dödsfall är bekräftat nekas inloggning. Uppgifterna kan vara
+        // riktiga — det är kontot som är låst — så svaret är ett eget
+        // formulärfel och aldrig detsamma som ett felaktigt lösenord.
+        if (Account::hasConfirmedDeceased($user)) {
+            throw ValidationException::withMessages([
+                'email' => __('auth.account_closed'),
             ]);
         }
 

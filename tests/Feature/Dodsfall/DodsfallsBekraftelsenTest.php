@@ -1,0 +1,693 @@
+<?php
+
+use App\Actions\Estate\ConfirmDeath;
+use App\Actions\Estate\RevertDeceasedConfirmation;
+use App\Actions\Notification\CreateNotification;
+use App\Actions\Notification\NotifyContainerLocked;
+use App\Models\Account;
+use App\Models\CalendarFeed;
+use App\Models\Container;
+use App\Models\EstateCase;
+use App\Models\Item;
+use App\Models\Notification;
+use App\Models\NotificationDelivery;
+use App\Models\Passkey;
+use App\Models\Plan;
+use App\Models\SecurityLog;
+use App\Models\Subscription;
+use App\Models\User;
+use App\Notifications\DeceasedConfirmedNotification;
+use App\Notifications\MagicLinkNotification;
+use App\Support\Auth\MagicLinkBroker;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
+
+use function Pest\Laravel\assertGuest;
+use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
+use function Pest\Laravel\post;
+use function Pest\Laravel\postJson;
+use function Pest\Laravel\withoutVite;
+
+/*
+ * M119 · Bekräftelsen och låsningen (issue 586). Se
+ * App\Actions\Estate\ConfirmDeath, App\Actions\Estate\RevertDeceasedConfirmation,
+ * App\Console\Commands\Estate\EstateConfirmDeath, App\Console\Commands\Estate\EstateRevert,
+ * [[ADR-0112 Konto efter dödsfall]] § 9–11 och [[Konton och åtkomst]]
+ * § Konto efter dödsfall och § Behörighetsregler.
+ *
+ * Varje "Klart när"-punkt i issuen motsvarar ett namngivet test här. Dödsbo-
+ * ärendets övriga kommandon prövas i DodsboarendeTest; pausen i
+ * DodsfallsPausenTest.
+ *
+ * **Passkey-ceremonin körs utan webbläsare**, som i
+ * tests/Feature/Auth/PasskeyInloggningTest: en egen P-256-nyckel per prov och
+ * en riktig signatur mot `web-auth/webauthn-lib`. Hjälparna har prefixet
+ * `dodsfallPasskey` — Pests funktioner är globala och hela sviten körs i en
+ * process.
+ */
+
+beforeEach(function () {
+    NotificationFacade::fake();
+});
+
+/**
+ * Ett konto med sin enda person.
+ *
+ * @return array{0: Account, 1: User}
+ */
+function dodsfallKonto(string $epost = 'avliden@example.com'): array
+{
+    $konto = Account::factory()->create();
+    $person = User::factory()->create(['email' => $epost]);
+    $konto->users()->attach($person, ['role' => 'owner']);
+
+    return [$konto, $person];
+}
+
+/**
+ * Ett ärende kopplat till kontot och ett anmält dödsfall.
+ */
+function dodsfallArende(Account $konto, User $person, array $attribut = []): EstateCase
+{
+    $arende = EstateCase::factory()->create(array_merge([
+        'account_id' => $konto->id,
+        'user_id' => $person->id,
+    ], $attribut));
+
+    $konto->deceased_status = Account::DECEASED_STATUS_REPORTED;
+    $konto->deceased_reported_at = now();
+    $konto->save();
+
+    return $arende;
+}
+
+/**
+ * Kör `estate:confirm-death` med intagets obligatoriska värden.
+ *
+ * @param  array<string, mixed>  $overstyr
+ * @return array{0: int, 1: string}
+ */
+function dodsfallBekrafta(EstateCase $arende, array $overstyr = []): array
+{
+    $utgang = Artisan::call('estate:confirm-death', array_merge([
+        'reference' => $arende->reference,
+        '--document' => 'Dödsfallsintyg, Skatteverket, 2026-12-01',
+        '--by' => 'Anna Handläggare',
+    ], $overstyr));
+
+    return [$utgang, Artisan::output()];
+}
+
+/**
+ * Utfärdar en magic link och läser ut adressen ur den fejkade notifikationen.
+ *
+ * @return array{email: string, token: string}
+ */
+function dodsfallMagicLink(User $person): array
+{
+    NotificationFacade::fake();
+    MagicLinkBroker::issue($person->email);
+
+    $url = null;
+
+    NotificationFacade::assertSentTo(
+        $person,
+        MagicLinkNotification::class,
+        function (MagicLinkNotification $notis) use (&$url): bool {
+            $url = $notis->url;
+
+            return true;
+        }
+    );
+
+    parse_str((string) parse_url((string) $url, PHP_URL_QUERY), $parametrar);
+
+    return ['email' => $person->email, 'token' => (string) $parametrar['token']];
+}
+
+// --- Klart när 5: kommandot avbryts utan underlag -------------------------
+
+it('avbryter estate:confirm-death utan --document och ändrar ingenting', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    $utgang = Artisan::call('estate:confirm-death', [
+        'reference' => $arende->reference,
+        '--by' => 'Anna Handläggare',
+    ]);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and($konto->refresh()->deceased_status)->toBe(Account::DECEASED_STATUS_REPORTED)
+        ->and($konto->deceased_confirmed_at)->toBeNull()
+        ->and($arende->refresh()->death_document)->toBeNull()
+        ->and($arende->death_verified_at)->toBeNull()
+        ->and($arende->status)->toBe(EstateCase::STATUS_RECEIVED)
+        ->and(SecurityLog::query()->where('action', ConfirmDeath::SECURITY_ACTION)->exists())->toBeFalse()
+        ->and($arende->events()->where('type', 'death_verified')->exists())->toBeFalse();
+});
+
+it('avbryter estate:confirm-death utan kopplat konto och ändrar ingenting', function () {
+    $arende = EstateCase::factory()->create();
+
+    [$utgang] = dodsfallBekrafta($arende);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and($arende->refresh()->death_document)->toBeNull()
+        ->and($arende->death_verified_at)->toBeNull()
+        ->and($arende->status)->toBe(EstateCase::STATUS_RECEIVED)
+        ->and($arende->events()->where('type', 'death_verified')->exists())->toBeFalse();
+});
+
+// --- Bekräftelsen ---------------------------------------------------------
+
+it('estate:confirm-death bekräftar, låser och återkallar i samma transaktion', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+    $container = Container::factory()->for($konto, 'account')->create();
+
+    // En webbsession, ett API-token och en passkey som fungerade före.
+    DB::table(config('session.table'))->insert([
+        'id' => Str::random(40),
+        'user_id' => $person->id,
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'prov',
+        'payload' => base64_encode(''),
+        'last_activity' => time(),
+    ]);
+    $person->createToken('api');
+    Passkey::factory()->create(['user_id' => $person->id]);
+
+    // En ansluten agent med behörigheter.
+    $agentId = DB::table('agent')->insertGetId([
+        'ulid' => (string) Str::ulid(),
+        'user_id' => $person->id,
+        'account_id' => $konto->id,
+        'oauth_client_id' => (string) Str::uuid(),
+        'name' => 'Claude',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('agent_account_grant')->insert([
+        'agent_id' => $agentId,
+        'group' => 'items',
+        'level' => 'delete',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('agent_container_grant')->insert([
+        'agent_id' => $agentId,
+        'container_id' => $container->id,
+        'group' => 'items',
+        'level' => 'delete',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    // Ett kalenderflöde som fungerade före.
+    $plainToken = Str::random(64);
+    CalendarFeed::factory()->create([
+        'container_id' => $container->id,
+        'user_id' => $person->id,
+        'token_hash' => hash('sha256', $plainToken),
+    ]);
+
+    // En prenumeration som löper.
+    Subscription::factory()
+        ->for($konto, 'account')
+        ->for(Plan::query()->where('code', 'pro')->firstOrFail(), 'plan')
+        ->create(['current_period_end' => now()->addYear()]);
+
+    [$utgang] = dodsfallBekrafta($arende);
+
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $konto->refresh();
+    $arende->refresh();
+
+    expect($konto->deceased_status)->toBe(Account::DECEASED_STATUS_CONFIRMED)
+        ->and($konto->deceased_confirmed_at)->not->toBeNull()
+        ->and($arende->status)->toBe(EstateCase::STATUS_DEATH_VERIFIED)
+        ->and($arende->death_document)->toBe('Dödsfallsintyg, Skatteverket, 2026-12-01')
+        ->and($arende->death_verified_at)->not->toBeNull();
+
+    // Säkerhetsloggen och ärendets händelse.
+    expect(SecurityLog::query()
+        ->where('action', ConfirmDeath::SECURITY_ACTION)
+        ->where('account_id', $konto->id)
+        ->where('user_id', $person->id)
+        ->exists())->toBeTrue()
+        ->and($arende->events()->where('type', 'death_verified')->exists())->toBeTrue();
+
+    // Sessioner, token, passkeys och agentbehörigheter är borta.
+    expect(DB::table(config('session.table'))->where('user_id', $person->id)->count())->toBe(0)
+        ->and($person->tokens()->count())->toBe(0)
+        ->and(Passkey::query()->where('user_id', $person->id)->count())->toBe(0)
+        ->and(DB::table('agent_account_grant')->where('agent_id', $agentId)->count())->toBe(0)
+        ->and(DB::table('agent_container_grant')->where('agent_id', $agentId)->count())->toBe(0);
+
+    // Kalenderflödet är återkallat.
+    expect(CalendarFeed::query()->where('user_id', $person->id)->value('revoked_at'))->not->toBeNull();
+
+    // Prenumerationen har fått sitt slut utan ny period.
+    $prenumeration = Subscription::query()->where('account_id', $konto->id)->sole();
+
+    expect($prenumeration->status)->toBe('cancelled')
+        ->and($prenumeration->current_period_end->lte(now()))->toBeTrue();
+
+    // Mejlet med länken för den som lever.
+    NotificationFacade::assertSentTo($person, DeceasedConfirmedNotification::class, function (DeceasedConfirmedNotification $notis) use ($arende): bool {
+        return str_contains($notis->url, $arende->ulid)
+            && str_contains($notis->url, '/estate/')
+            && str_contains($notis->url, '/objection');
+    });
+});
+
+it('notiser till personen upphör efter bekräftelsen', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $notis = app(CreateNotification::class)->handle(
+        type: Notification::TYPE_TASK_DUE,
+        account: $konto->refresh(),
+        user: $person,
+        payload: ['title' => 'Olja', 'item' => 'Motor', 'container' => 'Båten', 'date' => '2026-12-02'],
+    );
+
+    expect(NotificationDelivery::query()->where('notification_id', $notis->id)->count())->toBe(0);
+});
+
+// --- Klart när 4: mottagarna får container.locked -------------------------
+
+it('en medlem med giltig åtkomst får container.locked och texten nämner inte dödsfall', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+    $container = Container::factory()->for($konto, 'account')->create(['name' => 'Båten']);
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    beviljaAccess($container, $mottagare, 'write', 'guest');
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $notis = Notification::query()
+        ->where('type', NotifyContainerLocked::TYPE)
+        ->where('user_id', $mottagare->id)
+        ->sole();
+
+    expect($notis->account_id)->toBe($mottagarKonto->id)
+        ->and($notis->container_id)->toBe($container->id)
+        ->and($notis->payload['container'])->toBe('Båten')
+        ->and(NotificationDelivery::query()
+            ->where('notification_id', $notis->id)
+            ->where('channel', NotificationDelivery::CHANNEL_IN_APP)
+            ->exists())->toBeTrue();
+
+    $mening = (string) Lang::get('ui.notifications.list.type.container.locked', [], 'en');
+
+    expect($mening)->toContain(':container')
+        ->and(mb_stripos($mening, 'death'))->toBeFalse()
+        ->and(mb_stripos($mening, 'died'))->toBeFalse()
+        ->and(mb_stripos($mening, 'deceased'))->toBeFalse();
+});
+
+// --- Klart när 1: inloggningen nekas --------------------------------------
+
+it('inloggning med lösenord nekas med auth.account_closed på webben och i API:et', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    post('/login', ['email' => $person->email, 'password' => 'password'])
+        ->assertSessionHasErrors(['email' => __('auth.account_closed')]);
+
+    assertGuest();
+
+    postJson('/api/login', ['email' => $person->email, 'password' => 'password'])
+        ->assertStatus(403)
+        ->assertJsonPath('error.code', 'auth.account_closed');
+
+    assertGuest();
+});
+
+it('inloggning med magic link nekas med auth.account_closed på webben och i API:et', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    // Länken utfärdas före bekräftelsen, som en riktig användare hade fått.
+    $lank = dodsfallMagicLink($person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    post('/login/magic-link/confirm', $lank)
+        ->assertSessionHasErrors(['email' => __('auth.account_closed')]);
+
+    assertGuest();
+
+    $lank = dodsfallMagicLink($person);
+
+    postJson('/api/login/magic-link/consume', $lank)
+        ->assertStatus(403)
+        ->assertJsonPath('error.code', 'auth.account_closed');
+});
+
+it('inloggning med passkey nekas med auth.account_closed', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    // Passkeyn skapas efter bekräftelsen, så att provet träffar kontokontrollen
+    // och inte bara den återkallelse som redan tagit bort den gamla raden.
+    $enhet = dodsfallPasskeyEnhet($person);
+    $alternativ = dodsfallPasskeyAlternativ();
+
+    postJson('/login/passkey', ['credential' => dodsfallPasskeySvar($enhet, $alternativ)])
+        ->assertStatus(403)
+        ->assertJsonPath('error.code', 'auth.account_closed');
+
+    assertGuest();
+});
+
+// --- Klart när 2: token, agent och kalenderflöde nekas --------------------
+
+it('en API-token som fungerade före bekräftelsen nekas efter den', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    $token = $person->createToken('api')->plainTextToken;
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    getJson('/api/containers', ['Authorization' => 'Bearer '.$token])
+        ->assertStatus(401);
+});
+
+it('en token som skapas efter bekräftelsen nekas av middlewaret', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $token = $person->createToken('api')->plainTextToken;
+
+    getJson('/api/containers', ['Authorization' => 'Bearer '.$token])
+        ->assertStatus(403)
+        ->assertJsonPath('error.code', 'auth.account_closed');
+});
+
+it('en agent via MCP nekas efter bekräftelsen', function () {
+    config(['mcp.enabled' => true]);
+    mcpSakerstallNycklar();
+
+    [$agent, $token, $person] = mcpAgentMedToken();
+    $konto = Account::query()->findOrFail($agent->account_id);
+    $arende = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    mcpAnropa($token, 'tools/list')->assertUnauthorized();
+
+    expect(DB::table('agent_account_grant')->where('agent_id', $agent->id)->count())->toBe(0)
+        ->and(DB::table('agent_container_grant')->where('agent_id', $agent->id)->count())->toBe(0);
+});
+
+it('ett kalenderflöde som fungerade före bekräftelsen nekas efter den', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+    $container = Container::factory()->for($konto, 'account')->create();
+
+    $plainToken = Str::random(64);
+    CalendarFeed::factory()->create([
+        'container_id' => $container->id,
+        'user_id' => $person->id,
+        'token_hash' => hash('sha256', $plainToken),
+    ]);
+
+    get('/kalender/'.$plainToken.'.ics')->assertOk();
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    get('/kalender/'.$plainToken.'.ics')->assertNotFound();
+});
+
+it('ett kalenderflöde som skapas efter bekräftelsen nekas av kontokontrollen', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+    $container = Container::factory()->for($konto, 'account')->create();
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $plainToken = Str::random(64);
+    CalendarFeed::factory()->create([
+        'container_id' => $container->id,
+        'user_id' => $person->id,
+        'token_hash' => hash('sha256', $plainToken),
+    ]);
+
+    get('/kalender/'.$plainToken.'.ics')->assertNotFound();
+});
+
+// --- Klart när 3: läsning tillåts, skrivning nekas -------------------------
+
+it('ägarkontot och en medlem med write får läsa men inte skriva i containern', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+    $container = Container::factory()->for($konto, 'account')->create();
+    $item = Item::factory()->for($container, 'container')->create();
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    beviljaAccess($container, $mottagare, 'write', 'guest');
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    // Ägarkontot självt: läsa ja, skriva nej.
+    expect(Gate::forUser($person)->allows('view', $container))->toBeTrue()
+        ->and(Gate::forUser($person)->denies('update', $container))->toBeTrue()
+        ->and(Gate::forUser($person)->denies('createItem', $container))->toBeTrue()
+        ->and(Gate::forUser($person)->denies('delete', $container))->toBeTrue()
+        ->and(Gate::forUser($person)->allows('view', $item))->toBeTrue()
+        ->and(Gate::forUser($person)->denies('create', $item))->toBeTrue()
+        ->and(Gate::forUser($person)->denies('update', $item))->toBeTrue()
+        ->and(Gate::forUser($person)->denies('delete', $item))->toBeTrue();
+
+    // Mottagaren med write: samma svar, trots att kontot inte är hens.
+    expect(Gate::forUser($mottagare)->allows('view', $container))->toBeTrue()
+        ->and(Gate::forUser($mottagare)->denies('update', $container))->toBeTrue()
+        ->and(Gate::forUser($mottagare)->denies('createItem', $container))->toBeTrue()
+        ->and(Gate::forUser($mottagare)->allows('view', $item))->toBeTrue()
+        ->and(Gate::forUser($mottagare)->denies('create', $item))->toBeTrue()
+        ->and(Gate::forUser($mottagare)->denies('update', $item))->toBeTrue()
+        ->and(Gate::forUser($mottagare)->denies('delete', $item))->toBeTrue();
+});
+
+// --- Klart när 6: estate:revert -------------------------------------------
+
+it('estate:revert återställer kontot och skriver account.deceased_revoked', function () {
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $utgang = Artisan::call('estate:revert', [
+        'reference' => $arende->reference,
+        '--by' => 'Bo Handläggare',
+    ]);
+
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $konto->refresh();
+    $arende->refresh();
+
+    expect($konto->deceased_status)->toBeNull()
+        ->and($konto->deceased_confirmed_at)->toBeNull()
+        ->and($konto->deceased_reported_at)->toBeNull()
+        ->and($arende->status)->toBe(EstateCase::STATUS_RECEIVED)
+        ->and($arende->death_verified_at)->toBeNull()
+        ->and(SecurityLog::query()
+            ->where('action', RevertDeceasedConfirmation::SECURITY_ACTION)
+            ->where('account_id', $konto->id)
+            ->exists())->toBeTrue()
+        ->and($arende->events()->where('type', 'reverted')->exists())->toBeTrue();
+
+    // Ingenting har raderats, men sessionerna förblir återkallade: den enda
+    // vägen in är en ny inloggning.
+    expect($person->tokens()->count())->toBe(0);
+
+    post('/login', ['email' => $person->email, 'password' => 'password'])
+        ->assertRedirect();
+
+    expect(auth()->check())->toBeTrue();
+});
+
+// --- Klart när 7: invändningen --------------------------------------------
+
+it('länken i bekräftelsemejlet skriver en objection-händelse och ändrar inget annat', function () {
+    withoutVite();
+
+    [$konto, $person] = dodsfallKonto();
+    $arende = dodsfallArende($konto, $person);
+
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    /** @var DeceasedConfirmedNotification $notis */
+    $notis = NotificationFacade::sent($person, DeceasedConfirmedNotification::class)->sole();
+    $url = $notis->url;
+
+    // GET:en ritar bara bekräftelsen. Invändningen skrivs inte.
+    get($url)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Estate/Objection'));
+
+    expect($arende->events()->where('type', 'objection')->exists())->toBeFalse();
+
+    // POST:en skriver händelsen.
+    post($url)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Estate/ObjectionRecorded'));
+
+    $konto->refresh();
+    $arende->refresh();
+
+    $invandningar = $arende->events()->where('type', 'objection')->get();
+
+    expect($invandningar)->toHaveCount(1)
+        ->and($invandningar->sole()->by)->toBe('self-service')
+        ->and($arende->objection_at)->toBeNull()
+        ->and($konto->deceased_status)->toBe(Account::DECEASED_STATUS_CONFIRMED);
+
+    // En upprepad tryckning skriver ingen andra händelse och ändrar inget.
+    post($url)->assertOk();
+
+    expect($arende->events()->where('type', 'objection')->count())->toBe(1)
+        ->and($konto->refresh()->deceased_status)->toBe(Account::DECEASED_STATUS_CONFIRMED);
+});
+
+it('en invändningslänk till ett konto som inte är bekräftat ger 404', function () {
+    $arende = EstateCase::factory()->create();
+
+    get('/estate/'.$arende->ulid.'/objection')->assertNotFound();
+    post('/estate/'.$arende->ulid.'/objection')->assertNotFound();
+});
+
+// --- Passkey-ceremonin, utan webbläsare -----------------------------------
+
+function dodsfallPasskeyB64(string $bytes): string
+{
+    return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+}
+
+function dodsfallPasskeyCbor(int $major, int $length): string
+{
+    return match (true) {
+        $length < 24 => chr(($major << 5) | $length),
+        $length < 256 => chr(($major << 5) | 24).chr($length),
+        default => chr(($major << 5) | 25).pack('n', $length),
+    };
+}
+
+function dodsfallPasskeyInt(int $value): string
+{
+    return $value >= 0 ? dodsfallPasskeyCbor(0, $value) : dodsfallPasskeyCbor(1, -1 - $value);
+}
+
+function dodsfallPasskeyBytes(string $bytes): string
+{
+    return dodsfallPasskeyCbor(2, strlen($bytes)).$bytes;
+}
+
+/**
+ * En enhet: nyckeln och passkeyn som hör till den.
+ *
+ * @return array{key: OpenSSLAsymmetricKey, credentialId: string, passkey: Passkey}
+ */
+function dodsfallPasskeyEnhet(User $user): array
+{
+    $key = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+    $details = openssl_pkey_get_details($key)['ec'];
+
+    $cose = chr(0xA5)
+        .dodsfallPasskeyInt(1).dodsfallPasskeyInt(2)
+        .dodsfallPasskeyInt(3).dodsfallPasskeyInt(-7)
+        .dodsfallPasskeyInt(-1).dodsfallPasskeyInt(1)
+        .dodsfallPasskeyInt(-2).dodsfallPasskeyBytes(str_pad($details['x'], 32, "\0", STR_PAD_LEFT))
+        .dodsfallPasskeyInt(-3).dodsfallPasskeyBytes(str_pad($details['y'], 32, "\0", STR_PAD_LEFT));
+
+    $credentialId = random_bytes(32);
+
+    $passkey = Passkey::factory()->create([
+        'user_id' => $user->id,
+        'credential_id' => dodsfallPasskeyB64($credentialId),
+        'public_key' => $cose,
+        'sign_count' => 0,
+    ]);
+
+    return ['key' => $key, 'credentialId' => $credentialId, 'passkey' => $passkey];
+}
+
+/** @return array<string, mixed> */
+function dodsfallPasskeyAlternativ(): array
+{
+    return postJson('/login/passkey/options')->assertOk()->json();
+}
+
+/**
+ * Det enheten svarar med.
+ *
+ * @param  array{key: OpenSSLAsymmetricKey, credentialId: string, passkey: Passkey}  $enhet
+ * @param  array<string, mixed>  $options
+ * @return array<string, mixed>
+ */
+function dodsfallPasskeySvar(array $enhet, array $options): array
+{
+    $user = User::query()->findOrFail($enhet['passkey']->user_id);
+
+    $authData = hash('sha256', parse_url((string) config('app.url'), PHP_URL_HOST), true)
+        .chr(0x01 | 0x04)
+        .pack('N', 1);
+
+    $clientData = json_encode([
+        'type' => 'webauthn.get',
+        'challenge' => $options['challenge'],
+        'origin' => rtrim((string) config('app.url'), '/'),
+        'crossOrigin' => false,
+    ]);
+
+    openssl_sign($authData.hash('sha256', $clientData, true), $signature, $enhet['key'], OPENSSL_ALGO_SHA256);
+
+    $id = $enhet['credentialId'];
+
+    return [
+        'id' => dodsfallPasskeyB64($id),
+        'rawId' => dodsfallPasskeyB64($id),
+        'type' => 'public-key',
+        'response' => [
+            'clientDataJSON' => dodsfallPasskeyB64($clientData),
+            'authenticatorData' => dodsfallPasskeyB64($authData),
+            'signature' => dodsfallPasskeyB64($signature),
+            'userHandle' => dodsfallPasskeyB64($user->ulid),
+        ],
+        'clientExtensionResults' => (object) [],
+    ];
+}

@@ -6,6 +6,7 @@ use App\Actions\Security\NotifyNewSignIn;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ConsumeMagicLinkRequest;
+use App\Models\Account;
 use App\Models\SecurityLog;
 use App\Models\User;
 use App\Support\Auth\ConsumeMagicLinkCodeRequest;
@@ -184,6 +185,17 @@ class MagicLinkLoginController extends Controller
         RecordSecurityEvent $recordSecurityEvent,
         NotifyNewSignIn $notifyNewSignIn,
     ): RedirectResponse {
+        // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: ett bekräftat
+        // dödsfall nekar inloggning även när länken är riktig. Kontrollen
+        // ligger här, i den gemensamma avslutningen, så att både steget utan
+        // tvåfaktor och steget med den träffar samma spärr. Länken är redan
+        // förbrukad — den får inte ligga kvar och gälla.
+        if (Account::hasConfirmedDeceased($user)) {
+            throw ValidationException::withMessages([
+                'email' => __('auth.account_closed'),
+            ]);
+        }
+
         LoginRateLimiter::clear($request, $user->email);
 
         Auth::guard('web')->login($user);
