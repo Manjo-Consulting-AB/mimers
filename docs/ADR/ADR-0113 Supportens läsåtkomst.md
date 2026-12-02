@@ -102,7 +102,6 @@ Tonys att besvara innan förslaget antas:
 - [[ADR-0104 Säkerhetslöften]] får löftet i § 1, och säkerhetssidan säger att supporten bara ser det användaren har gett den åtkomst till. Säkerhetssidan och `/privacy` är godkänd copy, och de nya meningarna är Tonys att godkänna.
 - [[Registerförteckning]] får raden *Supportåtkomst*: vad som behandlas, att grunden är avtalet och användarens egen begäran (art. 6.1 b), och att raden i `container_access` och säkerhetsloggen följer sina vanliga frister.
 - **Supportkontot måste finnas i varje miljö** där funktionen ska användas, med tvåfaktor. Saknas `config('support.account')` döljs knappen och rutan.
-- **Med fler personer i supporten** räcker inte ett konto med en användare. Då behövs antingen en lista med supportkonton i konfigurationen eller en organisation, och det kolliderar med regeln om en användare per konto. Det avgörs när det blir aktuellt.
 - **Om användaren krypterar sin data själv** ([[Tankar]], krypteringsfrågan) kan supporten inte läsa den, inte ens med åtkomst. Det är avsiktligt.
 
 ## Alternativ som valts bort
