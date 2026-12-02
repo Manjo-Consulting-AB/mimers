@@ -8,6 +8,7 @@ use App\Actions\Usage\TransferBilling;
 use App\Models\Account;
 use App\Models\Attachment;
 use App\Models\Container;
+use App\Models\EstateCase;
 use App\Models\Item;
 use App\Models\LegalHold;
 use App\Models\Plan;
@@ -172,6 +173,15 @@ class EnforcesDowngrades
             // förblir read_only och spärren syns i loggen.
             if (LegalHold::covers($row)) {
                 Log::warning('downgrade.legal_hold', ['account_ulid' => $row->ulid]);
+
+                return;
+            }
+
+            // Ett anmält dödsfall pausar nedgraderingens radering på samma
+            // sätt ([[ADR-0112 Konto efter dödsfall]] § 9): kontot förblir
+            // read_only, och ingenting raderas eller flyttas.
+            if (EstateCase::pauses($row)) {
+                Log::warning('downgrade.estate_case', ['account_ulid' => $row->ulid]);
 
                 return;
             }

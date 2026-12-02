@@ -47,6 +47,19 @@ class Account extends Model
     protected $table = 'account';
 
     /**
+     * Ett dödsfall är anmält men inte prövat. Kontot fungerar som vanligt,
+     * men `EstateCase::pauses()` svarar ja och hårdraderingen pausas. Sätts
+     * bara av `estate:link` ([[ADR-0112 Konto efter dödsfall]] § 9).
+     */
+    public const DECEASED_STATUS_REPORTED = 'reported';
+
+    /**
+     * Dödsfallet är prövat och kontot låst. Sätts av `estate:confirm-death`
+     * (issue 586); till dess skrivs inget sådant värde.
+     */
+    public const DECEASED_STATUS_CONFIRMED = 'confirmed';
+
+    /**
      * Registrerings-IP:t lämnar aldrig servern (Beslut 7). Kolumnen finns
      * bara för den nattliga missbruksrapporten (50b) och gallras efter
      * config('konton.registration_ip_retention_days'); ingen resurs, ingen
@@ -72,6 +85,8 @@ class Account extends Model
             'transfer_bonus_granted_at' => 'datetime',
             'versioning_max_versions' => 'integer',
             'require_two_factor' => 'boolean',
+            'deceased_reported_at' => 'datetime',
+            'deceased_confirmed_at' => 'datetime',
         ];
     }
 

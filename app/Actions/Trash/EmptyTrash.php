@@ -6,6 +6,7 @@ use App\Exceptions\Api\ApiException;
 use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\Container;
+use App\Models\EstateCase;
 use App\Models\Item;
 use App\Models\ItemField;
 use App\Models\ItemLink;
@@ -38,6 +39,14 @@ class EmptyTrash
     {
         if (LegalHold::covers($container->account)) {
             throw ApiException::make('trash.legal_hold', [], 422);
+        }
+
+        // Ett anmält dödsfall pausar all hårdradering av kontot, också den
+        // användaren själv begär ([[ADR-0112 Konto efter dödsfall]] § 9).
+        // Egen kod och inte legal_hold: spärren är en annan, och koden ska
+        // beskriva vad som gäller.
+        if (EstateCase::pauses($container->account)) {
+            throw ApiException::make('trash.deceased_paused', [], 422);
         }
 
         return DB::transaction(function () use ($container): array {

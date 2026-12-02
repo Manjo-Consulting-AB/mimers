@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Account;
 use App\Models\Container;
+use App\Models\EstateCase;
 use App\Models\Item;
 use App\Models\ItemVersion;
 use App\Models\LegalHold;
@@ -99,7 +100,7 @@ class TrimItemVersions implements ShouldQueue
 
         $account = Account::query()->find($this->accountId);
 
-        if ($account === null || LegalHold::covers($account)) {
+        if ($account === null || LegalHold::covers($account) || EstateCase::pauses($account)) {
             return;
         }
 
@@ -121,7 +122,7 @@ class TrimItemVersions implements ShouldQueue
     {
         $account = $container->account;
 
-        if ($account === null || LegalHold::covers($account)) {
+        if ($account === null || LegalHold::covers($account) || EstateCase::pauses($account)) {
             return;
         }
 

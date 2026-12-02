@@ -1199,6 +1199,7 @@ return [
         'trash' => [
             'parent_deleted' => 'It cannot be restored: what the content belongs to is still in the trash. Restore that first.',
             'legal_hold' => 'The trash cannot be emptied right now.',
+            'deceased_paused' => 'The trash cannot be emptied right now.',
         ],
 
         // Issue 1060: the storage view deletes for good, so a legal hold stops
@@ -2720,6 +2721,27 @@ return [
             'title' => 'Agent disconnected',
             'heading' => 'The agent has been disconnected',
             'body' => 'Its access and its tokens no longer work. You can connect a new agent from the same client whenever you want — it starts without access.',
+        ],
+    ],
+
+    /*
+     * M119 · Länken i mejlet som avbryter en anmälan om dödsfall (issue 585 ·
+     * [[ADR-0112 Konto efter dödsfall]] § 9). Den enda webbdelen i ärendet.
+     * Sidan ritas utan inloggning, och texten säger att kontot fungerar som
+     * vanligt och att ingenting har raderats.
+     */
+    'estate' => [
+        'cancel_report' => [
+            'title' => 'Cancel the reported death',
+            'heading' => 'A death has been reported for this account',
+            'body' => 'If you are alive, you can cancel the report. Your account works as usual, and nothing has been deleted.',
+            'confirm' => 'Cancel the report',
+            'cancel' => 'Leave it',
+        ],
+        'report_cancelled' => [
+            'title' => 'The report was cancelled',
+            'heading' => 'The reported death was cancelled',
+            'body' => 'Your account works as usual. Nothing has been deleted.',
         ],
     ],
 

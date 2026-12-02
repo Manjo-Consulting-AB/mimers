@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Actions\Account\DeleteAccount;
 use App\Models\Account;
+use App\Models\EstateCase;
 use App\Models\LegalHold;
 use App\Models\Subscription;
 use Closure;
@@ -146,6 +147,20 @@ class DeletesDormantAccounts
                 Log::info('account.deletion_blocked', [
                     'account_ulid' => $row->ulid,
                     'reason' => 'legal_hold',
+                ]);
+
+                return;
+            }
+
+            // Ett anmält dödsfall pausar hårdraderingen — även när kontot är
+            // äldre än arton månader och annars skulle raderas i natt
+            // ([[ADR-0112 Konto efter dödsfall]] § 9). Frågan ställs med
+            // EstateCase::pauses, samma enda formulering som de andra
+            // hårdraderande jobben använder.
+            if (EstateCase::pauses($row)) {
+                Log::info('account.deletion_blocked', [
+                    'account_ulid' => $row->ulid,
+                    'reason' => 'estate_case',
                 ]);
 
                 return;

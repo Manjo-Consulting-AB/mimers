@@ -340,4 +340,18 @@ return [
         'description' => 'Upcoming maintenance for the container ":container".',
         'overdue_prefix' => 'Overdue: ',
     ],
+
+    /*
+     * M119 · Mejlet när ett dödsfall har anmälts för kontot (issue 585 ·
+     * [[ADR-0112 Konto efter dödsfall]] § 9). Det går till kontots egen
+     * adress, och länken avbryter anmälan. Texten säger att kontot fungerar
+     * som vanligt och att ingenting har raderats — en levande användare ska
+     * inte tro att kontot redan är stängt.
+     */
+    'deceased_reported' => [
+        'subject' => 'A death has been reported for your Mimers account',
+        'line' => 'Someone has reported that the owner of this account has died. Your account works as usual, and nothing has been deleted.',
+        'action' => 'Cancel the report',
+        'not_you' => 'If you are alive, cancel the report with the button above. If you did not ask for this, you can ignore this email.',
+    ],
 ];

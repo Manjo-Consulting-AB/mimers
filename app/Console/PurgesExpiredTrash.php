@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\Container;
+use App\Models\EstateCase;
 use App\Models\Item;
 use App\Models\ItemField;
 use App\Models\ItemLink;
@@ -156,7 +157,11 @@ class PurgesExpiredTrash
                     // beslutet står i legal_hold.
                     $account = $this->owningAccount($row);
 
-                    if ($account !== null && LegalHold::covers($account)) {
+                    // Den rättsliga spärren (issue 112) och ett anmält
+                    // dödsfall ([[ADR-0112 Konto efter dödsfall]] § 9) är
+                    // jobbets två grindar: en rad vars konto är spärrat
+                    // eller väntar på ett dödsboärende gallras inte.
+                    if ($account !== null && (LegalHold::covers($account) || EstateCase::pauses($account))) {
                         continue;
                     }
 

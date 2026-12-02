@@ -10,6 +10,7 @@ use App\Actions\Trash\PurgeContent;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\ContainerAccess;
+use App\Models\EstateCase;
 use App\Models\Invitation;
 use App\Models\Item;
 use App\Models\LegalHold;
@@ -134,6 +135,17 @@ class DeleteUser
             // medlem i ett spärrat konto raderas inte. Spärren bär bara sin
             // kod — aldrig kontot den gäller (se DeletionBlocker::legalHold).
             if (LegalHold::covers($account)) {
+                $blockers[] = DeletionBlocker::legalHold();
+            }
+
+            // Ett anmält dödsfall pausar all hårdradering av kontot, också
+            // personens egen radering ([[ADR-0112 Konto efter dödsfall]]
+            // § 9). Spärren bär samma neutrala kod som en rättslig spärr:
+            // vyn visar att raderingen inte går att göra just nu, utan att
+            // avslöja varför. En egen kod för dödsfallet hör till
+            // App\Support\User\DeletionBlocker, som ligger utanför den här
+            // issuen — se PR:ens frågor.
+            if (EstateCase::pauses($account)) {
                 $blockers[] = DeletionBlocker::legalHold();
             }
 
