@@ -20,6 +20,9 @@ Beslut bakom detta: [[ADR-0002 Konto äger container]], [[ADR-0003 Åtkomstmodel
 | currency | CHAR(3) | Kontots valuta, förval `SEK`; den globala summan uttrycks i den ([[ADR-0037 Valutans arv]]). En aktiv ISO 4217-kod, se [[ADR-0078 Valutor ur ISO 4217]]. |
 | status | VARCHAR(20) | `active` \| `read_only` \| `closed` |
 | read_only_reason | VARCHAR(40) NULL | `payment_failed`, `over_quota`, `inactivity` |
+| deceased_status | VARCHAR(20) NULL | CHECK: `reported` \| `confirmed`. `NULL` = inget dödsfall anmält. Sätts bara av `estate:*`-kommandona. Se [[ADR-0112 Konto efter dödsfall]] § 9 och § Konto efter dödsfall nedan |
+| deceased_reported_at | TIMESTAMP NULL | När ett dödsboärende öppnades för kontot |
+| deceased_confirmed_at | TIMESTAMP NULL | När personalen prövade handlingen om dödsfallet. Taket på sex månader räknas härifrån |
 | versioning_max_versions | TINYINT UNSIGNED | Högsta antal versioner per item, 0–20, där 0 är av. Förval 3, även för befintliga konton. Se [[ADR-0088 Versionshistorik för items]] Riktning 1 |
 | require_two_factor | BOOLEAN NOT NULL DEFAULT false | Kräver bekräftad tvåfaktor av den som når någon av kontots containrar via en `container_access`. Bara en ägare med bekräftad tvåfaktor slår på det. Se [[ADR-0092 Tvåfaktor som krav för delade containrar]] |
 | registration_ip | VARCHAR(45) NULL | IP:n registreringen kom från, IPv6 ryms i textform. Sätts vid registrering, nollas av `prune-registration-ips` — se [[Registerförteckning]] |
@@ -505,6 +508,111 @@ En fil på ärendet: svaret som skickades, en sammanställning eller en fullmakt
 | created_at, updated_at | | |
 
 Filen ligger på disken `privacy` under `{ärendets ulid}/{bilagans ulid}`. Disken är `storage/app/private/privacy` med filer i läge `0600`, och den hör inte till den innehållsadresserade lagringen ([[Filer och lagring]]): ingen `stored_file`-rad, ingen kvot och ingen rutt som levererar filen.
+
+## Konto efter dödsfall
+
+Två vägar till ett konto vars användare inte längre kan förvalta det: en **betrodd kontakt** som användaren själv utsett, och ett **dödsboärende** som personalen sköter med `estate:*`. Båda slutar i ägarbyte, läsrätt, kontoexport eller radering. Ingen loggar in i den avlidnes konto. Beslutet står i [[ADR-0112 Konto efter dödsfall]], underlaget i [[Digitalt arv – underlag]], och bygget i [[M119 Konto efter dödsfall]].
+
+**`account.deceased_status`** styr låsningen i två steg:
+
+- **`reported`**: kontot fungerar som vanligt, men `EstateCase::pauses($account)` svarar ja. Alla jobb som hårdraderar ställer frågan, med samma form som `LegalHold::covers()`: `DeletesDormantAccounts`, `EnforcesDowngrades` och de övriga.
+- **`confirmed`**: sessioner, API-token, passkeys, agentbehörigheter och kalenderflöden återkallas, och inloggning nekas med `auth.account_closed` i webben, API:et, MCP och kalenderflödet. Prenumerationen avslutas utan ny debitering. Gentemot medlemmarna gäller regel 4 i § Behörighetsregler som för `read_only`: de läser men skriver inte. Sex månader efter `deceased_confirmed_at`, eller när ärendet stängs, raderas det som är kvar med `DeleteAccount`. Medlemmarna får ett besked tre månader före.
+
+### trusted_contact
+
+En betrodd kontakt som en användare utsett. Högst fem per konto.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id, ulid | | |
+| account_id | FK → account, `RESTRICT` | Kontot vars containrar det gäller |
+| contact_user_id | FK → user NULL, `RESTRICT` | Kontakten. `NULL` tills inbjudan accepterats |
+| email | VARCHAR(255) NULL | Adressen inbjudan gick till. Nollas när inbjudan accepteras |
+| token_hash | CHAR(64) NULL | SHA-256 av inbjudans token. Nollas vid accept |
+| scope | VARCHAR(20) | CHECK: `all` \| `selected`. `selected` läser `trusted_contact_container`. Inboxen ingår aldrig |
+| permission | VARCHAR(20) | CHECK: `transfer` \| `read` |
+| wait_days | TINYINT UNSIGNED | CHECK: 7, 14, 30 eller 60. Förval 30 |
+| accepted_at | TIMESTAMP NULL | |
+| revoked_at | TIMESTAMP NULL | Användaren tog bort kontakten, eller kontakten avböjde. En väntande begäran avbryts |
+| created_at, updated_at | | |
+
+Index: `(account_id, revoked_at)`, `(contact_user_id, revoked_at)`.
+
+En container kan ha `transfer` till **högst en** levande kontakt. Det prövas i actionen och nekas med `trusted_contact.transfer_conflict`. Att lägga till eller ändra kräver en nyligen bekräftad inloggning, skriver `trusted_contact.added` i säkerhetsloggen och mejlar användaren. Raderas kontot eller kontaktens person raderas raderna med `DeleteUser` och `DeleteAccount`.
+
+#### trusted_contact_container
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | Ingen `ulid`; nås via kontakten |
+| trusted_contact_id | FK → trusted_contact, `CASCADE` | |
+| container_id | FK → container, `CASCADE` | En container som gallras tas ur valet |
+| created_at, updated_at | | |
+
+UNIQUE `(trusted_contact_id, container_id)`.
+
+### trusted_contact_request
+
+Kontaktens begäran om åtkomst.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id, ulid | | |
+| trusted_contact_id | FK → trusted_contact, `RESTRICT` | |
+| status | VARCHAR(30) | CHECK: `pending`, `approved`, `rejected`, `cancelled`, `awaiting_approval`, `blocked_by_quota`, `executed` |
+| requested_at | TIMESTAMP | |
+| due_at | TIMESTAMP | `requested_at` plus `wait_days` |
+| last_reminded_at | TIMESTAMP NULL | Påminnelse var sjunde dag och en sista ett dygn före `due_at` |
+| decided_at | TIMESTAMP NULL | När användaren godkände eller nekade |
+| executed_at | TIMESTAMP NULL | |
+| created_at, updated_at | | |
+
+Index: `(status, due_at)` för jobbet som verkställer.
+
+- Högst en öppen begäran per kontakt. Efter `rejected` kan kontakten begära igen tidigast 30 dagar senare.
+- När `due_at` passerats verkställs en `pending` begäran, **om inte** användarens `last_active_at` är senare än `requested_at`. Då går den till `awaiting_approval` och väntar på att användaren uttryckligen godkänner eller nekar ([[ADR-0112 Konto efter dödsfall]] § 4).
+- `transfer` verkställs med samma regler som `AcceptOwnershipTransfer`, utan bonus och med `meta.via = 'trusted_contact'` i `audit_log`. Räcker inte kvoten går begäran till `blocked_by_quota` och kan försökas igen.
+- `read` skapar en `container_access` med `read` och användaren som `granted_by_user_id`. Den lever så länge kontot lever.
+
+### estate_case
+
+Ett dödsboärende. Personalen sköter det med `estate:*`-kommandon, och det finns ingen yta i webben eller i API:et, samma avvägning som `privacy_request` ([[ADR-0095 Integritetsbegäranden]] § 1).
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| ulid | CHAR(26) | Unikt index |
+| reference | VARCHAR(11) | Unik. `EC-` och åtta tecken ur Crockfords base32, slumpade |
+| account_id, user_id | BIGINT UNSIGNED NULL | **Identifierare utan främmande nyckel**, som i `privacy_request`: ärendet överlever den radering det kan beställa. Sätts när kontot är identifierat |
+| status | VARCHAR(30) | CHECK: `received`, `death_verified`, `authority_verified`, `awaiting_requester`, `disputed`, `in_progress`, `completed`, `rejected`, `closed` |
+| requester_name | VARCHAR(255) | Den som skriver till oss |
+| requester_email | VARCHAR(255) | Dit svaret och en eventuell export går. Aldrig den avlidnes adress |
+| jurisdiction | CHAR(2) NULL | ISO 3166-1 alpha-2, landet vars handlingar prövades |
+| death_document | VARCHAR(255) NULL | Dokumenttyp, utfärdare och datum för handlingen om dödsfallet. **Ingen kopia sparas** |
+| authority_document | VARCHAR(255) NULL | Detsamma för handlingen om behörigheten |
+| death_verified_at, authority_verified_at | TIMESTAMP NULL | |
+| objection_at | TIMESTAMP NULL | En företrädare har invänt. Inget verkställs medan den gäller |
+| received_at | TIMESTAMP | |
+| closed_at | TIMESTAMP NULL | `NULL` = ärendet är öppet |
+| created_at, updated_at | | |
+
+Index: `(status)`, `(account_id)`, `(closed_at)`.
+
+Kraven på underlaget är trappade efter vad som begärs ([[ADR-0112 Konto efter dödsfall]] § 7): ingen handling för att pausa, handlingen om dödsfallet för att låsa, och dessutom behörigheten för en export eller ett ägarbyte. **Gallringsfristen är inte satt**. Den bestäms efter den juridiska granskningen, och till dess gallras inga ärenden.
+
+### estate_case_event
+
+Append-only, samma form som `privacy_request_event`.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| estate_case_id | FK → estate_case, `CASCADE` | Försvinner med ärendet när det gallras |
+| type | VARCHAR(40) | `opened`, `viewed`, `death_verified`, `authority_verified`, `objection`, `exported`, `transferred`, `deleted`, `reverted`, `note`, `closed` |
+| by | VARCHAR(120) | Handläggaren, från `--by` |
+| note | TEXT NULL | |
+| meta | JSON | Aldrig en kopia av en handling |
+| created_at | | |
 
 ## security_log
 
