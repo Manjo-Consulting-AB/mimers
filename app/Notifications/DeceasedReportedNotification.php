@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -24,8 +25,14 @@ use Illuminate\Notifications\Notification;
  * en händelse om kontot, inte på något användaren just gjorde i appen, och
  * texten ligger i `lang/en/notiser.php` ([[ADR-0034 Engelska vid
  * lansering]]). `via()` är `['mail']`.
+ *
+ * **Mejlet köas**, som App\Notifications\OwnersNoticeNotification: statusen
+ * är redan satt när det skickas, och ett SMTP-fel får inte lämna kontot
+ * `reported` utan att användaren någonsin får länken. Kön gör utskicket
+ * återförsökbart, och `afterCommit()` ser till att jobbet inte läggs på kön
+ * innan ändringen finns i databasen.
  */
-class DeceasedReportedNotification extends Notification
+class DeceasedReportedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -36,7 +43,9 @@ class DeceasedReportedNotification extends Notification
      */
     public function __construct(
         public readonly string $url,
-    ) {}
+    ) {
+        $this->afterCommit();
+    }
 
     /**
      * @return array<int, string>

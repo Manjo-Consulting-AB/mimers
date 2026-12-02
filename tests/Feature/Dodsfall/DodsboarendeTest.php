@@ -9,8 +9,10 @@ use App\Models\SecurityLog;
 use App\Models\User;
 use App\Notifications\DeceasedReportedNotification;
 use Illuminate\Console\Command;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
@@ -203,6 +205,107 @@ it('länken i mejlet bekräftar först, avbryter sedan och ger 404 när den anv�
 
 it('en okänd länk ger 404', function () {
     get('/estate/'.Str::ulid().'/cancel')->assertNotFound();
+});
+
+/*
+ * Klart när 4: "En använd eller okänd länk ger 404." En länk är förbrukad när
+ * dess ärende har en `reverted`-händelse — inte bara när kontot råkar vara
+ * `reported` igen. Proven nedan är de två vägarna tillbaka till 200 som
+ * fanns innan prövningen: samma ärende länkas om, och ett nytt ärende länkas
+ * till samma konto.
+ */
+
+it('en förbrukad länk gäller inte när samma ärende kopplas om till kontot', function () {
+    withoutVite();
+    Notification::fake();
+
+    [$konto, $person] = dodsboKonto();
+    $ärende = dodsboArende();
+
+    Artisan::call('estate:link', [
+        'reference' => $ärende->reference,
+        '--account' => $konto->ulid,
+        '--by' => 'Anna Handläggare',
+    ]);
+
+    /** @var DeceasedReportedNotification $notis */
+    $notis = Notification::sent($person, DeceasedReportedNotification::class)->sole();
+    $url = $notis->url;
+
+    post($url)->assertOk();
+
+    // Ärendet har avbrutits och kan inte länkas om; ett nytt ärende öppnas.
+    expect(Artisan::call('estate:link', [
+        'reference' => $ärende->reference,
+        '--account' => $konto->ulid,
+        '--by' => 'Anna Handläggare',
+    ]))->toBe(Command::FAILURE);
+
+    expect($konto->refresh()->deceased_status)->toBeNull();
+
+    get($url)->assertNotFound();
+    post($url)->assertNotFound();
+});
+
+it('en förbrukad länk gäller inte när ett nytt ärende kopplas till kontot', function () {
+    withoutVite();
+    Notification::fake();
+
+    [$konto, $person] = dodsboKonto();
+    $första = dodsboArende();
+
+    Artisan::call('estate:link', [
+        'reference' => $första->reference,
+        '--account' => $konto->ulid,
+        '--by' => 'Anna Handläggare',
+    ]);
+
+    /** @var DeceasedReportedNotification $notis */
+    $notis = Notification::sent($person, DeceasedReportedNotification::class)->sole();
+    $url = $notis->url;
+
+    post($url)->assertOk();
+
+    $andra = dodsboArende();
+
+    expect(Artisan::call('estate:link', [
+        'reference' => $andra->reference,
+        '--account' => $konto->ulid,
+        '--by' => 'Anna Handläggare',
+    ]))->toBe(Command::SUCCESS);
+
+    expect($konto->refresh()->deceased_status)->toBe(Account::DECEASED_STATUS_REPORTED);
+
+    // Den förbrukade länken till det första ärendet gäller inte, och den
+    // avbryter inte det nya ärendets anmälan.
+    get($url)->assertNotFound();
+    post($url)->assertNotFound();
+
+    expect($konto->refresh()->deceased_status)->toBe(Account::DECEASED_STATUS_REPORTED)
+        ->and(EstateCaseEvent::query()
+            ->where('estate_case_id', $andra->id)
+            ->where('type', EstateCaseEvent::TYPE_REVERTED)
+            ->exists())->toBeFalse();
+});
+
+it('mejlet köas så att ett misslyckat utskick kan göras om', function () {
+    Queue::fake();
+
+    [$konto] = dodsboKonto();
+    $ärende = dodsboArende();
+
+    $utgång = Artisan::call('estate:link', [
+        'reference' => $ärende->reference,
+        '--account' => $konto->ulid,
+        '--by' => 'Anna Handläggare',
+    ]);
+
+    expect($utgång)->toBe(Command::SUCCESS);
+
+    // Utskicket ligger på kön och kan köras om; hade det skickats synkront
+    // efter commit hade ett SMTP-fel lämnat kontot `reported` utan att
+    // användaren någonsin fick länken.
+    Queue::assertPushed(SendQueuedNotifications::class);
 });
 
 it('estate:list visar varken namn, e-postadress eller anteckning', function () {

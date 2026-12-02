@@ -34,15 +34,30 @@ class RevertDeceasedReport
 
     /**
      * @throws InvalidArgumentException när ärendet inte är kopplat till ett
-     *                                  konto som väntar på ett avbrytande;
+     *                                  konto som väntar på ett avbrytande,
+     *                                  eller när ärendet redan har avbrutits;
      *                                  ingenting har då skrivits.
      */
     public function handle(EstateCase $case): Account
     {
         return DB::transaction(function () use ($case): Account {
-            $account = $case->account_id === null
+            // Ärendet läses under radlås före kontot, samma ordning som i
+            // LinkEstateCaseToAccount. Det serialiserar två samtidiga POST
+            // (dubbelklick, två flikar): den andra ser `reverted`-händelsen
+            // och avvisas i stället för att skriva en andra gång.
+            $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
+
+            // Ett ärende som redan avbrutits är förbrukat. Länken i mejlet bär
+            // bara ärendets ULID, och en använd länk får aldrig börja gälla
+            // igen — varken efter en omlänkning eller när ett nytt ärende
+            // kopplats till samma konto (Klart när 4).
+            if ($lockedCase->events()->where('type', EstateCaseEvent::TYPE_REVERTED)->exists()) {
+                throw new InvalidArgumentException('Anmälan har redan avbrutits.');
+            }
+
+            $account = $lockedCase->account_id === null
                 ? null
-                : Account::query()->whereKey($case->account_id)->lockForUpdate()->first();
+                : Account::query()->whereKey($lockedCase->account_id)->lockForUpdate()->first();
 
             if ($account === null || $account->deceased_status !== Account::DECEASED_STATUS_REPORTED) {
                 throw new InvalidArgumentException('Anmälan väntar inte på ett avbrytande.');
@@ -53,7 +68,7 @@ class RevertDeceasedReport
             $account->save();
 
             $this->recordEvent->handle(
-                case: $case,
+                case: $lockedCase,
                 type: EstateCaseEvent::TYPE_REVERTED,
                 actor: self::ACTOR,
             );

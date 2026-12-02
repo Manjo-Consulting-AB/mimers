@@ -1927,9 +1927,12 @@ return [
 
                 'blocker' => [
                     'sole_owner' => 'You are the only owner of :account, which has other members. An account cannot be left without an owner — hand the ownership over to another member first.',
-                    // Neutralt med flit: spärren bär ingen data, och meningen
-                    // får inte avslöja vilket konto den gäller.
-                    'legal_hold' => 'The deletion is stopped by a legal hold. Contact us if you want to know more.',
+                    // Neutralt med flit: nyckeln bär ingen data, meningen får
+                    // inte avslöja vilket konto den gäller, och samma rad
+                    // används för en rättslig spärr och för ett anmält
+                    // dödsfall — det senare ska inte beskrivas som en
+                    // rättslig spärr som inte finns.
+                    'legal_hold' => 'The deletion can\'t be done right now. Contact us if you want to know more.',
                 ],
 
                 'code_note' => 'Two-factor authentication is on. The deletion needs a code from your authenticator app, or one of your recovery codes.',

@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Actions\Estate\RevertDeceasedReport;
 use App\Models\Account;
 use App\Models\EstateCase;
+use App\Models\EstateCaseEvent;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 /**
  * Länken i mejlet som avbryter en anmälan om dödsfall, se [[ADR-0112 Konto
@@ -51,18 +53,36 @@ class EstateReportCancelController extends Controller
     {
         $this->ensureAwaitingRevert($estateCase);
 
-        $revert->handle($estateCase);
+        try {
+            $revert->handle($estateCase);
+        } catch (InvalidArgumentException) {
+            // Två samtidiga POST — dubbelklick eller två flikar — hinner båda
+            // förbi kontrollen ovan; den andra avvisas av actionen. En använd
+            // länk ska ge 404, inte 500.
+            abort(404);
+        }
 
         return Inertia::render('Estate/ReportCancelled');
     }
 
     /**
-     * Ärendet ska höra till ett konto som väntar på ett avbrytande. Allt
-     * annat är en länk som inte gäller — samma 404, oavsett om den använts,
-     * aldrig varit kopplad eller pekar på ett bekräftat dödsfall.
+     * Ärendet ska höra till ett konto som väntar på ett avbrytande **och**
+     * inte redan ha avbrutits. Allt annat är en länk som inte gäller — samma
+     * 404, oavsett om den använts, aldrig varit kopplad eller pekar på ett
+     * bekräftat dödsfall.
+     *
+     * `reverted`-prövningen är det som gör en förbrukad länk förbrukad:
+     * ULID:en i adressen är ärendets, och ett ärende som avbrutits en gång
+     * får aldrig kunna avbryta en ny anmälan — varken sin egen igen eller en
+     * annan anmälan på samma konto.
      */
     private function ensureAwaitingRevert(EstateCase $estateCase): void
     {
+        abort_if(
+            $estateCase->events()->where('type', EstateCaseEvent::TYPE_REVERTED)->exists(),
+            404,
+        );
+
         $account = $estateCase->account_id === null
             ? null
             : Account::query()->find($estateCase->account_id);

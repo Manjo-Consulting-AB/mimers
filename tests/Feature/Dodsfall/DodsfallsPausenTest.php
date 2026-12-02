@@ -12,6 +12,7 @@ use App\Models\Attachment;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\ItemVersion;
+use App\Models\LegalHold;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\UsageCounter;
@@ -178,4 +179,14 @@ it('DeleteUser raderar inte en person vars konto har ett anmält dödsfall', fun
 
     expect(User::query()->whereKey($person->id)->exists())->toBeTrue()
         ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue();
+});
+
+it('ett konto med både rättslig spärr och anmält dödsfall får en spärrrad, inte två', function () {
+    [$konto, $person] = dodspausKonto();
+
+    LegalHold::factory()->create(['account_id' => $konto->id]);
+
+    // Samma neutrala kod för båda spärrarna: två rader hade sett ut som två
+    // hinder fast det är samma konto och samma besked.
+    expect(app(DeleteUser::class)->blockers($person->refresh()))->toHaveCount(1);
 });
