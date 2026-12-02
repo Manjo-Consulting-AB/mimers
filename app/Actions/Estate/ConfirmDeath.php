@@ -140,12 +140,16 @@ class ConfirmDeath
 
             // Prenumerationen tar slut utan ny period. Billing finns inte, så
             // ingen debitering eller externt anrop görs (M119 · issue 586).
+            // Bara en rad som bar sin plan när dödsfallet bekräftades rörs:
+            // en sedan tidigare utgången rad lämnas orörd, så att
+            // dödsfallsundantaget i ResolveAgentAccess inte kan vila på en
+            // prenumeration som redan var slut (arkitektsvar på PR #2021).
             $subscription = Subscription::query()
                 ->where('account_id', $account->getKey())
                 ->lockForUpdate()
                 ->first();
 
-            if ($subscription !== null) {
+            if ($subscription !== null && $subscription->isCurrent()) {
                 $subscription->status = 'cancelled';
                 $subscription->current_period_end = now();
                 $subscription->grace_until = null;

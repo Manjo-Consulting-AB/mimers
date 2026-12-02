@@ -477,6 +477,13 @@ it('en API-token som fungerade före bekräftelsen nekas efter den', function ()
 
     $token = $person->createToken('api')->plainTextToken;
 
+    // Token fungerade före bekräftelsen — efter-provet visar att det är
+    // återkallelsen som nekar, inte en token som aldrig gällde. Guardarna
+    // nollställs så att det andra anropet prövar token och inte det redan
+    // inloggade användarobjektet.
+    getJson('/api/containers', ['Authorization' => 'Bearer '.$token])->assertOk();
+    auth()->forgetGuards();
+
     [$utgang] = dodsfallBekrafta($arende);
     expect($utgang)->toBe(Command::SUCCESS);
 
@@ -534,6 +541,9 @@ it('en agent via MCP nekas efter bekräftelsen', function () {
     [$agent, $token, $person] = mcpAgentMedToken();
     $konto = Account::query()->findOrFail($agent->account_id);
     $arende = dodsfallArende($konto, $person);
+
+    // Agenten fungerade före bekräftelsen.
+    mcpAnropa($token, 'tools/list')->assertOk();
 
     [$utgang] = dodsfallBekrafta($arende);
     expect($utgang)->toBe(Command::SUCCESS);
@@ -600,13 +610,35 @@ it('en levande medlems agent nekas skriva i den avlidnes container men får läs
 
     mcpResultat(mcpVerktyg($token, 'items_update', ['item' => $item->ulid, 'name' => 'Före']));
 
+    // Före bekräftelsen når agenten containern genom varje läsverktyg, så
+    // efter-provet visar att det var åtkomsten som ändrades — inte ett läge
+    // som aldrig fanns.
+    $lista = mcpResultat(mcpVerktyg($token, 'containers_list'));
+    expect(collect($lista['containers'])->pluck('ulid'))->toContain($container->ulid);
+
+    $trad = mcpResultat(mcpVerktyg($token, 'containers_tree', ['container' => $container->ulid]));
+    expect(collect($trad['items'])->pluck('ulid'))->toContain($item->ulid);
+
+    $traffar = mcpResultat(mcpVerktyg($token, 'items_search', ['container' => $container->ulid]));
+    expect(collect($traffar['items'])->pluck('ulid'))->toContain($item->ulid);
+
     $arende = dodsfallArende($konto, $person);
     [$utgang] = dodsfallBekrafta($arende);
     expect($utgang)->toBe(Command::SUCCESS);
 
-    // Läsrätten finns kvar.
+    // Läsrätten finns kvar i varje verktyg, inte bara items_get: containern
+    // syns i listan, trädet svarar och sökningen hittar itemet. Samma grind
+    // för alla tre (arkitektsvar på PR #2021, 2026-12-02).
     mcpResultat(mcpVerktyg($token, 'items_get', ['item' => $item->ulid]));
-    mcpResultat(mcpVerktyg($token, 'containers_list'));
+
+    $lista = mcpResultat(mcpVerktyg($token, 'containers_list'));
+    expect(collect($lista['containers'])->pluck('ulid'))->toContain($container->ulid);
+
+    $trad = mcpResultat(mcpVerktyg($token, 'containers_tree', ['container' => $container->ulid]));
+    expect(collect($trad['items'])->pluck('ulid'))->toContain($item->ulid);
+
+    $traffar = mcpResultat(mcpVerktyg($token, 'items_search', ['container' => $container->ulid]));
+    expect(collect($traffar['items'])->pluck('ulid'))->toContain($item->ulid);
 
     // Skrivrätten är kapad till read: auth.forbidden, inte agent.forbidden.
     foreach ([
@@ -626,14 +658,57 @@ it('en levande medlems agent nekas skriva i den avlidnes container men får läs
     ]);
     expect($utgang)->toBe(Command::SUCCESS);
 
-    // Prenumerationen förblir avslutad efter hävningen (arkitektsvaret
-    // 2026-12-02); användaren tecknar om, och då släpps skrivrätten igen.
+    // Prenumerationen förblir avslutad efter hävningen (Tonys arkitektsvar på
+    // PR #2021, 2026-12-02); användaren tecknar om, och då släpps skrivrätten
+    // igen.
     $konto->refresh()->subscription?->forceFill([
         'status' => 'active',
         'current_period_end' => now()->addYear(),
     ])->save();
 
     mcpResultat(mcpVerktyg($token, 'items_update', ['item' => $item->ulid, 'name' => 'Igen']));
+});
+
+it('en sedan länge utgången Pro-rad ger ingen MCP-läsrätt efter bekräftelsen', function () {
+    config(['mcp.enabled' => true]);
+    mcpSakerstallNycklar();
+
+    // Ägarens Pro tog slut långt före dödsfallet. ConfirmDeath flyttar bara
+    // slutet på en rad som bar sin plan (isCurrent()), så den här står kvar
+    // med sitt gamla slut — och undantaget får inte vila på den.
+    [$konto, $person] = dodsfallKonto();
+    Subscription::factory()
+        ->for($konto, 'account')
+        ->for(Plan::query()->where('code', 'pro')->firstOrFail(), 'plan')
+        ->create([
+            'status' => 'active',
+            'current_period_end' => now()->subYear(),
+        ]);
+
+    $container = Container::factory()->for($konto, 'account')->create();
+    $item = Item::factory()->for($container, 'container')->create(['name' => 'Motorn']);
+
+    [$agent, $token, $medlem] = mcpAgentMedToken();
+    $rad = beviljaAccess($container, $medlem, 'delete', 'member');
+    $rad->agent_level = 'delete';
+    $rad->save();
+    mcpSlaPaI($agent, $container, 'delete');
+
+    $arende = dodsfallArende($konto, $person);
+    [$utgang] = dodsfallBekrafta($arende);
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    // Raden rördes inte: slutet ligger före bekräftelsen.
+    $konto->refresh();
+    expect($konto->subscription?->current_period_end->isBefore($konto->deceased_confirmed_at))->toBeTrue();
+
+    // Alltså ingen läsväg: containern syns inte och verktygen nekar som för
+    // en container agenten inte når.
+    $lista = mcpResultat(mcpVerktyg($token, 'containers_list'));
+    expect(collect($lista['containers'])->pluck('ulid'))->not->toContain($container->ulid);
+
+    expect(mcpFel(mcpVerktyg($token, 'items_search', ['container' => $container->ulid]))['code'])->toBe('resource.not_found')
+        ->and(mcpFel(mcpVerktyg($token, 'items_get', ['item' => $item->ulid]))['code'])->toBe('resource.not_found');
 });
 
 it('ett kalenderflöde som fungerade före bekräftelsen nekas efter den', function () {

@@ -76,8 +76,8 @@ class ResolveAgentAccess
 
         $user = $agent->user;
 
-        if (! $this->planIncludesMcp($agent->account)
-            || ! $this->planIncludesMcp($container->account)) {
+        if (! $this->planIncludesMcpFor($agent->account)
+            || ! $this->planIncludesMcpFor($container->account)) {
             return null;
         }
 
@@ -154,16 +154,30 @@ class ResolveAgentAccess
      * medlemmarnas agenter ska bestå. Den avslutade prenumerationens plan
      * räknas därför fortfarande, och bara för ett konto med bekräftat
      * dödsfall. Nivån kapas sedan till `read` av skrivspärren nedan.
+     *
+     * **Bara prenumerationen som var aktiv när dödsfallet bekräftades
+     * räknas.** `ConfirmDeath` flyttar slutet på en rad som bar sin plan då
+     * (`isCurrent()`); en rad som redan löpt ut rörs inte. Undantaget kräver
+     * därför att slutet ligger vid eller efter `deceased_confirmed_at` — en
+     * sedan länge utgången Pro-rad ger ingen MCP-åtkomst (arkitektsvar på
+     * PR #2021, 2026-12-02).
+     *
+     * Publik eftersom `ContainerGate` prövar containerns ägarkonto på samma
+     * sätt som verktygen gör; annars kunde listan och verktygen glida isär.
      */
-    private function planIncludesMcp(Account $account): bool
+    public function planIncludesMcpFor(Account $account): bool
     {
         if (AgentLevels::planIncludesMcp($account)) {
             return true;
         }
 
+        $subscription = $account->subscription;
+
         return $account->isDeceasedConfirmed()
-            && $account->subscription?->plan !== null
-            && in_array($account->subscription->plan->code, AgentLevels::PLAN_CODES, true);
+            && $account->deceased_confirmed_at !== null
+            && $subscription?->plan !== null
+            && in_array($subscription->plan->code, AgentLevels::PLAN_CODES, true)
+            && $subscription->current_period_end->greaterThanOrEqualTo($account->deceased_confirmed_at);
     }
 
     /**
