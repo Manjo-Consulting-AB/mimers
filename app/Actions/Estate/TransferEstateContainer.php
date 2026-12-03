@@ -32,10 +32,18 @@ use InvalidArgumentException;
  * personens eget personkonto, samma uppslag som App\Actions\Export\
  * RequestAccountExport använder.
  *
- * **Kraven är trappade.** Behörigheten att företräda boet krävs, en öppen
- * invändning stoppar bytet, och containern måste tillhöra kontot. Faller
- * något — även kvoten — rullas hela yttre transaktionen tillbaka, så ingen
- * `pending`-rad blir kvar och ingen händelse skrivs.
+ * **Kraven är trappade.** Dödsfallet **och** behörigheten att företräda
+ * boet krävs, kontot måste vara bekräftat dött, ärendet får inte vara stängt,
+ * och en öppen invändning i något av kontots ärenden stoppar bytet.
+ * Containern måste tillhöra kontot och får inte vara en inbox — en inbox nås
+ * bara av sin person och kan aldrig överlåtas ([[ADR-0054 Inboxen]] § 2).
+ * Faller något — även kvoten — rullas hela yttre transaktionen tillbaka, så
+ * ingen `pending`-rad blir kvar och ingen händelse skrivs.
+ *
+ * **Väntande ägarbyten på containern återkallas.** Ett ägarbyte som redan
+ * ligger `pending` på samma container skulle annars kunna accepteras efter
+ * bytet och flytta containern tillbaka till ett konto som inte längre äger
+ * den. Det sätts till `revoked` i samma transaktion som det nya bytet.
  */
 class TransferEstateContainer
 {
@@ -60,11 +68,13 @@ class TransferEstateContainer
      * @param  string  $toEmail  Mottagarens adress; måste ha ett konto.
      * @param  string  $actor  Handläggarens namn ur `--by`.
      *
-     * @throws InvalidArgumentException när ärendet saknar konto, behörigheten
-     *                                  inte är prövad, en invändning är öppen,
-     *                                  containern inte hör till kontot eller
-     *                                  mottagaren saknar konto; ingenting har
-     *                                  då skrivits.
+     * @throws InvalidArgumentException när ärendet saknar konto, dödsfallet
+     *                                  eller behörigheten inte är prövad,
+     *                                  ärendet är stängt, kontot inte är
+     *                                  bekräftat, en invändning är öppen,
+     *                                  containern inte hör till kontot, är en
+     *                                  inbox eller mottagaren saknar konto;
+     *                                  ingenting har då skrivits.
      * @throws ApiException när ägarbytet nekas av samma regler som en vanlig
      *                      accept — kvot, fryst konto eller tvåfaktorskrav.
      * @throws ModelNotFoundException när
@@ -87,15 +97,29 @@ class TransferEstateContainer
             $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
             EstateRequirements::requireAccount($lockedCase);
+            EstateRequirements::requireDeathVerified($lockedCase);
             EstateRequirements::requireAuthorityVerified($lockedCase);
-            EstateRequirements::requireNoObjection($lockedCase);
+            EstateRequirements::requireOpen($lockedCase);
 
             $fromAccount = Account::query()->whereKey($lockedCase->account_id)->lockForUpdate()->firstOrFail();
+
+            if (! $fromAccount->isDeceasedConfirmed()) {
+                throw new InvalidArgumentException('Kontot har inget bekräftat dödsfall; ägarbytet kräver estate:confirm-death.');
+            }
+
+            EstateRequirements::requireNoObjectionForAccount($fromAccount);
 
             $container = Container::query()
                 ->where('ulid', $containerUlid)
                 ->where('account_id', $fromAccount->id)
                 ->firstOrFail();
+
+            // Inboxen är personlig och kan aldrig delas eller överlåtas
+            // ([[ADR-0054 Inboxen]] § 2). Den kan dessutom bära någon annans
+            // halvfärdiga anteckningar, som inte hör till boet.
+            if ($container->isInbox()) {
+                throw new InvalidArgumentException('Inboxen kan inte överlåtas; välj en annan container.');
+            }
 
             $recipient = User::query()
                 ->whereRaw('LOWER(email) = ?', [mb_strtolower($toEmail)])
@@ -114,6 +138,15 @@ class TransferEstateContainer
             if ((int) $toAccount->id === (int) $fromAccount->id) {
                 throw new InvalidArgumentException('Containern kan inte överlåtas till sitt eget konto.');
             }
+
+            // Ett väntande ägarbyte på containern återkallas i samma
+            // transaktion. Annars hade det kunnat accepteras efter det här
+            // bytet och flytta containern tillbaka — AcceptOwnershipTransfer
+            // nekar dessutom en rad vars container redan bytt ägare.
+            OwnershipTransfer::query()
+                ->where('container_id', $container->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'revoked']);
 
             $transfer = new OwnershipTransfer;
             $transfer->container_id = $container->id;

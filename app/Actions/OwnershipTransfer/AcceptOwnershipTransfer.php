@@ -137,6 +137,16 @@ class AcceptOwnershipTransfer
 
             $container = Container::query()->findOrFail($transfer->container_id);
 
+            // Invarianten som skyddar mot ett inaktuellt ägarbyte: raden får
+            // bara accepteras av det konto som ÄR containerns ägare. Har
+            // containern flyttats sedan raden skapades — av ett dödsboärende,
+            // en betrodd kontakt eller en annan accept — nekas den som
+            // `transfer.not_pending`, och transaktionen rullar tillbaka
+            // statusflippen ovan. Gäller alla byten, inte bara dödsboets.
+            if ((int) $container->account_id !== (int) $fromAccount->id) {
+                throw ApiException::make('transfer.not_pending', [], 422);
+            }
+
             // Session 2 (Beslut 10–13): de items säljaren behåller lyfts ut
             // till en egen container INNAN bytena räknas (Beslut 13) — annars
             // flyttas säljarens försäkringsbrevs-bilagor till köparens kvot,

@@ -34,8 +34,8 @@ class LiftEstateObjection
      * @param  string  $actor  Handläggarens namn ur `--by`.
      *
      * @throws InvalidArgumentException när ärendet inte är kopplat till ett
-     *                                  konto eller ingen invändning är öppen;
-     *                                  ingenting har då skrivits.
+     *                                  konto, är stängt eller ingen invändning
+     *                                  är öppen; ingenting har då skrivits.
      * @throws ModelNotFoundException när
      *                                ärendets konto inte finns; ingenting har då
      *                                skrivits.
@@ -46,6 +46,7 @@ class LiftEstateObjection
             $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
             EstateRequirements::requireAccount($lockedCase);
+            EstateRequirements::requireOpen($lockedCase);
 
             if ($lockedCase->objection_at === null) {
                 throw new InvalidArgumentException('Ingen öppen invändning att häva.');

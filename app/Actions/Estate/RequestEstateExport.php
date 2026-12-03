@@ -38,9 +38,17 @@ use RuntimeException;
  * på. Högst en export åt gången per konto, som i
  * App\Actions\Export\RequestAccountExport.
  *
- * Kraven är trappade (§ 7): behörigheten att företräda boet krävs, och en
- * öppen invändning stoppar exporten. `exported` skrivs i ärendet och
- * `account.export_requested` i säkerhetsloggen.
+ * Kraven är trappade (§ 7): dödsfallet **och** behörigheten att företräda
+ * boet krävs, kontot måste vara bekräftat dött, ärendet får inte vara stängt,
+ * och en öppen invändning i något av kontots ärenden stoppar exporten.
+ * `exported` skrivs i ärendet och `account.export_requested` i
+ * säkerhetsloggen.
+ *
+ * **Kraven prövas om efter bygget.** Exporten byggs synkront medan personalen
+ * väntar; under den tiden kan ett syskonärende ha fått en invändning eller
+ * ärendet ha stängts. Före mejlet läses ärendet och kontot om under radlås,
+ * och faller något krav skickas ingen länk — exportraden står då kvar som
+ * spår, och kommandot avslutas med fel.
  */
 class RequestEstateExport
 {
@@ -58,10 +66,14 @@ class RequestEstateExport
     /**
      * @param  string  $actor  Handläggarens namn ur `--by`.
      *
-     * @throws InvalidArgumentException när ärendet saknar konto, behörigheten
-     *                                  inte är prövad, en invändning är öppen
+     * @throws InvalidArgumentException när ärendet saknar konto, dödsfallet
+     *                                  eller behörigheten inte är prövad,
+     *                                  ärendet är stängt, kontot inte är
+     *                                  bekräftat, en invändning är öppen
      *                                  eller en export redan pågår;
-     *                                  ingenting har då skrivits.
+     *                                  ingenting har då skrivits. Kastas den
+     *                                  EFTER bygget har exportraden skrivits
+     *                                  men inget mejl skickats.
      * @throws RuntimeException när exporten inte kunde byggas; exportraden
      *                          står då kvar som `failed`.
      * @throws ModelNotFoundException när
@@ -74,10 +86,17 @@ class RequestEstateExport
             $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
             EstateRequirements::requireAccount($lockedCase);
+            EstateRequirements::requireDeathVerified($lockedCase);
             EstateRequirements::requireAuthorityVerified($lockedCase);
-            EstateRequirements::requireNoObjection($lockedCase);
+            EstateRequirements::requireOpen($lockedCase);
 
             $account = Account::query()->whereKey($lockedCase->account_id)->lockForUpdate()->firstOrFail();
+
+            if (! $account->isDeceasedConfirmed()) {
+                throw new InvalidArgumentException('Kontot har inget bekräftat dödsfall; exporten kräver estate:confirm-death.');
+            }
+
+            EstateRequirements::requireNoObjectionForAccount($account);
 
             $existing = Export::query()
                 ->where('kind', Export::KIND_ACCOUNT)
@@ -121,10 +140,14 @@ class RequestEstateExport
             throw new RuntimeException("Kontoexporten kunde inte byggas: {$export->failure_reason}");
         }
 
+        // Bygget kan ha tagit tid: prövningen görs om under lås innan länken
+        // lämnar huset. Faller den skickas inget mejl (ADR-0112 § 7–8).
+        $this->assertStillEligible($case->getKey());
+
         // Länken och adressen: mejlet går till ärendets adress, aldrig till
         // den avlidnes. Se klassdocblocket.
         Notification::route('mail', $requesterEmail)
-            ->notify(new EstateExportReadyNotification(route('exports.download', ['export' => $export->ulid])));
+            ->notify(new EstateExportReadyNotification($this->downloadUrl($export)));
 
         $this->recordSecurityEvent->handle(
             action: SecurityLog::ACTION_ACCOUNT_EXPORT_REQUESTED,
@@ -143,5 +166,50 @@ class RequestEstateExport
         );
 
         return $export;
+    }
+
+    /**
+     * Länken till exporten — på ett enda ställe.
+     *
+     * [[ADR-0112 Konto efter dödsfall]] § 8 punkt 1 säger att exporten
+     * levereras som en engångslänk till ärendets adress. Den här PR:en bär
+     * den vanliga nedladdningsrouten; följdissuen *Engångslänk för dödsboets
+     * kontoexport* byter den här metoden och ingenting annat. Tills den är
+     * mergad är länken inte användbar för dödsboet, och kommandot får inte
+     * köras på ett skarpt ärende.
+     */
+    private function downloadUrl(Export $export): string
+    {
+        return route('exports.download', ['export' => $export->ulid]);
+    }
+
+    /**
+     * Prövar om exporten fortfarande får lämnas ut, efter att den byggts:
+     * ärendet och kontot läses om under radlås och samma trappa prövas igen.
+     * Ett syskonärende kan ha fått en invändning, och ärendet kan ha stängts,
+     * medan ZIP:en byggdes.
+     *
+     * @throws InvalidArgumentException när något krav faller; inget mejl har
+     *                                  då skickats.
+     * @throws ModelNotFoundException när ärendet eller kontot inte finns.
+     */
+    private function assertStillEligible(int $caseId): void
+    {
+        DB::transaction(function () use ($caseId): void {
+            $lockedCase = EstateCase::query()->whereKey($caseId)->lockForUpdate()->firstOrFail();
+
+            EstateRequirements::requireAccount($lockedCase);
+            EstateRequirements::requireDeathVerified($lockedCase);
+            EstateRequirements::requireAuthorityVerified($lockedCase);
+            EstateRequirements::requireOpen($lockedCase);
+
+            $account = Account::query()->whereKey($lockedCase->account_id)->lockForUpdate()->firstOrFail();
+
+            if (! $account->isDeceasedConfirmed()) {
+                throw new InvalidArgumentException('Kontot har inget bekräftat dödsfall längre.');
+            }
+
+            EstateRequirements::requireNoObjectionForAccount($account);
+        });
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Actions\Estate\DeleteEstateAccount;
+use App\Actions\Estate\EstateRequirements;
 use App\Actions\Notification\NotifyDeceasedDeletionAhead;
 use App\Models\Account;
 use App\Models\EstateCase;
@@ -88,14 +89,20 @@ class DeletesDeceasedAccounts
      */
     private function processAccount(Account $account, \DateTimeInterface $noticeCutoff, \DateTimeInterface $deleteCutoff): void
     {
+        // Flera ärenden kan höra till samma konto. Det som bär
+        // raderingsgrunden är det öppna ärendet med `death_verified_at`; ett
+        // syskonärende som aldrig prövades får varken väljas här eller bli
+        // det som stängs.
         $case = EstateCase::query()
             ->where('account_id', $account->getKey())
             ->whereNull('closed_at')
+            ->whereNotNull('death_verified_at')
             ->orderByDesc('id')
             ->first();
 
-        // Ett bekräftat konto har alltid ett öppet ärende; saknas det finns
-        // ingen händelselogg att skriva i och ingen radering att göra.
+        // Ett bekräftat konto har alltid ett öppet, dödsverifierat ärende;
+        // saknas det finns ingen händelselogg att skriva i och ingen
+        // radering att göra.
         if ($case === null) {
             return;
         }
@@ -148,13 +155,16 @@ class DeletesDeceasedAccounts
 
             $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->first();
 
-            if ($lockedCase === null || $lockedCase->closed_at !== null) {
+            if ($lockedCase === null
+                || $lockedCase->closed_at !== null
+                || $lockedCase->death_verified_at === null) {
                 return false;
             }
 
             // En företrädare har invänt: ingenting verkställs medan den
-            // gäller (ADR-0112 § 7).
-            if ($lockedCase->objection_at !== null) {
+            // gäller (ADR-0112 § 7). Invändningen kan sitta på ett
+            // syskonärende, så frågan ställs över alla kontots öppna ärenden.
+            if (EstateRequirements::hasOpenObjection($row)) {
                 Log::info('account.deletion_blocked', [
                     'account_ulid' => $row->ulid,
                     'reason' => 'objection',

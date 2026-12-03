@@ -23,7 +23,9 @@ use InvalidArgumentException;
  *
  * Ärendets `death_verified`-läge tas också bort, eftersom bekräftelsen var
  * felaktig; händelseloggen behåller både `death_verified` och `reverted` som
- * spår. `account.deceased_revoked` skrivs i säkerhetsloggen.
+ * spår. Behörigheten nollställs med det: den prövades mot en handling om ett
+ * dödsfall som inte gäller, och utan `authority_verified_at` nekas export och
+ * ägarbyte. `account.deceased_revoked` skrivs i säkerhetsloggen.
  */
 class RevertDeceasedConfirmation
 {
@@ -78,9 +80,14 @@ class RevertDeceasedConfirmation
             $account->save();
 
             // Bekräftelsen var felaktig, alltså är ärendet inte längre
-            // dödsverifierat. Händelseloggen behåller spåret.
+            // dödsverifierat. Behörigheten byggde på dödsfallet och faller
+            // med det — annars hade en export eller ett ägarbyte kunnat
+            // verkställas på en behörighet som prövades mot en felaktig
+            // handling. Händelseloggen behåller spåret.
             $lockedCase->status = EstateCase::STATUS_RECEIVED;
             $lockedCase->death_verified_at = null;
+            $lockedCase->authority_verified_at = null;
+            $lockedCase->authority_document = null;
             $lockedCase->save();
 
             $this->recordSecurityEvent->handle(

@@ -1,7 +1,11 @@
 <?php
 
+use App\Actions\Account\DeleteAccount;
 use App\Actions\Notification\NotifyDeceasedDeletionAhead;
+use App\Actions\OwnershipTransfer\AcceptOwnershipTransfer;
 use App\Console\DeletesDeceasedAccounts;
+use App\Exceptions\Api\ApiException;
+use App\Mail\NotificationMail;
 use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Container;
@@ -10,11 +14,13 @@ use App\Models\Export;
 use App\Models\LegalHold;
 use App\Models\Notification;
 use App\Models\NotificationDelivery;
+use App\Models\NotificationPreference;
 use App\Models\OwnershipTransfer;
 use App\Models\Subscription;
 use App\Models\UsageCounter;
 use App\Models\User;
 use App\Notifications\EstateExportReadyNotification;
+use App\Support\Notification\NotificationPreferences;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
@@ -148,6 +154,49 @@ it('estate:verify-authority nekas innan dödsfallet är prövat', function () {
         ->and($arende->events()->where('type', 'authority_verified')->exists())->toBeFalse();
 });
 
+it('estate:verify-authority behåller disputed medan invändningen gäller', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalArende($konto, $person, [
+        'status' => EstateCase::STATUS_DISPUTED,
+        'objection_at' => now()->subDay(),
+    ]);
+
+    [$utgang] = dodsvalKor('estate:verify-authority', $arende, [
+        '--document' => 'Arvsintyg, Skatteverket, 2026-12-02',
+    ]);
+
+    $arende->refresh();
+
+    expect($utgang)->toBe(Command::SUCCESS)
+        ->and($arende->authority_verified_at)->not->toBeNull()
+        ->and($arende->status)->toBe(EstateCase::STATUS_DISPUTED)
+        ->and($arende->events()->where('type', 'authority_verified')->exists())->toBeTrue();
+});
+
+it('estate:verify-authority, estate:object och estate:lift-objection nekar ett stängt ärende', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalArende($konto, $person, [
+        'status' => EstateCase::STATUS_DISPUTED,
+        'objection_at' => now()->subDay(),
+        'closed_at' => now()->subDay(),
+    ]);
+
+    [$verifyUtgang] = dodsvalKor('estate:verify-authority', $arende, [
+        '--document' => 'Arvsintyg, Skatteverket, 2026-12-02',
+    ]);
+    [$objectUtgang] = dodsvalKor('estate:object', $arende, ['--note' => 'Invändning.']);
+    [$liftUtgang] = dodsvalKor('estate:lift-objection', $arende);
+
+    $arende->refresh();
+
+    expect($verifyUtgang)->toBe(Command::FAILURE)
+        ->and($objectUtgang)->toBe(Command::FAILURE)
+        ->and($liftUtgang)->toBe(Command::FAILURE)
+        ->and($arende->authority_verified_at)->toBeNull()
+        ->and($arende->objection_at)->not->toBeNull()
+        ->and($arende->events()->whereIn('type', ['authority_verified', 'objection'])->exists())->toBeFalse();
+});
+
 it('estate:export och estate:transfer nekas utan authority_verified_at', function () {
     Storage::fake('files');
 
@@ -184,6 +233,71 @@ it('estate:delete nekas utan death_verified_at', function () {
     expect($utgang)->toBe(Command::FAILURE)
         ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue()
         ->and($arende->events()->where('type', 'deleted')->exists())->toBeFalse();
+});
+
+it('efter estate:revert nekas både export och ägarbyte', function () {
+    Storage::fake('files');
+
+    [$konto, $person, $container] = dodsvalAvliden();
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    $mottagare->forceFill(['email' => 'mottagare@example.com'])->save();
+
+    $utgang = Artisan::call('estate:revert', [
+        'reference' => $arende->reference,
+        '--by' => 'Anna Handläggare',
+    ]);
+
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $arende->refresh();
+
+    // Behörigheten byggde på dödsfallet och faller med det.
+    expect($arende->death_verified_at)->toBeNull()
+        ->and($arende->authority_verified_at)->toBeNull()
+        ->and($arende->authority_document)->toBeNull();
+
+    [$exportUtgang] = dodsvalKor('estate:export', $arende);
+    [$transferUtgang] = dodsvalKor('estate:transfer', $arende, [
+        '--container' => $container->ulid,
+        '--to' => 'mottagare@example.com',
+    ]);
+
+    expect($exportUtgang)->toBe(Command::FAILURE)
+        ->and($transferUtgang)->toBe(Command::FAILURE)
+        ->and(Export::query()->count())->toBe(0)
+        ->and(OwnershipTransfer::query()->count())->toBe(0)
+        ->and($container->refresh()->account_id)->toBe($konto->id)
+        ->and($arende->events()->whereIn('type', ['exported', 'transferred'])->exists())->toBeFalse();
+
+    expect($mottagarKonto)->not->toBeNull();
+});
+
+it('estate:export och estate:transfer nekas på ett stängt ärende', function () {
+    Storage::fake('files');
+
+    [$konto, $person, $container] = dodsvalAvliden();
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person, [
+        'closed_at' => now()->subDay(),
+    ]));
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    $mottagare->forceFill(['email' => 'mottagare@example.com'])->save();
+
+    [$exportUtgang] = dodsvalKor('estate:export', $arende);
+    [$transferUtgang] = dodsvalKor('estate:transfer', $arende, [
+        '--container' => $container->ulid,
+        '--to' => 'mottagare@example.com',
+    ]);
+
+    expect($exportUtgang)->toBe(Command::FAILURE)
+        ->and($transferUtgang)->toBe(Command::FAILURE)
+        ->and(Export::query()->count())->toBe(0)
+        ->and(OwnershipTransfer::query()->count())->toBe(0)
+        ->and($container->refresh()->account_id)->toBe($konto->id);
+
+    expect($mottagarKonto)->not->toBeNull();
 });
 
 // --- Klart när 2: invändningen -------------------------------------------
@@ -247,7 +361,8 @@ it('en invändning stoppar export, ägarbyte och radering tills den hävs', func
     [$deleteUtgang] = dodsvalKor('estate:delete', $arende);
 
     expect($deleteUtgang)->toBe(Command::SUCCESS)
-        ->and(Account::query()->whereKey($konto->id)->exists())->toBeFalse();
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeFalse()
+        ->and($arende->refresh()->events()->where('type', 'deleted')->where('by', 'Anna Handläggare')->exists())->toBeTrue();
 });
 
 // --- Klart när 3: ägarbytet ----------------------------------------------
@@ -325,6 +440,87 @@ it('estate:transfer nekar en mottagare som saknar konto', function () {
         ->and(OwnershipTransfer::query()->count())->toBe(0);
 });
 
+it('estate:transfer nekar en inbox', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
+
+    $inbox = Container::factory()->for($konto, 'account')->create([
+        'inbox_user_id' => $person->id,
+    ]);
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    $mottagare->forceFill(['email' => 'mottagare@example.com'])->save();
+
+    [$utgang] = dodsvalKor('estate:transfer', $arende, [
+        '--container' => $inbox->ulid,
+        '--to' => 'mottagare@example.com',
+    ]);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and($inbox->refresh()->account_id)->toBe($konto->id)
+        ->and(OwnershipTransfer::query()->count())->toBe(0);
+
+    expect($mottagarKonto)->not->toBeNull();
+});
+
+it('estate:transfer återkallar ett väntande ägarbyte på containern', function () {
+    [$konto, $person, $container] = dodsvalAvliden();
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    $mottagare->forceFill(['email' => 'mottagare@example.com'])->save();
+
+    [$tredjeKonto] = kontoMedMedlem('owner');
+
+    $väntande = OwnershipTransfer::factory()->create([
+        'container_id' => $container->id,
+        'from_account_id' => $konto->id,
+        'to_account_id' => $tredjeKonto->id,
+        'status' => 'pending',
+    ]);
+
+    [$utgang] = dodsvalKor('estate:transfer', $arende, [
+        '--container' => $container->ulid,
+        '--to' => 'mottagare@example.com',
+    ]);
+
+    expect($utgang)->toBe(Command::SUCCESS)
+        ->and($väntande->refresh()->status)->toBe('revoked')
+        ->and($container->refresh()->account_id)->toBe($mottagarKonto->id);
+});
+
+it('AcceptOwnershipTransfer nekar en rad vars container redan bytt ägare', function () {
+    [$konto, $person, $container] = dodsvalAvliden();
+
+    [$mottagarKonto] = kontoMedMedlem('owner');
+    [$nyAgare] = kontoMedMedlem('owner');
+
+    $transfer = OwnershipTransfer::factory()->create([
+        'container_id' => $container->id,
+        'from_account_id' => $konto->id,
+        'to_account_id' => $mottagarKonto->id,
+        'status' => 'pending',
+    ]);
+
+    // Containern har flyttats efter att raden skapades.
+    $container->account_id = $nyAgare->id;
+    $container->save();
+
+    $fel = null;
+
+    try {
+        app(AcceptOwnershipTransfer::class)->handle($transfer, $mottagarKonto);
+    } catch (ApiException $e) {
+        $fel = $e;
+    }
+
+    expect($fel?->errorCode())->toBe('transfer.not_pending')
+        ->and($transfer->refresh()->status)->toBe('pending')
+        ->and($container->refresh()->account_id)->toBe($nyAgare->id);
+
+    expect($person)->not->toBeNull();
+});
+
 // --- Klart när 4: exportlänken -------------------------------------------
 
 it('estate:export skickar länken till requester_email och aldrig till kontots adress', function () {
@@ -356,6 +552,35 @@ it('estate:export skickar länken till requester_email och aldrig till kontots a
 
     expect($arende->refresh()->events()->where('type', 'exported')->exists())->toBeTrue()
         ->and($person->email)->toBe('avliden@example.com');
+});
+
+it('exporten skickas inte om ett syskonärende får en invändning medan den byggs', function () {
+    Storage::fake('files');
+
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
+    $syskon = dodsvalArende($konto, $person);
+
+    // Invändningen skrivs när exporten blir `ready` — alltså efter att
+    // beställningen prövats men innan mejlet går iväg.
+    Export::saved(function (Export $export) use ($syskon): void {
+        if ($export->status !== Export::STATUS_READY) {
+            return;
+        }
+
+        $syskon->objection_at = now();
+        $syskon->save();
+    });
+
+    [$utgang] = dodsvalKor('estate:export', $arende);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and(Export::query()->sole()->status)->toBe(Export::STATUS_READY)
+        ->and($arende->refresh()->events()->where('type', 'exported')->exists())->toBeFalse();
+
+    NotificationFacade::assertSentOnDemandTimes(EstateExportReadyNotification::class, 0);
+
+    expect($person)->not->toBeNull();
 });
 
 // --- Klart när 5: taket sex månader efter bekräftelsen -------------------
@@ -403,6 +628,82 @@ it('jobbet raderar inte kontot medan en invändning är öppen', function () {
         ->and($arende->events()->where('type', 'deleted')->exists())->toBeFalse();
 });
 
+it('jobbet väljer det dödsverifierade ärendet när kontot har flera', function () {
+    [$konto, $person] = dodsvalAvliden(6);
+    $verifierat = dodsvalArende($konto, $person);
+
+    // Ett nyare syskonärende som aldrig prövades. Det får varken väljas av
+    // jobbet eller bli det som stängs.
+    $oprovat = dodsvalArende($konto, $person, [
+        'status' => EstateCase::STATUS_RECEIVED,
+        'death_verified_at' => null,
+    ]);
+
+    app(DeletesDeceasedAccounts::class)->handle();
+
+    expect(Account::query()->whereKey($konto->id)->exists())->toBeFalse()
+        ->and($verifierat->refresh()->closed_at)->not->toBeNull()
+        ->and($verifierat->events()->where('type', 'deleted')->exists())->toBeTrue()
+        ->and($oprovat->refresh()->closed_at)->toBeNull()
+        ->and($oprovat->events()->where('type', 'deleted')->exists())->toBeFalse();
+});
+
+it('en invändning i ett syskonärende stoppar export, ägarbyte och radering', function () {
+    Storage::fake('files');
+
+    [$konto, $person, $container] = dodsvalAvliden(6);
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
+
+    $syskon = dodsvalArende($konto, $person, [
+        'status' => EstateCase::STATUS_DISPUTED,
+        'objection_at' => now()->subDay(),
+    ]);
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    $mottagare->forceFill(['email' => 'mottagare@example.com'])->save();
+
+    [$exportUtgang] = dodsvalKor('estate:export', $arende);
+    [$transferUtgang] = dodsvalKor('estate:transfer', $arende, [
+        '--container' => $container->ulid,
+        '--to' => 'mottagare@example.com',
+    ]);
+    [$deleteUtgang] = dodsvalKor('estate:delete', $arende);
+
+    expect($exportUtgang)->toBe(Command::FAILURE)
+        ->and($transferUtgang)->toBe(Command::FAILURE)
+        ->and($deleteUtgang)->toBe(Command::FAILURE)
+        ->and(Export::query()->count())->toBe(0)
+        ->and(OwnershipTransfer::query()->count())->toBe(0)
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue();
+
+    // Jobbet ser samma invändning och rör inte kontot.
+    app(DeletesDeceasedAccounts::class)->handle();
+
+    expect(Account::query()->whereKey($konto->id)->exists())->toBeTrue()
+        ->and($syskon->refresh()->objection_at)->not->toBeNull()
+        ->and($arende->refresh()->closed_at)->toBeNull();
+
+    expect($mottagarKonto)->not->toBeNull();
+});
+
+it('estate:delete väljer det dödsverifierade syskonärendet', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $verifierat = dodsvalArende($konto, $person);
+
+    $oprovat = dodsvalArende($konto, $person, [
+        'status' => EstateCase::STATUS_RECEIVED,
+        'death_verified_at' => null,
+    ]);
+
+    [$utgang] = dodsvalKor('estate:delete', $oprovat);
+
+    expect($utgang)->toBe(Command::SUCCESS)
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeFalse()
+        ->and($verifierat->refresh()->closed_at)->not->toBeNull()
+        ->and($verifierat->events()->where('type', 'deleted')->exists())->toBeTrue()
+        ->and($oprovat->refresh()->closed_at)->toBeNull();
+});
+
 it('raderingen skickar container.deleted till medlemmarna', function () {
     [$konto, $person, $container] = dodsvalAvliden(6);
     dodsvalArende($konto, $person);
@@ -418,7 +719,8 @@ it('raderingen skickar container.deleted till medlemmarna', function () {
         ->sole();
 
     expect($notis->account_id)->toBe($mottagarKonto->id)
-        ->and($notis->payload['container'])->toBe('Båten');
+        ->and($notis->payload['container'])->toBe('Båten')
+        ->and($notis->payload['reason'])->toBe(DeleteAccount::REASON_OWNER_UNAVAILABLE);
 });
 
 // --- Klart när 6: beskedet tre månader före, en gång --------------------
@@ -467,6 +769,40 @@ it('beskedet går inte till kontots egna medlemmar', function () {
         ->exists())->toBeFalse();
 });
 
+it('beskedet om radering kan inte stängas av och bär ingen avregistreringslänk', function () {
+    $user = User::factory()->create();
+
+    // En sparad rad med båda kanalerna avstängda biter inte.
+    foreach ([
+        NotificationDelivery::CHANNEL_EMAIL,
+        NotificationDelivery::CHANNEL_IN_APP,
+    ] as $kanal) {
+        NotificationPreference::factory()->create([
+            'user_id' => $user->id,
+            'type' => NotifyDeceasedDeletionAhead::TYPE,
+            'channel' => $kanal,
+            'enabled' => false,
+            'digest' => false,
+        ]);
+    }
+
+    $preferenser = app(NotificationPreferences::class);
+
+    expect($preferenser->channelsFor($user, NotifyDeceasedDeletionAhead::TYPE))
+        ->toBe([
+            NotificationDelivery::CHANNEL_EMAIL,
+            NotificationDelivery::CHANNEL_IN_APP,
+        ])
+        ->and($preferenser->isMandatoryEmail(NotifyDeceasedDeletionAhead::TYPE))->toBeTrue()
+        ->and($preferenser->isMandatoryInApp(NotifyDeceasedDeletionAhead::TYPE))->toBeTrue();
+
+    $html = (new NotificationMail($user, NotifyDeceasedDeletionAhead::TYPE, [
+        'container' => 'Båten',
+    ]))->render();
+
+    expect($html)->not->toContain('/notifications/unsubscribe/');
+});
+
 // --- Klart när 7: varje kommando skriver en händelse ---------------------
 
 it('estate:close stänger ett anmält ärende och släpper pausen', function () {
@@ -495,6 +831,37 @@ it('estate:close stänger ett anmält ärende och släpper pausen', function () 
         ->and($arende->closed_at)->not->toBeNull()
         ->and($arende->events()->where('type', 'closed')->exists())->toBeTrue()
         ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue();
+});
+
+it('estate:close lämnar pausen när kontot har ett annat öppet ärende', function () {
+    $konto = Account::factory()->create();
+    $person = User::factory()->create();
+    $konto->users()->attach($person, ['role' => 'owner']);
+    $konto->deceased_status = Account::DECEASED_STATUS_REPORTED;
+    $konto->deceased_reported_at = now()->subMonth();
+    $konto->save();
+
+    $arende = dodsvalArende($konto, $person, [
+        'status' => EstateCase::STATUS_RECEIVED,
+        'death_verified_at' => null,
+    ]);
+
+    $syskon = dodsvalArende($konto, $person, [
+        'status' => EstateCase::STATUS_RECEIVED,
+        'death_verified_at' => null,
+    ]);
+
+    [$utgang] = dodsvalKor('estate:close', $arende);
+
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $arende->refresh();
+    $konto->refresh();
+
+    expect($arende->closed_at)->not->toBeNull()
+        ->and($konto->deceased_status)->toBe(Account::DECEASED_STATUS_REPORTED)
+        ->and($konto->deceased_reported_at)->not->toBeNull()
+        ->and($syskon->refresh()->closed_at)->toBeNull();
 });
 
 it('estate:close raderar det som är kvar av ett bekräftat konto', function () {

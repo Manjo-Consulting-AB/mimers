@@ -22,7 +22,9 @@ use InvalidArgumentException;
  * hoppa över ett steg som `estate:confirm-death` redan har tagit.
  *
  * Ärendet får status `authority_verified` och en `authority_verified`-händelse
- * skrivs i samma transaktion.
+ * skrivs i samma transaktion. En öppen invändning ändrar inte det: ärendet
+ * står kvar som `disputed` medan invändningen gäller, och behörigheten sparas
+ * ändå som underlag för prövningen. Ett stängt ärende nekas.
  */
 class VerifyAuthority
 {
@@ -46,8 +48,9 @@ class VerifyAuthority
      *
      * @throws InvalidArgumentException när dokumentet saknas, är för långt,
      *                                  landet är fel format, ärendet inte är
-     *                                  kopplat eller dödsfallet inte är
-     *                                  prövat; ingenting har då skrivits.
+     *                                  kopplat, är stängt eller dödsfallet
+     *                                  inte är prövat; ingenting har då
+     *                                  skrivits.
      */
     public function handle(
         EstateCase $case,
@@ -77,11 +80,17 @@ class VerifyAuthority
             $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
             EstateRequirements::requireAccount($lockedCase);
+            EstateRequirements::requireOpen($lockedCase);
             EstateRequirements::requireDeathVerified($lockedCase);
 
             $lockedCase->authority_document = $document;
             $lockedCase->authority_verified_at = now();
-            $lockedCase->status = EstateCase::STATUS_AUTHORITY_VERIFIED;
+
+            // En invändning gäller fortfarande: behörigheten sparas, men
+            // statusen stannar i `disputed` tills den hävs.
+            $lockedCase->status = $lockedCase->objection_at === null
+                ? EstateCase::STATUS_AUTHORITY_VERIFIED
+                : EstateCase::STATUS_DISPUTED;
 
             if ($jurisdiction !== null) {
                 $lockedCase->jurisdiction = $jurisdiction;

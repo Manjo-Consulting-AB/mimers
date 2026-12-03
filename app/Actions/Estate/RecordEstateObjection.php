@@ -38,7 +38,8 @@ class RecordEstateObjection
      * @param  string  $actor  Handläggarens namn ur `--by`.
      *
      * @throws InvalidArgumentException när ärendet inte är kopplat till ett
-     *                                  konto; ingenting har då skrivits.
+     *                                  konto eller är stängt; ingenting har då
+     *                                  skrivits.
      * @throws ModelNotFoundException när
      *                                ärendets konto inte finns; ingenting har då
      *                                skrivits.
@@ -49,6 +50,7 @@ class RecordEstateObjection
             $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
             EstateRequirements::requireAccount($lockedCase);
+            EstateRequirements::requireOpen($lockedCase);
 
             $lockedCase->objection_at ??= now();
             $lockedCase->status = EstateCase::STATUS_DISPUTED;

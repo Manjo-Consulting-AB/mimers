@@ -21,8 +21,14 @@ use InvalidArgumentException;
  * tidsstämplarna nollställs, så att livscykeln kan arbeta vidare.
  *
  * **En invändning stoppar stängningen**, eftersom den är det som skulle
- * verkställa raderingen. En rättslig spärr stoppar den på samma sätt, genom
- * DeleteEstateAccount.
+ * verkställa raderingen. Invändningen prövas över alla kontots öppna ärenden:
+ * ett syskonärende kan bära den. En rättslig spärr stoppar den på samma sätt,
+ * genom DeleteEstateAccount.
+ *
+ * **Pausen släpps bara om inget annat öppet ärende finns.** Ett anmält konto
+ * kan ha flera ärenden; att stänga ett av dem får inte öppna kontot medan ett
+ * annat ärende fortfarande håller pausen. Finns ett syskon stängs bara det här
+ * ärendet, och kontot lämnas `reported`.
  *
  * `closed` skrivs alltid i ärendet; en radering skriver dessutom `deleted`
  * genom den delade actionen.
@@ -61,20 +67,43 @@ class CloseEstateCase
                 throw new InvalidArgumentException('Ärendet är redan stängt.');
             }
 
-            EstateRequirements::requireNoObjection($lockedCase);
-
             $account = $lockedCase->account_id === null
                 ? null
                 : Account::query()->whereKey($lockedCase->account_id)->lockForUpdate()->first();
 
+            // Invändningen gäller boet, inte bara det ärende kommandot pekar
+            // på. Ett konto utan koppling har ingen syskonskara att fråga.
+            if ($account !== null) {
+                EstateRequirements::requireNoObjectionForAccount($account);
+            } else {
+                EstateRequirements::requireNoObjection($lockedCase);
+            }
+
             if ($account !== null && $account->isDeceasedConfirmed()) {
                 // Samma väg som `estate:delete` och jobbet. Den stänger
-                // ärendet med status `closed` och skriver `deleted`.
+                // ärendet med status `closed` och skriver `deleted` på det
+                // öppna ärende där dödsfallet prövades.
                 $this->deleteAccount->handle($lockedCase, $actor, EstateCase::STATUS_CLOSED);
+
+                // Är det här ett syskonärende utan prövningen stängs det
+                // också, så att det inte ligger kvar öppet mot ett konto som
+                // inte finns.
+                if ($lockedCase->refresh()->closed_at === null) {
+                    $lockedCase->status = EstateCase::STATUS_CLOSED;
+                    $lockedCase->closed_at = now();
+                    $lockedCase->save();
+                }
             } else {
                 // Anmält men aldrig bekräftat: pausen släpps, ingenting
-                // raderas.
-                if ($account !== null && $account->deceased_status !== null) {
+                // raderas — men bara om kontot inte har ett annat öppet
+                // ärende som fortfarande håller pausen.
+                $otherOpen = $account !== null && EstateCase::query()
+                    ->where('account_id', $account->getKey())
+                    ->whereKeyNot($lockedCase->getKey())
+                    ->whereNull('closed_at')
+                    ->exists();
+
+                if ($account !== null && $account->deceased_status !== null && ! $otherOpen) {
                     $account->deceased_status = null;
                     $account->deceased_reported_at = null;
                     $account->deceased_confirmed_at = null;

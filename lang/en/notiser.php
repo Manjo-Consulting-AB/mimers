@@ -84,6 +84,7 @@ return [
         'greeting' => 'Hello!',
         'line_owner_deleted' => 'The container ":container" was deleted by its owner, who deleted their account. You no longer have access to it, or to anything you added there.',
         'line_account_inactive' => 'The container ":container" was deleted because the account that owned it had been inactive for 18 months. You no longer have access to it, or to anything you added there.',
+        'line_owner_unavailable' => 'The container ":container" was deleted because its owner can no longer manage the account. You no longer have access to it, or to anything you added there.',
         'action' => 'Go to Mimers',
     ],
     /*
