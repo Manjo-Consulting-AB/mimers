@@ -1,8 +1,10 @@
 <script setup>
+import { computed, ref, useId } from 'vue';
 import UiCard from './UiCard.vue';
 import UiIcon from './UiIcon.vue';
 import ItemStructureTree from './ItemStructureTree.vue';
 import { useTranslations } from '../composables/useTranslations.js';
+import { filterTree } from '../support/structureTree.js';
 
 /*
  * Strukturen, vänsterpanelen i trepanelslayouten — se
@@ -55,6 +57,16 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Ingen egen tom-text.** Ett tomt träd ritar ingenting — se
  * ItemStructureTree.vue — och panelen säger varken att containern är tom eller
  * att något dolts.
+ *
+ * **Filtret** (issue 593 · [[ADR-0068 Itemets sida och skapandet]] § Tillägg
+ * 2026-12-02) går bara över trädet som redan kom i `nodes`: ingen fråga till
+ * servern och ingen ny rutt. `filterTree` i support/structureTree.js lämnar
+ * kvar träffarna och deras förfäder, och så länge fältet har text ritas trädet
+ * med `expandAll` sann och en egen nyckel, så grenarna med träffar är
+ * utfällda oavsett växeln. Ett tomt resultat får en rad om att inget matchar —
+ * den avslöjar ingenting, eftersom filtret bara går över det användaren redan
+ * får se (issue 73 § Beslut 6 gäller serverns svar). Escape tömmer fältet,
+ * och filtret sparas inte.
  */
 const props = defineProps({
     /* Trädet ur `structure`-proppen: `{ulid, name, children}` per nod. */
@@ -75,6 +87,33 @@ const props = defineProps({
 defineEmits(['toggle', 'toggle-expand-all']);
 
 const { t } = useTranslations();
+
+/*
+ * Filtrets tillstånd bor i panelen och sparas aldrig: det är en tillfällig vy
+ * över det trädet som redan är hämtat, inte ett val som hör till containern
+ * eller webbläsaren. `filterQuery` trimmas en gång, så att ett fält med bara
+ * blanksteg beter sig som ett tomt.
+ */
+const filterText = ref('');
+const filterQuery = computed(() => filterText.value.trim());
+const filterActive = computed(() => filterQuery.value !== '');
+const visibleNodes = computed(() => filterTree(props.nodes, filterQuery.value));
+const noMatches = computed(() => filterActive.value && visibleNodes.value.length === 0);
+
+/*
+ * Två fält i DOM:en — raden under `lg:` och sidopanelen från `lg:` — och ett
+ * delat id hade varit två element med samma. `useId()` ger panelens instans
+ * sitt eget, och suffixet håller de två skepnaderna åtskilda.
+ */
+const uid = useId();
+const mobileFilterId = `structure-filter-mobile-${uid}`;
+const desktopFilterId = `structure-filter-desktop-${uid}`;
+
+function clearFilterOnEscape(event) {
+    if (event.key === 'Escape') {
+        filterText.value = '';
+    }
+}
 </script>
 
 <template>
@@ -105,12 +144,31 @@ const { t } = useTranslations();
                     {{ t('item.structure.tree') }}
                 </summary>
 
+                <!--
+                    Fältet står inuti den utfällbara ytan och före trädet, så
+                    att det söker i det som står under det (issue 593).
+                -->
+                <input
+                    :id="mobileFilterId"
+                    v-model="filterText"
+                    type="search"
+                    :aria-label="t('item.structure.filter')"
+                    :placeholder="t('item.structure.filter')"
+                    class="mt-2 min-h-11 w-full rounded-control border border-border bg-surface px-3 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    @keydown="clearFilterOnEscape"
+                >
+
+                <p v-if="noMatches" role="status" class="mt-2 text-body text-ink-muted">
+                    {{ t('item.structure.no_matches') }}
+                </p>
+
                 <ItemStructureTree
                     class="mt-2 max-h-80 overflow-y-auto"
                     collapsible
-                    :expand-all="expandAll"
-                    :key="expandAll ? 'all' : 'trail'"
-                    :nodes="nodes"
+                    :expand-all="filterActive ? true : expandAll"
+                    :key="filterActive ? 'filter-' + filterQuery : (expandAll ? 'all' : 'trail')"
+                    :nodes="visibleNodes"
+                    :highlight="filterQuery"
                     :container-ulid="containerUlid"
                     :trail="[]"
                     :active-trail="activeTrail"
@@ -157,11 +215,27 @@ const { t } = useTranslations();
                     </button>
                 </template>
 
+                <!-- Fältet står överst i kortet, före trädet (issue 593). -->
+                <input
+                    :id="desktopFilterId"
+                    v-model="filterText"
+                    type="search"
+                    :aria-label="t('item.structure.filter')"
+                    :placeholder="t('item.structure.filter')"
+                    class="mb-3 min-h-11 w-full rounded-control border border-border bg-surface px-3 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    @keydown="clearFilterOnEscape"
+                >
+
+                <p v-if="noMatches" role="status" class="mb-3 text-body text-ink-muted">
+                    {{ t('item.structure.no_matches') }}
+                </p>
+
                 <ItemStructureTree
                     collapsible
-                    :expand-all="expandAll"
-                    :key="expandAll ? 'all' : 'trail'"
-                    :nodes="nodes"
+                    :expand-all="filterActive ? true : expandAll"
+                    :key="filterActive ? 'filter-' + filterQuery : (expandAll ? 'all' : 'trail')"
+                    :nodes="visibleNodes"
+                    :highlight="filterQuery"
                     :container-ulid="containerUlid"
                     :trail="[]"
                     :active-trail="activeTrail"

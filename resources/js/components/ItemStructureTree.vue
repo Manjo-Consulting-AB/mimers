@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import UiIcon from './UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
+import { matchRange } from '../support/structureTree.js';
 
 /*
  * Trädet ur issue 94, ritat av en komponent som renderar sig SJÄLV — se
@@ -84,6 +85,13 @@ import { useTranslations } from '../composables/useTranslations.js';
  * Fällknappen är en `<button>` och ingenting annat: en gren är inte en adress,
  * och `aria-expanded` bär tillståndet medan `aria-label` säger vad trycket GÖR
  * — nodens namn står redan på raden bredvid. Träffytan är `min-h-11`.
+ *
+ * **`highlight` märker träffen** (issue 593 · [[ADR-0068 Itemets sida och
+ * skapandet]] § Tillägg 2026-12-02). Panelen skickar filtrets fråga, och
+ * `matchRange` ger `[start, slut)` på det visade namnet; delen ritas som en
+ * `<mark>` med tokenklasser i stället för en palettfärg. Ingen `v-html`:
+ * namn kommer från domänen och ritas som text. Träffarna och deras förfäder
+ * har `filterTree` redan lämnat kvar — trädet själv filtrerar ingenting.
  */
 const props = defineProps({
     /*
@@ -118,6 +126,13 @@ const props = defineProps({
      * `false` med flit, så trädfliken och väljaren är oförändrade.
      */
     expandAll: { type: Boolean, default: false },
+    /*
+     * Filtrets fråga (issue 593): när den inte är tom markeras den matchande
+     * delen av nodens namn med `<mark>` i link-läget. Trädet letar inte själv
+     * efter träffar — `filterTree` i support/structureTree.js har redan lämnat
+     * kvar träffarna och deras förfäder, och här ritas bara märket.
+     */
+    highlight: { type: String, default: '' },
     /*
      * Vilken flagga på noden som gör ledet valbart i pick-läget. `can_create`
      * är skapandets och förvalet; flyttväljaren (issue 345) skickar
@@ -216,6 +231,29 @@ function isPickable(node) {
 function isChosen(node) {
     return props.selected !== null && props.selected === node.ulid;
 }
+
+/*
+ * Namnet delat kring träffen, eller `null` när det inte finns något att
+ * markera. Segmenten ritas i mallen — ingen `v-html` — så att ett itemnamn
+ * med `<` i sig förblir text och inte blir markup.
+ */
+function highlightedName(node) {
+    if (props.highlight === '') {
+        return null;
+    }
+
+    const range = matchRange(node.name, props.highlight);
+
+    if (range === null) {
+        return null;
+    }
+
+    return [
+        { text: node.name.slice(0, range[0]), match: false },
+        { text: node.name.slice(range[0], range[1]), match: true },
+        { text: node.name.slice(range[1]), match: false },
+    ];
+}
 </script>
 
 <template>
@@ -273,7 +311,12 @@ function isChosen(node) {
                         ? 'bg-accent-soft font-semibold text-accent'
                         : 'text-ink-muted hover:bg-surface-sunken'"
                 >
-                    {{ node.name }}
+                    <template v-if="highlightedName(node)">
+                        <template v-for="(part, index) in highlightedName(node)" :key="index">
+                            <mark v-if="part.match" class="bg-accent-soft text-accent">{{ part.text }}</mark><template v-else>{{ part.text }}</template>
+                        </template>
+                    </template>
+                    <template v-else>{{ node.name }}</template>
                 </Link>
             </div>
 
@@ -292,6 +335,7 @@ function isChosen(node) {
                 :selected="selected"
                 :collapsible="collapsible"
                 :expand-all="expandAll"
+                :highlight="highlight"
                 :pick-flag="pickFlag"
                 :blocked="blocked"
                 :current="current"

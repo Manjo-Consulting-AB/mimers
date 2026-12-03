@@ -4642,6 +4642,16 @@ return [
             // is the same in both states and `aria-pressed` carries the
             // state, so the label names the switch and not the action.
             'expand_all' => 'Expand all',
+            // The panel's filter (issue 593 · [[ADR-0068 Itemets sida och
+            // skapandet]] § Tillägg 2026-12-02). The field is icon-free and
+            // has no visible label, so the same words name it for the eye
+            // (`placeholder`) and for the screen reader (`aria-label`).
+            'filter' => 'Filter items',
+            // The empty result. The server never says how many items were
+            // left out (issue 73 decision 6), but the filter only walks the
+            // tree the user already sees, so this line reveals nothing they
+            // could not count themselves.
+            'no_matches' => 'No items match.',
         ],
 
         // The tree table in the item tab (issue 294 · [[ADR-0058 Trädet som

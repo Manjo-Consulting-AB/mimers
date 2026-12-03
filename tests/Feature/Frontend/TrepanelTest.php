@@ -332,8 +332,10 @@ it('visar trädet ur issue 94 utan att ställa en egen fråga', function () {
     }
 
     // Panelen ritar proppen den får, och vyn ger den strukturen — inte en
-    // lista den byggt själv, och inte en fråga per nod.
-    expect($panelen)->toContain(':nodes="nodes"')
+    // lista den byggt själv, och inte en fråga per nod. Sedan issue 593 går
+    // trädet genom filtrets vy (`visibleNodes`), som med tomt fält är samma
+    // `nodes` oförändrad.
+    expect($panelen)->toContain(':nodes="visibleNodes"')
         ->toContain('<ItemStructureTree');
 
     expect(trepanelKod('pages/Containers/Items/Show.vue'))
@@ -708,7 +710,12 @@ it('staplar panelerna på smal skärm med strukturen utfällbar', function () {
         expect($adress)->toStartWith('/containers/', "trädet pekar utanför containern: {$adress}");
     }
 
-    expect($trädet)->not->toContain('/structure');
+    // En rutt som BÖRJAR på `/structure` hade fällts av loopen ovan: varje
+    // citerad adress ska börja på `/containers/`. Sedan issue 593 importerar
+    // trädet `../support/structureTree.js`, och den vägen bär ordet i sig utan
+    // att vara en adress — därför prövas en citerad sökväg och inte
+    // delsträngen var som helst.
+    expect($trädet)->not->toMatch('#[\'"`]/structure#');
 
     // Och panelen själv navigerar ingenstans: det enda klickbara i den är
     // trädets noder.
