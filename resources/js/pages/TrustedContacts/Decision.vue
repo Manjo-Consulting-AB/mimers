@@ -27,7 +27,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const { dueDate } = useRelativeDate();
+const { absoluteDateTime } = useRelativeDate();
 
 const approveForm = useForm({ decision: 'approve' });
 const rejectForm = useForm({ decision: 'reject' });
@@ -69,7 +69,7 @@ function scopeText() {
     <p class="mt-1 max-w-lg text-sm text-slate-600">{{ scopeText() }}</p>
 
     <p class="mt-1 max-w-lg text-sm text-slate-600">
-        {{ t('trusted_contact_requests.due', { date: dueDate(props.request.due_at).text }) }}
+        {{ t('trusted_contact_requests.due', { date: absoluteDateTime(props.request.due_at) }) }}
     </p>
 
     <p

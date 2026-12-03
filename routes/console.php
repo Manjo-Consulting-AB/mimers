@@ -682,14 +682,19 @@ Schedule::call(fn () => app(PrunesPrivacyRequests::class)->handle())
  * App\Console\ExecutesTrustedContactRequests och [[ADR-0112 Konto efter
  * dödsfall]] § 3–4. Logiken bor i en vanlig klass, testad direkt i
  * tests/Feature/BetroddKontakt/BegaranOchVerkstallighetTest.php; det här är
- * bara schemaläggningen. Kör i samma nattliga fönster som de andra jobben,
- * före hjärtslagsloopen och `drain-queue`, som ska ligga sist.
+ * bara schemaläggningen.
+ *
+ * **Timvis, inte nattligt.** Den sista påminnelsen ska gå ett dygn före
+ * `due_at`; en daglig körning kunde lägga den allt från ett dygn till några
+ * minuter före, beroende på när på dygnet `due_at` inföll. Timvis gör fönstret
+ * en timme brett, och veckopåminnelsen landar på dag sju i stället för att
+ * glida till dag åtta på grund av sekunder.
  *
  * `Schedule::call(...)`, ALDRIG `Schedule::command(...)` eller
  * `->runInBackground()` — se AGENTS.md § Subprocesser i driftmiljön.
  */
 Schedule::call(fn () => app(ExecutesTrustedContactRequests::class)->handle())
-    ->daily()
+    ->hourly()
     ->name('execute-trusted-contact-requests');
 
 /*

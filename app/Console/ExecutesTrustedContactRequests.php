@@ -107,7 +107,14 @@ class ExecutesTrustedContactRequests
             ->orderBy('id')
             ->get()
             ->each(function (TrustedContactRequest $request): void {
-                $finalWindow = $request->due_at->lte(now()->addHours(self::FINAL_REMINDER_HOURS));
+                // Timvis körning, och fönstret vidgat en timme: den körning
+                // som först ser `due_at` inom ett dygn kan ligga upp till en
+                // timme efter dygnsgränsen, och påminnelsen ska ändå gå minst
+                // ett dygn före. Utan marginalen kunde `due_at` 01:30 ge en
+                // påminnelse 23,5 timmar före.
+                $finalWindow = $request->due_at->lte(
+                    now()->addHours(self::FINAL_REMINDER_HOURS + 1),
+                );
 
                 if ($finalWindow) {
                     $this->notify->handle($request, NotifyTrustedContactRequested::STAGE_FINAL);

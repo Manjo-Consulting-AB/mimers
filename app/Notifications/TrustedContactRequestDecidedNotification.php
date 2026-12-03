@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\TrustedContact;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,6 +16,12 @@ use Illuminate\Notifications\Notification;
  * verkställdes — läsrätten eller ägarbytet — så kontakten vet att den inte
  * längre behöver vänta. Beslutet skrivs också i säkerhetsloggen hos ägaren;
  * det här är beskedet som går till personen.
+ *
+ * **Verkställandet säger inte varför.** Det kan komma av att väntetiden löpt
+ * ut, av ett uttryckligt godkännande eller av ett nytt försök sedan kvoten
+ * strypt begäran. Meningen är neutral, för alla tre är sanna påståenden om
+ * olika fall. En `read` får dessutom veta att rätten bara lever så länge
+ * kontot gör det — [[ADR-0112 Konto efter dödsfall]] § 5.
  *
  * **Ett transaktionellt mejl och ingen notisrad.** Det svarar på en begäran
  * kontakten själv just gjorde, och det finns ingen klocksrad att lägga den i
@@ -34,10 +41,13 @@ class TrustedContactRequestDecidedNotification extends Notification
     /**
      * @param  string  $decision  DECLINED eller EXECUTED.
      * @param  string  $account  Kontots namn.
+     * @param  string|null  $permission  Kontaktens behörighet, så en `read`
+     *                                   kan säga att rätten lever med kontot.
      */
     public function __construct(
         public readonly string $decision,
         public readonly string $account,
+        public readonly ?string $permission = null,
     ) {}
 
     /**
@@ -54,8 +64,14 @@ class TrustedContactRequestDecidedNotification extends Notification
             ? 'notiser.trusted_contact_request_executed'
             : 'notiser.trusted_contact_request_declined';
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject(trans($prefix.'.subject', ['account' => $this->account]))
             ->line(trans($prefix.'.line', ['account' => $this->account]));
+
+        if ($this->decision === self::EXECUTED && $this->permission === TrustedContact::PERMISSION_READ) {
+            $message->line(trans($prefix.'.line_read'));
+        }
+
+        return $message;
     }
 }

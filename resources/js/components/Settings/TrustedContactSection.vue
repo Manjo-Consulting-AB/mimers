@@ -29,7 +29,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const { dueDate } = useRelativeDate();
+const { absoluteDateTime } = useRelativeDate();
 
 const adding = ref(false);
 const editing = ref(null);
@@ -116,7 +116,10 @@ function requestText(contact) {
     }
 
     return t('settings.security.trusted_contacts.request_due', {
-        date: dueDate(request.due_at).text,
+        // `due_at` är en tidsstämpel; den relativa formen läser bara ett
+        // DATE och hade gett texten `null`. Den absoluta formen är rätt för
+        // ett ögonblick, och meningen bär sin egen preposition.
+        date: absoluteDateTime(request.due_at),
     });
 }
 </script>

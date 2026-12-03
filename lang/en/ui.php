@@ -892,6 +892,11 @@ return [
         'recorded_reject' => 'The request has been declined.',
         'recorded_blocked' => 'The request was approved, but it is still waiting: there is not enough room in the contact\'s account.',
         'recorded_objection' => 'The request was approved, but an objection in an estate case stops it for now.',
+        // Fynden i granskningen 2026-12-03: ett utfall som inte är ett ja får
+        // aldrig läsas som ett. `unavailable` stänger raden på servern, så
+        // kontakten kan göra en ny begäran när hindret är borta.
+        'recorded_unavailable' => 'The request could not be carried out. The contact or the containers are no longer available.',
+        'recorded_skipped' => 'The request is no longer open.',
         'home' => 'Back to the start page',
     ],
 
@@ -971,6 +976,17 @@ return [
         'trusted-contact-request-executed' => 'The request has been carried out.',
         'trusted-contact-request-blocked' => 'The request is still waiting: there is not enough room in your account. Free up space and try again.',
         'trusted-contact-request-rejected' => 'The request has been declined.',
+        // Kontaktens väg (retry) och ägarens svar (decide) har egna besked
+        // per utfall: "ditt konto" i en kvotmening är kontaktens, och en
+        // invändning är inte en kvot. Att mappa allt annat än `executed` till
+        // kvotstoppet gav ägaren en falsk mening.
+        'trusted-contact-request-awaiting' => 'The account has been used since the request, so the owner has to approve it.',
+        'trusted-contact-request-objection' => 'Your request is still waiting: an objection in an estate case stops it for now.',
+        'trusted-contact-request-unavailable' => 'Your request could not be carried out. The account or the containers are no longer available.',
+        'trusted-contact-request-not-open' => 'The request is no longer open.',
+        'trusted-contact-request-approved-blocked' => 'The request was approved, but it is still waiting: there is not enough room in the contact\'s account.',
+        'trusted-contact-request-approved-objection' => 'The request was approved, but an objection in an estate case stops it for now.',
+        'trusted-contact-request-owner-unavailable' => 'The request could not be carried out. The contact or the containers are no longer available.',
 
         // Issue 380 · [[ADR-0076 Profilbilden]]. Two codes and not one:
         // setting and removing are two different things, and the removal is

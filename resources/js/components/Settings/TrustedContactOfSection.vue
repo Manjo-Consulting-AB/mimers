@@ -23,7 +23,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const { dueDate } = useRelativeDate();
+const { absoluteDateTime } = useRelativeDate();
 
 const declining = ref(null);
 const requesting = ref(null);
@@ -86,7 +86,7 @@ function requestText(contact) {
 
     if (request === null) {
         return contact.cooldown_until
-            ? t('settings.security.trusted_contact_of.request_cooldown', { date: dueDate(contact.cooldown_until).text })
+            ? t('settings.security.trusted_contact_of.request_cooldown', { date: absoluteDateTime(contact.cooldown_until) })
             : null;
     }
 
@@ -100,7 +100,7 @@ function requestText(contact) {
 
     if (request.status === 'rejected') {
         return contact.cooldown_until
-            ? t('settings.security.trusted_contact_of.request_rejected', { date: dueDate(contact.cooldown_until).text })
+            ? t('settings.security.trusted_contact_of.request_rejected', { date: absoluteDateTime(contact.cooldown_until) })
             : t('settings.security.trusted_contact_of.request_rejected', { date: '' });
     }
 
@@ -108,7 +108,7 @@ function requestText(contact) {
         return t('settings.security.trusted_contact_of.request_executed');
     }
 
-    return t('settings.security.trusted_contact_of.request_pending', { date: dueDate(request.due_at).text });
+    return t('settings.security.trusted_contact_of.request_pending', { date: absoluteDateTime(request.due_at) });
 }
 
 function permissionLabel(contact) {

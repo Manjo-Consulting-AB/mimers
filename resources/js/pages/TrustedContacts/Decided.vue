@@ -10,10 +10,14 @@ defineOptions({ layout: AppLayout });
  * Kvittot efter mejlets svar, se [[ADR-0112 Konto efter dödsfall]] § 3 och
  * issue 589, och App\Http\Controllers\TrustedContactDecisionController.
  *
- * **Tre utfall, tre meningar.** Ett godkänt svar kan ha verkställts direkt,
- * stannat på kontaktens kvot eller stannat på en invändning; ett nekande har
- * alltid gått igenom. `unavailable` är det fjärde läget: begäran hann besvaras
- * någon annanstans, och då visas serverns mening i stället för en gissning.
+ * **Fem utfall, egna meningar.** Ett godkänt svar kan ha verkställts
+ * direkt, stannat på kontaktens kvot eller stannat på en invändning; ett
+ * nekande har alltid gått igenom. `unavailable` och `skipped` är de två
+ * fall där ingenting kunde göras — mottagaren eller containrarna finns inte
+ * längre, eller raden hann stängas någon annanstans — och då säger kvittot
+ * det i stället för att påstå att begäran godkändes. `unavailable` är
+ * dessutom det läge där servern stänger raden. Ett fel som kastas av
+ * actionen (`state !== 'recorded'`) visar serverns mening.
  */
 const props = defineProps({
     state: { type: String, required: true },
@@ -39,6 +43,14 @@ const text = computed(() => {
 
     if (props.outcome === 'objection') {
         return t('trusted_contact_requests.recorded_objection');
+    }
+
+    if (props.outcome === 'unavailable') {
+        return t('trusted_contact_requests.recorded_unavailable');
+    }
+
+    if (props.outcome === 'skipped') {
+        return t('trusted_contact_requests.recorded_skipped');
     }
 
     return t('trusted_contact_requests.recorded_approve');

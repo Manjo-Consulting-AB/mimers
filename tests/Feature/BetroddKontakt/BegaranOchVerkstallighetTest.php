@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\TrustedContact\ExecuteTrustedContactRequest;
+use App\Actions\TrustedContact\ListTrustedContacts;
 use App\Actions\TrustedContact\RejectTrustedContactRequest;
 use App\Console\ExecutesTrustedContactRequests;
 use App\Exceptions\Api\ApiException;
@@ -10,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\EstateCase;
+use App\Models\Item;
 use App\Models\Notification as NotificationModel;
 use App\Models\NotificationDelivery;
 use App\Models\OwnershipTransfer;
@@ -21,6 +23,7 @@ use App\Models\UsageCounter;
 use App\Models\User;
 use App\Models\WebhookEndpoint;
 use App\Notifications\TrustedContactRequestDecidedNotification;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\URL;
 
@@ -228,6 +231,49 @@ it('påminner var sjunde dag och en sista gång ett dygn före due_at', function
         ->count())->toBe(1);
 });
 
+it('lägger den sista påminnelsen ett dygn före due_at vid timvisa körningar', function () {
+    [$konto] = begaranKonto();
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person);
+
+    // Klockan 01:30 är det fall en daglig körning lade den sista påminnelsen
+    // bara en timme före `due_at`, och en timvis körning utan marginal 23,5
+    // timmar före.
+    $dueAt = now()->startOfDay()->addDays(10)->addHour()->addMinutes(30);
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => $dueAt->copy()->subDays(30),
+        'due_at' => $dueAt,
+    ]);
+
+    // Schemat kör timvis på hela timmen; här simuleras det från två dygn
+    // före till due_at.
+    for (
+        $nu = $dueAt->copy()->startOfHour()->subHours(28);
+        $nu->lt($dueAt);
+        $nu = $nu->copy()->addHour()
+    ) {
+        travelTo($nu);
+        begaranKörJobbet();
+    }
+
+    $final = NotificationModel::query()
+        ->where('type', NotificationModel::TYPE_TRUSTED_CONTACT_REQUESTED)
+        ->where('payload->stage', 'final')
+        ->sole();
+
+    // Fönstret är en timme brett: 24–25 timmar före, aldrig kortare.
+    expect($final->created_at->diffInMinutes($dueAt))->toBeGreaterThanOrEqual(24 * 60)
+        ->and($final->created_at->diffInMinutes($dueAt))->toBeLessThanOrEqual(25 * 60);
+
+    // Och schemat är timvis — annars vore bredden på fönstret en slump.
+    expect(File::get(base_path('routes/console.php')))->toMatch(
+        '/Schedule::call\(fn \(\) => app\(ExecutesTrustedContactRequests::class\)->handle\(\)\)\s*->hourly\(\)/',
+    );
+});
+
 it('verkställer inte när användaren varit aktiv efter begäran', function () {
     [$konto, $agare] = begaranKonto();
     $container = begaranContainer($konto);
@@ -369,6 +415,59 @@ it('skapar en läsrätt med read och ägaren som granted_by', function () {
         ->and($access->granted_by_user_id)->toBe($agare->id);
 });
 
+it('ger containerbred läsrätt även när en itemgrant eller utgången rad finns', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_READ);
+
+    // En itemgrant ([[ADR-0028 Åtkomst på itemnivå]]) gäller ett item, inte
+    // containern.
+    $item = Item::factory()->create(['container_id' => $container->id]);
+    ContainerAccess::factory()->create([
+        'container_id' => $container->id,
+        'item_id' => $item->id,
+        'grantee_type' => 'user',
+        'grantee_id' => $person->id,
+        'level' => 'read',
+        'kind' => 'member',
+    ]);
+
+    // En containerbred rad som redan löpt ut ger ingen rätt i dag.
+    ContainerAccess::factory()->create([
+        'container_id' => $container->id,
+        'item_id' => null,
+        'grantee_type' => 'user',
+        'grantee_id' => $person->id,
+        'level' => 'read',
+        'kind' => 'member',
+        'expires_at' => now()->subDay(),
+    ]);
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now()->subDays(30),
+        'due_at' => now()->subMinute(),
+    ]);
+
+    $agare->forceFill(['last_active_at' => now()->subDays(60)])->save();
+
+    begaranKörJobbet();
+
+    $containerbred = ContainerAccess::query()
+        ->where('container_id', $container->id)
+        ->where('grantee_type', 'user')
+        ->where('grantee_id', $person->id)
+        ->whereNull('item_id')
+        ->whereNull('expires_at')
+        ->sole();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_EXECUTED)
+        ->and($containerbred->level)->toBe('read')
+        ->and($containerbred->granted_by_user_id)->toBe($agare->id);
+});
+
 it('blir blocked_by_quota och går att försöka igen', function () {
     [$konto, $agare] = begaranKonto();
     $container = begaranContainer($konto);
@@ -405,6 +504,113 @@ it('blir blocked_by_quota och går att försöka igen', function () {
 
     expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_EXECUTED)
         ->and($container->fresh()->account_id)->toBe($personkonto->id);
+});
+
+it('låter inte ett nytt försök kringgå aktivitetsspärren', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person, $personkonto] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+    begaranTotp($person);
+
+    // Kvoten strypte begäran på den automatiska vägen. Användaren har aldrig
+    // godkänt den, så `decided_at` är null.
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA,
+        'requested_at' => now()->subDays(30),
+        'due_at' => now()->subDay(),
+        'decided_at' => null,
+    ]);
+
+    // Användaren har varit aktiv EFTER begäran. Att kontakten frigör utrymme
+    // och trycker "Try again" är inte användarens svar.
+    $agare->forceFill(['last_active_at' => now()->subDay()])->save();
+
+    actingAs($person)
+        ->post("/settings/security/trusted-contact-requests/{$request->ulid}/retry")
+        ->assertRedirect();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_AWAITING_APPROVAL)
+        ->and($container->fresh()->account_id)->toBe($konto->id)
+        ->and(OwnershipTransfer::query()->count())->toBe(0);
+});
+
+it('verkställer ett nytt försök när användaren godkänt begäran', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person, $personkonto] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+    begaranTotp($person);
+
+    $agare->forceFill(['last_active_at' => now()->subDays(60)])->save();
+
+    // Användaren godkände, men kvoten strypte verkställigheten.
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA,
+        'requested_at' => now()->subDays(30),
+        'due_at' => now()->subDay(),
+        'decided_at' => now()->subDays(2),
+    ]);
+
+    actingAs($person)
+        ->post("/settings/security/trusted-contact-requests/{$request->ulid}/retry")
+        ->assertRedirect();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_EXECUTED)
+        ->and($container->fresh()->account_id)->toBe($personkonto->id);
+});
+
+it('stänger en begäran som aldrig kan verkställas', function () {
+    [$konto, $agare] = begaranKonto();
+    [$person] = begaranPerson();
+
+    // Ett valt omfång utan containrar: ingenting finns att verkställa, och
+    // det blir inte bättre av att tiden går.
+    $kontakt = TrustedContact::factory()->accepted($person)->create([
+        'account_id' => $konto->id,
+        'scope' => TrustedContact::SCOPE_SELECTED,
+        'permission' => TrustedContact::PERMISSION_READ,
+    ]);
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_APPROVED,
+        'decided_at' => now(),
+    ]);
+
+    $outcome = app(ExecuteTrustedContactRequest::class)->handle($request, explicit: true);
+
+    // Raden stängs i stället för att ligga kvar som `approved` och blockera
+    // nya begäranden.
+    expect($outcome)->toBe(ExecuteTrustedContactRequest::OUTCOME_UNAVAILABLE)
+        ->and($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_CANCELLED);
+});
+
+it('ger ägaren rätt besked när en invändning stoppar godkännandet', function () {
+    [$konto, $agare] = begaranKonto();
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person);
+
+    EstateCase::factory()->create([
+        'account_id' => $konto->id,
+        'objection_at' => now(),
+        'closed_at' => null,
+    ]);
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now()->subDay(),
+        'due_at' => now()->addDays(29),
+    ]);
+
+    actingAs($agare)
+        ->post("/settings/security/trusted-contact-requests/{$request->ulid}/approve")
+        ->assertSessionHas('status', 'trusted-contact-request-approved-objection');
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_APPROVED);
 });
 
 it('stoppar verkställigheten när en invändning är öppen', function () {
@@ -527,6 +733,47 @@ it('låter ägaren svara från mejlets signerade länk utan att logga in', funct
 
     // Utan signaturen går länken inte.
     get('/trusted-contact-requests/'.$request->ulid.'/decide')->assertForbidden();
+});
+
+it('skickar datum som den absoluta datumformen kan läsa', function () {
+    [$konto] = begaranKonto();
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person);
+
+    $open = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now()->subDays(2),
+        'due_at' => now()->addDays(28),
+    ]);
+
+    TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_REJECTED,
+        'decided_at' => now()->subDay(),
+    ]);
+
+    $kontaktens = app(ListTrustedContacts::class)->ofUser($person)[0];
+
+    // `due_at` och cooldownen är tidsstämplar. Skickades de som `Y-m-d` gav
+    // den relativa formen ingenting, och skickas de som ett DATE kan den
+    // absoluta formen inte läsa dem.
+    expect($kontaktens['request']['due_at'])->toBe($open->due_at->toIso8601String())
+        ->and($kontaktens['cooldown_until'])->toMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/');
+
+    // Vyerna formaterar ett ögonblick, inte en förfallodag: den relativa
+    // formen läser bara `Y-m-d` och dessutom orden "on In 24 days" är fel i
+    // meningen den hamnar i.
+    foreach ([
+        'components/Settings/TrustedContactSection.vue',
+        'components/Settings/TrustedContactOfSection.vue',
+        'pages/TrustedContacts/Decision.vue',
+    ] as $fil) {
+        $kod = File::get(resource_path("js/{$fil}"));
+
+        expect($kod)->toContain('absoluteDateTime');
+        expect($kod)->not->toContain('dueDate(');
+    }
 });
 
 it('gör inte typen till en webhooktyp', function () {

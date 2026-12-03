@@ -122,14 +122,20 @@ class TrustedContactDecisionController extends Controller
             ]);
         }
 
-        return back()->with(
-            'status',
-            $decision === 'approve'
-                ? ($outcome === ExecuteTrustedContactRequest::OUTCOME_EXECUTED
-                    ? 'trusted-contact-request-executed'
-                    : 'trusted-contact-request-blocked')
-                : 'trusted-contact-request-rejected',
-        );
+        if ($decision === 'reject') {
+            return back()->with('status', 'trusted-contact-request-rejected');
+        }
+
+        // Ägarens egna besked per utfall. Kvotstoppet gäller KONTAKTENS
+        // konto, och en invändning är inte samma sak som en kvot — ett enda
+        // "det finns inte plats i ditt konto" vore fel om båda.
+        return back()->with('status', match ($outcome) {
+            ExecuteTrustedContactRequest::OUTCOME_EXECUTED => 'trusted-contact-request-executed',
+            ExecuteTrustedContactRequest::OUTCOME_BLOCKED_BY_QUOTA => 'trusted-contact-request-approved-blocked',
+            ExecuteTrustedContactRequest::OUTCOME_OBJECTION => 'trusted-contact-request-approved-objection',
+            ExecuteTrustedContactRequest::OUTCOME_SKIPPED => 'trusted-contact-request-not-open',
+            default => 'trusted-contact-request-owner-unavailable',
+        });
     }
 
     private function reject(

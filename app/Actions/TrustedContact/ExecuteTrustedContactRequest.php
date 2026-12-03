@@ -25,12 +25,15 @@ use Illuminate\Support\Facades\DB;
  * dödsfall]] § 4–5 och § 8 samt [[Konton och åtkomst]]
  * § trusted_contact_request (issue 589).
  *
- * **Aktivitet stoppar automatiken, inte ett uttryckligt svar.** En `pending`
- * begäran som jobbet plockar när `due_at` passerats verkställs bara om
+ * **Aktivitet stoppar automatiken, inte ett uttryckligt svar.** En öppen
+ * begäran som prövas utan ett svar — `pending` när jobbet plockar den, eller
+ * `blocked_by_quota` när kontakten försöker igen — verkställs bara om
  * användarens `last_active_at` inte är senare än `requested_at`. Har hon varit
  * aktiv går begäran till `awaiting_approval` i stället. Ett godkännande från
  * säkerhetssidan eller mejlet (`$explicit = true`) hoppar över den
- * prövningen — det är svaret prövningen väntade på.
+ * prövningen — det är svaret prövningen väntade på. Ett nytt försök efter
+ * kvotstopp är inte ett sådant svar: `explicit` sätts bara när `decided_at`
+ * finns.
  *
  * **En öppen invändning stoppar allt.** Frågan ställs över alla kontots öppna
  * `estate_case` genom App\Actions\Estate\EstateRequirements, samma
@@ -126,6 +129,7 @@ class ExecuteTrustedContactRequest
             : [
                 TrustedContactRequest::STATUS_PENDING,
                 TrustedContactRequest::STATUS_APPROVED,
+                TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA,
             ];
 
         if (! in_array($locked->status, $allowed, true)) {
@@ -149,9 +153,14 @@ class ExecuteTrustedContactRequest
             ->lockForUpdate()
             ->firstOrFail();
 
-        // § 4: har användaren varit aktiv efter begäran? Frågan gäller bara
-        // den automatiska vägen. Ett uttryckligt godkännande är svaret.
-        if (! $explicit && $locked->status === TrustedContactRequest::STATUS_PENDING) {
+        // § 4: har användaren varit aktiv efter begäran? Frågan gäller varje
+        // väg utan ett uttryckligt svar — också ett nytt försök sedan kvoten
+        // strypt begäran, som inte är användarens ja. Ett uttryckligt
+        // godkännande är svaret.
+        if (! $explicit && in_array($locked->status, [
+            TrustedContactRequest::STATUS_PENDING,
+            TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA,
+        ], true)) {
             $lastActive = $this->ownerActivity($account);
 
             if ($lastActive !== null && $lastActive->gt($locked->requested_at)) {
@@ -171,7 +180,7 @@ class ExecuteTrustedContactRequest
         $contactUser = User::query()->find($contact->contact_user_id);
 
         if ($contactUser === null) {
-            return self::OUTCOME_UNAVAILABLE;
+            return $this->markUnavailable($locked);
         }
 
         $containers = $contact->containersInScope()
@@ -179,14 +188,14 @@ class ExecuteTrustedContactRequest
             ->values();
 
         if ($containers->isEmpty()) {
-            return self::OUTCOME_UNAVAILABLE;
+            return $this->markUnavailable($locked);
         }
 
         if ($contact->permission === TrustedContact::PERMISSION_TRANSFER) {
             $toAccount = RequestAccountExport::personalAccountFor($contactUser);
 
             if ($toAccount === null || (int) $toAccount->getKey() === (int) $account->getKey()) {
-                return self::OUTCOME_UNAVAILABLE;
+                return $this->markUnavailable($locked);
             }
 
             $this->transferContainers($account, $toAccount, $containers);
@@ -194,7 +203,7 @@ class ExecuteTrustedContactRequest
             $owner = $this->ownerOf($account);
 
             if ($owner === null) {
-                return self::OUTCOME_UNAVAILABLE;
+                return $this->markUnavailable($locked);
             }
 
             $this->grantRead($contactUser, $owner, $containers);
@@ -252,8 +261,12 @@ class ExecuteTrustedContactRequest
 
     /**
      * Läsrätten, en `container_access` per container som ännu inte har en
-     * giltig rad för personen. `guest` är presentationsslaget: kontakten är
-     * inte medlem i kontot, och nivån `read` är det som avgör behörigheten.
+     * giltig CONTAINERBRED rad för personen. En itemgrant (ADR-0028) eller en
+     * tidsbegränsad rad ger inte den läsrätt begäran gäller, så frågan
+     * filtrerar på `item_id` och `expires_at` — annars kunde begäran bli
+     * `executed` utan att någon containerbred rätt skapats. `guest` är
+     * presentationsslaget: kontakten är inte medlem i kontot, och nivån
+     * `read` är det som avgör behörigheten.
      *
      * @param  Collection<int, Container>  $containers
      */
@@ -264,6 +277,10 @@ class ExecuteTrustedContactRequest
                 ->where('container_id', $container->getKey())
                 ->where('grantee_type', 'user')
                 ->where('grantee_id', $contactUser->getKey())
+                // Containerbred och utan utgång: en itemgrant och en
+                // tidsbegränsad rad är inte den rätt begäran gäller.
+                ->whereNull('item_id')
+                ->whereNull('expires_at')
                 ->valid()
                 ->exists();
 
@@ -315,7 +332,23 @@ class ExecuteTrustedContactRequest
         $contact?->contactUser?->notify(new TrustedContactRequestDecidedNotification(
             TrustedContactRequestDecidedNotification::EXECUTED,
             $contact->account->name,
+            $contact->permission,
         ));
+    }
+
+    /**
+     * Begäran kan inte verkställas och kan inte bli det av att tiden går —
+     * mottagaren, containrarna eller ett målkonto saknas. Raden stängs i
+     * stället för att ligga kvar som `approved` och prövas varje dag utan att
+     * något händer: en öppen rad blockerar nya begäranden, och kontakten kan
+     * göra en ny när hindret är borta.
+     */
+    private function markUnavailable(TrustedContactRequest $request): string
+    {
+        $request->status = TrustedContactRequest::STATUS_CANCELLED;
+        $request->save();
+
+        return self::OUTCOME_UNAVAILABLE;
     }
 
     /**

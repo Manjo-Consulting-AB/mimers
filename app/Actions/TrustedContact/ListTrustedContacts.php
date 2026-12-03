@@ -142,7 +142,10 @@ class ListTrustedContacts
                     'containers' => $contact->containers->pluck('name')->values()->all(),
                     'request' => $this->presentRequest($open),
                     'can_request' => $open === null && $cooldown === null,
-                    'cooldown_until' => $cooldown?->toDateString(),
+                    // En tidsstämpel, inte ett DATE: vyn skriver den med
+                    // `absoluteDateTime()` — en relativ dag ("after In 30
+                    // days") är fel i meningen den hamnar i.
+                    'cooldown_until' => $cooldown?->toIso8601String(),
                 ];
             })
             ->values()

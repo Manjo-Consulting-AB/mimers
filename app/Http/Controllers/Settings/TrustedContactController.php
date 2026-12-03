@@ -257,14 +257,29 @@ class TrustedContactController extends Controller
             ]);
         }
 
-        $outcome = $executeTrustedContactRequest->handle($row, explicit: true);
+        try {
+            // Ett nytt försök är bara ett uttryckligt svar när användaren har
+            // godkänt begäran. Har hon inte det prövas aktiviteten som på den
+            // automatiska vägen: en rad som blockerades på kvoten kan inte
+            // kringgå § 4 genom att kontakten frigör utrymme och trycker igen.
+            $outcome = $executeTrustedContactRequest->handle(
+                $row,
+                explicit: $row->decided_at !== null,
+            );
+        } catch (ApiException $exception) {
+            throw ValidationException::withMessages([
+                'trusted_contact' => $translator->message($exception),
+            ]);
+        }
 
-        return back()->with(
-            'status',
-            $outcome === ExecuteTrustedContactRequest::OUTCOME_EXECUTED
-                ? 'trusted-contact-request-executed'
-                : 'trusted-contact-request-blocked',
-        );
+        return back()->with('status', match ($outcome) {
+            ExecuteTrustedContactRequest::OUTCOME_EXECUTED => 'trusted-contact-request-executed',
+            ExecuteTrustedContactRequest::OUTCOME_BLOCKED_BY_QUOTA => 'trusted-contact-request-blocked',
+            ExecuteTrustedContactRequest::OUTCOME_AWAITING_APPROVAL => 'trusted-contact-request-awaiting',
+            ExecuteTrustedContactRequest::OUTCOME_OBJECTION => 'trusted-contact-request-objection',
+            ExecuteTrustedContactRequest::OUTCOME_SKIPPED => 'trusted-contact-request-not-open',
+            default => 'trusted-contact-request-unavailable',
+        });
     }
 
     /**
