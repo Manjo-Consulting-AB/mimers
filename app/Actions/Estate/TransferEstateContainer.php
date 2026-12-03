@@ -27,8 +27,12 @@ use InvalidArgumentException;
  * `audit_log`. Skillnaden är `meta.via = 'estate_case'`, som skiljer
  * dödsboets byte från en betrodd kontakts och från ett vanligt ägarbyte.
  *
- * **Mottagaren måste ha ett konto.** Adressen slås upp mot `user`; en adress
- * utan konto är ett fel, inte en väntande inbjudan. Mottagarkontot är
+ * **Mottagaren måste ha ett konto med bekräftad adress.** Adressen slås upp
+ * mot `user`; en adress utan konto är ett fel, inte en väntande inbjudan.
+ * Adressen måste dessutom vara verifierad: annars kunde den som registrerat
+ * någon annans adress utan att kunna öppna brevlådan få boets container.
+ * Resten av ägarbytet ställer samma krav för att koppla en adress till en
+ * person ([[Konton och åtkomst]] § ownership_transfer). Mottagarkontot är
  * personens eget personkonto, samma uppslag som App\Actions\Export\
  * RequestAccountExport använder.
  *
@@ -73,7 +77,8 @@ class TransferEstateContainer
      *                                  ärendet är stängt, kontot inte är
      *                                  bekräftat, en invändning är öppen,
      *                                  containern inte hör till kontot, är en
-     *                                  inbox eller mottagaren saknar konto;
+     *                                  inbox, mottagaren saknar konto eller
+     *                                  inte har bekräftat sin adress;
      *                                  ingenting har då skrivits.
      * @throws ApiException när ägarbytet nekas av samma regler som en vanlig
      *                      accept — kvot, fryst konto eller tvåfaktorskrav.
@@ -127,6 +132,13 @@ class TransferEstateContainer
 
             if ($recipient === null) {
                 throw new InvalidArgumentException("Inget Mimers-konto har adressen {$toEmail}.");
+            }
+
+            // En obekräftad adress får inte bära ett ägarbyte. Annars kunde
+            // den som registrerat någon annans adress utan att kunna öppna
+            // brevlådan få boets container, och bytet kan inte ångras.
+            if (! $recipient->hasVerifiedEmail()) {
+                throw new InvalidArgumentException("Mottagaren {$toEmail} har inte bekräftat sin e-postadress.");
             }
 
             $toAccount = RequestAccountExport::personalAccountFor($recipient);

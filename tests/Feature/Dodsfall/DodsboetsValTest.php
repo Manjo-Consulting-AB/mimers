@@ -440,6 +440,29 @@ it('estate:transfer nekar en mottagare som saknar konto', function () {
         ->and(OwnershipTransfer::query()->count())->toBe(0);
 });
 
+it('estate:transfer nekar en mottagare som inte har bekräftat sin adress', function () {
+    [$konto, $person, $container] = dodsvalAvliden();
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    $mottagare->forceFill([
+        'email' => 'obekraftad@example.com',
+        'email_verified_at' => null,
+    ])->save();
+
+    [$utgang] = dodsvalKor('estate:transfer', $arende, [
+        '--container' => $container->ulid,
+        '--to' => 'obekraftad@example.com',
+    ]);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and($container->refresh()->account_id)->toBe($konto->id)
+        ->and(OwnershipTransfer::query()->count())->toBe(0)
+        ->and($arende->refresh()->events()->where('type', 'transferred')->exists())->toBeFalse();
+
+    expect($mottagarKonto)->not->toBeNull();
+});
+
 it('estate:transfer nekar en inbox', function () {
     [$konto, $person] = dodsvalAvliden();
     $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
@@ -755,6 +778,24 @@ it('medlemmarna får beskedet tre månader före raderingen, bara en gång', fun
 
     // Kontot raderas inte före sexmånaderstaket.
     expect(Account::query()->whereKey($konto->id)->exists())->toBeTrue();
+});
+
+it('beskedet går inte ut före tre månader efter bekräftelsen', function () {
+    [$konto, $person, $container] = dodsvalAvliden(2);
+    dodsvalArende($konto, $person);
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    beviljaAccess($container, $mottagare, 'read', 'guest');
+
+    app(DeletesDeceasedAccounts::class)->handle();
+
+    expect(Notification::query()
+        ->where('type', NotifyDeceasedDeletionAhead::TYPE)
+        ->where('user_id', $mottagare->id)
+        ->exists())->toBeFalse()
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue();
+
+    expect($mottagarKonto)->not->toBeNull();
 });
 
 it('beskedet går inte till kontots egna medlemmar', function () {
