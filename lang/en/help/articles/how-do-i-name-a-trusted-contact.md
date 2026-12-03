@@ -38,7 +38,7 @@ We tell you at once in every channel, then remind you every seventh day, and sen
 - **Transfer** creates an ownership transfer with the same rules as any other transfer. The contact's own plan must have room for the containers. There is no new-customer bonus. **An executed transfer cannot be undone** — if you come back, the new owner can invite you.
 - **Read** gives the contact read access. It lasts only as long as the account exists; if the account is deleted, the access goes with the containers.
 
-A request that does not fit in the contact's quota is not carried out. The contact is told, can free up space or upgrade, and try again.
+A request that does not fit in the contact's quota is not carried out. It then shows as waiting for room in the contact's settings, where the contact can try again after freeing up space or upgrading.
 
 If an estate case has been opened, an objection in that case stops the request until the objection is withdrawn.
 

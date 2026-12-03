@@ -58,7 +58,7 @@ A document **issued or certified by a court, a notary or an authority** that nam
 
 Examples:
 
-- **Sweden:** a *bouppteckning* with a power of attorney from all the heirs, or an appointment as *boutredningsman* or *testamentsexekutor*.
+- **Sweden:** a *bouppteckning* with a power of attorney from all the parties to the estate (*dödsbodelägare*), or an appointment as *boutredningsman* or *testamentsexekutor*.
 - **EU (except Denmark and Ireland):** the **European Certificate of Succession** (*europeiskt arvsintyg*). National documents such as the German *Erbschein* or the French *acte de notoriété* are also accepted.
 - **United Kingdom:** *Grant of Probate* or *Letters of Administration* in England and Wales, and *Confirmation* in Scotland.
 - **United States:** *Letters Testamentary* or *Letters of Administration* from a court. For small estates, a *small estate affidavit* is often enough.
