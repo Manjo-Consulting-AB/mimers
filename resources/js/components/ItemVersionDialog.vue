@@ -188,9 +188,8 @@ const rows = computed(() => {
         rows.push({
             key: `field:${field.id}`,
             label: field.label,
-            value: field.type === 'boolean'
-                ? formatFieldValue(field, formatLocale.value, t)
-                : empty(field.value),
+            /* Alla typer, inte bara ja/nej: tal och datum följer formatet. */
+            value: formatFieldValue(field, formatLocale.value, t) ?? t('item.version.empty'),
             changed: field.type === 'boolean'
                 ? isChecked(field.value) !== isChecked(current)
                 : (field.value ?? null) !== current,

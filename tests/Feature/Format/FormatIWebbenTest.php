@@ -65,6 +65,26 @@ function formatIDatumKör(string $skript): string
     return implode("\n", $rader);
 }
 
+/** Kör en snutt mot presentationsmodulen för egna fält. */
+function formatIFaltKör(string $skript): string
+{
+    $kod = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const f = await import(pathToFileURL('
+            .json_encode(resource_path('js/components/fields/fieldPresentation.js'), JSON_UNESCAPED_SLASHES).').href);',
+        $skript,
+    ]);
+
+    $rader = [];
+    $status = 0;
+
+    exec('node --input-type=module -e '.escapeshellarg($kod).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    return implode("\n", $rader);
+}
+
 /*
  * Strängen som `Intl` ger för svenska innehåller hårda mellanslag (U+00A0),
  * medan exemplen i ADR-0114 skrivs med vanliga. Provet jämför det läsaren
@@ -112,6 +132,42 @@ it('formaterar belopp och numeriska datum i amerikanskt format', function () {
 
     expect(formatINormalisera($belopp))->toBe('SEK 33,100.00')
         ->and($datum)->toBe('12/2/2026');
+});
+
+/*
+ * Versionens egenfält gick tidigare bara genom formatet när de var ja/nej;
+ * tal och datum stod som råa lagrade strängar (punkt som decimaltecken och
+ * `2026-12-02`) medan samma fält på itemets översikt följde formatet. Nu går
+ * alla typer genom `formatFieldValue()`, och ett tomt värde blir radens ord.
+ * Jämförelsen `changed` görs fortsatt på råvärdena.
+ */
+it('formaterar versionens egenfält efter typ och format', function () {
+    $källa = formatIKodUtanKommentarer(
+        File::get(resource_path('js/components/ItemVersionDialog.vue')),
+    );
+
+    expect($källa)->toContain('formatFieldValue(field, formatLocale.value, t)')
+        ->and($källa)->not->toContain('empty(field.value)');
+
+    $svar = json_decode(formatIFaltKör(implode('', [
+        'const t = (key) => key;',
+        'process.stdout.write(JSON.stringify({',
+        'datum: f.formatFieldValue({ type: "date", value: "2026-12-02" }, "sv-SE", t),',
+        'datumUs: f.formatFieldValue({ type: "date", value: "2026-12-02" }, "en-US", t),',
+        'tal: f.formatFieldValue({ type: "number", value: "1985.5" }, "sv-SE", t),',
+        'talUs: f.formatFieldValue({ type: "number", value: "1985.5" }, "en-US", t),',
+        'tomt: f.formatFieldValue({ type: "text", value: null }, "sv-SE", t),',
+        '}));',
+    ])), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($svar)->toBe([
+        'datum' => '2026-12-02',
+        'datumUs' => '12/2/2026',
+        'tal' => '1985,5',
+        'talUs' => '1985.5',
+        // Raden faller tillbaka på `item.version.empty`.
+        'tomt' => null,
+    ]);
 });
 
 /*
