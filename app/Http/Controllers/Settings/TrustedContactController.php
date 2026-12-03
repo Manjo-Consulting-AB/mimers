@@ -214,8 +214,15 @@ class TrustedContactController extends Controller
         try {
             $requestTrustedContactAccess->handle($user, $contact, $request->ip(), $request->userAgent());
         } catch (ApiException $exception) {
+            // Ägarbytet kräver TOTP, och en passkey räcker inte: en egen
+            // mening, annars säger felet åt henne att logga in med passkey.
+            $message = $exception->errorCode() === 'trusted_contact.two_factor_required'
+                && ($exception->data()['requires'] ?? null) === 'totp'
+                ? (string) trans('ui.error.trusted_contact.two_factor_totp_required')
+                : $translator->message($exception);
+
             throw ValidationException::withMessages([
-                'trusted_contact' => $translator->message($exception),
+                'trusted_contact' => $message,
             ]);
         }
 
@@ -277,6 +284,7 @@ class TrustedContactController extends Controller
             ExecuteTrustedContactRequest::OUTCOME_BLOCKED_BY_QUOTA => 'trusted-contact-request-blocked',
             ExecuteTrustedContactRequest::OUTCOME_AWAITING_APPROVAL => 'trusted-contact-request-awaiting',
             ExecuteTrustedContactRequest::OUTCOME_OBJECTION => 'trusted-contact-request-objection',
+            ExecuteTrustedContactRequest::OUTCOME_HELD => 'trusted-contact-request-held',
             ExecuteTrustedContactRequest::OUTCOME_SKIPPED => 'trusted-contact-request-not-open',
             default => 'trusted-contact-request-unavailable',
         });

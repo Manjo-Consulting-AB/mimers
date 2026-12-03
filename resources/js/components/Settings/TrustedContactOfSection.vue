@@ -98,14 +98,11 @@ function requestText(contact) {
         return t('settings.security.trusted_contact_of.request_blocked');
     }
 
-    if (request.status === 'rejected') {
-        return contact.cooldown_until
-            ? t('settings.security.trusted_contact_of.request_rejected', { date: absoluteDateTime(contact.cooldown_until) })
-            : t('settings.security.trusted_contact_of.request_rejected', { date: '' });
-    }
-
-    if (request.status === 'executed') {
-        return t('settings.security.trusted_contact_of.request_executed');
+    // Godkänd men inte verkställd. `request` är bara en öppen rad, så
+    // `rejected` och `executed` kommer aldrig hit; cooldownen visas i
+    // grenen ovan.
+    if (request.status === 'approved') {
+        return t('settings.security.trusted_contact_of.request_approved');
     }
 
     return t('settings.security.trusted_contact_of.request_pending', { date: absoluteDateTime(request.due_at) });

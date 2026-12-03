@@ -133,6 +133,7 @@ class TrustedContactDecisionController extends Controller
             ExecuteTrustedContactRequest::OUTCOME_EXECUTED => 'trusted-contact-request-executed',
             ExecuteTrustedContactRequest::OUTCOME_BLOCKED_BY_QUOTA => 'trusted-contact-request-approved-blocked',
             ExecuteTrustedContactRequest::OUTCOME_OBJECTION => 'trusted-contact-request-approved-objection',
+            ExecuteTrustedContactRequest::OUTCOME_HELD => 'trusted-contact-request-approved-held',
             ExecuteTrustedContactRequest::OUTCOME_SKIPPED => 'trusted-contact-request-not-open',
             default => 'trusted-contact-request-owner-unavailable',
         });

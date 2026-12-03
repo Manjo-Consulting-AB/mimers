@@ -28,8 +28,11 @@ use Illuminate\Support\Facades\DB;
  * **Aktivitet stoppar automatiken, inte ett uttryckligt svar.** En öppen
  * begäran som prövas utan ett svar — `pending` när jobbet plockar den, eller
  * `blocked_by_quota` när kontakten försöker igen — verkställs bara om
- * användarens `last_active_at` inte är senare än `requested_at`. Har hon varit
- * aktiv går begäran till `awaiting_approval` i stället. Ett godkännande från
+ * användarens `last_active_at` ligger mer än ACTIVITY_RESOLUTION_HOURS före
+ * `requested_at`. Kolumnen skrivs strypt till ett dygn, så en aktivitet strax
+ * efter begäran kan stå kvar med ett värde strax före den. Ett ägarbyte går
+ * inte att ångra (§ 5): vid osäkerhet slår spärren till för mycket, aldrig
+ * för lite. Har hon varit aktiv går begäran till `awaiting_approval` i stället. Ett godkännande från
  * säkerhetssidan eller mejlet (`$explicit = true`) hoppar över den
  * prövningen — det är svaret prövningen väntade på. Ett nytt försök efter
  * kvotstopp är inte ett sådant svar: `explicit` sätts bara när `decided_at`
@@ -46,8 +49,15 @@ use Illuminate\Support\Facades\DB;
  * `meta.via = 'trusted_contact'`. Ryms inte containern i kontaktens konto
  * kastar accepten en `quota.*`-kod; den fångas här och begäran blir
  * `blocked_by_quota`, så kontakten kan frigöra utrymme och försöka igen.
- * Allt annat rullar tillbaka och lämnar begäran orörd — ett fel som inte är
- * en kvot ska inte se ut som en kvot.
+ *
+ * **Andra hinder i ägarbytet håller kvar begäran.** Saknar kontakten TOTP,
+ * är hennes konto fryst eller står containern under rättslig spärr kastar
+ * accepten en av HELD_CODES. Den fångas som kvoten men blir OUTCOME_HELD:
+ * begäran står kvar i sin status (`pending` eller `approved`) och jobbet
+ * prövar den igen varje timme, precis som vid en invändning. Det är ett
+ * väntat hinder, inget fel, så ingenting loggas. Allt annat rullar tillbaka
+ * och lämnar begäran orörd — ett fel som inte är en kvot ska inte se ut som
+ * en kvot.
  *
  * **Läsrätten lever så länge kontot lever.** `read` skapar en
  * `container_access` med nivån `read` och ägaren som `granted_by_user_id`.
@@ -67,6 +77,34 @@ class ExecuteTrustedContactRequest
 
     /** En invändning i ett dödsboärende stoppade verkställigheten. */
     public const OUTCOME_OBJECTION = 'objection';
+
+    /**
+     * Ägarbytet stoppades av ett hinder som inte är en kvot (HELD_CODES).
+     * Begäran står kvar i sin status och prövas igen nästa körning.
+     */
+    public const OUTCOME_HELD = 'held';
+
+    /**
+     * Felkoderna från App\Actions\OwnershipTransfer\AcceptOwnershipTransfer
+     * som håller kvar begäran i stället för att rulla tillbaka den. De två
+     * första kan kontakten häva själv (slå på TOTP, låsa upp kontot); spärren
+     * hävs av personalen.
+     */
+    public const HELD_CODES = [
+        'transfer.recipient_two_factor_required',
+        'transfer.account_frozen',
+        'transfer.legal_hold',
+    ];
+
+    /**
+     * Upplösningen i `user.last_active_at`. Kolumnen skrivs strypt — högst en
+     * gång per App\Actions\User\RecordActivity `WRITE_INTERVAL_HOURS` — så
+     * värdet kan ligga upp till så många timmar efter den senaste verkliga
+     * aktiviteten. Användaren räknas som aktiv efter begäran när
+     * `last_active_at > requested_at − ACTIVITY_RESOLUTION_HOURS`
+     * ([[ADR-0112 Konto efter dödsfall]] § 4).
+     */
+    public const ACTIVITY_RESOLUTION_HOURS = 24;
 
     /** Raden är inte längre öppen, eller kontakten har återkallats. */
     public const OUTCOME_SKIPPED = 'skipped';
@@ -114,6 +152,12 @@ class ExecuteTrustedContactRequest
                 $this->markBlocked($request);
 
                 return self::OUTCOME_BLOCKED_BY_QUOTA;
+            }
+
+            // Transaktionen har rullats tillbaka, så raden står kvar i den
+            // status den hade. Inget Log::error: hindret är väntat.
+            if (in_array($exception->errorCode(), self::HELD_CODES, true)) {
+                return self::OUTCOME_HELD;
             }
 
             throw $exception;
@@ -190,7 +234,11 @@ class ExecuteTrustedContactRequest
         ], true)) {
             $lastActive = $this->ownerActivity($account);
 
-            if ($lastActive !== null && $lastActive->gt($locked->requested_at)) {
+            // Strypningen gör värdet upp till ett dygn för gammalt, se
+            // ACTIVITY_RESOLUTION_HOURS.
+            $threshold = $locked->requested_at->copy()->subHours(self::ACTIVITY_RESOLUTION_HOURS);
+
+            if ($lastActive !== null && $lastActive->gt($threshold)) {
                 $locked->status = TrustedContactRequest::STATUS_AWAITING_APPROVAL;
                 $locked->save();
 

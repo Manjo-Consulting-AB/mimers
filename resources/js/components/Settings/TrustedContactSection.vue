@@ -115,6 +115,12 @@ function requestText(contact) {
         return t('settings.security.trusted_contacts.request_blocked');
     }
 
+    // Godkänd men inte verkställd: en invändning eller ett hinder i
+    // kontaktens konto håller kvar den. "Tar effekt den …" vore fel här.
+    if (request.status === 'approved') {
+        return t('settings.security.trusted_contacts.request_approved');
+    }
+
     return t('settings.security.trusted_contacts.request_due', {
         // `due_at` är en tidsstämpel; den relativa formen läser bara ett
         // DATE och hade gett texten `null`. Den absoluta formen är rätt för

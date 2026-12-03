@@ -14,8 +14,10 @@ use Illuminate\Support\Facades\DB;
  * och App\Actions\TrustedContact\ExecuteTrustedContactRequest körs med
  * `$explicit = true`: aktivitetsprövningen hoppas över, eftersom svaret är
  * just det prövningen väntade på. Verkställigheten lämnar antingen `executed`
- * eller `blocked_by_quota`; en öppen invändning lämnar raden `approved`, och
- * jobbet prövar den igen när invändningen hävs.
+ * eller `blocked_by_quota`; en öppen invändning eller ett hinder i kontaktens
+ * konto (ExecuteTrustedContactRequest::OUTCOME_HELD — TOTP saknas, kontot är
+ * fryst, rättslig spärr) lämnar raden `approved`, och jobbet prövar den igen
+ * varje timme. Utfallet returneras; ett hinder kastas aldrig härifrån.
  *
  * **Bara en öppen begäran kan godkännas.** Är raden redan verkställd, nekad
  * eller avbruten finns ingenting att säga ja till.

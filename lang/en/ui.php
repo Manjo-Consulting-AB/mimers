@@ -892,6 +892,7 @@ return [
         'recorded_reject' => 'The request has been declined.',
         'recorded_blocked' => 'The request was approved, but it is still waiting: there is not enough room in the contact\'s account.',
         'recorded_objection' => 'The request was approved, but an objection in an estate case stops it for now.',
+        'recorded_held' => 'The request was approved, but it is still waiting: the contact\'s account cannot receive the container yet.',
         // Fynden i granskningen 2026-12-03: ett utfall som inte är ett ja får
         // aldrig läsas som ett. `unavailable` stänger raden på servern, så
         // kontakten kan göra en ny begäran när hindret är borta.
@@ -982,10 +983,12 @@ return [
         // kvotstoppet gav ägaren en falsk mening.
         'trusted-contact-request-awaiting' => 'The account has been used since the request, so the owner has to approve it.',
         'trusted-contact-request-objection' => 'Your request is still waiting: an objection in an estate case stops it for now.',
+        'trusted-contact-request-held' => 'Your request is still waiting: your account cannot receive the container yet. It is tried again automatically once that is resolved.',
         'trusted-contact-request-unavailable' => 'Your request could not be carried out. The account or the containers are no longer available.',
         'trusted-contact-request-not-open' => 'The request is no longer open.',
         'trusted-contact-request-approved-blocked' => 'The request was approved, but it is still waiting: there is not enough room in the contact\'s account.',
         'trusted-contact-request-approved-objection' => 'The request was approved, but an objection in an estate case stops it for now.',
+        'trusted-contact-request-approved-held' => 'The request was approved, but it is still waiting: the contact\'s account cannot receive the container yet.',
         'trusted-contact-request-owner-unavailable' => 'The request could not be carried out. The contact or the containers are no longer available.',
 
         // Issue 380 · [[ADR-0076 Profilbilden]]. Two codes and not one:
@@ -1241,6 +1244,7 @@ return [
             // Issue 589 · begäran och svaret.
             'two_factor_required' => 'Turn on two-factor authentication, or sign in with a passkey, before you ask for access.',
             'request_open' => 'A request from this contact is already waiting.',
+            'two_factor_totp_required' => 'One of these containers requires an authenticator app. Turn on two-factor authentication with an authenticator app before you ask for access; a passkey is not enough here.',
             'request_cooldown' => 'The last request was declined. You can ask again after :available_at.',
             'request_not_open' => 'This request has already been answered or is no longer open.',
         ],
@@ -1982,6 +1986,7 @@ return [
                 'request_due' => 'If you do nothing, it takes effect on :date.',
                 'request_awaiting' => 'You have used the account since the request was made, so it waits for your answer.',
                 'request_blocked' => 'The request is waiting for room in the contact\'s account.',
+                'request_approved' => 'Approved, waiting for an obstacle to be removed.',
                 'approve' => 'Approve',
                 'reject' => 'Decline',
             ],
@@ -2012,8 +2017,7 @@ return [
                 'request_pending' => 'A request is waiting. It takes effect on :date unless the account is used before then.',
                 'request_awaiting' => 'The account has been used since your request. The owner has to approve it.',
                 'request_blocked' => 'There is not enough room in your account. Free up space and try again.',
-                'request_rejected' => 'Your request was declined. You can ask again after :date.',
-                'request_executed' => 'Your request has been carried out.',
+                'request_approved' => 'Approved, waiting for an obstacle to be removed.',
                 'request_cooldown' => 'You can ask again after :date.',
                 'two_factor_required' => 'Turn on two-factor authentication, or sign in with a passkey, before you ask for access.',
                 'request_open' => 'A request is already waiting.',

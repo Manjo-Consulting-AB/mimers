@@ -1,9 +1,12 @@
 <?php
 
+use App\Actions\Account\DeleteAccount;
 use App\Actions\Notification\CreateNotification;
 use App\Actions\TrustedContact\ExecuteTrustedContactRequest;
 use App\Actions\TrustedContact\ListTrustedContacts;
 use App\Actions\TrustedContact\RejectTrustedContactRequest;
+use App\Actions\TrustedContact\RequestTrustedContactAccess;
+use App\Actions\User\DeleteUser;
 use App\Console\ExecutesTrustedContactRequests;
 use App\Exceptions\Api\ApiException;
 use App\Mail\NotificationMail;
@@ -24,6 +27,7 @@ use App\Models\UsageCounter;
 use App\Models\User;
 use App\Models\WebhookEndpoint;
 use App\Notifications\TrustedContactRequestDecidedNotification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
@@ -864,4 +868,206 @@ it('skickar datum som den absoluta datumformen kan läsa', function () {
 it('gör inte typen till en webhooktyp', function () {
     expect(WebhookEndpoint::EVENT_TYPES)
         ->not->toContain(NotificationModel::TYPE_TRUSTED_CONTACT_REQUESTED);
+});
+
+/*
+ * Arkitektens svar, punkt 1: `last_active_at` skrivs strypt till ett dygn,
+ * så "aktiv efter begäran" prövas mot `requested_at − 24 h`.
+ */
+it('räknar en aktivitet inom strypningens dygn före begäran som aktivitet', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER, waitDays: 7);
+
+    // Ägaren är aktiv kl. 09 och värdet skrivs. Senare aktivitet samma dygn
+    // stryps och syns aldrig i kolumnen.
+    travelTo(now()->startOfDay()->setTime(9, 0));
+    $agare->forceFill(['last_active_at' => now()])->save();
+
+    // Begäran kl. 10.
+    travelTo(now()->setTime(10, 0));
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now(),
+        'due_at' => now()->addDays(7),
+    ]);
+
+    // due_at passeras utan ny skrivning.
+    travel(8)->days();
+    begaranKörJobbet();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_AWAITING_APPROVAL)
+        ->and($container->fresh()->account_id)->toBe($konto->id)
+        ->and(OwnershipTransfer::query()->count())->toBe(0);
+});
+
+it('verkställer när den senaste aktiviteten ligger mer än ett dygn före begäran', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person, $personkonto] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now()->subDays(30),
+        'due_at' => now()->subMinute(),
+    ]);
+
+    $agare->forceFill([
+        'last_active_at' => now()->subDays(30)->subHours(ExecuteTrustedContactRequest::ACTIVITY_RESOLUTION_HOURS + 1),
+    ])->save();
+
+    begaranKörJobbet();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_EXECUTED)
+        ->and($container->fresh()->account_id)->toBe($personkonto->id);
+});
+
+/*
+ * Arkitektens svar, punkt 2: hinder i ägarbytet som inte är en kvot håller
+ * kvar begäran.
+ */
+it('håller kvar begäran utan loggfel när mottagarens konto är fryst och verkställer när frysningen hävs', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person, $personkonto] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now()->subDays(30),
+        'due_at' => now()->subMinute(),
+    ]);
+
+    $agare->forceFill(['last_active_at' => now()->subDays(60)])->save();
+    $personkonto->forceFill(['status' => 'read_only'])->save();
+
+    $logg = Log::spy();
+
+    expect(app(ExecuteTrustedContactRequest::class)->handle($request))
+        ->toBe(ExecuteTrustedContactRequest::OUTCOME_HELD);
+
+    begaranKörJobbet();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_PENDING)
+        ->and($container->fresh()->account_id)->toBe($konto->id)
+        ->and(OwnershipTransfer::query()->count())->toBe(0);
+
+    $logg->shouldNotHaveReceived('error');
+
+    // Frysningen hävs; nästa körning verkställer av sig själv.
+    $personkonto->forceFill(['status' => 'active'])->save();
+
+    begaranKörJobbet();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_EXECUTED)
+        ->and($container->fresh()->account_id)->toBe($personkonto->id);
+});
+
+it('ger ägaren ett eget besked när ett godkännande hålls kvar av kontaktens konto', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person, $personkonto] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_AWAITING_APPROVAL,
+    ]);
+
+    $personkonto->forceFill(['status' => 'read_only'])->save();
+
+    actingAs($agare)
+        ->post("/settings/security/trusted-contact-requests/{$request->ulid}/approve")
+        ->assertRedirect()
+        ->assertSessionHas('status', 'trusted-contact-request-approved-held');
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_APPROVED)
+        ->and($container->fresh()->account_id)->toBe($konto->id);
+});
+
+it('nekar en ägarbytesbegäran redan vid begäran när en container kräver TOTP och kontakten bara har passkey', function () {
+    [$konto] = begaranKonto();
+    $container = begaranContainer($konto);
+    $container->forceFill(['require_two_factor' => true])->save();
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+    $kontakt->containers()->attach($container);
+    Passkey::factory()->for($person)->create();
+
+    actingAs($person)
+        ->withSession(['auth.method' => 'passkey'])
+        ->post("/settings/security/trusted-contacts/{$kontakt->ulid}/request")
+        ->assertSessionHasErrors([
+            'trusted_contact' => __('ui.error.trusted_contact.two_factor_totp_required'),
+        ]);
+
+    expect(TrustedContactRequest::query()->count())->toBe(0);
+
+    // Med bekräftad TOTP går begäran igenom.
+    begaranTotp($person);
+
+    actingAs($person)
+        ->post("/settings/security/trusted-contacts/{$kontakt->ulid}/request")
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(TrustedContactRequest::query()->count())->toBe(1);
+});
+
+/*
+ * Arkitektens svar, punkt 3: notisen skrivs i begärans transaktion, och
+ * raderingarna fälls inte av RESTRICT.
+ */
+it('skapar varken begäran eller säkerhetsloggrad när notisen kastar', function () {
+    [$konto] = begaranKonto();
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person);
+    begaranTotp($person);
+
+    app()->instance(
+        CreateNotification::class,
+        Mockery::mock(CreateNotification::class, fn ($mock) => $mock
+            ->shouldReceive('handle')
+            ->andThrow(new RuntimeException('notisen gick inte att skriva'))),
+    );
+
+    expect(fn () => app(RequestTrustedContactAccess::class)->handle($person, $kontakt))
+        ->toThrow(RuntimeException::class);
+
+    expect(TrustedContactRequest::query()->count())->toBe(0)
+        ->and(SecurityLog::query()
+            ->where('action', SecurityLog::ACTION_TRUSTED_CONTACT_REQUESTED)
+            ->exists())->toBeFalse();
+});
+
+it('raderar begärandena när ägarens konto raderas', function () {
+    [$konto] = begaranKonto();
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person);
+
+    TrustedContactRequest::factory()->create(['trusted_contact_id' => $kontakt->id]);
+
+    app(DeleteAccount::class)->handle($konto, DeleteAccount::REASON_OWNER_DELETED);
+
+    expect(DB::table('trusted_contact_request')->count())->toBe(0)
+        ->and(DB::table('trusted_contact')->where('id', $kontakt->id)->exists())->toBeFalse();
+});
+
+it('raderar begärandena när kontaktpersonen raderas', function () {
+    [$konto] = begaranKonto();
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person);
+
+    TrustedContactRequest::factory()->create(['trusted_contact_id' => $kontakt->id]);
+
+    app(DeleteUser::class)->handle($person);
+
+    expect(DB::table('trusted_contact_request')->count())->toBe(0)
+        ->and(DB::table('trusted_contact')->where('id', $kontakt->id)->exists())->toBeFalse()
+        ->and(DB::table('user')->where('id', $person->id)->exists())->toBeFalse();
 });

@@ -2,9 +2,12 @@
 
 namespace App\Actions\TrustedContact;
 
+use App\Actions\Export\RequestAccountExport;
 use App\Actions\Notification\NotifyTrustedContactRequested;
+use App\Actions\OwnershipTransfer\AcceptOwnershipTransfer;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Exceptions\Api\ApiException;
+use App\Models\Container;
 use App\Models\SecurityLog;
 use App\Models\TrustedContact;
 use App\Models\TrustedContactRequest;
@@ -24,16 +27,29 @@ use Illuminate\Support\Facades\DB;
  * TOTP, eller en webbsession som personen loggade in i med passkey. Ett
  * bärartoken eller en agent räknas aldrig som passkey-session.
  *
+ * **Ett ägarbyte som kräver TOTP prövas redan här.** Gäller begäran
+ * `transfer` och kräver någon container i omfånget tvåfaktor
+ * ([[ADR-0092 Tvåfaktor som krav för delade containrar]]), skulle
+ * App\Actions\OwnershipTransfer\AcceptOwnershipTransfer neka bytet när
+ * väntetiden löpt ut om kontaktens personkonto saknar bekräftad TOTP. En
+ * passkey-session räcker inte där, så begäran nekas nu med
+ * `trusted_contact.two_factor_required` och `data.requires = 'totp'` — i
+ * stället för att vänta i veckor och sedan hållas kvar.
+ *
  * **Högst en öppen begäran per kontakt.** Kontakten låses under prövningen,
  * så två samtidiga begäranden inte båda ser en ledig plats. Efter `rejected`
  * får kontakten begära igen tidigast 30 dagar senare; cooldownen mäts från
  * `decided_at`, inte från `updated_at`, så en senare rörd rad inte flyttar
  * fristen.
  *
- * **Raden skrivs före mejlet.** Beskedet skapas efter transaktionen: en rad
- * som rullats tillbaka får aldrig ha hunnit mejlas. Mejlet är en notisrad
- * (`trusted_contact.requested`), inte ett transaktionellt utskick — användaren
- * kan stänga av mejlet, men appkanalen följer med begäran.
+ * **Beskedet skapas i samma transaktion som raden.** Notisen är en
+ * outbox-rad (`trusted_contact.requested`) som App\Actions\Notification\
+ * CreateNotification skriver; leveransen sker först i
+ * App\Console\DeliversNotifications, efter commit. Inget mejl kan alltså gå
+ * för en rad som rullats tillbaka, och kastar notisen rullas begäran och
+ * säkerhetsloggraden tillbaka med den. Mejlet är inte ett transaktionellt
+ * utskick — användaren kan stänga av mejlet, men appkanalen följer med
+ * begäran.
  */
 class RequestTrustedContactAccess
 {
@@ -63,6 +79,10 @@ class RequestTrustedContactAccess
 
         if (! TwoFactorRequirement::satisfiedBy($contactUser)) {
             throw ApiException::make('trusted_contact.two_factor_required', [], 403);
+        }
+
+        if ($this->transferNeedsTotp($contactUser, $contact)) {
+            throw ApiException::make('trusted_contact.two_factor_required', ['requires' => 'totp'], 403);
         }
 
         $request = DB::transaction(function () use ($contact, $contactUser, $ip, $userAgent): TrustedContactRequest {
@@ -125,12 +145,33 @@ class RequestTrustedContactAccess
                 ],
             );
 
+            // Outbox-raden i samma transaktion, se klassens docblock.
+            $this->notify->handle($request, NotifyTrustedContactRequested::STAGE_REQUESTED);
+
             return $request;
         });
 
-        // Efter commit: beskedet till ägaren. Se klassens docblock.
-        $this->notify->handle($request, NotifyTrustedContactRequested::STAGE_REQUESTED);
-
         return $request;
+    }
+
+    /**
+     * Kräver ägarbytet TOTP som kontakten inte har? Se klassens docblock.
+     */
+    private function transferNeedsTotp(User $contactUser, TrustedContact $contact): bool
+    {
+        if ($contact->permission !== TrustedContact::PERMISSION_TRANSFER) {
+            return false;
+        }
+
+        $toAccount = RequestAccountExport::personalAccountFor($contactUser);
+
+        if ($toAccount === null) {
+            return false;
+        }
+
+        $needsTwoFactor = $contact->containersInScope()
+            ->contains(fn (Container $container): bool => $container->requiresTwoFactor());
+
+        return $needsTwoFactor && AcceptOwnershipTransfer::lacksTwoFactor($toAccount);
     }
 }

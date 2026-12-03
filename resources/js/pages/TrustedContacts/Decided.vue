@@ -10,8 +10,9 @@ defineOptions({ layout: AppLayout });
  * Kvittot efter mejlets svar, se [[ADR-0112 Konto efter dödsfall]] § 3 och
  * issue 589, och App\Http\Controllers\TrustedContactDecisionController.
  *
- * **Fem utfall, egna meningar.** Ett godkänt svar kan ha verkställts
- * direkt, stannat på kontaktens kvot eller stannat på en invändning; ett
+ * **Sex utfall, egna meningar.** Ett godkänt svar kan ha verkställts
+ * direkt, stannat på kontaktens kvot, stannat på en invändning eller på ett
+ * hinder i kontaktens konto (`held`: TOTP saknas, kontot är fryst); ett
  * nekande har alltid gått igenom. `unavailable` och `skipped` är de två
  * fall där ingenting kunde göras — mottagaren eller containrarna finns inte
  * längre, eller raden hann stängas någon annanstans — och då säger kvittot
@@ -43,6 +44,10 @@ const text = computed(() => {
 
     if (props.outcome === 'objection') {
         return t('trusted_contact_requests.recorded_objection');
+    }
+
+    if (props.outcome === 'held') {
+        return t('trusted_contact_requests.recorded_held');
     }
 
     if (props.outcome === 'unavailable') {
