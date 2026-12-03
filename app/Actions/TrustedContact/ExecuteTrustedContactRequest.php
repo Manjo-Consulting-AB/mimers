@@ -54,7 +54,10 @@ use Illuminate\Support\Facades\DB;
  * är hennes konto fryst eller står containern under rättslig spärr kastar
  * accepten en av HELD_CODES. Den fångas som kvoten men blir OUTCOME_HELD:
  * begäran står kvar i sin status (`pending` eller `approved`) och jobbet
- * prövar den igen varje timme, precis som vid en invändning. Det är ett
+ * prövar den igen varje timme, precis som vid en invändning. En rad som
+ * var `blocked_by_quota` — kontakten försökte igen — flyttas till `approved`
+ * när `decided_at` finns, annars till `pending`: jobbet plockar bara de två,
+ * och kvotstoppet är ändå borta när bytet nått hindret. Det är ett
  * väntat hinder, inget fel, så ingenting loggas. Allt annat rullar tillbaka
  * och lämnar begäran orörd — ett fel som inte är en kvot ska inte se ut som
  * en kvot.
@@ -80,7 +83,9 @@ class ExecuteTrustedContactRequest
 
     /**
      * Ägarbytet stoppades av ett hinder som inte är en kvot (HELD_CODES).
-     * Begäran står kvar i sin status och prövas igen nästa körning.
+     * Begäran står kvar i `pending` eller `approved` och prövas igen nästa
+     * körning; en rad som var `blocked_by_quota` flyttas dit, se
+     * releaseBlocked().
      */
     public const OUTCOME_HELD = 'held';
 
@@ -157,6 +162,8 @@ class ExecuteTrustedContactRequest
             // Transaktionen har rullats tillbaka, så raden står kvar i den
             // status den hade. Inget Log::error: hindret är väntat.
             if (in_array($exception->errorCode(), self::HELD_CODES, true)) {
+                $this->releaseBlocked($request);
+
                 return self::OUTCOME_HELD;
             }
 
@@ -451,6 +458,34 @@ class ExecuteTrustedContactRequest
             ])
             ->update([
                 'status' => TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA,
+                'updated_at' => now(),
+            ]);
+    }
+
+    /**
+     * Efter ett hinder ur HELD_CODES på en rad som stod som `blocked_by_quota`.
+     * Jobbet prövar bara `pending` och `approved`, så raden flyttas dit —
+     * `approved` när användaren har svarat (`decided_at`), annars `pending`
+     * (aktivitetsprövningen gäller då som vanligt). `due_at` har redan
+     * passerat för en rad som kommit så långt. Transaktionen har rullats
+     * tillbaka, så uppdateringen görs i en ny och bara om raden fortfarande
+     * är `blocked_by_quota`.
+     */
+    private function releaseBlocked(TrustedContactRequest $request): void
+    {
+        $row = TrustedContactRequest::query()->whereKey($request->getKey())->first();
+
+        if ($row === null || $row->status !== TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA) {
+            return;
+        }
+
+        TrustedContactRequest::query()
+            ->whereKey($row->getKey())
+            ->where('status', TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA)
+            ->update([
+                'status' => $row->decided_at !== null
+                    ? TrustedContactRequest::STATUS_APPROVED
+                    : TrustedContactRequest::STATUS_PENDING,
                 'updated_at' => now(),
             ]);
     }

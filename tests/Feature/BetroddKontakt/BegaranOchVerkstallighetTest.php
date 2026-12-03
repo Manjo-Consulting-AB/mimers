@@ -1071,3 +1071,70 @@ it('raderar begärandena när kontaktpersonen raderas', function () {
         ->and(DB::table('trusted_contact')->where('id', $kontakt->id)->exists())->toBeFalse()
         ->and(DB::table('user')->where('id', $person->id)->exists())->toBeFalse();
 });
+
+it('flyttar ett omförsök som hålls kvar till pending så att jobbet prövar det igen', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person, $personkonto] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+    begaranTotp($person);
+
+    $agare->forceFill(['last_active_at' => now()->subDays(60)])->save();
+    $personkonto->forceFill(['status' => 'read_only'])->save();
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA,
+        'requested_at' => now()->subDays(30),
+        'due_at' => now()->subDay(),
+        'decided_at' => null,
+    ]);
+
+    actingAs($person)
+        ->post("/settings/security/trusted-contact-requests/{$request->ulid}/retry")
+        ->assertRedirect()
+        ->assertSessionHas('status', 'trusted-contact-request-held');
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_PENDING)
+        ->and($container->fresh()->account_id)->toBe($konto->id);
+
+    // Frysningen hävs; den timvisa körningen verkställer av sig själv.
+    $personkonto->forceFill(['status' => 'active'])->save();
+
+    begaranKörJobbet();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_EXECUTED)
+        ->and($container->fresh()->account_id)->toBe($personkonto->id);
+});
+
+it('flyttar ett omförsök som hålls kvar till approved när användaren svarat', function () {
+    [$konto] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person, $personkonto] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+    begaranTotp($person);
+
+    $personkonto->forceFill(['status' => 'read_only'])->save();
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA,
+        'requested_at' => now()->subDays(30),
+        'due_at' => now()->subDay(),
+        'decided_at' => now()->subDays(2),
+    ]);
+
+    actingAs($person)
+        ->post("/settings/security/trusted-contact-requests/{$request->ulid}/retry")
+        ->assertRedirect()
+        ->assertSessionHas('status', 'trusted-contact-request-held');
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_APPROVED)
+        ->and($container->fresh()->account_id)->toBe($konto->id);
+
+    $personkonto->forceFill(['status' => 'active'])->save();
+
+    begaranKörJobbet();
+
+    expect($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_EXECUTED);
+});
