@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Notification\CreateNotification;
 use App\Actions\TrustedContact\ExecuteTrustedContactRequest;
 use App\Actions\TrustedContact\ListTrustedContacts;
 use App\Actions\TrustedContact\RejectTrustedContactRequest;
@@ -24,6 +25,7 @@ use App\Models\User;
 use App\Models\WebhookEndpoint;
 use App\Notifications\TrustedContactRequestDecidedNotification;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\URL;
 
@@ -271,6 +273,62 @@ it('lägger den sista påminnelsen ett dygn före due_at vid timvisa körningar'
     // Och schemat är timvis — annars vore bredden på fönstret en slump.
     expect(File::get(base_path('routes/console.php')))->toMatch(
         '/Schedule::call\(fn \(\) => app\(ExecutesTrustedContactRequests::class\)->handle\(\)\)\s*->hourly\(\)/',
+    );
+});
+
+it('låter ett fel på en påminnelse inte stoppa de andra', function () {
+    [$konto] = begaranKonto();
+    [$person] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person);
+
+    $första = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now()->subDays(7),
+        'due_at' => now()->addDays(23),
+    ]);
+
+    $andra = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now()->subDays(7),
+        'due_at' => now()->addDays(23),
+    ]);
+
+    $logg = Log::spy();
+
+    // Den första raden kastar när påminnelsen ska skickas, som en trasig rad
+    // kan göra. Den andra raden ska ändå få sin påminnelse i samma körning.
+    app()->instance(
+        CreateNotification::class,
+        Mockery::mock(CreateNotification::class, fn ($mock) => $mock
+            ->shouldReceive('handle')
+            ->andReturnUsing(function (
+                string $type,
+                Account $account,
+                ?User $user = null,
+                mixed $container = null,
+                mixed $subject = null,
+                array $payload = [],
+                ?string $dedupeKey = null,
+                ?array $channels = null,
+            ) use ($första): NotificationModel {
+                if (($payload['request'] ?? null) === $första->ulid) {
+                    throw new RuntimeException('trasig rad');
+                }
+
+                return new NotificationModel;
+            })),
+    );
+
+    begaranKörJobbet();
+
+    expect($första->fresh()->last_reminded_at)->toBeNull()
+        ->and($andra->fresh()->last_reminded_at)->not->toBeNull();
+
+    $logg->shouldHaveReceived('error')->once()->withArgs(
+        fn (string $meddelande, array $kontext) => $meddelande === 'trusted_contact.reminder_failed'
+            && ($kontext['request'] ?? null) === $första->ulid,
     );
 });
 

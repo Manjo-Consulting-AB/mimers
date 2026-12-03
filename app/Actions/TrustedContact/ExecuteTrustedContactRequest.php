@@ -114,6 +114,35 @@ class ExecuteTrustedContactRequest
 
     private function run(TrustedContactRequest $request, bool $explicit): string
     {
+        // Läs id:na utan lås och lås sedan i ordningen account →
+        // trusted_contact → trusted_contact_request. Ordningen är grannarnas:
+        // UpdateTrustedContact låser kontot före kontakten, och
+        // RevokeTrustedContact uppdaterar kontakten före begäran. Låste vi
+        // begäran först kunde en samtidig återkallelse och det här jobbet
+        // bilda en cykel (begäran → kontakt mot kontakt → begäran) och
+        // MariaDB döda den ena.
+        $snapshot = TrustedContactRequest::query()
+            ->whereKey($request->getKey())
+            ->firstOrFail();
+
+        $contactId = $snapshot->trusted_contact_id;
+
+        $accountId = TrustedContact::query()
+            ->whereKey($contactId)
+            ->value('account_id');
+
+        $account = Account::query()
+            ->whereKey($accountId)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $contact = TrustedContact::query()
+            ->whereKey($contactId)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        // Statusen prövas först nu, under låset: en rad som besvarats eller
+        // avbrutits medan vi väntade på låsen ska inte verkställas.
         $locked = TrustedContactRequest::query()
             ->whereKey($request->getKey())
             ->lockForUpdate()
@@ -136,22 +165,12 @@ class ExecuteTrustedContactRequest
             return self::OUTCOME_SKIPPED;
         }
 
-        $contact = TrustedContact::query()
-            ->whereKey($locked->trusted_contact_id)
-            ->lockForUpdate()
-            ->firstOrFail();
-
         if ($contact->accepted_at === null || $contact->revoked_at !== null) {
             $locked->status = TrustedContactRequest::STATUS_CANCELLED;
             $locked->save();
 
             return self::OUTCOME_SKIPPED;
         }
-
-        $account = Account::query()
-            ->whereKey($contact->account_id)
-            ->lockForUpdate()
-            ->firstOrFail();
 
         // § 4: har användaren varit aktiv efter begäran? Frågan gäller varje
         // väg utan ett uttryckligt svar — också ett nytt försök sedan kvoten

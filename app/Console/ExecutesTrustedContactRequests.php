@@ -28,7 +28,8 @@ use Throwable;
  *
  * **Ett fel på en rad stoppar inte de andra.** Varje begäran körs för sig och
  * ett oväntat fel loggas; raden ligger kvar och prövas nästa gång, precis som
- * App\Console\DeliversNotifications gör med en leverans.
+ * App\Console\DeliversNotifications gör med en leverans. Samma regel gäller
+ * påminnelserna: en rad som kastar får inte tysta de efterföljande.
  *
  * Schemaläggs i routes/console.php med `Schedule::call`, aldrig
  * `Schedule::command` och aldrig `->runInBackground()` — se AGENTS.md
@@ -107,32 +108,46 @@ class ExecutesTrustedContactRequests
             ->orderBy('id')
             ->get()
             ->each(function (TrustedContactRequest $request): void {
-                // Timvis körning, och fönstret vidgat en timme: den körning
-                // som först ser `due_at` inom ett dygn kan ligga upp till en
-                // timme efter dygnsgränsen, och påminnelsen ska ändå gå minst
-                // ett dygn före. Utan marginalen kunde `due_at` 01:30 ge en
-                // påminnelse 23,5 timmar före.
-                $finalWindow = $request->due_at->lte(
-                    now()->addHours(self::FINAL_REMINDER_HOURS + 1),
-                );
-
-                if ($finalWindow) {
-                    $this->notify->handle($request, NotifyTrustedContactRequested::STAGE_FINAL);
-                    $request->last_reminded_at = now();
-                    $request->save();
-
-                    return;
+                try {
+                    $this->sendReminder($request);
+                } catch (Throwable $exception) {
+                    // Raden ligger kvar och prövas nästa timme. Ett fel här
+                    // får inte stoppa påminnelserna — inte minst den sista —
+                    // för begärandena efter den i samma körning.
+                    Log::error('trusted_contact.reminder_failed', [
+                        'request' => $request->ulid,
+                        'exception' => $exception->getMessage(),
+                    ]);
                 }
-
-                $last = $request->last_reminded_at ?? $request->requested_at;
-
-                if ($last->copy()->addDays(self::REMINDER_DAYS)->isFuture()) {
-                    return;
-                }
-
-                $this->notify->handle($request, NotifyTrustedContactRequested::STAGE_REMINDER);
-                $request->last_reminded_at = now();
-                $request->save();
             });
+    }
+
+    private function sendReminder(TrustedContactRequest $request): void
+    {
+        // Timvis körning, och fönstret vidgat en timme: den körning som först
+        // ser `due_at` inom ett dygn kan ligga upp till en timme efter
+        // dygnsgränsen, och påminnelsen ska ändå gå minst ett dygn före. Utan
+        // marginalen kunde `due_at` 01:30 ge en påminnelse 23,5 timmar före.
+        $finalWindow = $request->due_at->lte(
+            now()->addHours(self::FINAL_REMINDER_HOURS + 1),
+        );
+
+        if ($finalWindow) {
+            $this->notify->handle($request, NotifyTrustedContactRequested::STAGE_FINAL);
+            $request->last_reminded_at = now();
+            $request->save();
+
+            return;
+        }
+
+        $last = $request->last_reminded_at ?? $request->requested_at;
+
+        if ($last->copy()->addDays(self::REMINDER_DAYS)->isFuture()) {
+            return;
+        }
+
+        $this->notify->handle($request, NotifyTrustedContactRequested::STAGE_REMINDER);
+        $request->last_reminded_at = now();
+        $request->save();
     }
 }

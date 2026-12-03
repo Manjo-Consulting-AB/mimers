@@ -2312,7 +2312,7 @@ return [
             'trusted_contact' => [
                 'requested' => [
                     'label' => 'A trusted contact asks for access',
-                    'description' => 'When a trusted contact you named asks for access to your containers, and when the request is carried out.',
+                    'description' => 'When a trusted contact you named asks for access to your containers, with reminders until the request is due.',
                 ],
             ],
         ],
