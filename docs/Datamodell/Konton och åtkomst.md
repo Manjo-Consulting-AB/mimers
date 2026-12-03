@@ -517,7 +517,7 @@ Två vägar till ett konto vars användare inte längre kan förvalta det: en **
 **`account.deceased_status`** styr låsningen i två steg:
 
 - **`reported`**: kontot fungerar som vanligt, men `EstateCase::pauses($account)` svarar ja. Alla jobb som hårdraderar ställer frågan, med samma form som `LegalHold::covers()`: `DeletesDormantAccounts`, `EnforcesDowngrades` och de övriga.
-- **`confirmed`**: sessioner, API-token, passkeys, agentbehörigheter och kalenderflöden återkallas, och inloggning nekas med `auth.account_closed` i webben, API:et, MCP och kalenderflödet. Prenumerationen avslutas utan ny debitering. Gentemot medlemmarna gäller regel 4 i § Behörighetsregler som för `read_only`: de läser men skriver inte. Sex månader efter `deceased_confirmed_at`, eller när ärendet stängs, raderas det som är kvar med `DeleteAccount`. Medlemmarna får ett besked tre månader före.
+- **`confirmed`**: sessioner, API-token, passkeys, agentbehörigheter och kalenderflöden återkallas, och inloggning nekas med `auth.account_closed` i webben, API:et, MCP och kalenderflödet. Prenumerationen avslutas utan ny debitering. Gentemot medlemmarna gäller regel 4 i § Behörighetsregler som för `read_only`: de läser men skriver inte. Sex månader efter `deceased_confirmed_at`, eller när ärendet stängs, raderas det som är kvar med `DeleteAccount`. Medlemmarna får ett besked tre månader före. Kontots väntande ägarbyten (`ownership_transfer` med `status = 'pending'`) blir `revoked`.
 
 ### trusted_contact
 
