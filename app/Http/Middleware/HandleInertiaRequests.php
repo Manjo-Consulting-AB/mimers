@@ -47,7 +47,7 @@ use Inertia\Middleware;
  * De delade propsen — det enda som når varje webbsida, se issue 51
  * § Beslut 2 och 3.
  *
- * Tjugosex nycklar, och ingen av dem byggs för hand: `auth.user` och
+ * Tjugosju nycklar, och ingen av dem byggs för hand: `auth.user` och
  * `auth.accounts` kommer ur samma API Resource-klasser som `/api` använder
  * ([[ADR-0021 Frontendteknik]] § "Inertia-props renderas ur samma API
  * Resource-klasser som /api"), `activeContainer` ur
@@ -365,6 +365,12 @@ class HandleInertiaRequests extends Middleware
             // — se heroFigures() och [[ADR-0090 Dashboardens hjälte]]
             // § Tillägg 2026-11-22.
             'heroFigures' => Inertia::optional(fn (): array => $this->heroFigures($request)),
+            // Personens format för tal och datum ([[ADR-0114 Format för tal
+            // och datum]] § 2), `null` när hon följer webbläsaren och för en
+            // gäst. Egen nyckel med flit: `locale` är fortfarande språket,
+            // och formatet är skilt från det (§ 1). Webben tillämpar § 2:s
+            // fallback; servern läser aldrig `Accept-Language`.
+            'formatLocale' => fn (): ?string => $request->user()?->format_locale,
             'locale' => fn (): string => App::getLocale(),
             // Webbläsarens Sentry (issue 388): DSN, miljö och release kommer
             // från servern, inte från bygget, eftersom samma artefakt rullas

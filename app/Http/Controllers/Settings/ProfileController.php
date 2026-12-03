@@ -85,6 +85,14 @@ class ProfileController extends Controller
             'userTimezone' => $user->preferredTimezone(),
             'userUnitSystem' => $user->unit_system ?? $account?->unit_system,
 
+            // Personens format för tal och datum ([[ADR-0114 Format för tal
+            // och datum]] § 3), och listan valideringen använder. `null` är
+            // *Same as browser*; proppen delas också av
+            // HandleInertiaRequests, och sidan får här samma värde
+            // tillsammans med listan den ritar valen ur.
+            'formatLocale' => $user->format_locale,
+            'formatLocales' => config('formats.locales'),
+
             // Personkontots avdelning (ADR-0085 § 2). `null` när personen
             // saknar personkonto — vyn ritar då ingen avdelning.
             'personalAccount' => $account === null ? null : [
@@ -122,10 +130,10 @@ class ProfileController extends Controller
     }
 
     /**
-     * PATCH /settings/profile — skriver de fyra fälten och skickar tillbaka
+     * PATCH /settings/profile — skriver användarens fält och skickar tillbaka
      * till samma sida.
      *
-     * `validated()` tar bara med de fyra nycklarna i UpdateProfileRequest, så
+     * `validated()` tar bara med nycklarna i UpdateProfileRequest, så
      * en kropp med `email`, `password_hash` eller något annat ovidkommande
      * når aldrig modellen — mass assignment är stängd två gånger, av reglerna
      * och av `#[Fillable]` på App\Models\User.

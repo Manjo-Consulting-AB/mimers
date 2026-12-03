@@ -64,6 +64,11 @@ class AuthUserResource extends JsonResource
             'locale' => $this->locale,
             'timezone' => $this->timezone,
             'unit_system' => $this->unit_system,
+            // Personens format för tal och datum ([[ADR-0114 Format för tal
+            // och datum]] § 1). `null` betyder "följ webbläsaren"; fältet
+            // finns alltid, som `email_verified_at`, så klienten kan skilja
+            // "inget val" från "fältet finns inte".
+            'format_locale' => $this->format_locale,
             'avatar' => $avatar === null ? null : [
                 'ulid' => $avatar->ulid,
                 'has_thumb' => $avatar->storedFile->derivatives->contains('variant', 'thumb'),

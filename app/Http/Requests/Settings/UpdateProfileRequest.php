@@ -9,8 +9,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * PATCH /settings/profile, se issue 53c § Beslut 2 och 7. Kroppen bär de
- * fyra fält en användare får ändra om sig själv: `name`, `locale`,
- * `timezone` och `unit_system`, samt personkontots `account_name` och
+ * fält en användare får ändra om sig själv: `name`, `locale`, `timezone`,
+ * `unit_system` och `format_locale`, samt personkontots `account_name` och
  * `currency` (ADR-0085).
  *
  * Ingen auktorisering här. Rutten ligger bakom `auth` och raden som skrivs
@@ -18,11 +18,14 @@ use Illuminate\Validation\Rule;
  * objekt, precis som i App\Http\Requests\UpdateQuietHoursRequest. Det finns
  * alltså inget annat objekt att pröva mot, och ingen policy att anropa.
  *
- * `name` är obligatoriskt. De tre övriga är `nullable` med flit: `null` är
- * inte "osatt" utan värdet "följ kontots inställning" — se [[Konton och
- * åtkomst]] § user ("Åsidosätter kontots värden för den här personen") och
- * App\Models\User::preferredLocale(). En användare utan eget `locale` ärver
- * kontots, och det valet måste gå att spara tillbaka till.
+ * `name` är obligatoriskt. De fyra övriga är `nullable` med flit: `null` är
+ * inte "osatt" utan ett värde — "följ kontots inställning" för `locale`,
+ * `timezone` och `unit_system` (se [[Konton och åtkomst]] § user
+ * "Åsidosätter kontots värden för den här personen" och
+ * App\Models\User::preferredLocale()), och "följ webbläsaren" för
+ * `format_locale` ([[ADR-0114 Format för tal och datum]] § 2). En användare
+ * utan eget `locale` ärver kontots, och det valet måste gå att spara tillbaka
+ * till.
  *
  * `locale` prövas mot `sv_SE` och `en_GB` — datamodellens egna värden och de
  * två språk [[ADR-0013 Språk och i18n]] beslutar om. Katalognamnen `sv`/`en`
@@ -80,6 +83,11 @@ class UpdateProfileRequest extends FormRequest
             'locale' => ['nullable', Rule::in(['sv_SE', 'en_GB'])],
             'timezone' => ['nullable', Rule::in(DateTimeZone::listIdentifiers())],
             'unit_system' => ['nullable', Rule::in(['metric', 'imperial'])],
+            // Personens format för tal och datum ([[ADR-0114 Format för tal
+            // och datum]] § 3). `null` är *Same as browser* och sparar
+            // NULL; listan är den enda värdemängden, så ett format som inte
+            // finns i config('formats.locales') avvisas på fältet.
+            'format_locale' => ['nullable', Rule::in((array) config('formats.locales'))],
 
             // Personkontots två fält ([[ADR-0085 Profilen bär personkontot]]
             // § 5), flyttade hit från UpdateAccountSettingsRequest. Nycklarna
