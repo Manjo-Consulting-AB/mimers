@@ -2188,6 +2188,7 @@ return [
                     'deleted' => [
                         'owner_deleted' => 'The container ":container" was deleted by its owner, who deleted their account. You no longer have access to it, or to anything you added there.',
                         'account_inactive' => 'The container ":container" was deleted because the account that owned it had been inactive for 18 months. You no longer have access to it, or to anything you added there.',
+                        'owner_unavailable' => 'The container ":container" was deleted because its owner can no longer manage the account. You no longer have access to it, or to anything you added there.',
                     ],
                     /*
                      * Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9. The

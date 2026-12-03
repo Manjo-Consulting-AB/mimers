@@ -128,7 +128,7 @@ class DeleteAccount
     /**
      * @param  string  $reason  Varför kontot raderas — en av REASONS.
      *
-     * @throws InvalidArgumentException när skälet inte är ett av de två.
+     * @throws InvalidArgumentException när skälet inte är ett av de tre.
      */
     public function handle(Account $account, string $reason): void
     {

@@ -23,6 +23,7 @@ use App\Notifications\EstateExportReadyNotification;
 use App\Support\Notification\NotificationPreferences;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Storage;
 
@@ -782,6 +783,35 @@ it('raderingen skickar container.deleted till medlemmarna', function () {
     expect($notis->account_id)->toBe($mottagarKonto->id)
         ->and($notis->payload['container'])->toBe('Båten')
         ->and($notis->payload['reason'])->toBe(DeleteAccount::REASON_OWNER_UNAVAILABLE);
+});
+
+/*
+ * Arkitektsvaret: skälet `owner_unavailable` når medlemmarna med samma mening
+ * i notislistan som i mejlet, och NotificationRow.vue känner igen skälet.
+ * Utan det i DELETED_REASONS hade raden fallit tillbaka på reservtexten trots
+ * att katalogen hade en mening — därför prövas båda ytorna här.
+ *
+ * Komponentens källkod läses med kommentarerna borta, som i NotislistavyTest:
+ * filen är full av svensk prosa, och en mening i ett docblock ska inte kunna
+ * nöja kontrollen.
+ */
+it('ger owner_unavailable samma mening i notislistan som i mejlet, och känner skälet', function () {
+    /** @var array<string, mixed> $ui */
+    $ui = require lang_path('en/ui.php');
+    /** @var array<string, mixed> $mejl */
+    $mejl = require lang_path('en/notiser.php');
+
+    $mening = $ui['notifications']['list']['type']['container']['deleted']['owner_unavailable'] ?? '';
+
+    expect($mening)->not->toBe('')
+        ->and($mening)->toBe($mejl['container_deleted']['line_owner_unavailable'] ?? '')
+        ->and($mening)->toContain(':container');
+
+    $kod = File::get(resource_path('js/components/NotificationRow.vue'));
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', $kod);
+    $kod = (string) preg_replace('#^[ \t]*//.*$#m', '', $kod);
+
+    expect($kod)->toContain("'owner_unavailable'");
 });
 
 // --- Klart när 6: beskedet tre månader före, en gång --------------------
