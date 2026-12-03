@@ -5,6 +5,7 @@ namespace App\Actions\TrustedContact;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Models\SecurityLog;
 use App\Models\TrustedContact;
+use App\Models\TrustedContactRequest;
 use App\Models\User;
 use App\Notifications\TrustedContactChangedNotification;
 use Illuminate\Support\Facades\DB;
@@ -63,6 +64,17 @@ class RevokeTrustedContact
             if ($updated === 0) {
                 return false;
             }
+
+            // En väntande begäran avbryts när kontakten försvinner — se
+            // [[Konton och åtkomst]] § trusted_contact (issue 589). Utan det
+            // hade en `pending`-rad kunnat verkställas efter återkallelsen.
+            TrustedContactRequest::query()
+                ->where('trusted_contact_id', $contact->getKey())
+                ->whereIn('status', TrustedContactRequest::OPEN_STATUSES)
+                ->update([
+                    'status' => TrustedContactRequest::STATUS_CANCELLED,
+                    'updated_at' => now(),
+                ]);
 
             $this->recordSecurityEvent->handle(
                 action: SecurityLog::ACTION_TRUSTED_CONTACT_REMOVED,

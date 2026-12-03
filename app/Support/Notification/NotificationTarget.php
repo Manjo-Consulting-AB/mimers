@@ -67,6 +67,11 @@ final class NotificationTarget
             Notification::TYPE_ACCESS_LEFT => $this->leftTarget($notification),
             // ADR-0106 § Tillägg 2026-11-30: raden länkar till posten.
             Notification::TYPE_RELEASE_PUBLISHED => $this->releaseTarget($notification),
+            // Issue 589 · [[ADR-0112 Konto efter dödsfall]] § 3: raden leder
+            // till säkerhetssidan, där användaren godkänner eller nekar
+            // begäran. Mejlets knapp går i stället till den signerade
+            // beslutsidan — se resources/views/mail/notification.blade.php.
+            Notification::TYPE_TRUSTED_CONTACT_REQUESTED => route('settings.security', [], false),
             default => null,
         };
     }

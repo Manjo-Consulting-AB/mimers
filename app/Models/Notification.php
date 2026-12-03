@@ -163,6 +163,23 @@ class Notification extends Model
     public const TYPE_RELEASE_PUBLISHED = 'release.published';
 
     /**
+     * En betrodd kontakt har begärt åtkomst, se [[ADR-0112 Konto efter
+     * dödsfall]] § 3 och issue 589.
+     *
+     * Går till kontots ägare i appen och som mejl enligt personens notisval:
+     * båda kanalerna är påslagna som förval och `digest` är av
+     * (App\Support\Notification\NotificationPreferences). Skapas av
+     * App\Actions\Notification\NotifyTrustedContactRequested både när
+     * begäran görs och när påminnelserna går ut — samma typ, med `payload
+     * ['stage']` som skiljer tillfällena.
+     *
+     * **Ingen webhooktyp.** WebhookEndpoint::EVENT_TYPES räknar upp de typer
+     * en endpoint kan prenumerera på, och den här finns inte där: en begäran
+     * om ett helt hem hör till personen, inte till en integration.
+     */
+    public const TYPE_TRUSTED_CONTACT_REQUESTED = 'trusted_contact.requested';
+
+    /**
      * Get the attributes that should be cast.
      *
      * `payload` är JSON (i sqlite en TEXT-kolumn) och castas till array —

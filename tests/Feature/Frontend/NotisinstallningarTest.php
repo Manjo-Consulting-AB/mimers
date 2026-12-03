@@ -120,7 +120,7 @@ it('renderar Settings/Notifications med varje typ i konstanternas ordning', func
             ->component('Settings/Notifications')
             // Åtta e-postrader och tre `in_app`-rader (issue 386; issue 412:s
             // `versioning.skipped` är ingen mejltyp och har ingen växel).
-            ->has('preferences', 13)
+            ->has('preferences', 15)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all()
                 === app(NotificationPreferences::class)->types())
@@ -161,12 +161,13 @@ it('bär kolumnen In app för typerna som har kanalen och ingen växel för de a
                 Notification::TYPE_TRANSFER_REQUESTED,
                 Notification::TYPE_QUOTA_WARNING,
                 Notification::TYPE_RELEASE_PUBLISHED,
+                Notification::TYPE_TRUSTED_CONTACT_REQUESTED,
             ])->sort()->values()->all())
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_IN_APP)
                 ->every(fn (array $rad) => $rad['enabled'] === true && $rad['is_default'] === true))
             ->where('preferences', fn ($rader) => collect($rader)
-                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 4)
+                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 5)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('type', Notification::TYPE_TASK_DUE)->pluck('channel')->all()
                 === [NotificationDelivery::CHANNEL_EMAIL])
@@ -632,7 +633,7 @@ it('lämnar /api-rutterna oförändrade', function () {
 
     // Åtta e-postrader och tre `in_app`-rader (issue 386; issue 412:s
     // `versioning.skipped` är ingen mejltyp och har ingen växel).
-    expect($svar->json('data'))->toHaveCount(13);
+    expect($svar->json('data'))->toHaveCount(15);
     expect(collect($svar->json('data'))->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all())
         ->toBe(app(NotificationPreferences::class)->types());
     expect(collect($svar->json('data'))->every(fn (array $rad) => $rad['is_default'] === true))->toBeTrue();

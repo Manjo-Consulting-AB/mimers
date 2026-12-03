@@ -248,6 +248,35 @@ class SecurityLog extends Model
     public const ACTION_TRUSTED_CONTACT_REMOVED = 'trusted_contact.removed';
 
     /**
+     * En betrodd kontakt har begärt åtkomst (issue 589 · [[ADR-0112 Konto
+     * efter dödsfall]] § 3). Skrivs av App\Actions\TrustedContact\
+     * RequestTrustedContactAccess i samma transaktion som raden.
+     *
+     * Raden bär kontot begäran gäller och personen som begärde — "hos båda"
+     * i ADR:ens mening. `meta` bär kontaktens och begärans ULID, omfång,
+     * behörighet och väntetid, **aldrig adressen**.
+     */
+    public const ACTION_TRUSTED_CONTACT_REQUESTED = 'trusted_contact.requested';
+
+    /**
+     * Användaren nekade begäran (issue 589 · ADR-0112 § 3). Skrivs av
+     * App\Actions\TrustedContact\RejectTrustedContactRequest.
+     *
+     * `meta` bär begärans och kontaktens ULID, inte ett skäl: en nekad
+     * begäran är ett svar, inte en anmälan.
+     */
+    public const ACTION_TRUSTED_CONTACT_REJECTED = 'trusted_contact.rejected';
+
+    /**
+     * Begäran verkställdes (issue 589 · ADR-0112 § 5). Skrivs av
+     * App\Actions\TrustedContact\ExecuteTrustedContactRequest.
+     *
+     * `meta` bär begärans och kontaktens ULID, behörigheten och containrarna
+     * som överläts respektive öppnades för läsning.
+     */
+    public const ACTION_TRUSTED_CONTACT_EXECUTED = 'trusted_contact.executed';
+
+    /**
      * En agent anslöts — ett nytt godkännande, eller samma klient som
      * ansluter på nytt, se [[ADR-0087 MCP-server för agenter]] Riktning 12 och
      * issue 400. Skrivs av App\Actions\Agent\ConnectAgent.

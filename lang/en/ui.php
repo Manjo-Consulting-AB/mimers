@@ -358,6 +358,10 @@ return [
         'account_export' => [
             'ready' => 'Your account export is ready',
         ],
+        // Issue 589: a trusted contact asked for access.
+        'trusted_contact' => [
+            'requested' => ':contact has asked for access to :account',
+        ],
 
         // Issue 131: the clock's invitation row, read from `invitation` and
         // not from `notification`. An invitation has no notification type —
@@ -865,6 +869,38 @@ return [
         ],
     ],
 
+    /*
+     * M119 · Beslutsidan bakom mejlets signerade länk (issue 589 ·
+     * [[ADR-0112 Konto efter dödsfall]] § 3) och
+     * resources/js/pages/TrustedContacts/Decision.vue.
+     */
+    'trusted_contact_requests' => [
+        'title' => 'Access request',
+        'heading' => 'A trusted contact has asked for access',
+        'intro' => ':contact has asked for access to the containers in :account. The request takes effect when the waiting time runs out, unless the account is used before then.',
+        'permission_transfer' => 'The request is to take over ownership of the containers.',
+        'permission_read' => 'The request is for read access to the containers.',
+        'scope_all' => 'It covers all containers in the account, except the inbox.',
+        'scope_selected' => 'It covers: :containers.',
+        'wait_days' => 'Waiting time: :days days.',
+        'due' => 'Takes effect on :date unless you answer or use the account before then.',
+        'approve' => 'Approve',
+        'reject' => 'Decline',
+        'closed' => 'This request has already been answered or is no longer open.',
+        'unavailable' => 'The request cannot be answered now.',
+        'recorded_approve' => 'The request has been approved.',
+        'recorded_reject' => 'The request has been declined.',
+        'recorded_blocked' => 'The request was approved, but it is still waiting: there is not enough room in the contact\'s account.',
+        'recorded_objection' => 'The request was approved, but an objection in an estate case stops it for now.',
+        'recorded_held' => 'The request was approved, but it is still waiting: the contact\'s account cannot receive the container yet.',
+        // Fynden i granskningen 2026-12-03: ett utfall som inte är ett ja får
+        // aldrig läsas som ett. `unavailable` stänger raden på servern, så
+        // kontakten kan göra en ny begäran när hindret är borta.
+        'recorded_unavailable' => 'The request could not be carried out. The contact or the containers are no longer available.',
+        'recorded_skipped' => 'The request is no longer open.',
+        'home' => 'Back to the start page',
+    ],
+
     // Issue 359: the link after a flash message, one per code that has an
     // address in FlashMessage's table.
     'flash_link' => [
@@ -935,6 +971,25 @@ return [
         'trusted-contact-removed' => 'The trusted contact has been removed.',
         'trusted-contact-invitation-accepted' => 'You are now a trusted contact. You can see whose contact you are under Settings → Security.',
         'trusted-contact-invitation-declined' => 'You have declined the invitation.',
+        // Issue 589 · begäran och dess svar. Ett eget par för varje part: en
+        // begäran som väntar är inte samma sak som en som verkställts.
+        'trusted-contact-request-created' => 'The request has been sent. The account owner has been told, and the request takes effect when the waiting time runs out unless the account is used before then.',
+        'trusted-contact-request-executed' => 'The request has been carried out.',
+        'trusted-contact-request-blocked' => 'The request is still waiting: there is not enough room in your account. Free up space and try again.',
+        'trusted-contact-request-rejected' => 'The request has been declined.',
+        // Kontaktens väg (retry) och ägarens svar (decide) har egna besked
+        // per utfall: "ditt konto" i en kvotmening är kontaktens, och en
+        // invändning är inte en kvot. Att mappa allt annat än `executed` till
+        // kvotstoppet gav ägaren en falsk mening.
+        'trusted-contact-request-awaiting' => 'The account has been used since the request, so the owner has to approve it.',
+        'trusted-contact-request-objection' => 'Your request is still waiting: an objection in an estate case stops it for now.',
+        'trusted-contact-request-held' => 'Your request is still waiting: your account cannot receive the container yet. It is tried again automatically once that is resolved.',
+        'trusted-contact-request-unavailable' => 'Your request could not be carried out. The account or the containers are no longer available.',
+        'trusted-contact-request-not-open' => 'The request is no longer open.',
+        'trusted-contact-request-approved-blocked' => 'The request was approved, but it is still waiting: there is not enough room in the contact\'s account.',
+        'trusted-contact-request-approved-objection' => 'The request was approved, but an objection in an estate case stops it for now.',
+        'trusted-contact-request-approved-held' => 'The request was approved, but it is still waiting: the contact\'s account cannot receive the container yet.',
+        'trusted-contact-request-owner-unavailable' => 'The request could not be carried out. The contact or the containers are no longer available.',
 
         // Issue 380 · [[ADR-0076 Profilbilden]]. Two codes and not one:
         // setting and removing are two different things, and the removal is
@@ -1186,6 +1241,12 @@ return [
             'transfer_conflict' => 'Another trusted contact already has the right to take over one of these containers. Remove that right first, or choose different containers.',
             'email_unverified' => 'Verify your email address before you accept the invitation.',
             'email_mismatch' => 'This invitation was sent to another email address. Log in with that account to answer it.',
+            // Issue 589 · begäran och svaret.
+            'two_factor_required' => 'Turn on two-factor authentication, or sign in with a passkey, before you ask for access.',
+            'request_open' => 'A request from this contact is already waiting.',
+            'two_factor_totp_required' => 'One of these containers requires an authenticator app. Turn on two-factor authentication with an authenticator app before you ask for access; a passkey is not enough here.',
+            'request_cooldown' => 'The last request was declined. You can ask again after :available_at.',
+            'request_not_open' => 'This request has already been answered or is no longer open.',
         ],
 
         'rate_limit' => [
@@ -1917,6 +1978,17 @@ return [
                 'accepted_by' => 'Accepted by :name',
                 'limit_note' => 'You can have at most :max trusted contacts.',
                 'recent_login_required' => 'Log in again before you change trusted contacts.',
+
+                // Issue 589 · en öppen begäran på ägarens lista. Ägaren
+                // godkänner eller nekar här, eller i mejlet.
+                'request_heading' => 'Waiting for your answer',
+                'request_from' => ':contact has asked for access to the containers in this account.',
+                'request_due' => 'If you do nothing, it takes effect on :date.',
+                'request_awaiting' => 'You have used the account since the request was made, so it waits for your answer.',
+                'request_blocked' => 'The request is waiting for room in the contact\'s account.',
+                'request_approved' => 'Approved, waiting for an obstacle to be removed.',
+                'approve' => 'Approve',
+                'reject' => 'Decline',
             ],
 
             /*
@@ -1934,6 +2006,21 @@ return [
                 'permission_read' => 'May later get read access',
                 'wait_days' => 'Waiting time: :days days',
                 'decline' => 'Decline',
+
+                /*
+                 * Issue 589 · kontaktens väg att begära och följa sin
+                 * begäran. `request` kräver bekräftad tvåfaktor eller en
+                 * passkey-session; servern prövar, vyn förklarar.
+                 */
+                'request' => 'Ask for access',
+                'retry' => 'Try again',
+                'request_pending' => 'A request is waiting. It takes effect on :date unless the account is used before then.',
+                'request_awaiting' => 'The account has been used since your request. The owner has to approve it.',
+                'request_blocked' => 'There is not enough room in your account. Free up space and try again.',
+                'request_approved' => 'Approved, waiting for an obstacle to be removed.',
+                'request_cooldown' => 'You can ask again after :date.',
+                'two_factor_required' => 'Turn on two-factor authentication, or sign in with a passkey, before you ask for access.',
+                'request_open' => 'A request is already waiting.',
             ],
 
             /*
@@ -2221,6 +2308,17 @@ return [
                     'description' => 'When an earlier version of an item could not be saved because the storage is full. The change itself still goes through.',
                 ],
             ],
+            /*
+             * Issue 589 · [[ADR-0112 Konto efter dödsfall]] § 3. The request
+             * and its reminders. On in email and in the app by default; the
+             * email can be turned off, the app row follows the same switch.
+             */
+            'trusted_contact' => [
+                'requested' => [
+                    'label' => 'A trusted contact asks for access',
+                    'description' => 'When a trusted contact you named asks for access to your containers, with reminders until the request is due.',
+                ],
+            ],
         ],
 
         // The three modes, see Decision 2.
@@ -2385,6 +2483,14 @@ return [
                     'downgrade_warning' => 'Your account is read-only. If nothing changes, everything in your own containers is deleted for good: files first, then entries. Pay to keep your plan, or export what you want to keep. Deadline: :date.',
                     'downgrade_no_date' => 'Your account is read-only. Pay to keep your plan, or export what you want to keep.',
                     'downgrade_mcp' => 'MCP access ends when the plan does: your connected agents can no longer read or change anything until you upgrade again.',
+                ],
+                /*
+                 * Issue 589 · [[ADR-0112 Konto efter dödsfall]] § 3. The row
+                 * is the same for the request, the weekly reminder and the
+                 * final one; the mail separates them by `stage`.
+                 */
+                'trusted_contact' => [
+                    'requested' => ':contact has asked for access to your containers in :account. You can approve or decline on the security page.',
                 ],
             ],
         ],

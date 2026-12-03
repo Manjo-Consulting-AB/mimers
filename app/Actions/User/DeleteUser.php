@@ -607,6 +607,12 @@ class DeleteUser
         // ÄGARE till kontot togs i steg 2 av DeleteAccount — den här frågan
         // rör bara konton som står kvar med andra medlemmar. Pivottabellen
         // följer med på sin kaskadnyckel.
+        //
+        // Begärandena måste bort först (issue 589): deras `trusted_contact_id`
+        // är RESTRICT.
+        DB::table('trusted_contact_request')
+            ->whereIn('trusted_contact_id', DB::table('trusted_contact')->where('contact_user_id', $userId)->select('id'))
+            ->delete();
         DB::table('trusted_contact')->where('contact_user_id', $userId)->delete();
 
         // Personens passkeys (issue 549 · [[ADR-0105 Passkeys]] § 4). Raderna är

@@ -11,6 +11,7 @@ use App\Console\DeletesDormantAccounts;
 use App\Console\DeliversNotifications;
 use App\Console\DeliversWebhooks;
 use App\Console\EnforcesDowngrades;
+use App\Console\ExecutesTrustedContactRequests;
 use App\Console\GeneratesDowngradeWarnings;
 use App\Console\GeneratesLoanNotifications;
 use App\Console\GeneratesQuotaWarnings;
@@ -672,6 +673,29 @@ Schedule::call(fn () => app(ReportsHelpUsage::class)->handle())
 Schedule::call(fn () => app(PrunesPrivacyRequests::class)->handle())
     ->daily()
     ->name('prune-privacy-requests');
+
+/*
+ * M119 · Betrodda kontakters begäranden (issue 589 · GitHub #2014): en
+ * `pending` begäran vars `due_at` passerats verkställs — om användaren inte
+ * varit aktiv sedan begäran, och om ingen invändning är öppen — och
+ * påminnelserna går ut var sjunde dag och ett dygn före `due_at`. Se
+ * App\Console\ExecutesTrustedContactRequests och [[ADR-0112 Konto efter
+ * dödsfall]] § 3–4. Logiken bor i en vanlig klass, testad direkt i
+ * tests/Feature/BetroddKontakt/BegaranOchVerkstallighetTest.php; det här är
+ * bara schemaläggningen.
+ *
+ * **Timvis, inte nattligt.** Den sista påminnelsen ska gå ett dygn före
+ * `due_at`; en daglig körning kunde lägga den allt från ett dygn till några
+ * minuter före, beroende på när på dygnet `due_at` inföll. Timvis gör fönstret
+ * en timme brett, och veckopåminnelsen landar på dag sju i stället för att
+ * glida till dag åtta på grund av sekunder.
+ *
+ * `Schedule::call(...)`, ALDRIG `Schedule::command(...)` eller
+ * `->runInBackground()` — se AGENTS.md § Subprocesser i driftmiljön.
+ */
+Schedule::call(fn () => app(ExecutesTrustedContactRequests::class)->handle())
+    ->hourly()
+    ->name('execute-trusted-contact-requests');
 
 /*
  * Issue 389 · Hjärtslag till Sentrys cron-övervakning, [[ADR-0079 Övervakning]]

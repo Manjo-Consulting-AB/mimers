@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Settings;
 
 use App\Actions\TrustedContact\AcceptTrustedContactInvitation;
 use App\Actions\TrustedContact\AddTrustedContact;
+use App\Actions\TrustedContact\ExecuteTrustedContactRequest;
 use App\Actions\TrustedContact\ListTrustedContacts;
 use App\Actions\TrustedContact\RecentLogin;
+use App\Actions\TrustedContact\RequestTrustedContactAccess;
 use App\Actions\TrustedContact\RevokeTrustedContact;
 use App\Actions\TrustedContact\UpdateTrustedContact;
 use App\Exceptions\Api\ApiException;
@@ -13,7 +15,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\StoreTrustedContactRequest;
 use App\Http\Requests\Settings\UpdateTrustedContactRequest;
 use App\Models\TrustedContact;
+use App\Models\TrustedContactRequest;
 use App\Models\User;
+use App\Support\Auth\TwoFactorRequirement;
 use App\Support\Frontend\ApiErrorTranslator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -180,6 +184,110 @@ class TrustedContactController extends Controller
         );
 
         return back()->with('status', 'trusted-contact-removed');
+    }
+
+    /**
+     * POST /settings/security/trusted-contacts/{trustedContact}/request —
+     * kontakten begär åtkomst, se [[ADR-0112 Konto efter dödsfall]] § 3
+     * (issue 589).
+     *
+     * **Bara kontakten själv.** En rad som inte är hennes ger 404, aldrig
+     * 403 — samma avvägning som övriga vyer. Tvåfaktorskravet och den enda
+     * öppna begäran bor i App\Actions\TrustedContact\
+     * RequestTrustedContactAccess.
+     */
+    public function requestAccess(
+        Request $request,
+        string $trustedContact,
+        RequestTrustedContactAccess $requestTrustedContactAccess,
+        ApiErrorTranslator $translator,
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        $contact = TrustedContact::query()
+            ->where('ulid', $trustedContact)
+            ->first();
+
+        abort_if($contact === null || $contact->contact_user_id !== $user->getKey(), 404);
+
+        try {
+            $requestTrustedContactAccess->handle($user, $contact, $request->ip(), $request->userAgent());
+        } catch (ApiException $exception) {
+            // Ägarbytet kräver TOTP, och en passkey räcker inte: en egen
+            // mening, annars säger felet åt henne att logga in med passkey.
+            $message = $exception->errorCode() === 'trusted_contact.two_factor_required'
+                && ($exception->data()['requires'] ?? null) === 'totp'
+                ? (string) trans('ui.error.trusted_contact.two_factor_totp_required')
+                : $translator->message($exception);
+
+            throw ValidationException::withMessages([
+                'trusted_contact' => $message,
+            ]);
+        }
+
+        return back()->with('status', 'trusted-contact-request-created');
+    }
+
+    /**
+     * POST /settings/security/trusted-contact-requests/{trustedContactRequest}/retry
+     * — kontakten försöker igen sedan kvoten strypt begäran.
+     *
+     * **Samma tvåfaktorskrav som begäran.** Ett försök är ett nytt
+     * åtkomstanspråk, inte en upprepning av en gammal begäran: en kapad
+     * session ska inte kunna verkställa en `blocked_by_quota`-rad utan
+     * stark autentisering.
+     */
+    public function retry(
+        Request $request,
+        string $trustedContactRequest,
+        ExecuteTrustedContactRequest $executeTrustedContactRequest,
+        ApiErrorTranslator $translator,
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        $row = TrustedContactRequest::query()
+            ->where('ulid', $trustedContactRequest)
+            ->with('trustedContact')
+            ->first();
+
+        abort_if($row === null || $row->trustedContact->contact_user_id !== $user->getKey(), 404);
+
+        abort_if($row->status !== TrustedContactRequest::STATUS_BLOCKED_BY_QUOTA, 404);
+
+        if (! TwoFactorRequirement::satisfiedBy($user)) {
+            throw ValidationException::withMessages([
+                'trusted_contact' => $translator->message(
+                    ApiException::make('trusted_contact.two_factor_required', [], 403),
+                ),
+            ]);
+        }
+
+        try {
+            // Ett nytt försök är bara ett uttryckligt svar när användaren har
+            // godkänt begäran. Har hon inte det prövas aktiviteten som på den
+            // automatiska vägen: en rad som blockerades på kvoten kan inte
+            // kringgå § 4 genom att kontakten frigör utrymme och trycker igen.
+            $outcome = $executeTrustedContactRequest->handle(
+                $row,
+                explicit: $row->decided_at !== null,
+            );
+        } catch (ApiException $exception) {
+            throw ValidationException::withMessages([
+                'trusted_contact' => $translator->message($exception),
+            ]);
+        }
+
+        return back()->with('status', match ($outcome) {
+            ExecuteTrustedContactRequest::OUTCOME_EXECUTED => 'trusted-contact-request-executed',
+            ExecuteTrustedContactRequest::OUTCOME_BLOCKED_BY_QUOTA => 'trusted-contact-request-blocked',
+            ExecuteTrustedContactRequest::OUTCOME_AWAITING_APPROVAL => 'trusted-contact-request-awaiting',
+            ExecuteTrustedContactRequest::OUTCOME_OBJECTION => 'trusted-contact-request-objection',
+            ExecuteTrustedContactRequest::OUTCOME_HELD => 'trusted-contact-request-held',
+            ExecuteTrustedContactRequest::OUTCOME_SKIPPED => 'trusted-contact-request-not-open',
+            default => 'trusted-contact-request-unavailable',
+        });
     }
 
     /**

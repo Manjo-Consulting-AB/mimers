@@ -72,6 +72,7 @@ const ICONS = {
     'access.left': 'share',
     'release.published': 'notifications',
     'account_export.ready': 'export',
+    'trusted_contact.requested': 'share',
 };
 
 const icon = computed(() => ICONS[props.notification.type] ?? 'notifications');
@@ -167,6 +168,8 @@ const message = computed(() => {
         percent: payload.percent,
         owner: payload.owner,
         person: payload.person,
+        contact: payload.contact,
+        account: payload.account,
         version: payload.version,
     });
 
