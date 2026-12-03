@@ -37,7 +37,7 @@ Förlagan har tre paneler, sju flikar (Översikt, Detaljer, Relationer, Dokument
 
 ### Sidan
 
-**2. Tre paneler som utgångspunkt, med sidopanelerna infällbara.** Från `lg:` står strukturen, itemet och kartan bredvid varandra som i förlagan och [[ADR-0041 Itemets vy]]. Struktur- och kartpanelen kan var för sig fällas ihop till en smal list. Valet sparas per webbläsare (`localStorage`), och en hopfälld panel fälls ut med ett klick. Under `lg:` visas strukturen som en utfällbar rad ovanför itemet, och kartan flyttar in på översikten (§ 5).
+**2. Tre paneler som utgångspunkt, med sidopanelerna infällbara.** Från `lg:` står strukturen, itemet och kartan bredvid varandra som i förlagan och [[ADR-0041 Itemets vy]]. Struktur- och kartpanelen kan var för sig fällas ihop till en smal list. Valet sparas per webbläsare (`localStorage`), och en hopfälld panel fälls ut med ett klick. Under `lg:` visas strukturen som en utfällbar rad ovanför itemet, och kartan flyttar in på översikten (§ 5). *Strukturpanelens träd fälls med växeln Expand all sedan 2026-12-02, se tillägget 2026-12-02.*
 
 **3. Huvudet.** Huvudet visar ikonen eller omslagets miniatyr, namnet, kategorin som chip och **taggarna som chips** direkt under namnet. Till höger står favoritstjärnan, **primärknappen *Edit*** och en **⋯-meny** med *New item under this one* och sist *Move to trash*. Ingen åtgärd står som fristående textlänk. Brödsmulan börjar med containerns namn, som leder till itemfliken.
 
@@ -135,3 +135,30 @@ Tonys beslut 2026-11-14. Användaren ska kunna se hela strukturen under ett item
 5. **Itemets egna egenskaper gäller bara itemet:** omslaget (*Use as cover*), itemets status och om det är utlånat.
 
 Kodissuerna är #1247 (*Documents*, bygger även växeln som komponent och `ResolveVisibleDescendants`), #1248 (*Costs*) och #1249 (*Loans*).
+
+## Tillägg 2026-12-02: strukturpanelens träd
+
+**Fyndet (Tony 2026-12-02):** när en användare med hundratals items går in i ett item står hela containerns träd utfällt i *Structure*-panelen till vänster. Det skalar inte. Panelen ritar trädet öppet både i sidopanelen från `lg:` och i den utfällbara raden under `lg:`, och hela trädet kommer i `structure`-proppen vid varje sidladdning. Tony har diskuterat fyndet med designern och fattat beslutet nedan.
+
+**Tonys beslut (2026-12-02):**
+
+- Panelen får växeln *Expand all*. **På:** hela trädet är utfällt, som i dag. **Av:** rötterna syns och vägen fram till det aktuella itemet är utfälld, men itemets egna barn är stängda. Användaren fäller grenar med fällknappen, och ett klick på namnet öppnar itemet.
+- Det som sparas är bara växelns läge, per container och webbläsare. Vilka grenar användaren fällt ut under besöket sparas inte.
+- Förvalet innan användaren valt: på om containerns träd har högst 50 items, annars av.
+- Samma växel gäller den utfällbara raden under `lg:`.
+- Ingen egen *Collapse all*. Att slå av växeln gör samma sak.
+- Panelen får ett filterfält för itemnamn.
+
+**Utformat av Claude:**
+
+- **Fällningen är trädets `collapsible`-läge** (issue 154), inte en ny komponent. Det nya är en propp `expandAll`. När den är sann är varje gren öppen. När den är falsk startar de noder öppna vars led är ett äkta prefix av `activeTrail`. Noderna är förekomster, så bara vägen användaren kom från fälls ut, inte varje ställe itemet står på. Det rättar påståendet i issue 154 att panelen ritar trädet öppet.
+- **Ett byte av växeln nollställer användarens fällningar.** Trädet ritas om med det nya läget som utgångspunkt.
+- **Växeln är en ikonknapp med `aria-pressed`** i panelens rubrikrad, före knappen som fäller ihop panelen. Ikonen är rollen `expand-all`, Lucides `chevrons-up-down`. Namnet är *Expand all*, och `aria-pressed` bär läget.
+- **Sidan äger valet**, som panelens hopfällning (§ 2). `Show.vue` läser och skriver `localStorage` med nyckeln `mimers.item.structure_expand_all.<containerUlid>` och värdena `on` och `off`. Saknas värdet, eller kastar lagringen, gäller förvalet. Panelen läser och skriver ingen lagring själv.
+- **Förvalet räknar det användaren ser:** antalet olika ULID:n i `structure`, så ett item med två föräldrar räknas en gång. Gränsen 50 är en namngiven konstant.
+- **Filtret går över det redan laddade trädet, i webbläsaren.** Det jämför utan hänsyn till skiftläge och diakritiska tecken. Träffarna visas med sina förfäder, och allt annat döljs. Så länge fältet har text är grenarna med träffar utfällda, oavsett växeln. Den matchande delen av namnet markeras med `<mark>`. Ger filtret ingen träff står en rad *No items match.* Den raden avslöjar ingenting, eftersom filtret bara går över det användaren redan får se. Issue 73 § Beslut 6 gäller serverns svar. Escape eller ett tömt fält återgår till växelns läge. Filtret sparas inte.
+- **Trädets beräkningar bor i `resources/js/support/structureTree.js`**, som rena funktioner (räkningen och filtret). Panelen och trädet vandrar fortfarande inte i grafen själva.
+- **Servern ändras inte.** Att hela trädet skickas vid varje sidladdning, och dessutom `moveStructure` till den som får flytta itemet, blir en fråga om containrar växer till tusentals items.
+- **Inte nu:** tangentbordsnavigering med piltangenter i trädet, och virtualisering. Med stängda grenar ritas bara de synliga noderna.
+
+Rad: *Byggs som issue 592 (#2023) och 593 (#2024) i [[M120 Strukturpanelens träd]].*
