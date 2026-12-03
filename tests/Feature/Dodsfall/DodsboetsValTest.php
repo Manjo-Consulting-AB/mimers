@@ -463,6 +463,29 @@ it('estate:transfer nekar en mottagare som inte har bekräftat sin adress', func
     expect($mottagarKonto)->not->toBeNull();
 });
 
+it('estate:transfer nekar en mottagare med bekräftat dödsfall', function () {
+    [$konto, $person, $container] = dodsvalAvliden();
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
+
+    [$mottagarKonto, $mottagare] = kontoMedMedlem('owner');
+    $mottagare->forceFill(['email' => 'mottagare@example.com'])->save();
+
+    $mottagarKonto->deceased_status = Account::DECEASED_STATUS_CONFIRMED;
+    $mottagarKonto->deceased_reported_at = now()->subMonths(2);
+    $mottagarKonto->deceased_confirmed_at = now()->subMonth();
+    $mottagarKonto->save();
+
+    [$utgang] = dodsvalKor('estate:transfer', $arende, [
+        '--container' => $container->ulid,
+        '--to' => 'mottagare@example.com',
+    ]);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and($container->refresh()->account_id)->toBe($konto->id)
+        ->and(OwnershipTransfer::query()->count())->toBe(0)
+        ->and($arende->refresh()->events()->where('type', 'transferred')->exists())->toBeFalse();
+});
+
 it('estate:transfer nekar en inbox', function () {
     [$konto, $person] = dodsvalAvliden();
     $arende = dodsvalBehorighet(dodsvalArende($konto, $person));
@@ -920,6 +943,38 @@ it('estate:close raderar det som är kvar av ett bekräftat konto', function () 
         ->and($arende->closed_at)->not->toBeNull()
         ->and($arende->events()->where('type', 'deleted')->exists())->toBeTrue()
         ->and($arende->events()->where('type', 'closed')->exists())->toBeTrue();
+});
+
+it('estate:close stänger en dubblett utan att röra kontot eller det dödsverifierade ärendet', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $verifierat = dodsvalArende($konto, $person);
+    $dubblett = dodsvalArende($konto, $person, [
+        'status' => EstateCase::STATUS_RECEIVED,
+        'death_verified_at' => null,
+    ]);
+
+    // Dubbletten saknar prövningen; det andra öppna ärendet bär den.
+    // Stängningen får då inte radera kontot.
+    [$utgang] = dodsvalKor('estate:close', $dubblett);
+
+    expect($utgang)->toBe(Command::SUCCESS)
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue();
+
+    $dubblett->refresh();
+    $verifierat->refresh();
+
+    expect($dubblett->status)->toBe(EstateCase::STATUS_CLOSED)
+        ->and($dubblett->closed_at)->not->toBeNull()
+        ->and($dubblett->events()->where('type', 'closed')->exists())->toBeTrue()
+        ->and($dubblett->events()->where('type', 'deleted')->exists())->toBeFalse()
+        ->and($verifierat->closed_at)->toBeNull();
+
+    // Stängning av det dödsverifierade ärendet raderar fortfarande kontot.
+    [$slutUtgang] = dodsvalKor('estate:close', $verifierat);
+
+    expect($slutUtgang)->toBe(Command::SUCCESS)
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeFalse()
+        ->and($verifierat->refresh()->events()->where('type', 'deleted')->exists())->toBeTrue();
 });
 
 it('estate:close nekas medan en invändning är öppen', function () {

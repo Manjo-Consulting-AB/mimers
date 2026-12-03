@@ -16,9 +16,12 @@ use InvalidArgumentException;
  * **Pausen har ett tak: när ärendet stängs raderas det som är kvar.** Är
  * kontot bekräftat dött raderas det med App\Actions\Estate\
  * DeleteEstateAccount (och därmed App\Actions\Account\DeleteAccount), precis
- * som när sexmånaderstaket slår till. Är kontot bara anmält — dödsfallet
- * prövades aldrig — släpps pausen i stället: `deceased_status` och
- * tidsstämplarna nollställs, så att livscykeln kan arbeta vidare.
+ * som när sexmånaderstaket slår till. Ett ärende som saknar
+ * `death_verified_at` får dock inte radera kontot medan ett annat öppet
+ * ärende bär prövningen — då stängs bara det här ärendet. Är kontot bara
+ * anmält — dödsfallet prövades aldrig — släpps pausen i stället:
+ * `deceased_status` och tidsstämplarna nollställs, så att livscykeln kan
+ * arbeta vidare.
  *
  * **En invändning stoppar stängningen**, eftersom den är det som skulle
  * verkställa raderingen. Invändningen prövas över alla kontots öppna ärenden:
@@ -80,18 +83,36 @@ class CloseEstateCase
             }
 
             if ($account !== null && $account->isDeceasedConfirmed()) {
-                // Samma väg som `estate:delete` och jobbet. Den stänger
-                // ärendet med status `closed` och skriver `deleted` på det
-                // öppna ärende där dödsfallet prövades.
-                $this->deleteAccount->handle($lockedCase, $actor, EstateCase::STATUS_CLOSED);
+                // Ett ärende utan dödsfallprövningen får inte bli det som
+                // verkställer raderingen när ett annat öppet ärende bär
+                // prövningen. Då stängs bara det här ärendet; kontot och
+                // det dödsverifierade ärendet lämnas orörda (arkitektens
+                // fynd 4, ADR-0112 § 8–9).
+                $verificationElsewhere = $lockedCase->death_verified_at === null && EstateCase::query()
+                    ->where('account_id', $account->getKey())
+                    ->whereKeyNot($lockedCase->getKey())
+                    ->whereNull('closed_at')
+                    ->whereNotNull('death_verified_at')
+                    ->exists();
 
-                // Är det här ett syskonärende utan prövningen stängs det
-                // också, så att det inte ligger kvar öppet mot ett konto som
-                // inte finns.
-                if ($lockedCase->refresh()->closed_at === null) {
+                if ($verificationElsewhere) {
                     $lockedCase->status = EstateCase::STATUS_CLOSED;
                     $lockedCase->closed_at = now();
                     $lockedCase->save();
+                } else {
+                    // Samma väg som `estate:delete` och jobbet. Den stänger
+                    // ärendet med status `closed` och skriver `deleted` på
+                    // det öppna ärende där dödsfallet prövades.
+                    $this->deleteAccount->handle($lockedCase, $actor, EstateCase::STATUS_CLOSED);
+
+                    // Är det här ett syskonärende utan prövningen stängs det
+                    // också, så att det inte ligger kvar öppet mot ett konto
+                    // som inte finns.
+                    if ($lockedCase->refresh()->closed_at === null) {
+                        $lockedCase->status = EstateCase::STATUS_CLOSED;
+                        $lockedCase->closed_at = now();
+                        $lockedCase->save();
+                    }
                 }
             } else {
                 // Anmält men aldrig bekräftat: pausen släpps, ingenting

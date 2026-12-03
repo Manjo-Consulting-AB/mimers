@@ -34,7 +34,9 @@ use InvalidArgumentException;
  * Resten av ägarbytet ställer samma krav för att koppla en adress till en
  * person ([[Konton och åtkomst]] § ownership_transfer). Mottagarkontot är
  * personens eget personkonto, samma uppslag som App\Actions\Export\
- * RequestAccountExport använder.
+ * RequestAccountExport använder. Mottagarkontot får inte heller självt ha ett
+ * bekräftat dödsfall: ett sådant konto kan inte logga in och kan därför
+ * aldrig acceptera ett vanligt ägarbyte.
  *
  * **Kraven är trappade.** Dödsfallet **och** behörigheten att företräda
  * boet krävs, kontot måste vara bekräftat dött, ärendet får inte vara stängt,
@@ -78,8 +80,9 @@ class TransferEstateContainer
      *                                  bekräftat, en invändning är öppen,
      *                                  containern inte hör till kontot, är en
      *                                  inbox, mottagaren saknar konto eller
-     *                                  inte har bekräftat sin adress;
-     *                                  ingenting har då skrivits.
+     *                                  inte har bekräftat sin adress, eller
+     *                                  mottagarkontot har ett bekräftat
+     *                                  dödsfall; ingenting har då skrivits.
      * @throws ApiException när ägarbytet nekas av samma regler som en vanlig
      *                      accept — kvot, fryst konto eller tvåfaktorskrav.
      * @throws ModelNotFoundException när
@@ -149,6 +152,14 @@ class TransferEstateContainer
 
             if ((int) $toAccount->id === (int) $fromAccount->id) {
                 throw new InvalidArgumentException('Containern kan inte överlåtas till sitt eget konto.');
+            }
+
+            // Ett konto med bekräftat dödsfall kan inte logga in och kan
+            // därför aldrig acceptera ett vanligt ägarbyte. Att flytta
+            // containern dit vore utan återvändo — bytet kan inte ångras och
+            // containern skulle sedan raderas med det kontots tak.
+            if ($toAccount->isDeceasedConfirmed()) {
+                throw new InvalidArgumentException("Mottagaren {$toEmail} har ett bekräftat dödsfall och kan inte ta emot containern.");
             }
 
             // Ett väntande ägarbyte på containern återkallas i samma
