@@ -2,6 +2,7 @@
 
 use App\Mail\ContactMessageMail;
 use App\Models\Account;
+use App\Models\EstateCase;
 use App\Models\PrivacyRequest;
 use App\Models\User;
 use App\Support\Contact\ContactCategory;
@@ -450,5 +451,45 @@ it('skickar mejlet och öppnar inget integritetsärende för security', function
     post('/contact', kontaktPayload(['category' => 'security']))->assertOk();
 
     Mail::assertSent(ContactMessageMail::class, 1);
+    expect(PrivacyRequest::query()->count())->toBe(0);
+});
+
+/*
+ * M119 · issue 590 — ämnet för ett dödsfall, [[ADR-0112 Konto efter dödsfall]]
+ * § 6 och § 12.
+ *
+ * Ämnet står före `security`, eftersom provet ovan kräver att `security` står
+ * direkt före `other`. En inskickning öppnar inget dödsboärende: personalen
+ * öppnar det med `estate:open` när mejlet har lästs.
+ */
+it('visar ämnet för dödsfall i formuläret, före security', function () {
+    withoutVite();
+
+    $keys = ContactCategory::KEYS;
+
+    expect($keys)->toContain('deceased');
+    expect(array_search('deceased', $keys, true))
+        ->toBeLessThan((int) array_search('security', $keys, true));
+
+    get('/contact')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Contact')
+            ->where('categories', ContactCategory::KEYS));
+});
+
+it('skickar ett meddelande med ämnet för dödsfall som andra ämnen och öppnar inget ärende', function () {
+    Mail::fake();
+
+    post('/contact', kontaktPayload(['category' => 'deceased']))->assertOk();
+
+    Mail::assertSent(ContactMessageMail::class, 1);
+    Mail::assertSent(ContactMessageMail::class, function (ContactMessageMail $mail): bool {
+        $mail->assertHasSubject('[testing] [Contact] Death of an Account Holder — Gäst Person');
+
+        return true;
+    });
+
+    expect(EstateCase::query()->count())->toBe(0);
     expect(PrivacyRequest::query()->count())->toBe(0);
 });
