@@ -646,6 +646,33 @@ it('stänger en begäran som aldrig kan verkställas', function () {
         ->and($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_CANCELLED);
 });
 
+it('överlåter inte till ett konto med bekräftat dödsfall', function () {
+    [$konto, $agare] = begaranKonto();
+    $container = begaranContainer($konto);
+    [$person, $personkonto] = begaranPerson();
+    $kontakt = begaranKontakt($konto, $person, TrustedContact::PERMISSION_TRANSFER);
+    $agare->forceFill(['last_active_at' => now()->subDays(60)])->save();
+    $personkonto->forceFill(['deceased_status' => Account::DECEASED_STATUS_CONFIRMED])->save();
+
+    $request = TrustedContactRequest::factory()->create([
+        'trusted_contact_id' => $kontakt->id,
+        'status' => TrustedContactRequest::STATUS_PENDING,
+        'requested_at' => now()->subDays(30),
+        'due_at' => now()->subMinute(),
+    ]);
+
+    NotificationFacade::fake();
+
+    $outcome = app(ExecuteTrustedContactRequest::class)->handle($request);
+
+    expect($outcome)->toBe(ExecuteTrustedContactRequest::OUTCOME_UNAVAILABLE)
+        ->and($request->fresh()->status)->toBe(TrustedContactRequest::STATUS_CANCELLED)
+        ->and($container->fresh()->account_id)->toBe($konto->id)
+        ->and(OwnershipTransfer::query()->count())->toBe(0);
+
+    NotificationFacade::assertNothingSent();
+});
+
 it('ger ägaren rätt besked när en invändning stoppar godkännandet', function () {
     [$konto, $agare] = begaranKonto();
     [$person] = begaranPerson();

@@ -90,8 +90,25 @@ class ExecuteTrustedContactRequest
      */
     public function handle(TrustedContactRequest $request, bool $explicit = false): string
     {
+        // Id:na läses FÖRE transaktionen. Under MariaDB:s REPEATABLE READ
+        // fastställer den första icke-låsande läsningen inne i transaktionen
+        // dess ögonblicksbild. Stod den före låsen skulle omfånget, ägaren och
+        // aktiviteten läsas som de såg ut innan en väntan på kontolåset — och
+        // en container ägaren just tagit bort ur omfånget kunde överlåtas.
+        // Samma fälla kommenteras i
+        // App\Actions\OwnershipTransfer\AcceptOwnershipTransfer.
+        $contactId = (int) TrustedContactRequest::query()
+            ->whereKey($request->getKey())
+            ->firstOrFail()
+            ->trusted_contact_id;
+
+        $accountId = (int) TrustedContact::query()
+            ->whereKey($contactId)
+            ->firstOrFail()
+            ->account_id;
+
         try {
-            $outcome = DB::transaction(fn (): string => $this->run($request, $explicit));
+            $outcome = DB::transaction(fn (): string => $this->run($request, $contactId, $accountId, $explicit));
         } catch (ApiException $exception) {
             if (str_starts_with($exception->errorCode(), 'quota.')) {
                 $this->markBlocked($request);
@@ -112,25 +129,16 @@ class ExecuteTrustedContactRequest
         return $outcome;
     }
 
-    private function run(TrustedContactRequest $request, bool $explicit): string
+    private function run(TrustedContactRequest $request, int $contactId, int $accountId, bool $explicit): string
     {
-        // Läs id:na utan lås och lås sedan i ordningen account →
-        // trusted_contact → trusted_contact_request. Ordningen är grannarnas:
+        // Lås i ordningen account → trusted_contact →
+        // trusted_contact_request. Ordningen är grannarnas:
         // UpdateTrustedContact låser kontot före kontakten, och
         // RevokeTrustedContact uppdaterar kontakten före begäran. Låste vi
         // begäran först kunde en samtidig återkallelse och det här jobbet
         // bilda en cykel (begäran → kontakt mot kontakt → begäran) och
-        // MariaDB döda den ena.
-        $snapshot = TrustedContactRequest::query()
-            ->whereKey($request->getKey())
-            ->firstOrFail();
-
-        $contactId = $snapshot->trusted_contact_id;
-
-        $accountId = TrustedContact::query()
-            ->whereKey($contactId)
-            ->value('account_id');
-
+        // MariaDB döda den ena. Den första läsningen här inne ska vara den
+        // låsande, se handle().
         $account = Account::query()
             ->whereKey($accountId)
             ->lockForUpdate()
@@ -214,6 +222,14 @@ class ExecuteTrustedContactRequest
             $toAccount = RequestAccountExport::personalAccountFor($contactUser);
 
             if ($toAccount === null || (int) $toAccount->getKey() === (int) $account->getKey()) {
+                return $this->markUnavailable($locked);
+            }
+
+            // Ett konto med bekräftat dödsfall kan inte logga in, bytet kan
+            // inte ångras och containern skulle sedan raderas med det kontots
+            // tak ([[ADR-0112 Konto efter dödsfall]] § 9). Samma nej som i
+            // App\Actions\Estate\TransferEstateContainer.
+            if ($toAccount->isDeceasedConfirmed()) {
                 return $this->markUnavailable($locked);
             }
 
