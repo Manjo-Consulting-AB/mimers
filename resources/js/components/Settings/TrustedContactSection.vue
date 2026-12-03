@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import TrustedContactForm from './TrustedContactForm.vue';
 import UiButton from '../UiButton.vue';
+import { useRelativeDate } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 /*
@@ -28,12 +29,15 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const { dueDate } = useRelativeDate();
 
 const adding = ref(false);
 const editing = ref(null);
 const removing = ref(null);
+const deciding = ref(null);
 
 const removal = useForm({});
+const decision = useForm({});
 
 const atLimit = computed(() => props.contacts.length >= props.max);
 
@@ -74,6 +78,46 @@ function permissionLabel(contact) {
     return contact.permission === 'transfer'
         ? t('settings.security.trusted_contacts.permission_transfer')
         : t('settings.security.trusted_contacts.permission_read');
+}
+
+/*
+ * Ägarens svar på en öppen begäran (issue 589). Knappen postar till
+ * säkerhetssidans rutt; mejlets signerade väg är en annan väg till samma
+ * action. Vänteläget sitter på UiButton och nollställs i onFinish, även när
+ * svaret blev ett fel.
+ */
+function decide(contact, value) {
+    deciding.value = `${contact.request.ulid}:${value}`;
+
+    decision.post(`/settings/security/trusted-contact-requests/${contact.request.ulid}/${value}`, {
+        preserveScroll: true,
+        onStart: () => {
+            deciding.value = `${contact.request.ulid}:${value}`;
+        },
+        onFinish: () => {
+            deciding.value = null;
+        },
+    });
+}
+
+function requestText(contact) {
+    const request = contact.request;
+
+    if (request === null) {
+        return null;
+    }
+
+    if (request.status === 'awaiting_approval') {
+        return t('settings.security.trusted_contacts.request_awaiting');
+    }
+
+    if (request.status === 'blocked_by_quota') {
+        return t('settings.security.trusted_contacts.request_blocked');
+    }
+
+    return t('settings.security.trusted_contacts.request_due', {
+        date: dueDate(request.due_at).text,
+    });
 }
 </script>
 
@@ -124,8 +168,56 @@ function permissionLabel(contact) {
                         {{ removing === contact.ulid ? t('common.pending.default') : t('settings.security.trusted_contacts.remove') }}
                     </UiButton>
                 </span>
+
+                <!--
+                    En öppen begäran (issue 589): ägaren svarar här eller i
+                    mejlet. Knapparna är samma handling som mejlets, men
+                    kräver inloggning och ägarskap i stället för signaturen.
+                -->
+                <div
+                    v-if="contact.request"
+                    class="w-full rounded-card border border-border bg-surface px-3 py-2"
+                >
+                    <p class="text-body text-ink">
+                        {{ t('settings.security.trusted_contacts.request_from', { contact: contact.name ?? contact.email }) }}
+                    </p>
+                    <p class="text-meta text-ink-subtle">{{ requestText(contact) }}</p>
+
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <UiButton
+                            type="button"
+                            size="compact"
+                            :pending="deciding === `${contact.request.ulid}:approve`"
+                            @click="decide(contact, 'approve')"
+                        >
+                            {{ deciding === `${contact.request.ulid}:approve`
+                                ? t('common.pending.default')
+                                : t('settings.security.trusted_contacts.approve') }}
+                        </UiButton>
+
+                        <UiButton
+                            type="button"
+                            variant="secondary"
+                            size="compact"
+                            :pending="deciding === `${contact.request.ulid}:reject`"
+                            @click="decide(contact, 'reject')"
+                        >
+                            {{ deciding === `${contact.request.ulid}:reject`
+                                ? t('common.pending.default')
+                                : t('settings.security.trusted_contacts.reject') }}
+                        </UiButton>
+                    </div>
+                </div>
             </li>
         </ul>
+
+        <p
+            v-if="decision.errors.trusted_contact"
+            role="alert"
+            class="rounded-card border border-danger/40 bg-surface px-3 py-2 text-body text-danger"
+        >
+            {{ decision.errors.trusted_contact }}
+        </p>
 
         <!-- Borttagningen gick inte igenom. Felet bär `role="alert"` så det
              läses upp, och samma nyckel som övriga fel på `trusted_contact`. -->

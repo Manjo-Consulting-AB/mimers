@@ -135,6 +135,12 @@ export function notificationMessage(t, notification, formatDate) {
         case 'access.left':
             return t('inbox.access.left', { person: payload.person, container: payload.container });
 
+        case 'trusted_contact.requested':
+            return t('inbox.trusted_contact.requested', {
+                contact: payload.contact,
+                account: payload.account,
+            });
+
         case 'container.deleted':
             return t('inbox.container.deleted', { container: payload.container });
 

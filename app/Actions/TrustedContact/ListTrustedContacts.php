@@ -5,7 +5,9 @@ namespace App\Actions\TrustedContact;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\TrustedContact;
+use App\Models\TrustedContactRequest;
 use App\Models\User;
+use Carbon\Carbon;
 
 /**
  * Läser underlaget till säkerhetssidans två listor, se [[ADR-0112 Konto efter
@@ -43,7 +45,7 @@ class ListTrustedContacts
      *
      * @return array{
      *     max: int,
-     *     contacts: list<array{ulid: string, email: string|null, name: string|null, scope: string, permission: string, wait_days: int, accepted: bool, containers: list<string>}>,
+     *     contacts: list<array{ulid: string, email: string|null, name: string|null, scope: string, permission: string, wait_days: int, accepted: bool, containers: list<string>, request: array<string, mixed>|null}>,
      *     containers: list<array{ulid: string, name: string}>
      * }|null
      */
@@ -58,7 +60,15 @@ class ListTrustedContacts
         $contacts = TrustedContact::query()
             ->where('account_id', $account->getKey())
             ->whereNull('revoked_at')
-            ->with(['contactUser', 'containers'])
+            // Den öppna begäran följer med: ägaren godkänner eller nekar från
+            // säkerhetssidan (issue 589). Bara en kan vara öppen per kontakt.
+            ->with([
+                'contactUser',
+                'containers',
+                'requests' => fn ($query) => $query
+                    ->whereIn('status', TrustedContactRequest::OPEN_STATUSES)
+                    ->orderByDesc('id'),
+            ])
             ->orderBy('id')
             ->get()
             ->map(fn (TrustedContact $contact): array => [
@@ -74,6 +84,7 @@ class ListTrustedContacts
                 'wait_days' => $contact->wait_days,
                 'accepted' => $contact->accepted_at !== null,
                 'containers' => $contact->containers->pluck('ulid')->values()->all(),
+                'request' => $this->presentRequest($contact->requests->first()),
             ])
             ->values()
             ->all();
@@ -102,28 +113,80 @@ class ListTrustedContacts
      * säkerhetssida. Bara levande rader; en återkallad rad ska inte längre
      * synas hos henne.
      *
-     * @return list<array{ulid: string, owner: string, account: string, permission: string, wait_days: int, scope: string, containers: list<string>}>
+     * @return list<array{ulid: string, owner: string, account: string, permission: string, wait_days: int, scope: string, containers: list<string>, request: array<string, mixed>|null, can_request: bool, cooldown_until: string|null}>
      */
     public function ofUser(User $user): array
     {
         return TrustedContact::query()
             ->where('contact_user_id', $user->getKey())
             ->whereNull('revoked_at')
-            ->with(['account', 'containers'])
+            ->with([
+                'account',
+                'containers',
+                'requests' => fn ($query) => $query->orderByDesc('id'),
+            ])
             ->orderBy('id')
             ->get()
-            ->map(fn (TrustedContact $contact): array => [
-                'ulid' => $contact->ulid,
-                // Ägarens namn är "vems kontakt" — det är henne raden gäller.
-                'owner' => $this->ownerName($contact->account),
-                'account' => $contact->account->name,
-                'permission' => $contact->permission,
-                'wait_days' => $contact->wait_days,
-                'scope' => $contact->scope,
-                'containers' => $contact->containers->pluck('name')->values()->all(),
-            ])
+            ->map(function (TrustedContact $contact): array {
+                $open = $contact->requests->first(fn (TrustedContactRequest $request): bool => $request->isOpen());
+                $cooldown = $this->cooldownUntil($contact);
+
+                return [
+                    'ulid' => $contact->ulid,
+                    // Ägarens namn är "vems kontakt" — det är henne raden gäller.
+                    'owner' => $this->ownerName($contact->account),
+                    'account' => $contact->account->name,
+                    'permission' => $contact->permission,
+                    'wait_days' => $contact->wait_days,
+                    'scope' => $contact->scope,
+                    'containers' => $contact->containers->pluck('name')->values()->all(),
+                    'request' => $this->presentRequest($open),
+                    'can_request' => $open === null && $cooldown === null,
+                    'cooldown_until' => $cooldown?->toDateString(),
+                ];
+            })
             ->values()
             ->all();
+    }
+
+    /**
+     * När cooldownen efter en nekad begäran löper ut, eller null när den inte
+     * gäller. Samma formel som App\Actions\TrustedContact\
+     * RequestTrustedContactAccess prövar.
+     */
+    private function cooldownUntil(TrustedContact $contact): ?Carbon
+    {
+        $rejected = $contact->requests
+            ->first(fn (TrustedContactRequest $request): bool => $request->status === TrustedContactRequest::STATUS_REJECTED
+                && $request->decided_at !== null);
+
+        if ($rejected === null) {
+            return null;
+        }
+
+        $until = $rejected->decided_at->copy()->addDays(TrustedContactRequest::REJECTION_COOLDOWN_DAYS);
+
+        return $until->isFuture() ? $until : null;
+    }
+
+    /**
+     * Den del av en öppen begäran som vyn behöver. Aldrig något ur
+     * kontaktens adress eller ägarens identitet.
+     *
+     * @return array{ulid: string, status: string, requested_at: string, due_at: string}|null
+     */
+    private function presentRequest(?TrustedContactRequest $request): ?array
+    {
+        if ($request === null) {
+            return null;
+        }
+
+        return [
+            'ulid' => $request->ulid,
+            'status' => $request->status,
+            'requested_at' => $request->requested_at->toIso8601String(),
+            'due_at' => $request->due_at->toIso8601String(),
+        ];
     }
 
     /**

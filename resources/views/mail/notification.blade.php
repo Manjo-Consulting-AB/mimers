@@ -9,12 +9,25 @@
      räknade den som en radering — då väljer raden varianten som säger hur
      många items som följde med. --}}
 @php($lineKey = $type === 'agent.deleted' && ($payload['container_items'] ?? 0) > 0 ? "notiser.{$key}.line_containers" : $lineKey)
+{{-- Issue 589 · påminnelse och sista påminnelse har egna meningar; den
+     direkta begäran använder `line`. --}}
+@php($lineKey = $type === 'trusted_contact.requested' && in_array($payload['stage'] ?? '', ['reminder', 'final'], true) ? "notiser.{$key}.line_{$payload['stage']}" : $lineKey)
 {{-- Knappen går till papperskorgen när det som raderats kan återställas där
      (issue 406 § 4); de andra typerna behåller appens startsida. --}}
 @php($actionUrl = match ($type) {
     'agent.connected', 'agent.access_lost' => url('/settings/agents'),
     'agent.deleted' => url('/trash'),
     'account.downgrade_warning' => url('/settings/plan'),
+    // Issue 589: mejlet bär den signerade beslutsidan, så användaren kan
+    // godkänna eller neka utan att först logga in. Saknas begärans ULID
+    // (en handskriven rad) faller knappen tillbaka på säkerhetssidan.
+    'trusted_contact.requested' => isset($payload['request'])
+        ? \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'trusted-contact-requests.decide',
+            now()->addDays(30),
+            ['trustedContactRequest' => $payload['request']],
+        )
+        : url('/settings/security'),
     default => config('app.url'),
 })
 

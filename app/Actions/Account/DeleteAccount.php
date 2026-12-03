@@ -295,6 +295,13 @@ class DeleteAccount
             // dödsfall]] § 2). `account_id` är RESTRICT, och raderna hör till
             // kontot — de följer med i graven. Pivottabellen
             // `trusted_contact_container` töms på sin egen kaskadnyckel.
+            //
+            // Begärandena måste bort först (issue 589): deras
+            // `trusted_contact_id` är RESTRICT, så kontakten kan inte raderas
+            // medan en begäran pekar på den.
+            DB::table('trusted_contact_request')
+                ->whereIn('trusted_contact_id', DB::table('trusted_contact')->where('account_id', $accountId)->select('id'))
+                ->delete();
             DB::table('trusted_contact')->where('account_id', $accountId)->delete();
 
             DB::table('subscription')->where('account_id', $accountId)->delete();

@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import UiButton from '../UiButton.vue';
+import { useRelativeDate } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 /*
@@ -22,9 +23,12 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const { dueDate } = useRelativeDate();
 
 const declining = ref(null);
+const requesting = ref(null);
 const form = useForm({});
+const requestForm = useForm({});
 
 function decline(contact) {
     declining.value = contact.ulid;
@@ -38,6 +42,73 @@ function decline(contact) {
             declining.value = null;
         },
     });
+}
+
+/*
+ * Kontaktens begäran (issue 589). Två rutter: en ny begäran och ett nytt
+ * försök sedan kvoten strypt den. Servern prövar tvåfaktorn; vyn förklarar
+ * kravet när svaret blev ett fel.
+ */
+function ask(contact) {
+    requesting.value = contact.ulid;
+
+    requestForm.post(`/settings/security/trusted-contacts/${contact.ulid}/request`, {
+        preserveScroll: true,
+        onStart: () => {
+            requesting.value = contact.ulid;
+        },
+        onFinish: () => {
+            requesting.value = null;
+        },
+    });
+}
+
+function retry(contact) {
+    if (contact.request === null) {
+        return;
+    }
+
+    requesting.value = contact.request.ulid;
+
+    requestForm.post(`/settings/security/trusted-contact-requests/${contact.request.ulid}/retry`, {
+        preserveScroll: true,
+        onStart: () => {
+            requesting.value = contact.request.ulid;
+        },
+        onFinish: () => {
+            requesting.value = null;
+        },
+    });
+}
+
+function requestText(contact) {
+    const request = contact.request;
+
+    if (request === null) {
+        return contact.cooldown_until
+            ? t('settings.security.trusted_contact_of.request_cooldown', { date: dueDate(contact.cooldown_until).text })
+            : null;
+    }
+
+    if (request.status === 'awaiting_approval') {
+        return t('settings.security.trusted_contact_of.request_awaiting');
+    }
+
+    if (request.status === 'blocked_by_quota') {
+        return t('settings.security.trusted_contact_of.request_blocked');
+    }
+
+    if (request.status === 'rejected') {
+        return contact.cooldown_until
+            ? t('settings.security.trusted_contact_of.request_rejected', { date: dueDate(contact.cooldown_until).text })
+            : t('settings.security.trusted_contact_of.request_rejected', { date: '' });
+    }
+
+    if (request.status === 'executed') {
+        return t('settings.security.trusted_contact_of.request_executed');
+    }
+
+    return t('settings.security.trusted_contact_of.request_pending', { date: dueDate(request.due_at).text });
 }
 
 function permissionLabel(contact) {
@@ -82,8 +153,54 @@ function permissionLabel(contact) {
                         {{ declining === contact.ulid ? t('common.pending.default') : t('settings.security.trusted_contact_of.decline') }}
                     </UiButton>
                 </span>
+
+                <!--
+                    Kontaktens begäran (issue 589): status, och vägen att
+                    begära eller försöka igen när kvoten strypte den. Servern
+                    prövar tvåfaktorn; felet hamnar under listan.
+                -->
+                <div
+                    v-if="requestText(contact) || (!contact.request && contact.can_request)"
+                    class="flex w-full flex-wrap items-center gap-x-3 gap-y-2"
+                >
+                    <p v-if="requestText(contact)" class="text-meta text-ink-subtle">
+                        {{ requestText(contact) }}
+                    </p>
+
+                    <UiButton
+                        v-if="contact.request && contact.request.status === 'blocked_by_quota'"
+                        type="button"
+                        size="compact"
+                        :pending="requesting === contact.request.ulid"
+                        @click="retry(contact)"
+                    >
+                        {{ requesting === contact.request.ulid
+                            ? t('common.pending.default')
+                            : t('settings.security.trusted_contact_of.retry') }}
+                    </UiButton>
+
+                    <UiButton
+                        v-else-if="!contact.request && contact.can_request"
+                        type="button"
+                        size="compact"
+                        :pending="requesting === contact.ulid"
+                        @click="ask(contact)"
+                    >
+                        {{ requesting === contact.ulid
+                            ? t('common.pending.default')
+                            : t('settings.security.trusted_contact_of.request') }}
+                    </UiButton>
+                </div>
             </li>
         </ul>
+
+        <p
+            v-if="requestForm.errors.trusted_contact"
+            role="alert"
+            class="rounded-card border border-danger/40 bg-surface px-3 py-2 text-body text-danger"
+        >
+            {{ requestForm.errors.trusted_contact }}
+        </p>
 
         <!-- Avböjandet gick inte igenom. Felet bär `role="alert"` så det läses
              upp, och samma nyckel som övriga fel på `trusted_contact`. -->

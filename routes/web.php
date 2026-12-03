@@ -89,6 +89,7 @@ use App\Http\Controllers\TaskCreateController;
 use App\Http\Controllers\TodoController;
 use App\Http\Controllers\TrashController;
 use App\Http\Controllers\TrashOverviewController;
+use App\Http\Controllers\TrustedContactDecisionController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\WebhookEndpointController;
 use App\Support\Api\ApiError;
@@ -778,6 +779,23 @@ Route::middleware('auth')->group(function () {
         ->name('settings.security.trusted-contacts.update');
     Route::delete('/settings/security/trusted-contacts/{trustedContact}', [TrustedContactController::class, 'destroy'])
         ->name('settings.security.trusted-contacts.destroy');
+
+    /*
+     * M119 · Begäran och verkställigheten (issue 589 · GitHub #2014). Se
+     * App\Http\Controllers\Settings\TrustedContactController och
+     * App\Http\Controllers\TrustedContactDecisionController samt
+     * [[ADR-0112 Konto efter dödsfall]] § 3–5.
+     *
+     * Kontakten begär från sin egen säkerhetssida, och försöker igen när
+     * kvoten strypt begäran. Ägaren svarar från säkerhetssidan; mejlets
+     * signerade väg ligger längre ned i filen, utanför `auth`.
+     */
+    Route::post('/settings/security/trusted-contacts/{trustedContact}/request', [TrustedContactController::class, 'requestAccess'])
+        ->name('settings.security.trusted-contacts.request');
+    Route::post('/settings/security/trusted-contact-requests/{trustedContactRequest}/retry', [TrustedContactController::class, 'retry'])
+        ->name('settings.security.trusted-contact-requests.retry');
+    Route::post('/settings/security/trusted-contact-requests/{trustedContactRequest}/{decision}', [TrustedContactDecisionController::class, 'decide'])
+        ->name('settings.security.trusted-contact-requests.decide');
 
     Route::get('/trusted-contacts/invitations', [TrustedContactController::class, 'show'])
         ->name('trusted-contacts.invitations.show');
@@ -2763,6 +2781,24 @@ Route::get('/invitations/{token}', [InvitationResponseController::class, 'open']
  */
 Route::get('/trusted-contacts/invitations/{token}', [TrustedContactController::class, 'open'])
     ->name('trusted-contacts.invitations.open');
+
+/*
+ * M119 · Mejlets beslutsväg för en betrodd kontakt (issue 589 · GitHub #2014).
+ * Se App\Http\Controllers\TrustedContactDecisionController och
+ * [[ADR-0112 Konto efter dödsfall]] § 3.
+ *
+ * **Signerad, inte inloggad.** Den som får beskedet kanske inte är inloggad;
+ * signaturen är beviset, och den gäller bara den begäran ULID:n pekar på.
+ * GET ritar sidan och POST skriver svaret — en GET får aldrig skriva, samma
+ * form som `/estate/{estateCase}/objection` ovan.
+ */
+Route::get('/trusted-contact-requests/{trustedContactRequest}/decide', [TrustedContactDecisionController::class, 'show'])
+    ->middleware('signed')
+    ->name('trusted-contact-requests.decide');
+
+Route::post('/trusted-contact-requests/{trustedContactRequest}/decide', [TrustedContactDecisionController::class, 'store'])
+    ->middleware('signed')
+    ->name('trusted-contact-requests.decide.store');
 
 /*
  * Issue 61a · Leveransen på filoriginet, se

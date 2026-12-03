@@ -428,4 +428,33 @@ return [
         'line_no_name' => 'A trusted contact was removed from the account ":account". Any pending access request is cancelled.',
         'not_you' => 'If this was not you, someone else has access to your account. Log in again, look through the trusted contacts under Settings → Security, and change your password.',
     ],
+
+    /*
+     * M119 · Begäran och påminnelserna (issue 589 · [[ADR-0112 Konto efter
+     * dödsfall]] § 3). En typ för alla tre tillfällen; `stage` i payloaden
+     * väljer meningen. Den sista påminnelsen säger vad som händer imorgon,
+     * eftersom det är den enda som kommer med kort varsel.
+     */
+    'trusted_contact_requested' => [
+        'subject' => 'A trusted contact has asked for access to :account',
+        'greeting' => 'Hello!',
+        'line' => ':contact has asked for access to the containers in :account that you named for them. If you do nothing, the request takes effect when the waiting time runs out — unless you use the account before then. You can approve or decline now.',
+        'line_reminder' => 'This is a reminder: :contact is still waiting for an answer about :account. The request takes effect when the waiting time runs out, unless you use the account before then.',
+        'line_final' => 'Last chance: :contact\'s request for :account takes effect within a day unless you approve or decline it now.',
+        'action' => 'Review the request',
+    ],
+
+    /*
+     * M119 · Kontaktens besked när användaren svarat (issue 589 · ADR-0112
+     * § 3 och § 5). Ett transaktionellt mejl, ingen notistyp.
+     */
+    'trusted_contact_request_declined' => [
+        'subject' => 'Your access request for :account was declined',
+        'line' => 'The owner of :account declined your access request. You can ask again in 30 days, unless the contact is removed before then.',
+    ],
+
+    'trusted_contact_request_executed' => [
+        'subject' => 'Your access request for :account was carried out',
+        'line' => 'The owner of :account did not answer in time, and your access request has been carried out. Sign in to Mimers to see what you can now reach.',
+    ],
 ];

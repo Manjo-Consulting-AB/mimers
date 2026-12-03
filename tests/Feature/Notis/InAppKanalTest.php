@@ -152,6 +152,8 @@ it('har in_app avslagen som förval för alla kända typer utom de tre första',
         Notification::TYPE_AGENT_DELETED,
         // Issue 1918: ny version utrullad, påslagen som förval.
         Notification::TYPE_RELEASE_PUBLISHED,
+        // Issue 589: en betrodd kontakt begär åtkomst, påslagen som förval.
+        Notification::TYPE_TRUSTED_CONTACT_REQUESTED,
     ];
 
     foreach ($preferences->types() as $type) {

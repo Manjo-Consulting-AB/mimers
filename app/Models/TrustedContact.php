@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 /**
@@ -134,6 +135,21 @@ class TrustedContact extends Model
     public function isPending(): bool
     {
         return $this->accepted_at === null && $this->revoked_at === null;
+    }
+
+    /**
+     * Kontaktens begäranden om åtkomst, se [[ADR-0112 Konto efter dödsfall]]
+     * § 3 och [[Konton och åtkomst]] § trusted_contact_request (issue 589).
+     *
+     * Relationen bär hela historiken. Den som listar en kontakt filtrerar på
+     * TrustedContactRequest::OPEN_STATUSES eller på `status = rejected` för
+     * cooldownen.
+     *
+     * @return HasMany<TrustedContactRequest, $this>
+     */
+    public function requests(): HasMany
+    {
+        return $this->hasMany(TrustedContactRequest::class);
     }
 
     /**

@@ -66,6 +66,10 @@ final class NotificationPreferences
         // en växel på inställningssidan: preferensytan ritas ur de här
         // nycklarna. Mejlet är avslaget.
         Notification::TYPE_RELEASE_PUBLISHED => ['enabled' => false, 'digest' => false],
+        // `trusted_contact.requested` (issue 589 · ADR-0112 § 3) går både som
+        // mejl och i appen, påslagen i båda och direkt — en begäran om ett
+        // helt hem får inte samlas ihop till en veckosammanfattning.
+        Notification::TYPE_TRUSTED_CONTACT_REQUESTED => ['enabled' => true, 'digest' => false],
     ];
 
     /**
@@ -105,6 +109,9 @@ final class NotificationPreferences
         // ADR-0106 § Tillägg 2026-11-30: ny version utrullad. På som förval
         // och går att stänga av under inställningarna (står i EMAIL_DEFAULTS).
         Notification::TYPE_RELEASE_PUBLISHED => ['enabled' => true, 'digest' => false],
+        // Issue 589 · [[ADR-0112 Konto efter dödsfall]] § 3: begäran och
+        // påminnelserna syns i appen. Påslagen som förval.
+        Notification::TYPE_TRUSTED_CONTACT_REQUESTED => ['enabled' => true, 'digest' => false],
     ];
 
     /**

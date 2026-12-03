@@ -74,7 +74,7 @@ it('listan bär varje typ med förvalet ifyllt', function () {
     // Åtta typer, alla med is_default true — inga rader finns, allt är
     // förval. `versioning.skipped` (issue 412) är ingen mejltyp och står
     // därför inte i listan.
-    expect($karta)->toHaveCount(9);
+    expect($karta)->toHaveCount(10);
     foreach ($karta as $typ => $rad) {
         expect($typ)->toBeString();
         expect($rad['channel'])->toBe(NotificationDelivery::CHANNEL_EMAIL);
@@ -95,7 +95,7 @@ it('listan bär inte kanalen webhook', function () {
 
     // Precis en e-postrad per typ — ingen webhook-rad som inte gör något
     // (31a § Beslut 4). Kanalerna som finns är `email` och `in_app`.
-    expect($karta)->toHaveCount(9);
+    expect($karta)->toHaveCount(10);
 
     $kanaler = collect(getJson('/api/me/notification-preferences', $headers)->json('data'))
         ->pluck('channel')->unique()->sort()->values()->all();
@@ -118,6 +118,8 @@ it('listan bär in_app för de tre typerna, påslagen som förval', function () 
         Notification::TYPE_QUOTA_WARNING,
         // Issue 1918: ny version utrullad.
         Notification::TYPE_RELEASE_PUBLISHED,
+        // Issue 589: en betrodd kontakt begär åtkomst.
+        Notification::TYPE_TRUSTED_CONTACT_REQUESTED,
     ]);
     foreach ($inApp as $rad) {
         expect($rad['enabled'])->toBeTrue();
