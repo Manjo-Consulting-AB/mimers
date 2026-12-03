@@ -9,6 +9,7 @@ import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import { formatDate } from '../../components/accessPresentation.js';
 import { remainingLabel } from '../../components/trashPresentation.js';
+import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 defineOptions({ layout: AppLayout });
@@ -71,6 +72,7 @@ const props = defineProps({
 
 const { t } = useTranslations();
 const page = usePage();
+const { formatLocale } = useFormat();
 
 /* Fördröjningen mellan sista tangenttryckningen och sökningen (ADR-0062 § 7). */
 const SEARCH_DELAY_MS = 300;
@@ -344,7 +346,7 @@ watch(
 );
 
 function deletedByLabel(entry) {
-    const date = formatDate(entry.deleted_at, page.props.locale);
+    const date = formatDate(entry.deleted_at, formatLocale.value);
 
     // En agentradering tar över raden: papperskorgen säger *Deleted by
     // {agentens namn}* i stället för användarens (issue 406 § 3).

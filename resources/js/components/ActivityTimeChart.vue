@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { useFormat } from '../composables/useFormat.js';
 import { formatLocaleDate } from '../composables/useRelativeDate.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -38,9 +38,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const page = usePage();
-
-const locale = computed(() => page.props.locale);
+const { formatLocale } = useFormat();
 
 /*
  * Baslinjen ligger på 30, stapeln får som mest 26 enheter på höjden, och
@@ -73,7 +71,7 @@ const chart = computed(() => {
             // Datumet kommer alltid från servern på formen `Y-m-d`; faller
             // läsningen ändå tillbaka står strängen kvar i stället för att
             // kasta och lämna grafen oritad.
-            label: parsed === null ? day.date : formatLocaleDate(parsed, locale.value),
+            label: parsed === null ? day.date : formatLocaleDate(parsed, formatLocale.value),
         };
     });
 

@@ -1,9 +1,9 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
-import { formatSignedAmount } from './TransactionDonut.vue';
+import { Link } from '@inertiajs/vue3';
 import { financesTabUrl } from './attachmentPresentation.js';
 import { formatDateOnly } from './itemPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -51,9 +51,7 @@ const props = defineProps({
 const emit = defineEmits(['update:attachment']);
 
 const { t } = useTranslations();
-const page = usePage();
-
-const locale = computed(() => page.props.locale);
+const { formatLocale, formatSignedAmount } = useFormat();
 
 /*
  * Transaktionernas adress. Alla rader under samma bilaga hör till samma item
@@ -181,7 +179,7 @@ defineExpose({ open });
                         class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-accent hover:underline"
                     >
                         <span class="font-medium">{{ transaction.description }}</span>
-                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, locale) }}</span>
+                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
                         <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
                     </Link>
                 </div>

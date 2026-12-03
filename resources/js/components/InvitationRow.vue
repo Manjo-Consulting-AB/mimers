@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import AccessLevelField from './AccessLevelField.vue';
 import UiButton from './UiButton.vue';
 import UiSelect from './UiSelect.vue';
 import { formatDate } from './accessPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -52,7 +53,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const page = usePage();
+const { formatLocale } = useFormat();
 
 /* Fältets id måste vara unikt på sidan — varje rad har samma fältnamn. */
 const field = (name) => `invitation-${props.invitation.ulid}-${name}`;
@@ -142,7 +143,7 @@ function save() {
             <span class="text-ink">{{ scope }}</span>
             <span class="text-ink">{{ t(`sharing.invitations.status.${invitation.status}`) }}</span>
             <span class="text-meta text-ink-muted">
-                {{ t('sharing.invitations.expires', { date: formatDate(invitation.expires_at, page.props.locale) }) }}
+                {{ t('sharing.invitations.expires', { date: formatDate(invitation.expires_at, formatLocale) }) }}
             </span>
             <span class="text-meta text-ink-muted">
                 {{ t('sharing.invitations.invited_by') }}: {{ inviter }}

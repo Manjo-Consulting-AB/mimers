@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { formatDate } from './accessPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -35,15 +36,13 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const page = usePage();
-
-const locale = computed(() => page.props.locale);
+const { formatLocale } = useFormat();
 
 const revoked = computed(() => props.feed.revoked_at !== null);
 
 const lastFetched = computed(() => (props.feed.last_fetched_at === null
     ? t('calendar.row.never_fetched')
-    : t('calendar.row.last_fetched', { date: formatDate(props.feed.last_fetched_at, locale.value) })));
+    : t('calendar.row.last_fetched', { date: formatDate(props.feed.last_fetched_at, formatLocale.value) })));
 
 /* Vänteläget: en rad vars återkallande är på väg ska säga det, inte stå still. */
 const pending = ref(false);
@@ -75,7 +74,7 @@ function revoke() {
         :class="revoked ? 'text-slate-600' : null"
     >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>{{ t('calendar.row.created', { date: formatDate(props.feed.created_at, locale) }) }}</span>
+            <span>{{ t('calendar.row.created', { date: formatDate(props.feed.created_at, formatLocale) }) }}</span>
 
             <span class="text-sm">{{ lastFetched }}</span>
 
@@ -88,7 +87,7 @@ function revoke() {
         </div>
 
         <p v-if="revoked" class="text-sm">
-            {{ t('calendar.row.revoked_note', { date: formatDate(props.feed.revoked_at, locale) }) }}
+            {{ t('calendar.row.revoked_note', { date: formatDate(props.feed.revoked_at, formatLocale) }) }}
         </p>
 
         <!-- Ingen återkallningsknapp på en redan återkallad rad: handlingen är

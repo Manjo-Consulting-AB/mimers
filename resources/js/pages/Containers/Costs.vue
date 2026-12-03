@@ -4,7 +4,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ContainerLayout from '../../layouts/ContainerLayout.vue';
 import TransactionCategoryBreakdown from '../../components/TransactionCategoryBreakdown.vue';
-import TransactionDonut, { formatAmount } from '../../components/TransactionDonut.vue';
+import TransactionDonut from '../../components/TransactionDonut.vue';
 import TransactionFilterBar from '../../components/TransactionFilterBar.vue';
 import TransactionForm from '../../components/TransactionForm.vue';
 import TransactionTable from '../../components/TransactionTable.vue';
@@ -14,6 +14,7 @@ import UiCard from '../../components/UiCard.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import UiStat from '../../components/UiStat.vue';
+import { useFormat } from '../../composables/useFormat.js';
 import { useInlineCreate } from '../../composables/useInlineCreate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
@@ -177,6 +178,7 @@ const props = defineProps({
 const page = usePage();
 
 const { t } = useTranslations();
+const { formatAmount } = useFormat();
 
 const base = computed(() => `/containers/${props.container.ulid}/costs`);
 

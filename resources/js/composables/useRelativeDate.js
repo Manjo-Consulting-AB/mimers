@@ -1,6 +1,6 @@
-import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { useTranslations } from './useTranslations.js';
+import { useFormat } from './useFormat.js';
 
 /*
  * Datumregeln, se issue 104 och [[ADR-0042 Designsystemet]] § Konsekvenser.
@@ -12,8 +12,8 @@ import { useTranslations } from './useTranslations.js';
  * för att ta bort, och den gäller containern och itemet lika.
  *
  * **Gränsen är 30 dagar.** Inom den skrivs datumet relativt — *Idag*,
- * *I morgon*, *Om 24 dagar* — och bortom den absolut, formaterat för
- * användarens locale. Talet är designerns eget och inte vårt: `docs/Design/
+ * *I morgon*, *Om 24 dagar* — och bortom den absolut, formaterat med
+ * användarens format. Talet är designerns eget och inte vårt: `docs/Design/
  * main.jpeg`s taltuta *Kommande underhåll* bär undertexten "Nästa 30 dagar",
  * och det fönstret är precis det regeln ritar relativt. En snävare gräns hade
  * gjort bildens eget *Om 24 dagar* absolut. Och inte längre: en månad är där
@@ -82,9 +82,10 @@ import { useTranslations } from './useTranslations.js';
 export const RELATIVE_DAYS = 30;
 
 /*
- * Datumet, formaterat för användarens `locale` — som är användarens egen
- * (issue 52, [[ADR-0013 Språk och i18n]]) och aldrig requestens
- * `Accept-Language`.
+ * Datumet, formaterat med användarens format — den delade proppen
+ * `formatLocale` och dess förval ([[ADR-0114 Format för tal och datum]] § 2
+ * och § 4), aldrig requestens `Accept-Language`. Orden runt datumet kommer
+ * fortfarande ur `t()` och därmed språket; bara siffrorna följer formatet.
  *
  *   const { dueDate, eventDate } = useRelativeDate()
  *   dueDate('2027-05-05', false)                        // { text: 'In 24 days', state: 'warning', … }
@@ -94,23 +95,34 @@ export const RELATIVE_DAYS = 30;
  * Användarens dag]] § Beslut 4) — se docblocken ovan. `now()` står kvar som
  * reserv: på en utloggad sida är `today` null, och då är webbläsarens dag den
  * enda som finns.
+ *
+ * `locale` i options-bagen är formatet och inte språket. Nyckeln behåller
+ * sitt namn därför att `DatumregelTest` skickar den, och den som anropar
+ * funktionerna direkt (proven) ger formatet på samma plats som förut.
  */
 export function useRelativeDate() {
     const { t } = useTranslations();
-    const locale = computed(() => usePage().props.locale);
+
+    /*
+     * Språket läses ur den delade proppen `usePage().props.locale` och är
+     * sidans ord — orden i relativa datum kommer ur `t()`. Det används också
+     * som sista förval för formatet när webbläsaren inte ger någon tagg
+     * (ADR-0114 § 2); i en webbläsare vinner `navigator.language`.
+     */
+    const { formatLocale } = useFormat(usePage().props.locale);
 
     const today = () => parseDateOnly(usePage().props.today) ?? now();
 
     return {
         dueDate: (value, overdue = false) => formatDueDate(value, {
             t,
-            locale: locale.value,
+            locale: formatLocale.value,
             today: today(),
             overdue,
         }),
         eventDate: (value) => formatEventDate(value, {
             t,
-            locale: locale.value,
+            locale: formatLocale.value,
             today: today(),
             timezone: usePage().props.timezone,
         }),
@@ -121,7 +133,7 @@ export function useRelativeDate() {
          * tidszon ([[ADR-0044 Användarens dag]] § Beslut 4).
          */
         absoluteDateTime: (value) => formatLocaleDateTime(value, {
-            locale: locale.value,
+            locale: formatLocale.value,
             timezone: usePage().props.timezone,
         }),
     };
@@ -199,7 +211,7 @@ export function formatDueDate(value, { t, locale, today, overdue = false }) {
  * ord och behöver klockan för att gå att skilja. Bortom trettio dagar faller
  * tiden bort och datumet står ensamt — *14 okt 2026* — för där är det dagen
  * och inte klockslaget som är upplysningen, och samma form som `dueDate()`
- * ger. Tiden skrivs i användarens `locale`, som datumet.
+ * ger. Tiden skrivs med användarens format, som datumet.
  *
  * **Både klockslaget och dagen räknas i användarens `timezone`** (issue 137,
  * [[ADR-0044 Användarens dag]] § Beslut 4). En händelse 23:30 UTC är *Idag
@@ -241,7 +253,9 @@ export function formatEventDate(value, { t, locale, today, timezone }) {
 }
 
 /*
- * Klockan i användarens `locale`, `HH:MM`, i hennes `timezone` när den finns
+ * Klockan i användarens format — 12 eller 24 timmar efter det, så `sv-SE` ger
+ * `14:05` och `en-US` `02:05 PM` ([[ADR-0114 Format för tal och datum]] § 4)
+ * — i hennes `timezone` när den finns
  * ([[ADR-0044 Användarens dag]] § Beslut 4) — en utloggad sida har ingen och
  * får webbläsarens. Anropas av `formatEventDate()` och
  * `formatLocaleDateTime()`; den senare skriver också ut datumdelen i zonen.
@@ -276,8 +290,9 @@ export function formatLocaleDateTime(value, { locale, timezone }) {
 }
 
 /*
- * Datumet i användarens `locale`, och modulens ENDA anrop till `Intl` för
- * datum. Datumet kommer färdigt som ett Date i lokal tid — den som bygger det
+ * Datumet i användarens FORMAT, och modulens ENDA anrop till `Intl` för
+ * datum. `formatDateOnly()` och `accessPresentation.formatDate()` skickar
+ * formatet hit. Datumet kommer färdigt som ett Date i lokal tid — den som bygger det
  * äger tidszonen, och den som skriver ut det ska inte behöva veta vilken den
  * är.
  *

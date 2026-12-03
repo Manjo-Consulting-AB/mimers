@@ -1,30 +1,32 @@
 <script>
 /*
- * Månadsnamnen kommer ur `Intl` och inte ur en egen lista. `en` är den enda
- * katalogen som levereras ([[ADR-0034 Engelska vid lansering]]), och samma
- * skäl som `formatAmount` i TransactionDonut.vue har: CLDR bär orden, och en egen
- * tabell hade varit en andra sanning om vad en månad heter. Årtalet står med
- * två siffror, för en period kan spänna över ett årsskifte och *Sep* ensamt
- * hade varit tvetydigt så snart spannet är längre än tolv månader.
+ * Månadsnamnen kommer ur `Intl` och inte ur en egen lista — CLDR bär orden,
+ * och en egen tabell hade varit en andra sanning om vad en månad heter.
+ *
+ * **Månadsnamnet är ett ord och följer språket** ([[ADR-0114 Format för tal
+ * och datum]] § 4): etiketten är *Dec 26* även för en användare med `sv-SE`
+ * som format. Därför tar funktionen språket och inte formatet, och
+ * anroparen skickar `page.props.locale`. Årtalet står med två siffror, för en
+ * period kan spänna över ett årsskifte och *Sep* ensamt hade varit tvetydigt
+ * så snart spannet är längre än tolv månader.
  */
-const LOCALE = 'en';
-
-const MONTH_LABEL = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: '2-digit' });
-
 /**
- * '2026-09' → 'Sep 26'. Periodnyckeln kommer ur `substr(incurred_on, 1, 7)`
- * (CostReport::groupByPeriod) och är alltid på den formen.
+ * '2026-09' → 'Sep 26' på språket `locale`. Periodnyckeln kommer ur
+ * `substr(incurred_on, 1, 7)` (CostReport::groupByPeriod) och är alltid på
+ * den formen.
  */
-export function periodLabel(period) {
+export function periodLabel(period, locale) {
     const [year, month] = String(period).split('-');
 
-    return MONTH_LABEL.format(new Date(Number(year), Number(month) - 1, 1));
+    return new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit' })
+        .format(new Date(Number(year), Number(month) - 1, 1));
 }
 </script>
 
 <script setup>
 import { computed } from 'vue';
-import { formatAmount } from './TransactionDonut.vue';
+import { usePage } from '@inertiajs/vue3';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -75,6 +77,13 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const page = usePage();
+
+/* Ordens språk — månadsnamnen följer språket och inte formatet (§ 4). */
+const locale = computed(() => page.props.locale);
+
+/* Beloppet formateras i useFormat.js, webbens enda formateringsmodul. */
+const { formatAmount } = useFormat();
 
 /*
  * Ringens geometri, i viewBox-enheter: baslinjen ligger på 30, stapeln får
@@ -107,7 +116,7 @@ const charts = computed(() => props.totals.map((total) => {
 
         return {
             period: group.key.period,
-            label: periodLabel(group.key.period),
+            label: periodLabel(group.key.period, locale.value),
             amount: expenseOf(row),
             income: incomeOf(row),
         };

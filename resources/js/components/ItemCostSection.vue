@@ -14,7 +14,7 @@ import UiEmptyState from './UiEmptyState.vue';
 import UiIcon from './UiIcon.vue';
 import UiInput from './UiInput.vue';
 import UiStat from './UiStat.vue';
-import { formatAmount, formatSignedAmount, unitPriceParts } from './TransactionDonut.vue';
+import { useFormat } from '../composables/useFormat.js';
 import { attachmentKindIcon, attachmentPreview } from './attachmentPresentation.js';
 import { formatDateOnly } from './itemPresentation.js';
 import { useIncludeChildren } from '../composables/useIncludeChildren.js';
@@ -64,7 +64,7 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  *
  * **Beloppet är heltalet i minsta enhet** ([[ADR-0016 Kostnadsregistrering]]
  * § Konsekvenser) och formateras först här, av `formatAmount` ur
- * TransactionDonut.vue — samma funktion som donuten och dashboardens bricka ritar
+ * useFormat.js — samma funktion som donuten och dashboardens bricka ritar
  * sina tal med, så samma summa inte kan se olika ut på två ytor. Talet skrivs
  * aldrig om här.
  *
@@ -155,8 +155,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
-
-const locale = computed(() => page.props.locale);
+const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, currencyDecimals } = useFormat();
 
 /*
  * Itemets EGNA bilagor ur sidans `attachments` (issue 572 · [[ADR-0109
@@ -472,14 +471,10 @@ function amountInput(amount, currency) {
 }
 
 function decimals(currency) {
-    try {
-        return new Intl.NumberFormat('en', { style: 'currency', currency })
-            .resolvedOptions().maximumFractionDigits;
-    } catch {
-        // En kod `Intl` inte känner igen: två decimaler är ett mindre fel än
-        // ett fält som inte går att fylla i (samma val som TransactionDonut gör).
-        return 2;
-    }
+    // Antalet decimaler kommer ur webbens formateringsmodul; en kod `Intl`
+    // inte känner igen ger två, ett mindre fel än ett fält som inte går att
+    // fylla i (samma val som formatAmount gör).
+    return currencyDecimals(currency);
 }
 
 /*
@@ -804,7 +799,7 @@ function destroy(cost) {
                     </Link>
 
                     <span class="text-meta text-ink-muted">
-                        {{ formatDateOnly(cost.incurred_on, locale) }}
+                        {{ formatDateOnly(cost.incurred_on, formatLocale) }}
                     </span>
 
                     <span v-if="cost.counterparty ?? cost.supplier" class="text-meta text-ink-muted">{{ cost.counterparty ?? cost.supplier }}</span>

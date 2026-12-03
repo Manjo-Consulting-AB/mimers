@@ -4,6 +4,7 @@ import { useForm, usePage } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
 import { formatDateOnly } from './itemPresentation.js';
 import { occurrenceActionUrl, occurrenceWindow } from './occurrencePresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useRelativeDate } from '../composables/useRelativeDate.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -59,8 +60,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { dueDate } = useRelativeDate();
 const page = usePage();
-
-const locale = computed(() => page.props.locale);
+const { formatLocale } = useFormat();
 
 /*
  * Kontolistan kommer ur den delade propen `auth.accounts` och inte ur en egen
@@ -95,7 +95,7 @@ const errorId = computed(() => `occurrence-error-${props.occurrence.ulid}`);
  * förfallodatum: den är när uppgiften dök upp och skrivs alltid absolut.
  */
 const due = computed(() => dueDate(props.occurrence.due_at, props.occurrence.overdue));
-const visibleFrom = computed(() => formatDateOnly(props.occurrence.visible_from, locale.value));
+const visibleFrom = computed(() => formatDateOnly(props.occurrence.visible_from, formatLocale.value));
 const spare = computed(() => occurrenceWindow(t, props.occurrence));
 
 /*

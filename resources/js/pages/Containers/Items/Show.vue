@@ -32,6 +32,7 @@ import { customFieldRows } from '../../../components/fields/fieldPresentation.js
 import { formatDateOnly } from '../../../components/itemPresentation.js';
 import { countItems } from '../../../support/structureTree.js';
 import { useCreationUpload } from '../../../composables/useCreationUpload.js';
+import { useFormat } from '../../../composables/useFormat.js';
 import { useTranslations } from '../../../composables/useTranslations.js';
 
 defineOptions({
@@ -494,7 +495,7 @@ onBeforeUnmount(() => {
     creationFailure.value = null;
 });
 
-const locale = computed(() => page.props.locale);
+const { formatLocale } = useFormat();
 
 /*
  * Itemets fältrader, filtrerade och formaterade i
@@ -514,7 +515,7 @@ const locale = computed(() => page.props.locale);
  * fält är skrivet. Rutnätet ritar fälten (ItemFieldGrid), så den här listan
  * är bara underlaget för `overviewEmpty` nedan.
  */
-const fields = computed(() => customFieldRows(props.item, locale.value, t));
+const fields = computed(() => customFieldRows(props.item, formatLocale.value, t));
 
 /*
  * Ett klick på en ja/nej-ruta ([[ADR-0099 Kryssrutefält]]): ett val sparas
@@ -1329,7 +1330,7 @@ function toggleFavorite() {
                         class="md:w-64 md:shrink-0"
                     />
                     <div class="flex min-w-0 flex-col gap-6 md:flex-1">
-                        <ItemFieldGrid :item="item" :locale="locale" :category-name="categoryName" :editable="can.update" :pending-field="fieldPending" :error="fieldError" @toggle="saveBooleanField" />
+                        <ItemFieldGrid :item="item" :locale="formatLocale" :category-name="categoryName" :editable="can.update" :pending-field="fieldPending" :error="fieldError" @toggle="saveBooleanField" />
                         <p v-if="item.description" class="whitespace-pre-line text-ink">{{ item.description }}</p>
                     </div>
                 </div>
@@ -1349,7 +1350,7 @@ function toggleFavorite() {
                 >
                     <span class="font-medium text-ink">{{ t('item.loan.borrowed_by', { name: openLoan.borrower_name }) }}</span>
                     <span class="text-ink-muted">
-                        {{ openLoan.due_at ? t('item.loan.due_at', { date: formatDateOnly(openLoan.due_at, locale) }) : t('item.loan.no_due_at') }}
+                        {{ openLoan.due_at ? t('item.loan.due_at', { date: formatDateOnly(openLoan.due_at, formatLocale) }) : t('item.loan.no_due_at') }}
                     </span>
                     <span v-if="openLoanOverdue" class="font-medium text-danger">{{ t('item.loan.overdue') }}</span>
                 </Link>

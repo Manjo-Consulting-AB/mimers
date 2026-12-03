@@ -11,6 +11,7 @@ import InvitationRow from '../../components/InvitationRow.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import TwoFactorRequirementToggle from '../../components/TwoFactorRequirementToggle.vue';
 import { accessKindLabel, accessScopeLabel, formatDate, granteeLabel } from '../../components/accessPresentation.js';
+import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 defineOptions({
@@ -96,6 +97,7 @@ const props = defineProps({
 
 const { t } = useTranslations();
 const page = usePage();
+const { formatLocale } = useFormat();
 
 /*
  * Ett fryst ägarkonto: `revokeAccess()` saknar den `read_only`-kontroll som
@@ -156,8 +158,8 @@ const lacksTwoFactor = (access) =>
 
 const historyDate = (access) =>
     access.revoked_at !== null
-        ? t('sharing.history.revoked', { date: formatDate(access.revoked_at, page.props.locale) })
-        : t('sharing.history.expired', { date: formatDate(access.expires_at, page.props.locale) });
+        ? t('sharing.history.revoked', { date: formatDate(access.revoked_at, formatLocale.value) })
+        : t('sharing.history.expired', { date: formatDate(access.expires_at, formatLocale.value) });
 </script>
 
 <template>

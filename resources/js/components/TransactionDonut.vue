@@ -1,70 +1,7 @@
-<script>
-/*
- * Beloppet kommer ur servern som ett HELTAL i minsta valutaenhet
- * ([[ADR-0016 Kostnadsregistrering]] § Konsekvenser: aldrig ett flyttal, och
- * avrundning sker först vid presentation). Den här filen och
- * DashboardStats.vue är presentationen, och de två visar samma tal ur samma
- * propp — därför bor formateringen här och i EN kopia, och brickan hämtar
- * den härifrån.
- *
- * Valutans antal decimaler är den enda upplysning som behövs utöver talet,
- * och `Intl` bär den: CLDR:s siffror för en valutakod är ISO 4217:s, samma
- * lista som config/kostnader.php upprepar för inmatningen. Ingen egen tabell
- * byggs i JavaScript — den hade varit en andra sanning om vad en krona är.
- *
- * `Intl` kastar på en kod den inte känner igen, och `currency` valideras som
- * tre bokstäver och inget annat (StoreItemTransactionRequest), så en okänd kod är
- * möjlig i databasen. Då visas talet med två decimaler i stället för att
- * kasta: en felaktig decimal är ett mindre fel än en startsida som inte
- * ritas alls.
- *
- * `LOCALE` står som konstant och inte som literal i anropen: `en` är den enda
- * katalogen som levereras ([[ADR-0034 Engelska vid lansering]]), och talets
- * form följer samma språk som orden gör.
- */
-const LOCALE = 'en';
-
-export function formatAmount(amount, currency) {
-    let formatter;
-
-    try {
-        formatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency });
-    } catch {
-        formatter = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    const digits = formatter.resolvedOptions().maximumFractionDigits;
-
-    return formatter.format(amount / 10 ** digits);
-}
-
-/*
- * Antal × styckpris (issue 1781 · ADR-0102 § Riktning 6). Styckpriset räknas
- * fram vid visningen ur beloppet och antalet och avrundas till valutans
- * decimaler — det lagras aldrig. Returnerar `null` utan ett giltigt antal.
- */
-export function unitPriceParts(amount, quantity, currency) {
-    const count = Number(quantity);
-
-    if (quantity === null || quantity === undefined || ! Number.isFinite(count) || count <= 0) {
-        return null;
-    }
-
-    return {
-        quantity: new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 }).format(count),
-        price: formatAmount(Math.round(Math.abs(amount) / count), currency),
-    };
-}
-
-/* Beloppet med tecken: en intäkt får `+` framför. */
-export function formatSignedAmount(amount, currency, kind) {
-    return `${kind === 'income' ? '+' : ''}${formatAmount(amount, currency)}`;
-}
-</script>
-
 <script setup>
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -140,6 +77,9 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+
+/* Beloppet formateras i useFormat.js, webbens enda formateringsmodul. */
+const { formatAmount } = useFormat();
 
 /*
  * Textens roller per form. Donuten äger bara sin egen text; ringen och

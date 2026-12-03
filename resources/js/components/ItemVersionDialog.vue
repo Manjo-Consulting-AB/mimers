@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import UiButton from './UiButton.vue';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 import { formatFieldValue, isChecked } from './fields/fieldPresentation.js';
 
@@ -41,6 +42,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'restore']);
 
 const { t } = useTranslations();
+const { formatLocale } = useFormat();
 
 const dialogElement = ref(null);
 
@@ -187,7 +189,7 @@ const rows = computed(() => {
             key: `field:${field.id}`,
             label: field.label,
             value: field.type === 'boolean'
-                ? formatFieldValue(field, '', t)
+                ? formatFieldValue(field, formatLocale.value, t)
                 : empty(field.value),
             changed: field.type === 'boolean'
                 ? isChecked(field.value) !== isChecked(current)

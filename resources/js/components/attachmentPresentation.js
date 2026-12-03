@@ -21,10 +21,14 @@
  * 3. Avrundningen är half-even, som ICU:s NumberFormatter — 2560 byte blir
  *    `2 KB` och inte `3 KB`. JS:ns standard är half-expand, så `roundingMode`
  *    måste anges; `Math.round` och `toFixed` ger båda `3`.
- * 4. Locale är `'en'`, uttryckligen. Appen anropar aldrig Number::useLocale(),
- *    så serverns strängar är en-formaterade oavsett vilket språk sidan visas
- *    på. Att låta klienten plocka användarens locale ger `1 234 KB` mot
- *    serverns `1,234 KB`.
+ * 4. Locale är `'en-US'`, uttryckligen — CLDR behandlar `en` som `en-US`, så
+ *    strängen är byte-identisk med serverns. Appen anropar aldrig
+ *    Number::useLocale(), så serverns strängar är en-formaterade oavsett
+ *    vilket språk sidan visas på. Att låta klienten plocka användarens format
+ *    ([[ADR-0114 Format för tal och datum]]) ger `1 234 KB` mot serverns
+ *    `1,234 KB`, och samma filstorlek ska stå lika i listan och i
+ *    kvotmeningen. Filstorleken är ett undantag från § 4:s regel: den speglar
+ *    serverns `Number::fileSize()` och är inte ett av användarens tal.
  *
  * Egen modul och inte rader i vyn: funktionen går att köra i node, och en
  * mall går inte att pröva — samma skäl som itemPresentation.js ligger här.
@@ -47,7 +51,7 @@ export function formatByteSize(bytes) {
         unit += 1;
     }
 
-    const formatted = new Intl.NumberFormat('en', {
+    const formatted = new Intl.NumberFormat('en-US', {
         maximumFractionDigits: 0,
         roundingMode: 'halfEven',
     }).format(value);

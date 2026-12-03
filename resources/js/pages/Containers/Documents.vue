@@ -19,8 +19,8 @@ import UiInput from '../../components/UiInput.vue';
 import UiSelect from '../../components/UiSelect.vue';
 import { attachmentPreview, financesTabUrl, formatByteSize } from '../../components/attachmentPresentation.js';
 import { documentFilterQuery } from '../../components/documentFilter.js';
-import { formatSignedAmount } from '../../components/TransactionDonut.vue';
 import { formatDateOnly } from '../../components/itemPresentation.js';
+import { useFormat } from '../../composables/useFormat.js';
 import { useInlineCreate } from '../../composables/useInlineCreate.js';
 import { useRelativeDate } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -184,7 +184,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { eventDate } = useRelativeDate();
 const page = usePage();
-const locale = computed(() => page.props.locale);
+const { formatLocale, formatSignedAmount } = useFormat();
 
 const base = computed(() => `/containers/${props.container.ulid}/documents`);
 
@@ -1002,7 +1002,7 @@ function destroy() {
                                         class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta text-accent hover:underline"
                                     >
                                         <span class="font-medium">{{ transaction.description }}</span>
-                                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, locale) }}</span>
+                                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
                                         <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
                                     </Link>
                                 </div>
@@ -1111,7 +1111,7 @@ function destroy() {
                         class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta text-accent hover:underline"
                     >
                         <span class="font-medium">{{ transaction.description }}</span>
-                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, locale) }}</span>
+                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
                         <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
                     </Link>
                 </div>

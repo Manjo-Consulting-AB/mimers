@@ -1,8 +1,9 @@
 <script setup>
 import { computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { formatDate } from './accessPresentation.js';
 import { remainingLabel, subcategoryLabel } from './trashPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -63,7 +64,7 @@ const restoreTarget = computed(() => props.entry.type === 'container'
     });
 
 const { t } = useTranslations();
-const page = usePage();
+const { formatLocale } = useFormat();
 </script>
 
 <template>
@@ -76,7 +77,7 @@ const page = usePage();
         <span v-if="entry.context" class="text-slate-700">{{ entry.context }}</span>
 
         <span class="text-xs text-slate-600">
-            {{ t('trash.deleted_at', { date: formatDate(entry.deleted_at, page.props.locale) }) }}
+            {{ t('trash.deleted_at', { date: formatDate(entry.deleted_at, formatLocale) }) }}
         </span>
 
         <span class="text-xs text-slate-600">{{ remainingLabel(t, entry.expires_at) }}</span>

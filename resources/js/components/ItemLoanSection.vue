@@ -8,6 +8,7 @@ import UiEmptyState from './UiEmptyState.vue';
 import UiInput from './UiInput.vue';
 import UiTextarea from './UiTextarea.vue';
 import { formatDateOnly } from './itemPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useIncludeChildren } from '../composables/useIncludeChildren.js';
 import { useTranslations } from '../composables/useTranslations.js';
 import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
@@ -138,7 +139,7 @@ function focusForm() {
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
 
-const locale = computed(() => page.props.locale);
+const { formatLocale } = useFormat();
 
 /*
  * Växeln *Include child items* (issue 1249 · [[ADR-0068 Itemets sida och
@@ -343,11 +344,11 @@ function destroy(loan) {
             </p>
 
             <p class="text-sm text-ink-muted">
-                {{ t('item.loan.lent_at', { date: formatDateOnly(openLoan.lent_at, locale) }) }}
+                {{ t('item.loan.lent_at', { date: formatDateOnly(openLoan.lent_at, formatLocale) }) }}
             </p>
 
             <p v-if="openLoan.due_at" class="text-sm text-ink-muted">
-                {{ t('item.loan.due_at', { date: formatDateOnly(openLoan.due_at, locale) }) }}
+                {{ t('item.loan.due_at', { date: formatDateOnly(openLoan.due_at, formatLocale) }) }}
             </p>
             <p v-else class="text-sm text-ink-muted">{{ t('item.loan.no_due_at') }}</p>
 
@@ -589,11 +590,11 @@ function destroy(loan) {
                         </span>
 
                         <span class="text-sm text-ink-muted">
-                            {{ t('item.loan.lent_at', { date: formatDateOnly(loan.lent_at, locale) }) }}
+                            {{ t('item.loan.lent_at', { date: formatDateOnly(loan.lent_at, formatLocale) }) }}
                         </span>
 
                         <span v-if="loan.due_at" class="text-sm text-ink-muted">
-                            {{ t('item.loan.due_at', { date: formatDateOnly(loan.due_at, locale) }) }}
+                            {{ t('item.loan.due_at', { date: formatDateOnly(loan.due_at, formatLocale) }) }}
                         </span>
                         <span v-else class="text-sm text-ink-muted">{{ t('item.loan.no_due_at') }}</span>
 
@@ -649,11 +650,11 @@ function destroy(loan) {
                         <span class="font-medium text-ink">{{ loan.borrower_name }}</span>
 
                         <span class="text-sm text-ink-muted">
-                            {{ t('item.loan.lent_at', { date: formatDateOnly(loan.lent_at, locale) }) }}
+                            {{ t('item.loan.lent_at', { date: formatDateOnly(loan.lent_at, formatLocale) }) }}
                         </span>
 
                         <span class="text-sm text-ink-muted">
-                            {{ t('item.loan.returned_at', { date: formatDateOnly(loan.returned_at, locale) }) }}
+                            {{ t('item.loan.returned_at', { date: formatDateOnly(loan.returned_at, formatLocale) }) }}
                         </span>
 
                         <span v-if="loan.borrower_email" class="text-sm text-ink-muted">{{ loan.borrower_email }}</span>
