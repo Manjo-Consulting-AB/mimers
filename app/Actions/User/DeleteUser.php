@@ -601,6 +601,14 @@ class DeleteUser
         // containers, och de är hennes.
         DB::table('attachment_open')->where('user_id', $userId)->delete();
 
+        // Rader där personen är BETRODD KONTAKT hos någon annan (issue 588 ·
+        // [[ADR-0112 Konto efter dödsfall]] § 2). `contact_user_id` är
+        // RESTRICT, så raderna måste bort före personraden. Rader där hon är
+        // ÄGARE till kontot togs i steg 2 av DeleteAccount — den här frågan
+        // rör bara konton som står kvar med andra medlemmar. Pivottabellen
+        // följer med på sin kaskadnyckel.
+        DB::table('trusted_contact')->where('contact_user_id', $userId)->delete();
+
         // Personens passkeys (issue 549 · [[ADR-0105 Passkeys]] § 4). Raderna är
         // hennes egna och `passkey.user_id` är RESTRICT, så de måste bort
         // före personraden.

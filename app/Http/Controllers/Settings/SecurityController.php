@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Actions\Account\SetAccountRequireTwoFactor;
 use App\Actions\Security\RevokeSession;
+use App\Actions\TrustedContact\ListTrustedContacts;
 use App\Actions\User\DeleteUser;
 use App\Exceptions\Api\ApiException;
 use App\Http\Controllers\Controller;
@@ -114,8 +115,11 @@ class SecurityController extends Controller
      */
     private const LOGIN_LIMIT = 20;
 
-    public function __invoke(Request $request, DeleteUser $deleteUser): Response
-    {
+    public function __invoke(
+        Request $request,
+        DeleteUser $deleteUser,
+        ListTrustedContacts $listTrustedContacts,
+    ): Response {
         $user = $request->user();
         $owned = self::ownedAccount($user);
 
@@ -171,6 +175,14 @@ class SecurityController extends Controller
             'sessions' => $this->sessions($request, $user),
 
             'deletion' => self::deletionSummary($user, $deleteUser),
+
+            // Betrodda kontakter, se [[ADR-0112 Konto efter dödsfall]] § 2
+            // (issue 588). `trustedContacts` är null för den som inte äger
+            // något konto — sektionen ritas då inte alls. `trustedContactOf`
+            // är raderna där PERSONEN är kontakt hos någon annan; den listan
+            // har inget med kontot att göra.
+            'trustedContacts' => $listTrustedContacts->overview($user),
+            'trustedContactOf' => $listTrustedContacts->ofUser($user),
         ]);
     }
 

@@ -6,10 +6,12 @@ use App\Actions\Access\ResolveItemScope;
 use App\Http\Controllers\Mcp\AuthorizeController;
 use App\Http\Controllers\Mcp\Middleware\ApproveAgentConnection;
 use App\Http\Controllers\Mcp\Middleware\RequireS256CodeChallenge;
+use App\Listeners\RecordSessionLogin;
 use App\Listeners\RecordsScheduleHeartbeat;
 use App\Support\Api\ApiError;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Monitoring\QueryTracker;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Http\JsonResponse;
@@ -54,6 +56,13 @@ class AppServiceProvider extends ServiceProvider
         $this->configureContactRateLimiting();
         $this->configureAccountExportRateLimiting();
         $this->configureScheduleHeartbeat();
+
+        // Issue 588 · [[ADR-0112 Konto efter dödsfall]] § 2: sessionen
+        // stämplas när en webbinloggning genomförs, se
+        // App\Listeners\RecordSessionLogin och
+        // App\Actions\TrustedContact\RecentLogin.
+        Event::listen(Login::class, RecordSessionLogin::class);
+
         $this->configurePerformanceLogging();
         $this->configureMcp();
     }

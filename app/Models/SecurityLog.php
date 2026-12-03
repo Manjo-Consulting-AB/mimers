@@ -228,6 +228,26 @@ class SecurityLog extends Model
     public const ACTION_USER_DELETION_REQUESTED = 'user.deletion_requested';
 
     /**
+     * En betrodd kontakt lades till eller ändrades (issue 588 · [[ADR-0112
+     * Konto efter dödsfall]] § 2). Skrivs av App\Actions\TrustedContact\
+     * AddTrustedContact och App\Actions\TrustedContact\UpdateTrustedContact,
+     * i samma transaktion som raden.
+     *
+     * `meta` bär kontaktens ULID, omfång, behörighet och väntetid — **aldrig
+     * adressen inbjudan gick till och aldrig tokenet**.
+     */
+    public const ACTION_TRUSTED_CONTACT_ADDED = 'trusted_contact.added';
+
+    /**
+     * En betrodd kontakt togs bort, eller kontakten avböjde (issue 588).
+     * Skrivs av App\Actions\TrustedContact\RevokeTrustedContact.
+     *
+     * `meta.reason` säger vilken väg det var; adressen och tokenet finns
+     * aldrig i raden, av samma skäl som ovan.
+     */
+    public const ACTION_TRUSTED_CONTACT_REMOVED = 'trusted_contact.removed';
+
+    /**
      * En agent anslöts — ett nytt godkännande, eller samma klient som
      * ansluter på nytt, se [[ADR-0087 MCP-server för agenter]] Riktning 12 och
      * issue 400. Skrivs av App\Actions\Agent\ConnectAgent.

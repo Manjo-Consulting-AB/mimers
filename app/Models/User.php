@@ -221,6 +221,21 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
+     * Kontorsrader där personen är den betrodda kontakten, se
+     * [[ADR-0112 Konto efter dödsfall]] § 2 (issue 588). Kontakten ser dem på
+     * sin egen säkerhetssida och kan avböja därifrån.
+     *
+     * Relationen bär både levande och återkallade rader; vyn filtrerar på
+     * `revoked_at`.
+     *
+     * @return HasMany<TrustedContact, $this>
+     */
+    public function trustedContactRoles(): HasMany
+    {
+        return $this->hasMany(TrustedContact::class, 'contact_user_id');
+    }
+
+    /**
      * Personens profilbild — en pekare till en av personens EGNA bilagor, se
      * [[ADR-0076 Profilbilden]] § 1 och [[Filer och lagring]] § attachment.
      * Nullbar och frivillig, som containerns bild: den som inte väljer någon

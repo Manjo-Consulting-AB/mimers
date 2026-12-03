@@ -82,6 +82,7 @@ use App\Http\Controllers\Settings\SessionController;
 use App\Http\Controllers\Settings\StorageController;
 use App\Http\Controllers\Settings\TaskPreferenceController;
 use App\Http\Controllers\Settings\TemplateController as SettingsTemplateController;
+use App\Http\Controllers\Settings\TrustedContactController;
 use App\Http\Controllers\Settings\UserDeletionController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TaskCreateController;
@@ -756,6 +757,34 @@ Route::middleware('auth')->group(function () {
     // Issue 450 · tvåfaktorkravet på kontot, sparat direkt (ADR-0092).
     Route::patch('/settings/security/require-two-factor', [SecurityController::class, 'updateRequireTwoFactor'])
         ->name('settings.security.require-two-factor');
+
+    /*
+     * M119 · Betrodda kontakter (issue 588 · GitHub #2013). Se
+     * App\Http\Controllers\Settings\TrustedContactController och
+     * [[ADR-0112 Konto efter dödsfall]] § 2.
+     *
+     * Tre skrivrutter under säkerhetssidan — lägg till, ändra, ta bort —
+     * och de kräver att personen äger kontot samt en nyligen bekräftad
+     * inloggning. Ägandet och färskheten prövas i kontrollern; rutterna
+     * ligger i `auth`-gruppen och har ingen egen middleware.
+     *
+     * Mejlets två svar ligger i samma grupp: sidan kräver inloggning, enligt
+     * issuen. Den enda rutt som ligger utanför `auth` är `open()` längre ned
+     * i filen — den lägger tokenet i sessionen och omdirigerar hit.
+     */
+    Route::post('/settings/security/trusted-contacts', [TrustedContactController::class, 'store'])
+        ->name('settings.security.trusted-contacts.store');
+    Route::patch('/settings/security/trusted-contacts/{trustedContact}', [TrustedContactController::class, 'update'])
+        ->name('settings.security.trusted-contacts.update');
+    Route::delete('/settings/security/trusted-contacts/{trustedContact}', [TrustedContactController::class, 'destroy'])
+        ->name('settings.security.trusted-contacts.destroy');
+
+    Route::get('/trusted-contacts/invitations', [TrustedContactController::class, 'show'])
+        ->name('trusted-contacts.invitations.show');
+    Route::post('/trusted-contacts/invitations/accept', [TrustedContactController::class, 'acceptInvitation'])
+        ->name('trusted-contacts.invitations.accept');
+    Route::post('/trusted-contacts/invitations/decline', [TrustedContactController::class, 'declineInvitation'])
+        ->name('trusted-contacts.invitations.decline');
 
     /*
      * Issue 549 · Passkeys, se App\Http\Controllers\Settings\PasskeyController
@@ -2719,6 +2748,21 @@ Route::get('/invitations', [InvitationResponseController::class, 'show'])
 
 Route::get('/invitations/{token}', [InvitationResponseController::class, 'open'])
     ->name('invitations.open');
+
+/*
+ * M119 · Länken i mejlet till en betrodd kontakt (issue 588 · GitHub #2013).
+ * Rutten ligger utanför `auth` med flit och renderar ingenting: den lägger
+ * tokenet i sessionen och omdirigerar till `/trusted-contacts/invitations`,
+ * som kräver inloggning. Ligger den inloggade sidan bakom `auth` utan den här
+ * rutten hade en utloggad mottagare mötts av inloggningssidan innan tokenet
+ * hunnit sparas — samma skäl och samma form som `/invitations/{token}` ovan.
+ *
+ * Ingen takgräns: tokenet är 64 tecken ur ett 62-teckensalfabet och går inte
+ * att gissa, och en begränsare hade fällt den som klickar en gammal länk två
+ * gånger.
+ */
+Route::get('/trusted-contacts/invitations/{token}', [TrustedContactController::class, 'open'])
+    ->name('trusted-contacts.invitations.open');
 
 /*
  * Issue 61a · Leveransen på filoriginet, se

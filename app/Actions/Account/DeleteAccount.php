@@ -291,6 +291,12 @@ class DeleteAccount
                     ->orWhere('billed_account_id', $accountId))
                 ->delete();
 
+            // Kontots betrodda kontakter (issue 588 · [[ADR-0112 Konto efter
+            // dödsfall]] § 2). `account_id` är RESTRICT, och raderna hör till
+            // kontot — de följer med i graven. Pivottabellen
+            // `trusted_contact_container` töms på sin egen kaskadnyckel.
+            DB::table('trusted_contact')->where('account_id', $accountId)->delete();
+
             DB::table('subscription')->where('account_id', $accountId)->delete();
             DB::table('account_user')->where('account_id', $accountId)->delete();
 

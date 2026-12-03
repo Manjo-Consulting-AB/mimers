@@ -837,6 +837,34 @@ return [
         ],
     ],
 
+    /*
+     * M119 · Mejlets landningssida för en betrodd kontakt (issue 588 ·
+     * [[ADR-0112 Konto efter dödsfall]] § 2) och
+     * resources/js/pages/TrustedContacts/Invitations/Show.vue.
+     *
+     * Sidan visar vems kontakt mottagaren blir innan hon accepterar.
+     * `mismatch` säger INTE vilken adress inbjudan gäller — samma regel som
+     * för containerinbjudan.
+     */
+    'trusted_contacts' => [
+        'invitation' => [
+            'title' => 'Trusted contact invitation',
+            'heading' => 'Trusted contact invitation',
+            'intro' => ':owner has named you as their trusted contact for :account.',
+            'permission_transfer' => 'If you accept, you can later ask to take over the containers.',
+            'permission_read' => 'If you accept, you can later ask to read the containers.',
+            'scope_all' => 'The invitation covers all containers in the account, except the inbox.',
+            'scope_selected' => 'The invitation covers: :containers.',
+            'wait_days' => 'A request can take effect no earlier than :days days after it is made.',
+            'accept' => 'Accept',
+            'decline' => 'Decline',
+            'unverified' => 'Verify your email address before you accept the invitation. You can still decline it.',
+            'mismatch' => 'This invitation was sent to another email address. Log in with that account to answer it.',
+            'unavailable' => 'The invitation is no longer valid.',
+            'home' => 'Back to the start page',
+        ],
+    ],
+
     // Issue 359: the link after a flash message, one per code that has an
     // address in FlashMessage's table.
     'flash_link' => [
@@ -895,6 +923,18 @@ return [
 
         'profile-updated' => 'Your profile has been saved.',
         'account-updated' => 'The account details have been saved.',
+
+        /*
+         * Issue 588 · betrodda kontakter. One code per half of the flow:
+         * added/updated/removed are the owner's actions, the two invitation
+         * codes are the contact's answer. The invitation mail is the
+         * receipt the owner also gets; the flash is what the actor sees.
+         */
+        'trusted-contact-added' => 'The trusted contact has been added. The invitation has been emailed to the address.',
+        'trusted-contact-updated' => 'The trusted contact has been updated.',
+        'trusted-contact-removed' => 'The trusted contact has been removed.',
+        'trusted-contact-invitation-accepted' => 'You are now a trusted contact. You can see whose contact you are under Settings → Security.',
+        'trusted-contact-invitation-declined' => 'You have declined the invitation.',
 
         // Issue 380 · [[ADR-0076 Profilbilden]]. Two codes and not one:
         // setting and removing are two different things, and the removal is
@@ -1131,6 +1171,21 @@ return [
         // Issue 1689 · ADR-0054 § 2: the inbox does not carry items, with or without a parent.
         'item' => [
             'inbox_not_allowed' => 'Items cannot be added to the inbox.',
+        ],
+
+        /*
+         * M119 · De fem svar en betrodd kontakt kan få (issue 588 ·
+         * [[ADR-0112 Konto efter dödsfall]] § 2). Koderna är stabila och
+         * App\Support\Frontend\ApiErrorTranslator väljer meningen; webben ser
+         * aldrig koden.
+         */
+        'trusted_contact' => [
+            'limit_reached' => 'You already have the maximum number of trusted contacts. Remove one first.',
+            'inbox_not_allowed' => 'The inbox cannot be part of a trusted contact\'s scope.',
+            'invalid_container' => 'One of the chosen containers is no longer available. Choose again.',
+            'transfer_conflict' => 'Another trusted contact already has the right to take over one of these containers. Remove that right first, or choose different containers.',
+            'email_unverified' => 'Verify your email address before you accept the invitation.',
+            'email_mismatch' => 'This invitation was sent to another email address. Log in with that account to answer it.',
         ],
 
         'rate_limit' => [
@@ -1817,6 +1872,68 @@ return [
                     'totp_required' => 'Enter a code from your authenticator app first.',
                     'totp_invalid' => 'That code is not valid.',
                 ],
+            ],
+
+            /*
+             * Betrodda kontakter, se [[ADR-0112 Konto efter dödsfall]] § 2
+             * och resources/js/components/Settings/TrustedContactSection.vue
+             * (issue 588). The owner names up to five contacts; the inbox is
+             * never part of the scope, and the copy says so rather than
+             * leaving it out silently.
+             *
+             * `recent_login_required` is the field error the server answers
+             * when the login is too old to make the change — the same key as
+             * the other errors on the section, so the view shows one
+             * sentence and no code.
+             */
+            'trusted_contacts' => [
+                'heading' => 'Trusted contacts',
+                'intro' => 'You can name up to :max trusted contacts who can take over or view your containers if you can no longer manage them. The inbox is never included.',
+                'empty' => 'No trusted contacts yet.',
+
+                'email_label' => 'Email address',
+                'email_hint' => 'The invitation is sent to this address. The person accepts it with a Mimers account with this verified address.',
+
+                'scope_label' => 'Scope',
+                'scope_all' => 'All containers',
+                'scope_selected' => 'Selected containers',
+                'containers_label' => 'Containers',
+                'containers_none' => 'You have no containers outside the inbox to choose.',
+
+                'permission_label' => 'What the contact gets',
+                'permission_transfer' => 'Take over ownership',
+                'permission_read' => 'Read access',
+
+                'wait_days_label' => 'Waiting time',
+                'wait_days_option' => ':days days',
+
+                'add' => 'Add a trusted contact',
+                'save' => 'Save',
+                'cancel' => 'Cancel',
+                'edit' => 'Edit',
+                'remove' => 'Remove',
+
+                'pending' => 'Invitation not accepted yet',
+                'accepted_by' => 'Accepted by :name',
+                'limit_note' => 'You can have at most :max trusted contacts.',
+                'recent_login_required' => 'Log in again before you change trusted contacts.',
+            ],
+
+            /*
+             * Kontaktens egen rad på säkerhetssidan, se [[ADR-0112 Konto
+             * efter dödsfall]] § 2 och
+             * resources/js/components/Settings/TrustedContactOfSection.vue.
+             * Bara rader där personen är kontakt — listan svarar på "vems
+             * kontakt är jag" och ger henne en väg att avböja.
+             */
+            'trusted_contact_of' => [
+                'heading' => 'You are a trusted contact',
+                'intro' => 'These people have named you as their trusted contact.',
+                'row' => ':owner (:account)',
+                'permission_transfer' => 'May later take over ownership',
+                'permission_read' => 'May later get read access',
+                'wait_days' => 'Waiting time: :days days',
+                'decline' => 'Decline',
             ],
 
             /*
