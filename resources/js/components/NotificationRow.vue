@@ -86,7 +86,7 @@ const time = computed(() => eventDate(props.notification.created_at).text);
  * `owner_deleted`, som hade påstått något om containern som payloaden inte
  * säger.
  */
-const DELETED_REASONS = ['owner_deleted', 'account_inactive'];
+const DELETED_REASONS = ['owner_deleted', 'account_inactive', 'owner_unavailable'];
 
 /*
  * Meningen. `container.deleted` väljer skäl först, eftersom nyckeln då har en

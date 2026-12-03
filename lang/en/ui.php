@@ -384,6 +384,16 @@ return [
             // resources/js/** is outside this issue, so the row still uses the
             // neutral fallback until notificationPresentation.js learns the type.
             'content_moving' => 'Content added to :container by a downgraded account is moving to your storage',
+            /*
+             * Issue 587 · [[ADR-0112 Konto efter dödsfall]] § 9. Klockan
+             * får en mening UTAN platshållare: dess uppslag
+             * (resources/js/components/notificationPresentation.js) skickar
+             * ingen payload för en okänd typ, och resources/js ligger
+             * utanför issuen. Den fullständiga raden i notislistan bär
+             * containerns namn genom `notifications.list.type.container.
+             * deletion_ahead` nedan.
+             */
+            'deletion_ahead' => 'A container you have access to will be deleted in three months',
         ],
 
         /*
@@ -2178,6 +2188,7 @@ return [
                     'deleted' => [
                         'owner_deleted' => 'The container ":container" was deleted by its owner, who deleted their account. You no longer have access to it, or to anything you added there.',
                         'account_inactive' => 'The container ":container" was deleted because the account that owned it had been inactive for 18 months. You no longer have access to it, or to anything you added there.',
+                        'owner_unavailable' => 'The container ":container" was deleted because its owner can no longer manage the account. You no longer have access to it, or to anything you added there.',
                     ],
                     /*
                      * Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9. The
@@ -2186,6 +2197,12 @@ return [
                      * personal data and must not leak through a notification.
                      */
                     'locked' => 'The container ":container" can no longer be changed. You can still read what is there.',
+                    /*
+                     * Issue 587 · [[ADR-0112 Konto efter dödsfall]] § 9. The
+                     * container will be deleted in three months; the sentence
+                     * gives no reason, as `locked` above.
+                     */
+                    'deletion_ahead' => 'The container ":container" will be deleted in three months, because its owner can no longer manage the account. Ask the account\'s representatives to transfer it to you if you want to keep it.',
                 ],
                 'transfer' => [
                     'requested' => 'A transfer request is waiting for the container ":container".',

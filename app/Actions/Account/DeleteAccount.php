@@ -83,12 +83,13 @@ use InvalidArgumentException;
  * också därför kontots sista rad skrivs här — `account.deleted`, i samma
  * transaktion och före commit, som ankaret issue 115 räknar från.
  *
- * **Skälet** (`owner_deleted` eller `account_inactive`, issue 1235) säger
- * varför kontot raderas och följer med i `container.deleted`-notiserna till
- * de personer som förlorar åtkomst. De två raderingsvägarna skickar var sitt:
- * `DeleteUser` det första, `DeletesDormantAccounts` det andra. Det ändrar
- * ingenting annat i raderingen — åtgärden är fortfarande verktyget, inte
- * grinden.
+ * **Skälet** (`owner_deleted`, `account_inactive` eller `owner_unavailable`,
+ * issue 1235 och issue 587) säger varför kontot raderas och följer med i
+ * `container.deleted`-notiserna till de personer som förlorar åtkomst. De tre
+ * raderingsvägarna skickar var sitt: `DeleteUser` det första,
+ * `DeletesDormantAccounts` det andra och `DeleteEstateAccount` det tredje. Det
+ * ändrar ingenting annat i raderingen — åtgärden är fortfarande verktyget,
+ * inte grinden.
  */
 class DeleteAccount
 {
@@ -104,8 +105,21 @@ class DeleteAccount
      */
     public const REASON_ACCOUNT_INACTIVE = 'account_inactive';
 
+    /**
+     * Ägaren kan inte längre förvalta kontot — dödsboärendet
+     * (App\Actions\Estate\DeleteEstateAccount). En annan situation än
+     * personens egen radering och ett vilande konto, och texten till
+     * medlemmarna säger det utan att nämna dödsfallet ([[ADR-0112 Konto
+     * efter dödsfall]] § Beslut 2026-12-02 punkt 3).
+     */
+    public const REASON_OWNER_UNAVAILABLE = 'owner_unavailable';
+
     /** @var list<string> */
-    private const REASONS = [self::REASON_OWNER_DELETED, self::REASON_ACCOUNT_INACTIVE];
+    private const REASONS = [
+        self::REASON_OWNER_DELETED,
+        self::REASON_ACCOUNT_INACTIVE,
+        self::REASON_OWNER_UNAVAILABLE,
+    ];
 
     public function __construct(
         private readonly PurgeContainer $purgeContainer,
@@ -114,7 +128,7 @@ class DeleteAccount
     /**
      * @param  string  $reason  Varför kontot raderas — en av REASONS.
      *
-     * @throws InvalidArgumentException när skälet inte är ett av de två.
+     * @throws InvalidArgumentException när skälet inte är ett av de tre.
      */
     public function handle(Account $account, string $reason): void
     {

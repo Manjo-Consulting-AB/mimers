@@ -6,6 +6,7 @@ use App\Actions\LegalHold\PlaceLegalHold;
 use App\Actions\Notification\CreatesAgentDeletionNotifications;
 use App\Console\AdvancesAccountLifecycle;
 use App\Console\AggregatesUsageMetrics;
+use App\Console\DeletesDeceasedAccounts;
 use App\Console\DeletesDormantAccounts;
 use App\Console\DeliversNotifications;
 use App\Console\DeliversWebhooks;
@@ -339,6 +340,24 @@ Schedule::call(fn () => app(AdvancesAccountLifecycle::class)->handle())
 Schedule::call(fn () => app(DeletesDormantAccounts::class)->handle())
     ->daily()
     ->name('delete-dormant-accounts');
+
+/*
+ * M119 · Taket efter ett bekräftat dödsfall — medlemmarna får besked tre
+ * månader efter bekräftelsen och kontot raderas sex månader efter den, se
+ * App\Console\DeletesDeceasedAccounts, [[ADR-0112 Konto efter dödsfall]] § 9
+ * och [[Konton och åtkomst]] § Konto efter dödsfall. En rättslig spärr eller
+ * en öppen invändning stoppar raderingen; båda prövas om under radlås.
+ * Logiken bor i en vanlig klass, testad direkt i
+ * tests/Feature/Dodsfall/DodsboetsValTest.php; det här är bara
+ * schemaläggningen.
+ *
+ * `Schedule::call(...)`, ALDRIG `Schedule::command(...)` eller
+ * `->runInBackground()` — se AGENTS.md § Subprocesser i driftmiljön. Kör i
+ * samma nattliga fönster som de andra gallringsjobben.
+ */
+Schedule::call(fn () => app(DeletesDeceasedAccounts::class)->handle())
+    ->daily()
+    ->name('delete-deceased-accounts');
 
 /*
  * Issue 34a · Leveransloopen: plockar `pending`-leveranser vars `available_at`

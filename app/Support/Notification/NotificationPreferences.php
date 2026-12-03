@@ -2,6 +2,7 @@
 
 namespace App\Support\Notification;
 
+use App\Actions\Notification\NotifyDeceasedDeletionAhead;
 use App\Models\Notification;
 use App\Models\NotificationDelivery;
 use App\Models\NotificationPreference;
@@ -139,6 +140,11 @@ final class NotificationPreferences
         // innehållet kan raderas i steg 4, och en avstängd kanal hade gjort
         // raderingen tyst.
         Notification::TYPE_ACCOUNT_DOWNGRADE_WARNING,
+        // `container.deletion_ahead` (issue 587): beskedet att containern
+        // raderas om tre månader är det enda tillfället att be dödsboet om
+        // ett ägarbyte, och det ska inte kunna väljas bort — samma fall som
+        // `account.downgrade_warning`.
+        NotifyDeceasedDeletionAhead::TYPE,
     ];
 
     /**
@@ -179,6 +185,10 @@ final class NotificationPreferences
         // `account.downgrade_warning` (issue 1457) varnar för radering och
         // ska nå ägaren även om hon stängt av kanalen.
         Notification::TYPE_ACCOUNT_DOWNGRADE_WARNING,
+        // `container.deletion_ahead` (issue 587) säger att containern raderas
+        // och är sista chansen att begära ett ägarbyte; appkanalen får inte
+        // kunna stängas av.
+        NotifyDeceasedDeletionAhead::TYPE,
     ];
 
     /**
