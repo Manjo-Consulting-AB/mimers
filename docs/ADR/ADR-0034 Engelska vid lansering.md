@@ -55,3 +55,7 @@ Argumentet som bar två språk i ADR-0013 var att omskrivningen bara sker en gå
 **Svenska som enda språk.** Kortaste vägen för de första användarna, som är svenska. Valdes bort: det stänger precis den marknad `unit_system` lades in för, och de första användarna utanför Norden skulle kräva samma omskrivning en tredje gång.
 
 **Behålla `lang/sv/` halvöversatt tills någon fyller i.** Valdes bort — det är exakt dagens läge, och det är det som producerade det blandade mejlet. Ett ofullständigt språk levereras inte; det tas bort tills det är komplett.
+
+## Tillägg 2026-12-03: formatet
+
+Talets och datumets form följer användarens format och inte språket; ord som månadsnamn följer fortfarande språket. Se [[ADR-0114 Format för tal och datum]].

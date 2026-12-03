@@ -69,3 +69,7 @@ Ingen ny mekanism. `ownership_transfer.excluded_item_ids` finns redan för items
 **Leverantör som egen tabell.** Valdes bort — leverantören behöver inga attribut i MVP, och migrationen från sträng till tabell är enkel den dag den behövs.
 
 **Momsfält för företagskunder.** Valdes bort tills två eller tre varv säger att de behöver det.
+
+## Tillägg 2026-12-03: datum och beskrivning frivilliga
+
+Bara belopp och valuta krävs. Datumet blir dagens när det utelämnas, och beskrivningen får saknas. Se [[ADR-0114 Format för tal och datum]].

@@ -45,3 +45,7 @@ I dag har varje användare exakt ett konto. Det enda som skapar en rad i `accoun
 ## Uppföljning 2026-11-18
 
 Kontexten säger att varje användare i dag har exakt ett konto. Från och med 2026-11-18 är det en regel och inte ett läge: en användare har ett konto och ett konto en användare (Tony: *"EN ANVÄNDARE PER KONTO!"*). Se [[Konton och åtkomst]] § account. Ändras regeln krävs en ny ADR.
+
+## Tillägg 2026-12-03: formatet
+
+Profilen får *Number and date format*, som bara sparas på `user` och inte har kontot som reserv. Se [[ADR-0114 Format för tal och datum]].
