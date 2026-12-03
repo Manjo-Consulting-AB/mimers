@@ -29,6 +29,11 @@ use Laravel\Sanctum\HasApiTokens;
  * `locale`, `timezone` och `unit_system` åsidosätter kontots värden för den
  * här personen när de är satta.
  *
+ * `format_locale` kom med issue 2033 ([[ADR-0114 Format för tal och datum]]
+ * § 1) och är personens format för tal och datum, skilt från språket.
+ * `NULL` betyder "följ webbläsaren" (§ 2); formatet har inget konto som
+ * reserv, och servern läser det aldrig för att tolka indata.
+ *
  * `MustVerifyEmail` tillagt i issue 4 — e-postverifiering krävs innan en
  * användare kan ta emot delning, se [[ADR-0011 Autentisering]] §
  * Konsekvenser. `HasApiTokens` (Sanctum) ger personal access tokens för
@@ -88,7 +93,7 @@ use Laravel\Sanctum\HasApiTokens;
  * stället genom `App\Models\Agent::accessTokens()` och
  * `App\Actions\Agent\RevokeAgentTokens` — aldrig genom `$user->tokens()`.
  */
-#[Fillable(['name', 'email', 'password_hash', 'locale', 'timezone', 'unit_system', 'quiet_hours_start', 'quiet_hours_end', 'show_upcoming_tasks'])]
+#[Fillable(['name', 'email', 'password_hash', 'locale', 'timezone', 'unit_system', 'format_locale', 'quiet_hours_start', 'quiet_hours_end', 'show_upcoming_tasks'])]
 #[Hidden(['password_hash', 'totp_secret'])]
 #[RouteKey('ulid')]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail

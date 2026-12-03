@@ -264,6 +264,74 @@ it('avvisar en ogiltig tidszon på fältet timezone', function () {
     expect($anvandare->fresh()->timezone)->toBe('Europe/Stockholm');
 });
 
+/*
+ * M122 · issue 2033: personens format för tal och datum. Sidan får listan i
+ * konfigurationens ordning — samma lista som valideringen använder — och
+ * personens gällande värde, med `null` för *Same as browser*.
+ */
+it('skickar formatlistan i konfigurationens ordning och personens format', function () {
+    withoutVite();
+
+    $anvandare = User::factory()->create(['format_locale' => 'sv-SE']);
+
+    actingAs($anvandare)->get('/settings/profile')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('formatLocale', 'sv-SE')
+        ->where('formatLocales', config('formats.locales'))
+    );
+});
+
+it('skickar null som formatLocale när personen följer webbläsaren', function () {
+    withoutVite();
+
+    actingAs(User::factory()->create())->get('/settings/profile')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('formatLocale', null)
+    );
+});
+
+it('sparar personens format för tal och datum', function () {
+    withoutVite();
+
+    $anvandare = User::factory()->create();
+    actingAs($anvandare);
+
+    from('/settings/profile')
+        ->patch('/settings/profile', installningProfilKropp($anvandare, ['format_locale' => 'sv-SE']))
+        ->assertRedirect('/settings/profile')
+        ->assertSessionHas('status', 'profile-updated');
+
+    expect($anvandare->fresh()->format_locale)->toBe('sv-SE');
+});
+
+it('sparar null när personen väljer Same as browser', function () {
+    withoutVite();
+
+    $anvandare = User::factory()->create(['format_locale' => 'sv-SE']);
+    actingAs($anvandare);
+
+    from('/settings/profile')
+        ->patch('/settings/profile', installningProfilKropp($anvandare, ['format_locale' => null]))
+        ->assertRedirect('/settings/profile');
+
+    expect($anvandare->fresh()->format_locale)->toBeNull();
+});
+
+it('avvisar ett format utanför listan på fältet format_locale', function () {
+    withoutVite();
+
+    $anvandare = User::factory()->create(['format_locale' => 'sv-SE']);
+    actingAs($anvandare);
+
+    $svar = from('/settings/profile')->patch('/settings/profile', installningProfilKropp($anvandare, [
+        'format_locale' => 'xx-XX',
+    ]));
+
+    $svar->assertRedirect('/settings/profile');
+    $svar->assertSessionHasErrors('format_locale');
+
+    // Valideringen faller innan modellen rörs: det gamla värdet står kvar.
+    expect($anvandare->fresh()->format_locale)->toBe('sv-SE');
+});
+
 it('avvisar ett tomt namn på fältet name och skriver ingenting', function () {
     withoutVite();
 
