@@ -4636,6 +4636,12 @@ return [
             // press does, since both buttons are icon-only.
             'panel_collapse' => 'Collapse the structure panel',
             'panel_expand' => 'Expand the structure panel',
+            // The tree's own toggle (issue 592 · [[ADR-0068 Itemets sida och
+            // skapandet]] § Tillägg 2026-12-02): on unfolds the whole tree,
+            // off shows the roots and the way to the current item. The word
+            // is the same in both states and `aria-pressed` carries the
+            // state, so the label names the switch and not the action.
+            'expand_all' => 'Expand all',
         ],
 
         // The tree table in the item tab (issue 294 · [[ADR-0058 Trädet som

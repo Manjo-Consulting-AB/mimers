@@ -102,6 +102,9 @@ function ikonRoller(): array
         'fullscreen' => 'maximize-2',
         'fullscreen-exit' => 'minimize-2',
         'fit' => 'maximize',
+        // Växeln *Expand all* i strukturpanelen (issue 592 · [[ADR-0068
+        // Itemets sida och skapandet]] § Tillägg 2026-12-02).
+        'expand-all' => 'chevrons-up-down',
     ];
 }
 

@@ -340,14 +340,14 @@ it('visar trädet ur issue 94 utan att ställa en egen fråga', function () {
         ->toContain(':nodes="structure"')
         ->toContain(':active-trail="activeTrail"');
 
-    // **Fällningen är trädLÄGETS och inte panelens** (issue 154). Panelen
-    // ritar hela trädet öppet — den är vänsterpanelen i trepanelslayouten,
-    // och en hopfälld gren där hade gömt strukturen på den breda skärmen —
-    // och väljaren i issue 153 ritar det av samma skäl öppet. Flaggan är
-    // därför opt-in med standarden `false`, och de två ytorna lämnar den
-    // orörd: hade de ärvt trädlägets fällning hade itemets vänsterpanel tyst
-    // blivit en annan yta.
-    expect($panelen)->not->toContain('collapsible');
+    // **Fällningen är trädLÄGETS** (issue 154), och sedan issue 592 ritar
+    // strukturpanelen trädet med det läget ([[ADR-0068 Itemets sida och
+    // skapandet]] § Tillägg 2026-12-02): växeln *Expand all* avgör om hela
+    // trädet är utfällt eller bara vägen fram till det aktuella itemet. Valet
+    // ägs av sidan, precis som panelens hopfällning. Föräldraväljaren i issue
+    // 153 ritar fortfarande trädet öppet — en väljare ska visa hela trädet på
+    // en gång — och lämnar flaggan falsk.
+    expect($panelen)->toContain('collapsible');
 
     expect(trepanelKod('components/ParentPicker.vue'))->not->toContain('collapsible');
 
@@ -856,7 +856,7 @@ it('panelernas ordning i markupen är struktur, item, karta', function () {
  */
 it('ItemStructurePanel och ItemMapPanel har sina proppar', function () {
     expect(trepanelProps('components/ItemStructurePanel.vue'))
-        ->toBe(['nodes', 'containerUlid', 'activeTrail', 'collapsed']);
+        ->toBe(['nodes', 'containerUlid', 'activeTrail', 'collapsed', 'expandAll']);
 
     expect(trepanelProps('components/ItemMapPanel.vue'))
         ->toBe(['map', 'statuses', 'containerUlid', 'overflowHref', 'collapsed', 'collapsible']);
