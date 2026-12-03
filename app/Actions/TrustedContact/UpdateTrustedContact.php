@@ -47,6 +47,21 @@ class UpdateTrustedContact
         ?string $userAgent = null,
     ): TrustedContact {
         $contact = DB::transaction(function () use ($owner, $account, $contact, $data, $ip, $userAgent): TrustedContact {
+            // Lås kontoraden först, som AddTrustedContact: transferregeln
+            // läses under låset. Sedan läses kontakten om under låset — en
+            // rad som återkallats mellan kontrollerns uppslag och hit finns
+            // inte längre att ändra.
+            Account::query()->whereKey($account->getKey())->lockForUpdate()->first();
+
+            $contact = TrustedContact::query()
+                ->whereKey($contact->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $contact instanceof TrustedContact || $contact->revoked_at !== null) {
+                throw ApiException::make('resource.not_found', [], 404);
+            }
+
             $scope = $data['scope'];
             $containers = $this->rules->resolveContainers($account, $scope, $data['containers']);
 

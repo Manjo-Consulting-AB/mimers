@@ -127,6 +127,16 @@ function permissionLabel(contact) {
             </li>
         </ul>
 
+        <!-- Borttagningen gick inte igenom. Felet bär `role="alert"` så det
+             läses upp, och samma nyckel som övriga fel på `trusted_contact`. -->
+        <p
+            v-if="removal.errors.trusted_contact"
+            role="alert"
+            class="rounded-card border border-danger/40 bg-surface px-3 py-2 text-body text-danger"
+        >
+            {{ removal.errors.trusted_contact }}
+        </p>
+
         <p v-if="atLimit" class="text-sm text-slate-700">
             {{ t('settings.security.trusted_contacts.limit_note', { max: props.max }) }}
         </p>

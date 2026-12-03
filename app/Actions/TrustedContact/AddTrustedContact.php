@@ -55,6 +55,11 @@ class AddTrustedContact
         $rawToken = Str::random(64);
 
         $contact = DB::transaction(function () use ($owner, $account, $data, $rawToken, $ip, $userAgent): TrustedContact {
+            // Lås kontoraden först. Taket och transferregeln läses under
+            // låset, så två samtidiga tillägg inte båda ser en ledig plats
+            // ([[ADR-0112 Konto efter dödsfall]] § 2, issue 588).
+            Account::query()->whereKey($account->getKey())->lockForUpdate()->first();
+
             $this->rules->assertWithinLimit($account);
 
             $scope = $data['scope'];

@@ -110,11 +110,20 @@ class TrustedContact extends Model
     /**
      * Det valda omfånget när `scope` är `selected`.
      *
+     * **Bara containrar som hör till kontaktens konto.** En pivotrad kan i
+     * teorin peka på en container i ett annat konto; relationen filtrerar
+     * bort en sådan rad i stället för att lita på att skrivningarna aldrig
+     * gör fel. Filtret bär därför alla läsningar av `selected`-omfånget —
+     * `containersInScope()`, säkerhetssidans båda listor och
+     * inbjudningssidan — eftersom de går genom den här relationen.
+     *
      * @return BelongsToMany<Container, $this>
      */
     public function containers(): BelongsToMany
     {
         return $this->belongsToMany(Container::class, 'trusted_contact_container')
+            ->join('trusted_contact', 'trusted_contact.id', '=', 'trusted_contact_container.trusted_contact_id')
+            ->whereColumn('container.account_id', 'trusted_contact.account_id')
             ->withTimestamps();
     }
 
@@ -160,8 +169,8 @@ class TrustedContact extends Model
         }
 
         return $this->containers()
-            ->whereNull('inbox_user_id')
-            ->orderBy('name')
+            ->whereNull('container.inbox_user_id')
+            ->orderBy('container.name')
             ->get();
     }
 }

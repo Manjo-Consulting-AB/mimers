@@ -78,7 +78,7 @@ class TrustedContactController extends Controller
 
         abort_if($account === null, 403);
 
-        $this->assertRecentLogin($user, $recentLogin);
+        $this->assertRecentLogin($request, $recentLogin);
 
         try {
             $addTrustedContact->handle(
@@ -112,7 +112,7 @@ class TrustedContactController extends Controller
 
         $contact = $this->ownedContact($user, $trustedContact);
 
-        $this->assertRecentLogin($user, $recentLogin);
+        $this->assertRecentLogin($request, $recentLogin);
 
         try {
             $updateTrustedContact->handle(
@@ -166,7 +166,7 @@ class TrustedContactController extends Controller
         // kontaktens avböjande ger ingen åtkomst och kräver därför ingen
         // färsk inloggning.
         if ($isOwner) {
-            $this->assertRecentLogin($user, $recentLogin);
+            $this->assertRecentLogin($request, $recentLogin);
         }
 
         $revokeTrustedContact->handle(
@@ -357,7 +357,7 @@ class TrustedContactController extends Controller
             ->with('account')
             ->first();
 
-        abort_if($contact === null, 404);
+        abort_if($contact === null || $contact->revoked_at !== null, 404);
 
         $owns = $contact->account->users()
             ->wherePivot('role', 'owner')
@@ -376,9 +376,9 @@ class TrustedContactController extends Controller
      *
      * @throws ValidationException
      */
-    private function assertRecentLogin(User $user, RecentLogin $recentLogin): void
+    private function assertRecentLogin(Request $request, RecentLogin $recentLogin): void
     {
-        if ($recentLogin->confirmed($user)) {
+        if ($recentLogin->confirmed($request)) {
             return;
         }
 

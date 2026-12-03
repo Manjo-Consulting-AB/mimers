@@ -2,19 +2,18 @@
 
 namespace App\Actions\TrustedContact;
 
-use App\Models\SecurityLog;
-use App\Models\User;
+use Illuminate\Http\Request;
 
 /**
  * "Nyligen bekräftad inloggning" för säkerhetssidans känsliga ändringar, se
  * [[ADR-0112 Konto efter dödsfall]] § 2 (issue 588).
  *
- * **Frågan ställs mot säkerhetsloggen och inte mot sessionen.** Varje
- * genomförd inloggning skriver en rad — `auth.login` för lösenord, passkey
- * och API-token, `auth.magic_link` för länken — och raden är redan den enda
- * källan till "när loggade personen in". En tidstämpel i sessionen hade varit
- * en andra sanning om samma händelse, och den hade inte överlevt ett
- * sessionsbyte på samma sätt.
+ * **Frågan ställs mot sessionen och inte mot säkerhetsloggen.** Varje
+ * genomförd webbinloggning skriver en stämpel i sessionen genom
+ * App\Listeners\RecordSessionLogin, och det är den session som gör ändringen
+ * som måste bära beviset. En rad i `security_log` säger att *någon* loggade in
+ * med kontot — också en annan enhet — och duger därför inte som svar på
+ * frågan som skyddar mot "en kapad session som utser en kontakt" (§ 10).
  *
  * **Fönstret är femton minuter.** Det är kort nog att en kapad session inte
  * kan utse en kontakt i tysthet långt efteråt, och långt nog att en användare
@@ -25,15 +24,20 @@ use App\Models\User;
  */
 final class RecentLogin
 {
+    /** Sessionsnyckeln som App\Listeners\RecordSessionLogin skriver. */
+    public const SESSION_KEY = 'auth.login_at';
+
     /** Hur länge en inloggning räknas som nyligen genomförd, i minuter. */
     public const WINDOW_MINUTES = 15;
 
-    public function confirmed(User $user): bool
+    public function confirmed(Request $request): bool
     {
-        return SecurityLog::query()
-            ->where('user_id', $user->getKey())
-            ->whereIn('action', [SecurityLog::ACTION_LOGIN, SecurityLog::ACTION_MAGIC_LINK])
-            ->where('created_at', '>=', now()->subMinutes(self::WINDOW_MINUTES))
-            ->exists();
+        $stamp = $request->session()->get(self::SESSION_KEY);
+
+        if (! is_numeric($stamp)) {
+            return false;
+        }
+
+        return (int) $stamp >= now()->subMinutes(self::WINDOW_MINUTES)->getTimestamp();
     }
 }
