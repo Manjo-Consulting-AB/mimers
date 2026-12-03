@@ -6811,6 +6811,7 @@ return [
             'sharing' => 'Sharing & Permissions',
             'agents' => 'AI Agents',
             'business' => 'Business & Partnerships',
+            'deceased' => 'Death of an Account Holder',
             'security' => 'Security & Vulnerabilities',
             'other' => 'Other',
         ],
