@@ -115,14 +115,19 @@ it('öppnar en orörd nod med expandAll eller ett äkta prefix av activeTrail', 
  * Klart när: båda trädanropen i panelen har `collapsible`, `:expand-all` och
  * en `:key` som beror på `expandAll`. Nyckeln ritar om trädet när växeln byts,
  * så användarens egna fällningar nollställs mot det nya utgångsläget.
+ *
+ * Sedan issue 593 bär båda anropen också filtrets läge: så länge fältet har
+ * text är `expand-all` sann och nyckeln innehåller frågan, så grenarna med
+ * träffar är utfällda och användarens fällningar från före filtret inte står
+ * kvar. Med tomt fält är uttrycken issue 592:s.
  */
 it('ger båda trädanropen collapsible, expand-all och en nyckel per läge', function () {
     $panelen = strukturvaxelKod('components/ItemStructurePanel.vue');
 
     expect(substr_count($panelen, '<ItemStructureTree'))->toBe(2)
         ->and(substr_count($panelen, 'collapsible'))->toBe(2)
-        ->and(substr_count($panelen, ':expand-all="expandAll"'))->toBe(2)
-        ->and(substr_count($panelen, ":key=\"expandAll ? 'all' : 'trail'\""))->toBe(2);
+        ->and(substr_count($panelen, ':expand-all="filterActive ? true : expandAll"'))->toBe(2)
+        ->and(substr_count($panelen, ":key=\"filterActive ? 'filter-' + filterQuery : (expandAll ? 'all' : 'trail')\""))->toBe(2);
 });
 
 /*
