@@ -3,13 +3,17 @@
 namespace App\Actions\Estate;
 
 use App\Actions\Agent\RevokeAgentTokens;
+use App\Actions\Audit\RecordAuditEvent;
 use App\Actions\Notification\NotifyContainerLocked;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Models\Account;
+use App\Models\AuditLog;
+use App\Models\Container;
 use App\Models\EstateCase;
 use App\Models\EstateCaseEvent;
 use App\Models\Notification;
 use App\Models\NotificationDelivery;
+use App\Models\OwnershipTransfer;
 use App\Models\Subscription;
 use App\Models\WebhookDelivery;
 use App\Notifications\DeceasedConfirmedNotification;
@@ -31,6 +35,14 @@ use InvalidArgumentException;
  * kalenderflöden. Prenumerationen avslutas utan ny period — billing finns
  * inte, så inget externt anrop görs. Leveranser som redan låg `pending`
  * stängs också: annars hade de gått ut efter bekräftelsen.
+ *
+ * **Kontots väntande ägarbyten dras tillbaka** i samma transaktion (issue
+ * 608, [[ADR-0112 Konto efter dödsfall]] § Tillägg 2026-12-02: ägarbyten
+ * som väntar). Ett byte som den avlidne erbjöd före bekräftelsen får inte
+ * längre accepteras, för då lämnar containern kontot utan att dödsboet valt
+ * det. Spärren sitter här och inte i App\Actions\OwnershipTransfer\
+ * AcceptOwnershipTransfer, eftersom dödsboets och den betrodda kontaktens
+ * byten går genom den med det avlidna kontot som avsändare.
  *
  * **Efter commit** mejlas personens adress med länken för en levande
  * (App\Notifications\DeceasedConfirmedNotification), och mottagarna med
@@ -62,6 +74,7 @@ class ConfirmDeath
         private readonly RecordEstateCaseEvent $recordEstateCaseEvent,
         private readonly RevokeAgentTokens $revokeAgentTokens,
         private readonly NotifyContainerLocked $notifyContainerLocked,
+        private readonly RecordAuditEvent $recordAuditEvent,
     ) {}
 
     /**
@@ -137,6 +150,45 @@ class ConfirmDeath
             }
 
             $account->save();
+
+            // Kontots väntande ägarbyten dras tillbaka i samma transaktion
+            // som statusen sätts (issue 608). Urvalet är avsändarsidan:
+            // byten som väntar TILL kontot rörs inte — ingen kan logga in
+            // och acceptera dem, och avsändaren kan dra tillbaka dem själv
+            // eller låta dem gå ut.
+            //
+            // Villkoret `status = 'pending'` sitter i UPDATE:n, inte i ett
+            // `if` före den: en samtidig accept serialiseras mot samma rad,
+            // och den som förlorar ser 0 rader. Utgångna byten står kvar på
+            // `pending` (utgången härleds ur `created_at`) och återkallas
+            // därför med. Loggraden skrivs bara när UPDATE:n träffade en
+            // rad, så en rad som hunnit accepteras aldrig beskrivs som
+            // återkallad.
+            $pendingTransfers = OwnershipTransfer::query()
+                ->where('from_account_id', $account->getKey())
+                ->where('status', 'pending')
+                ->get();
+
+            foreach ($pendingTransfers as $pendingTransfer) {
+                $revoked = OwnershipTransfer::query()
+                    ->whereKey($pendingTransfer->getKey())
+                    ->where('status', 'pending')
+                    ->update(['status' => 'revoked']);
+
+                if ($revoked !== 1) {
+                    continue;
+                }
+
+                // `user_id` är NULL: handläggaren är ingen användare. `meta`
+                // är tom — raden säger aldrig *dödsfall* (ADR-0112 § 11).
+                $this->recordAuditEvent->handle(
+                    action: AuditLog::ACTION_OWNERSHIP_TRANSFER_REVOKED,
+                    account: $account,
+                    container: Container::query()->findOrFail($pendingTransfer->container_id),
+                    subjectType: 'ownership_transfer',
+                    subjectUlid: $pendingTransfer->ulid,
+                );
+            }
 
             // Prenumerationen tar slut utan ny period. Billing finns inte, så
             // ingen debitering eller externt anrop görs (M119 · issue 586).
