@@ -135,7 +135,10 @@ class AcceptOwnershipTransfer
                 throw ApiException::make('transfer.not_pending', [], 422);
             }
 
-            $container = Container::query()->findOrFail($transfer->container_id);
+            // Radlås: under REPEATABLE READ läser en vanlig SELECT transaktionens
+            // snapshot, och den kan vara äldre än ett byte som hunnit
+            // committas. Den låsande läsningen ger senast committade ägare.
+            $container = Container::query()->lockForUpdate()->findOrFail($transfer->container_id);
 
             // Invarianten som skyddar mot ett inaktuellt ägarbyte: raden får
             // bara accepteras av det konto som ÄR containerns ägare. Har

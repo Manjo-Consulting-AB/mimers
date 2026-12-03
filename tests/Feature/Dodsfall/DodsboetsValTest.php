@@ -600,6 +600,21 @@ it('estate:export skickar länken till requester_email och aldrig till kontots a
         ->and($person->email)->toBe('avliden@example.com');
 });
 
+it('estate:export nekas när requester_email är kontots egen adress', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalBehorighet(dodsvalArende($konto, $person, [
+        'requester_email' => 'Avliden@Example.com',
+    ]));
+
+    [$utgang] = dodsvalKor('estate:export', $arende);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and(Export::query()->where('account_id', $konto->id)->exists())->toBeFalse()
+        ->and($arende->events()->where('type', 'exported')->exists())->toBeFalse();
+
+    NotificationFacade::assertNothingSent();
+});
+
 it('exporten skickas inte om ett syskonärende får en invändning medan den byggs', function () {
     Storage::fake('files');
 

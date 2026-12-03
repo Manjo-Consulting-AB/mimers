@@ -27,7 +27,9 @@ use RuntimeException;
  * `requested_by_user_id` pekar på en `user`.
  *
  * **Länken går till `requester_email`.** Mejlet skickas on-demand till
- * adressen i ärendet och aldrig till kontots adress. Den notis som
+ * adressen i ärendet och aldrig till kontots adress. Är ärendets adress
+ * (skiftlägesokänsligt) adressen för någon av kontots användare nekas
+ * exporten, både före bygget och före mejlet. Den notis som
  * App\Jobs\BuildAccountExport annars skapar till beställaren tystas av
  * App\Actions\Notification\CreateNotification när personen är avliden — men
  * exportraden finns kvar som spår.
@@ -69,7 +71,8 @@ class RequestEstateExport
      * @throws InvalidArgumentException när ärendet saknar konto, dödsfallet
      *                                  eller behörigheten inte är prövad,
      *                                  ärendet är stängt, kontot inte är
-     *                                  bekräftat, en invändning är öppen
+     *                                  bekräftat, en invändning är öppen,
+     *                                  ärendets adress tillhör kontot
      *                                  eller en export redan pågår;
      *                                  ingenting har då skrivits. Kastas den
      *                                  EFTER bygget har exportraden skrivits
@@ -97,6 +100,7 @@ class RequestEstateExport
             }
 
             EstateRequirements::requireNoObjectionForAccount($account);
+            $this->requireForeignAddress($lockedCase, $account);
 
             $existing = Export::query()
                 ->where('kind', Export::KIND_ACCOUNT)
@@ -210,6 +214,28 @@ class RequestEstateExport
             }
 
             EstateRequirements::requireNoObjectionForAccount($account);
+            $this->requireForeignAddress($lockedCase, $account);
         });
+    }
+
+    /**
+     * Länken får aldrig gå till den avlidnes adress (ADR-0112 § 8 punkt 1).
+     * Formatet är det enda App\Actions\Estate\OpenEstateCase prövar, så ett
+     * ärende kan bära kontots egen adress.
+     *
+     * @throws InvalidArgumentException när `requester_email` är adressen för
+     *                                  någon av kontots användare.
+     */
+    private function requireForeignAddress(EstateCase $case, Account $account): void
+    {
+        $requesterEmail = mb_strtolower(trim((string) $case->requester_email));
+
+        $belongsToAccount = $account->users()->get()->contains(
+            fn (User $user): bool => mb_strtolower(trim((string) $user->email)) === $requesterEmail,
+        );
+
+        if ($belongsToAccount) {
+            throw new InvalidArgumentException('Ärendets adress tillhör kontot; exporten skickas aldrig till den avlidnes adress.');
+        }
     }
 }

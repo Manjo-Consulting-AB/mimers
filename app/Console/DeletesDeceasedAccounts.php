@@ -130,6 +130,16 @@ class DeletesDeceasedAccounts
     private function deleteEligibleAccount(Account $account, EstateCase $case): bool
     {
         return DB::transaction(function () use ($account, $case): bool {
+            // Ärendet låses före kontot, i samma ordning som estate-kommandona;
+            // omvänd ordning kan ge deadlock mot ett samtidigt kommando.
+            $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->first();
+
+            if ($lockedCase === null
+                || $lockedCase->closed_at !== null
+                || $lockedCase->death_verified_at === null) {
+                return false;
+            }
+
             $row = Account::query()
                 ->whereKey($account->getKey())
                 ->lockForUpdate()
@@ -150,14 +160,6 @@ class DeletesDeceasedAccounts
                     'reason' => 'legal_hold',
                 ]);
 
-                return false;
-            }
-
-            $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->first();
-
-            if ($lockedCase === null
-                || $lockedCase->closed_at !== null
-                || $lockedCase->death_verified_at === null) {
                 return false;
             }
 
