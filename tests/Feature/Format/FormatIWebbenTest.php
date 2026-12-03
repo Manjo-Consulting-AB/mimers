@@ -150,6 +150,29 @@ it('följer webbläsaren när formatet är null', function () {
 });
 
 /*
+ * En webbläsartagg utanför listan faller till en-US också när sidans språk
+ * skickas in som sista förval: `fallbackLanguage` prövas bara när det inte
+ * finns någon webbläsartagg alls (ADR-0114 § 2). Annars hade sidans språk
+ * kunnat ge ett annat format än beloppen så snart `page.props.locale` blev
+ * något annat än `en` (ADR-0114 § Beslut 2026-12-02 punkt 4).
+ */
+it('låter inte sidans språk ta över en okänd webbläsartagg', function () {
+    $svar = json_decode(formatIKör(implode('', [
+        'process.stdout.write(JSON.stringify({',
+        'okand: m.resolveFormatLocale(null, "pl-PL", m.FORMAT_LOCALES, "sv"),',
+        'utanWebblasare: m.resolveFormatLocale(null, null, m.FORMAT_LOCALES, "sv"),',
+        '}));',
+    ])), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($svar)->toBe([
+        // En tagg utan träff faller till en-US, inte till sidans språk.
+        'okand' => 'en-US',
+        // Utan webbläsartagg är sidans språk det enda förvalet som finns.
+        'utanWebblasare' => 'sv-SE',
+    ]);
+});
+
+/*
  * Klart när: ingen fil under resources/js anropar `Intl.NumberFormat('en'`
  * eller har konstanten `LOCALE = 'en'` för tal.
  *

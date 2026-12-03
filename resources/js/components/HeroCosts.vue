@@ -20,7 +20,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  * färdigsummerad ur App\Actions\Dashboard\HeroFigures — samma form som
  * `CostReport::monthForContainers()` ger — och filen varken summerar eller
  * växlar valutorna. Beloppet formateras med `formatAmount()` ur useFormat.js,
- * `TransactionDonut.vue`, så att summeringen och kostnadsvyerna visar samma tal med
+ * så att summeringen och kostnadsvyerna visar samma tal med
  * samma decimaler; en egen formatering hade varit en andra sanning om vad ett
  * belopp är.
  *

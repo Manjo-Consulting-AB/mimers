@@ -449,8 +449,8 @@ const visibleCosts = computed(() => {
  * huvudenhet, med valutans antal decimaler.
  *
  * Decimalerna kommer ur `Intl` och ur samma CLDR-siffror som `formatAmount`
- * i TransactionDonut.vue läser — ingen egen tabell byggs här, av samma skäl som
- * TransactionDonut avstår: en tabell i JavaScript hade varit en andra sanning om
+ * i useFormat.js läser — ingen egen tabell byggs här, av samma skäl som
+ * useFormat.js avstår: en tabell i JavaScript hade varit en andra sanning om
  * vad en krona är. Omvandlingen är strängaritmetik och aldrig en division,
  * så ett belopp kan inte tappa ett öre på vägen in i fältet.
  *

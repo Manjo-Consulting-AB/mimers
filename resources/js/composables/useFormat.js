@@ -67,11 +67,9 @@ export function resolveFormatLocale(formatLocale = null, browser = browserLangua
             return browser;
         }
 
-        const matching = available.find((tag) => language(tag) === language(browser));
-
-        if (matching) {
-            return matching;
-        }
+        // En tagg utan träff i listan faller hela vägen till en-US — aldrig
+        // vidare till sidans språk, som är ett ord och inte ett format.
+        return available.find((tag) => language(tag) === language(browser)) ?? FALLBACK_FORMAT;
     }
 
     if (fallbackLanguage) {
