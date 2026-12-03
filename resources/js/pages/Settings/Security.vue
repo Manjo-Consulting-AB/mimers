@@ -7,6 +7,8 @@ import FormField from '../../components/FormField.vue';
 import HelpLink from '../../components/HelpLink.vue';
 import PasskeyList from '../../components/PasskeyList.vue';
 import PasswordForm from '../../components/PasswordForm.vue';
+import TrustedContactOfSection from '../../components/Settings/TrustedContactOfSection.vue';
+import TrustedContactSection from '../../components/Settings/TrustedContactSection.vue';
 import TwoFactorRequirementToggle from '../../components/TwoFactorRequirementToggle.vue';
 import TotpQrCode from '../../components/TotpQrCode.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -84,6 +86,10 @@ const props = defineProps({
     deletion: { type: Object, required: true },
     /* Tvåfaktorkravet på kontot (issue 450, ADR-0092); null utan eget konto. */
     sharing: { type: Object, default: null },
+    /* Ägarens betrodda kontakter (issue 588); null utan eget konto. */
+    trustedContacts: { type: Object, default: null },
+    /* Rader där personen själv är betrodd kontakt (issue 588). */
+    trustedContactOf: { type: Array, required: true },
 });
 
 const { t } = useTranslations();
@@ -366,6 +372,20 @@ function outcomeLabel(login) {
             :error="page.props.errors.require_two_factor ?? null"
         />
     </section>
+
+    <!--
+        Betrodda kontakter, [[ADR-0112 Konto efter dödsfall]] § 2 (issue 588).
+        Ägarens lista och formulär ritas bara för den som äger ett konto;
+        kontaktens egen rad bara när personen faktiskt är kontakt hos någon.
+    -->
+    <TrustedContactSection
+        v-if="props.trustedContacts"
+        :contacts="props.trustedContacts.contacts"
+        :containers="props.trustedContacts.containers"
+        :max="props.trustedContacts.max"
+    />
+
+    <TrustedContactOfSection v-if="props.trustedContactOf.length > 0" :contacts="props.trustedContactOf" />
 
     <PasskeyList :passkeys="props.passkeys" :totp-enabled="props.totpEnabled" />
 

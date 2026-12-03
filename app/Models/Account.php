@@ -179,6 +179,20 @@ class Account extends Model
     }
 
     /**
+     * Kontots betrodda kontakter, se [[ADR-0112 Konto efter dödsfall]] § 2
+     * och [[Konton och åtkomst]] § trusted_contact (issue 588).
+     *
+     * Relationen bär både levande och återkallade rader; den som listar dem
+     * filtrerar på `revoked_at`. Taket på fem gäller bara levande rader.
+     *
+     * @return HasMany<TrustedContact, $this>
+     */
+    public function trustedContacts(): HasMany
+    {
+        return $this->hasMany(TrustedContact::class);
+    }
+
+    /**
      * Den plan som gäller för kontot just nu — aldrig null.
      *
      * Reglerna, i ordning (issue 25 § Beslut 6): inga subscription-rad →

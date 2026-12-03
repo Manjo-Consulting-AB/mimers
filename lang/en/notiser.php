@@ -393,4 +393,39 @@ return [
         'action' => 'I am alive — report this',
         'not_you' => 'If you are alive, use the button above. Our staff will review your report; the link does not reopen the account by itself.',
     ],
+
+    /*
+     * M119 · Betrodda kontakter (issue 588 · [[ADR-0112 Konto efter
+     * dödsfall]] § 2). Två transaktionella mejl och ingen notisrad:
+     * inbjudan går till adressen, kvittot till ägaren. Adressen står i
+     * inbjudan eftersom det är dit den gick; säkerhetsloggen får den aldrig.
+     */
+    'trusted_contact_invitation' => [
+        'subject' => ':owner has named you as a trusted contact',
+        'line' => ':owner has named you as a trusted contact for the account ":account" in Mimers. If you accept, you may later be able to read or take over the account\'s containers.',
+        'line_verify' => 'You need a Mimers account with this email address, verified, to accept. The page shows whose contact you become before you say yes.',
+        'action' => 'Open the invitation',
+        'not_you' => 'If you do not know this person, you can decline the invitation on the page the link opens.',
+    ],
+
+    'trusted_contact_added' => [
+        'subject' => 'A trusted contact was added to :account',
+        'line' => ':contact was added as a trusted contact for the account ":account". The person has been invited and cannot do anything until the invitation is accepted.',
+        'line_no_name' => 'A trusted contact was added to the account ":account". The person has been invited and cannot do anything until the invitation is accepted.',
+        'not_you' => 'If this was not you, someone else has access to your account. Log in again, remove the contact under Settings → Security, and change your password.',
+    ],
+
+    'trusted_contact_changed' => [
+        'subject' => 'A trusted contact was changed for :account',
+        'line' => 'The terms for the trusted contact :contact on the account ":account" were changed. The person has not been told; the change is recorded in your security log.',
+        'line_no_name' => 'The terms for a trusted contact on the account ":account" were changed. The change is recorded in your security log.',
+        'not_you' => 'If this was not you, someone else has access to your account. Log in again, look through the trusted contacts under Settings → Security, and change your password.',
+    ],
+
+    'trusted_contact_removed' => [
+        'subject' => 'A trusted contact was removed from :account',
+        'line' => ':contact is no longer a trusted contact for the account ":account". Any pending access request is cancelled.',
+        'line_no_name' => 'A trusted contact was removed from the account ":account". Any pending access request is cancelled.',
+        'not_you' => 'If this was not you, someone else has access to your account. Log in again, look through the trusted contacts under Settings → Security, and change your password.',
+    ],
 ];
