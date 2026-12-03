@@ -123,7 +123,7 @@ Det nya fältet är `account.deceased_status`, `NULL` \| `reported` \| `confirme
 | Steg | När | Vad som händer |
 |---|---|---|
 | **Anmält** | Personalen öppnar ett ärende för kontot | Användaren får ett mejl om att ett dödsfall anmälts, med en länk för att avbryta. **Kontot fungerar som vanligt.** Livscykelns radering och nedgraderingens radering **pausas**, men ingenting annat händer. Pausen är ofarlig för en levande användare och avgörande för en död. |
-| **Bekräftat** | Personalen har prövat underlaget för dödsfallet enligt § 7. Behörigheten kan prövas senare. | Sessioner, API-token, passkeys, agentbehörigheter och kalenderflöden återkallas, och inloggning nekas med en ny felkod, förslagsvis `auth.account_closed`. Prenumerationen avslutas utan ny debitering. Notiser till personen upphör. Kontot behandlas som `read_only` gentemot medlemmarna ([[Konton och åtkomst]] § Behörighetsregler, regel 4): **de behåller läsrätten** men kan inte skriva. |
+| **Bekräftat** | Personalen har prövat underlaget för dödsfallet enligt § 7. Behörigheten kan prövas senare. | Sessioner, API-token, passkeys, agentbehörigheter och kalenderflöden återkallas, och inloggning nekas med en ny felkod, förslagsvis `auth.account_closed`. Prenumerationen avslutas utan ny debitering. Notiser till personen upphör. Kontot behandlas som `read_only` gentemot medlemmarna ([[Konton och åtkomst]] § Behörighetsregler, regel 4): **de behåller läsrätten** men kan inte skriva. Väntande ägarbyten från kontot dras tillbaka, se tillägget 2026-12-02. |
 
 - Frågan ställs av `EstateCase::pauses($account)`, med samma form som `LegalHold::covers()`. `DeletesDormantAccounts`, `EnforcesDowngrades` och alla andra jobb som hårdraderar ställer den.
 - **Pausen har ett tak.** När ärendet stängs, eller **sex månader** efter bekräftelsen om ingen hört av sig, raderas det som är kvar i kontot med `DeleteAccount`. Medlemmarna i delade containrar får `container.deleted` som vid annan radering, och dessutom ett besked **tre månader innan**, så att de hinner be dödsboet om ett ägarbyte. Datan finns inte kvar för alltid bara för att någon dött.
@@ -194,3 +194,17 @@ Tony svarade på de öppna frågorna 2026-12-02: *"Sätt 6 månader på #5 utöv
 7. **Gallringsfristen** för dödsboärendet sätts efter granskningen. Till dess gallras inga ärenden.
 
 **Bygget väntar inte på den juridiska granskningen** (Tony 2026-12-02, när issuerna skapades). Granskningen går parallellt som issue 591 i [[M119 Konto efter dödsfall]]. Svar som ändrar § 7, § 8, villkoren eller gallringsfristen förs in som ett tillägg här och rättas i koden med egna issues. Fram till att låsningen är byggd gäller nödlösningen: personalen sätter en `legal_hold` med ärendet som skäl.
+
+## Tillägg 2026-12-02: ägarbyten som väntar
+
+Granskningen av PR #2021 (issue 586) fann att ett ägarbyte som den avlidne erbjöd före bekräftelsen står kvar som `pending` och fortfarande kan accepteras efter `estate:confirm-death`. Då lämnar en container ett konto som är låst för de efterlevande, utan att dödsboet valt det. `AcceptOwnershipTransfer::handle()` prövar att bytet inte gått ut, att *mottagarkontot* inte är `read_only` eller `closed`, avsändarens rättsliga spärr (`LegalHold::covers`) och tvåfaktorkravet, men inte avsändarens `deceased_status`. `ConfirmDeath` återkallar sessioner, token, passkeys, agentbehörigheter och kalenderflöden, men rör inte `ownership_transfer`.
+
+**Utformat av Claude:**
+
+- **Bekräftelsen drar tillbaka kontots väntande ägarbyten.** I samma transaktion som `estate:confirm-death` sätter `deceased_status = 'confirmed'` blir varje `ownership_transfer` med `from_account_id` = kontot och `status = 'pending'` satt till `revoked`. Det gäller också de som gått ut men står kvar på `pending`. En senare accept faller då på `transfer.not_pending`, som för ett byte som avsändaren själv dragit tillbaka.
+- **Spärren sitter i bekräftelsen, inte i `AcceptOwnershipTransfer`.** Dödsboets ägarbyte (`estate:transfer`, issue 587) och den betrodda kontaktens (issue 589) följer `AcceptOwnershipTransfer` med det avlidna kontot som avsändare. En spärr på avsändarens `deceased_status` där skulle neka just de vägar ADR:en bygger.
+- **`audit_log` får `ownership_transfer.revoked`** per återkallat byte, som när avsändaren drar tillbaka själv, med `user_id` NULL eftersom handläggaren inte är en användare. Raden säger aldrig *dödsfall* (§ 11).
+- **`estate:revert` återställer dem inte.** Ett återkallat byte är återkallat. Användaren som lever erbjuder bytet igen.
+- **Byten som väntar *till* kontot rörs inte.** Ingen kan logga in och acceptera dem, och avsändaren kan dra tillbaka dem eller låta dem gå ut.
+
+*Byggs som issue 608 (#2042) i [[M119 Konto efter dödsfall]].*

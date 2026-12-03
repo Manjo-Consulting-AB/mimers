@@ -6,7 +6,7 @@ Tillagd 2026-12-02. När en användare dör är kontot låst för de efterlevand
 
 > **Bygget startar före den juridiska granskningen** (Tony 2026-12-02). Granskningen går parallellt som issue 591, utanför kön. Dess svar kan ändra § 7 och § 8 i ADR:en, villkoren och gallringsfristen, och förs då in som rättelser.
 
-**Ordningen:** en Docs-issue (584), sex implementationsissues (585–590) och granskningen (591). 585 väntar på 584. 586 och 588 väntar på 585. 587 väntar på 586. 589 väntar på 588. 590 väntar på 587 och 589. 591 står utanför kön. Docs-issuen är #2009. Issuerna är skapade i GitHub (#2010–#2015, granskningen #2016) och sammanfattade här. GitHub-issuerna är bindande.
+**Ordningen:** en Docs-issue (584), sju implementationsissues (585–590, 608) och granskningen (591). 585 väntar på 584. 586 och 588 väntar på 585. 587 väntar på 586. 589 väntar på 588. 590 väntar på 587 och 589. 608 väntar på 586 och docs-issuen #2041. 591 står utanför kön. Docs-issuen är #2009. Issuerna är skapade i GitHub (#2010–#2015, granskningen #2016, 608 som #2042) och sammanfattade här. GitHub-issuerna är bindande.
 
 ## Beslut
 
@@ -142,3 +142,22 @@ GitHub #2016. Ingen agentuppgift, och ingen Build. En jurist med kompetens för 
 **Klart när:**
 - [ ] Varje fråga i underlaget § 5 är besvarad eller uttryckligen lämnad öppen
 - [ ] Villkoren, registerförteckningen och gallringsfristen är skrivna
+
+### 608. Väntande ägarbyten dras tillbaka vid bekräftelsen
+
+GitHub #2042. `estate:confirm-death` sätter i samma transaktion varje `ownership_transfer` med `from_account_id` = kontot och `status = 'pending'` till `revoked`, också de som gått ut men står kvar. En senare accept faller då på `transfer.not_pending`. Spärren sitter i bekräftelsen och inte i `AcceptOwnershipTransfer`, eftersom dödsboets ägarbyte (issue 587) och den betrodda kontaktens (issue 589) följer den med det avlidna kontot som avsändare. `audit_log` får `ownership_transfer.revoked` per återkallat byte, med `user_id` NULL och utan att nämna dödsfall. `estate:revert` återställer dem inte. Byten som väntar *till* kontot rörs inte.
+
+**Läs:** [[ADR-0112 Konto efter dödsfall]] § Tillägg 2026-12-02: ägarbyten som väntar
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` elevated
+
+**Användartext:** —
+
+**Beror på:** 586 och docs-issuen #2041
+
+**Klart när:**
+- [ ] En bekräftelse drar tillbaka kontots väntande ägarbyten i samma transaktion, också de som gått ut men står kvar på `pending`
+- [ ] En senare accept av ett återkallat byte nekas med `transfer.not_pending`
+- [ ] `audit_log` får `ownership_transfer.revoked` per återkallat byte, med `user_id` NULL och utan att nämna dödsfall
+- [ ] `estate:revert` återställer inte de återkallade bytena
+- [ ] Byten som väntar till kontot rörs inte vid bekräftelsen
