@@ -56,11 +56,12 @@ import { useTranslations } from '../composables/useTranslations.js';
  * · [[ADR-0046 Containerns karta]]). Trädläget i itemfliken ritar hela
  * containern, och en container med sjuhundra items får inte stå mellan
  * användaren och sidan: varje nod med barn får därför en fällknapp, och
- * grenen under den ritas först när den är öppen. Panelen (issue 103) och
- * föräldraväljaren (issue 153) är oförändrade — de ritar trädet öppet, och
- * standarden är `false` med flit: en andra trädkomponent hade varit en andra
- * regel om ordning, indrag och tomhet, och den hade glidit ifrån den här vid
- * första ändringen.
+ * grenen under den ritas först när den är öppen. Sedan issue 592 ritar även
+ * strukturpanelen trädet med det läget ([[ADR-0068 Itemets sida och
+ * skapandet]] § Tillägg 2026-12-02); föräldraväljaren (issue 153) ritar
+ * fortfarande trädet öppet, och standarden är `false` med flit: en andra
+ * trädkomponent hade varit en andra regel om ordning, indrag och tomhet, och
+ * den hade glidit ifrån den här vid första ändringen.
  *
  * **Tillståndet bor hos den instans som ritar nivån.** Varje nivå är en egen
  * instans av komponenten, och `open` håller den här nivåns noder — nycklade på
@@ -71,6 +72,14 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Stängt är utgångsläget.** Rötterna syns, grenarna väntar — det är
  * containerns översikt och inte dess innehåll, och den som vill se allt på en
  * gång har listan ([[ADR-0046 Containerns karta]] § Motivering).
+ *
+ * **`expandAll` avgör vad en orörd nod betyder** (issue 592). Panelen skickar
+ * växeln *Expand all*: är den sann är varje gren öppen, som trädet ritades
+ * före issue 592. Är den falsk startar bara noderna på vägen fram till det
+ * aktuella itemet öppna — ledet ska vara ett ÄKTA prefix av `activeTrail`,
+ * alltså förfäderna och inte itemet självt, vars egna barn står stängda. Ett
+ * klick på en fällknapp vinner alltid över båda: `open` läses först, så
+ * användarens egna fällningar står kvar tills trädet ritas om.
  *
  * Fällknappen är en `<button>` och ingenting annat: en gren är inte en adress,
  * och `aria-expanded` bär tillståndet medan `aria-label` säger vad trycket GÖR
@@ -104,6 +113,12 @@ const props = defineProps({
      */
     collapsible: { type: Boolean, default: false },
     /*
+     * Sant när växeln *Expand all* är på: varje gren är öppen. Betyder bara
+     * något i `collapsible`-läget — se docblocken ovan — och standarden är
+     * `false` med flit, så trädfliken och väljaren är oförändrade.
+     */
+    expandAll: { type: Boolean, default: false },
+    /*
      * Vilken flagga på noden som gör ledet valbart i pick-läget. `can_create`
      * är skapandets och förvalet; flyttväljaren (issue 345) skickar
      * `can_update`.
@@ -132,7 +147,28 @@ const { t } = useTranslations();
 const open = ref({});
 
 function isOpen(node) {
-    return open.value[nodeTrail(node).join('.')] === true;
+    const key = nodeTrail(node).join('.');
+
+    /*
+     * Användarens eget klick går först — även ett klick som STÄNGDE grenen —
+     * så att ett byte av `expandAll` inte tyst skriver över det.
+     */
+    if (key in open.value) {
+        return open.value[key];
+    }
+
+    if (props.expandAll) {
+        return true;
+    }
+
+    /*
+     * Annars är bara vägen fram till det aktuella itemet utfälld. Ett äkta
+     * prefix: förfäderna, inte itemet självt — dess egna barn väntar.
+     */
+    const trail = nodeTrail(node);
+
+    return trail.length < props.activeTrail.length
+        && trail.every((ulid, index) => ulid === props.activeTrail[index]);
 }
 
 function toggle(node) {
@@ -255,6 +291,7 @@ function isChosen(node) {
                 :pick="pick"
                 :selected="selected"
                 :collapsible="collapsible"
+                :expand-all="expandAll"
                 :pick-flag="pickFlag"
                 :blocked="blocked"
                 :current="current"

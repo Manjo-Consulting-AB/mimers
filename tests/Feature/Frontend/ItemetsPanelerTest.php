@@ -63,7 +63,15 @@ it('fäller struktur- och kartpanelen ihop och ut var för sig', function () {
     foreach (['components/ItemStructurePanel.vue', 'components/ItemMapPanel.vue'] as $fil) {
         $panel = itemetspanelerKod($fil);
 
-        expect($panel)->toContain("defineEmits(['toggle'])");
+        // Strukturpanelen bär växeln *Expand all* också, så dess event är två
+        // (issue 592 · [[ADR-0068 Itemets sida och skapandet]] § Tillägg
+        // 2026-12-02). Kortpanelen har bara hopfällningen. Räkningen nedan
+        // gäller fortfarande bara de två hopfällningsknapparna: växeln sänder
+        // `toggle-expand-all` och bär `aria-pressed`, inte `aria-expanded`.
+        expect($panel)->toContain($fil === 'components/ItemStructurePanel.vue'
+            ? "defineEmits(['toggle', 'toggle-expand-all'])"
+            : "defineEmits(['toggle'])");
+
         expect($panel)->toContain('collapsed: { type: Boolean, default: false }');
         expect(substr_count($panel, "@click=\"\$emit('toggle')\""))->toBe(2, "{$fil}: en knapp för att fälla ihop och en list som fäller ut");
     }

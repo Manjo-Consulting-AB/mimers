@@ -30,6 +30,7 @@ import UiTabs from '../../../components/UiTabs.vue';
 import { coverUrl } from '../../../components/coverPresentation.js';
 import { customFieldRows } from '../../../components/fields/fieldPresentation.js';
 import { formatDateOnly } from '../../../components/itemPresentation.js';
+import { countItems } from '../../../support/structureTree.js';
 import { useCreationUpload } from '../../../composables/useCreationUpload.js';
 import { useTranslations } from '../../../composables/useTranslations.js';
 
@@ -630,6 +631,59 @@ function toggleMapPanel() {
 }
 
 /*
+ * Växeln *Expand all* i strukturpanelen (issue 592 · [[ADR-0068 Itemets sida
+ * och skapandet]] § Tillägg 2026-12-02). Valet sparas per container och
+ * webbläsare: nyckeln bär containerns ULID, och värdet är `on` eller `off`.
+ *
+ * **Förvalet räknar det användaren ser.** Saknas värdet — eller kastar
+ * lagringen — är växeln på när containerns träd har högst 50 olika items och
+ * annars av. `countItems` räknar olika ULID:n, så ett item med två föräldrar
+ * räknas en gång.
+ *
+ * Läsning och skrivning ligger var för sig i `try/catch`, som panelernas
+ * hopfällning: lagringen kan saknas, vara spärrad eller kasta, och sidan ritar
+ * då trädet utan fel.
+ */
+const STRUCTURE_EXPAND_ALL_THRESHOLD = 50;
+
+function structureExpandAllKey() {
+    return `mimers.item.structure_expand_all.${props.container.ulid}`;
+}
+
+function readExpandAll() {
+    try {
+        const stored = window.localStorage.getItem(structureExpandAllKey());
+
+        if (stored === 'on') {
+            return true;
+        }
+
+        if (stored === 'off') {
+            return false;
+        }
+    } catch {
+        /* Lagringen kan saknas, vara spärrad eller kasta. */
+    }
+
+    return countItems(props.structure) <= STRUCTURE_EXPAND_ALL_THRESHOLD;
+}
+
+function writeExpandAll(expandAll) {
+    try {
+        window.localStorage.setItem(structureExpandAllKey(), expandAll ? 'on' : 'off');
+    } catch {
+        /* Valet gäller då bara tills sidan laddas om. */
+    }
+}
+
+const structureExpandAll = ref(readExpandAll());
+
+function toggleStructureExpandAll() {
+    structureExpandAll.value = ! structureExpandAll.value;
+    writeExpandAll(structureExpandAll.value);
+}
+
+/*
  * Rutnätets tre spår från `lg:`. Klasserna står utskrivna i sin helhet, så
  * att Tailwind hittar dem: en hopfälld panel är en list på `2.75rem` (en
  * knapp med träffyta 44 px), en utfälld har golv och tak i `rem`.
@@ -1000,7 +1054,9 @@ function toggleFavorite() {
             :container-ulid="container.ulid"
             :active-trail="activeTrail"
             :collapsed="structureCollapsed"
+            :expand-all="structureExpandAll"
             @toggle="toggleStructurePanel"
+            @toggle-expand-all="toggleStructureExpandAll"
         />
 
         <div class="min-w-0">

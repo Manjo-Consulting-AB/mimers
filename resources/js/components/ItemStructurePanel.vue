@@ -42,6 +42,16 @@ import { useTranslations } from '../composables/useTranslations.js';
  * förekomstpanelen; den som inte syns är `display: none` och därmed ur
  * tabbordningen.
  *
+ * **Växeln *Expand all*** (issue 592 · [[ADR-0068 Itemets sida och
+ * skapandet]] § Tillägg 2026-12-02) står i rubrikraden i båda skepnaderna:
+ * i sidopanelens `#action` före knappen som fäller ihop panelen, och i raden
+ * under `lg:` utanför `<details>`. Den är en `<button>` med `aria-pressed` —
+ * läget är en växling och inte en utfällning — och ikonen `expand-all`.
+ * Panelen ritar trädet med `collapsible` och skickar växeln vidare. **Sidan
+ * äger valet**, som panelens hopfällning: panelen läser och skriver ingen
+ * lagring själv. En ny `:key` per läge ritar om trädet när växeln byts, så
+ * användarens egna fällningar nollställs mot det nya utgångsläget.
+ *
  * **Ingen egen tom-text.** Ett tomt träd ritar ingenting — se
  * ItemStructureTree.vue — och panelen säger varken att containern är tom eller
  * att något dolts.
@@ -54,9 +64,15 @@ const props = defineProps({
     activeTrail: { type: Array, required: true },
     /* Från `lg:`: panelen är hopfälld till en smal list. Sidan äger valet. */
     collapsed: { type: Boolean, default: false },
+    /*
+     * Växeln *Expand all*: sant fäller ut hela trädet, falskt visar rötterna
+     * och vägen fram till det aktuella itemet. Sidan äger valet och sparar
+     * det, så panelen får det färdigt.
+     */
+    expandAll: { type: Boolean, required: true },
 });
 
-defineEmits(['toggle']);
+defineEmits(['toggle', 'toggle-expand-all']);
 
 const { t } = useTranslations();
 </script>
@@ -66,6 +82,24 @@ const { t } = useTranslations();
         <UiCard class="lg:hidden">
             <template #heading>{{ t('item.structure.heading') }}</template>
 
+            <!--
+                Växeln i raden under `lg:`, i kortets `#action` och utanför
+                `<details>`, så att den går att trycka på även när raden är
+                hopfälld.
+            -->
+            <template #action>
+                <button
+                    type="button"
+                    :aria-pressed="expandAll ? 'true' : 'false'"
+                    :aria-label="t('item.structure.expand_all')"
+                    :title="t('item.structure.expand_all')"
+                    class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-muted outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    @click="$emit('toggle-expand-all')"
+                >
+                    <UiIcon name="expand-all" :size="16" class="h-4 w-4" />
+                </button>
+            </template>
+
             <details>
                 <summary class="flex min-h-11 cursor-pointer items-center text-body text-ink-muted">
                     {{ t('item.structure.tree') }}
@@ -73,6 +107,9 @@ const { t } = useTranslations();
 
                 <ItemStructureTree
                     class="mt-2 max-h-80 overflow-y-auto"
+                    collapsible
+                    :expand-all="expandAll"
+                    :key="expandAll ? 'all' : 'trail'"
                     :nodes="nodes"
                     :container-ulid="containerUlid"
                     :trail="[]"
@@ -99,6 +136,17 @@ const { t } = useTranslations();
                 <template #action>
                     <button
                         type="button"
+                        :aria-pressed="expandAll ? 'true' : 'false'"
+                        :aria-label="t('item.structure.expand_all')"
+                        :title="t('item.structure.expand_all')"
+                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-muted outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        @click="$emit('toggle-expand-all')"
+                    >
+                        <UiIcon name="expand-all" :size="16" class="h-4 w-4" />
+                    </button>
+
+                    <button
+                        type="button"
                         :aria-expanded="'true'"
                         :aria-label="t('item.structure.panel_collapse')"
                         :title="t('item.structure.panel_collapse')"
@@ -110,6 +158,9 @@ const { t } = useTranslations();
                 </template>
 
                 <ItemStructureTree
+                    collapsible
+                    :expand-all="expandAll"
+                    :key="expandAll ? 'all' : 'trail'"
                     :nodes="nodes"
                     :container-ulid="containerUlid"
                     :trail="[]"
