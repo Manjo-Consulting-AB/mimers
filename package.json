@@ -9,8 +9,8 @@
     },
     "devDependencies": {
         "@inertiajs/vue3": "^3.11.0",
-        "@sentry/vite-plugin": "^11.20.0",
-        "@sentry/vue": "^11.20.0",
+        "@sentry/vite-plugin": "^11.21.0",
+        "@sentry/vue": "^11.21.0",
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-vue": "^6.0.11",
         "laravel-vite-plugin": "^3.2",
