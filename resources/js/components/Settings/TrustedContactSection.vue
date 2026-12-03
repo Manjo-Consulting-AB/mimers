@@ -155,6 +155,7 @@ function permissionLabel(contact) {
 
         <TrustedContactForm
             v-if="editingContact"
+            :key="editingContact.ulid"
             :containers="props.containers"
             :contact="editingContact"
             :url="`/settings/security/trusted-contacts/${editingContact.ulid}`"

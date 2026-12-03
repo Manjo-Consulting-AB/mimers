@@ -717,6 +717,16 @@ it('lämnar inga rader kvar när ägarens konto raderas', function () {
     expect(DB::table('trusted_contact')->where('account_id', $konto->id)->count())->toBe(0);
 });
 
+it('ger redigeringsformuläret en ny nyckel per kontakt', function () {
+    $källa = file_get_contents(resource_path('js/components/Settings/TrustedContactSection.vue'));
+
+    // Formuläret initierar `useForm` en gång. Utan `:key` återanvänder Vue
+    // samma instans när ägaren går från Edit på kontakt A till Edit på B, och
+    // B sparas då med A:s omfång, behörighet och väntetid.
+    expect(preg_match('/<TrustedContactForm\s+v-if="editingContact"(?<tag>[^>]*)>/s', $källa, $träff))->toBe(1)
+        ->and($träff['tag'])->toContain(':key="editingContact.ulid"');
+});
+
 it('visar ägarens kontakter och kontaktens egen rad på säkerhetssidan', function () {
     [$konto, $agare] = betroddKonto();
     $kontakt = User::factory()->create(['email' => 'kontakt@example.com', 'name' => 'Kontakten']);
