@@ -222,12 +222,12 @@ Kostnader som hör till ett item. En rad per kostnad, precis som i en huvudbok �
 | id, ulid | | |
 | container_id | FK | Denormaliserad från itemet. Varje rapportfråga scopas till en container och ska inte behöva joina items för att komma åt den. Säkert eftersom ett item aldrig byter container. |
 | item_id | FK | **Obligatorisk.** Ingen kostnad utan item. |
-| incurred_on | DATE | Kostnadens datum, inte registreringsdatumet |
+| incurred_on | DATE | Kostnadens datum, inte registreringsdatumet. Utelämnas fältet sätter servern dagens datum i användarens tidszon. Se [[ADR-0114 Format för tal och datum]] § 8 |
 | kind | ENUM('expense','income') | NOT NULL, förvalt `expense`. Riktningen; tecknet på `amount` gäller inom riktningen. |
 | quantity | DECIMAL(18,6) NULL | Antal, till exempel 100 aktier eller 40 liter. Ändrar ingen summa; styckpriset räknas fram vid visning. |
 | amount | BIGINT | Minsta valutaenhet. Får vara negativt — kreditfaktura, returnerad del, garantiersättning. |
 | currency | CHAR(3) | En aktiv ISO 4217-kod, se nedan. |
-| description | VARCHAR(255) | |
+| description | VARCHAR(255) NULL | |
 | counterparty | VARCHAR(255) NULL | Fritext med autocomplete, se nedan. Hette `supplier`; kan vara en leverantör, en kund eller en köpare. |
 | created_by_user_id | FK NULL | `NULL` när personen raderats |
 | created_by_account_id | FK NULL | Vilket *konto* posten tillskrivs — varvet, inte den anställde. `NULL` när kontot raderats |
