@@ -571,7 +571,7 @@ Kontaktens begäran om åtkomst.
 Index: `(status, due_at)` för jobbet som verkställer.
 
 - Högst en öppen begäran per kontakt. Efter `rejected` kan kontakten begära igen tidigast 30 dagar senare.
-- När `due_at` passerats verkställs en `pending` begäran, **om inte** användarens `last_active_at` är senare än `requested_at`. Då går den till `awaiting_approval` och väntar på att användaren uttryckligen godkänner eller nekar ([[ADR-0112 Konto efter dödsfall]] § 4).
+- När `due_at` passerats verkställs en `pending` begäran, **om inte** användaren har varit aktiv efter begäran. Eftersom `last_active_at` skrivs strypt till ett dygn (se `user.last_active_at`) räknas användaren som aktiv när `last_active_at` är senare än `requested_at` minus 24 timmar (`ExecuteTrustedContactRequest::ACTIVITY_RESOLUTION_HOURS`). Det felar åt det säkra hållet: ett ägarbyte går inte att ångra. Begäran går då till `awaiting_approval` och väntar på att användaren uttryckligen godkänner eller nekar ([[ADR-0112 Konto efter dödsfall]] § 4). Samma prövning gäller ett nytt försök från `blocked_by_quota` som användaren inte har godkänt.
 - `transfer` verkställs med samma regler som `AcceptOwnershipTransfer`, utan bonus och med `meta.via = 'trusted_contact'` i `audit_log`. Räcker inte kvoten går begäran till `blocked_by_quota` och kan försökas igen.
 - `read` skapar en `container_access` med `read` och användaren som `granted_by_user_id`. Den lever så länge kontot lever.
 
