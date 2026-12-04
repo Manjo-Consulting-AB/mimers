@@ -97,9 +97,24 @@ it('ritar ingen ⋯-knapp när användaren varken får pausa eller radera', func
 it('beter sig som ItemActionMenu: roller, Escape, pilar och klick utanför', function () {
     $meny = atgardsmenyKod('js/components/ScheduleActionMenu.vue');
 
-    expect($meny)->toContain('role="menu"')
-        ->toContain('role="menuitem"')
-        ->toContain("event.key === 'Escape'")
+    // Kommentarerna överst nämner rollerna ordagrant, så de tas bort först —
+    // kontrollen ska gälla markupen, inte beskrivningen av den.
+    $mall = (string) preg_replace('#/\*.*?\*/#s', '', $meny);
+    $mall = (string) preg_replace('#<!--.*?-->#s', '', $mall);
+
+    // Menyns yta bär role="menu" ...
+    preg_match('/<div\b[^>]*ref="menu"[^>]*>/s', $mall, $yta);
+    expect($yta)->not->toBeEmpty('Menyns yta saknas i ScheduleActionMenu.vue');
+    expect($yta[0])->toContain('role="menu"');
+
+    // ... och var och en av de fyra radknapparna bär role="menuitem".
+    foreach (['pause', 'move', 'inbox', 'destroy'] as $handling) {
+        preg_match("/<button\\b[^>]*@click=\"{$handling}\"[^>]*>/s", $mall, $knapp);
+        expect($knapp)->not->toBeEmpty("{$handling}-knappen saknas i ScheduleActionMenu.vue");
+        expect($knapp[0])->toContain('role="menuitem"');
+    }
+
+    expect($meny)->toContain("event.key === 'Escape'")
         ->toContain("'ArrowDown'")
         ->toContain("'ArrowUp'")
         ->toContain('document.addEventListener')
