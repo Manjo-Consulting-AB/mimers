@@ -228,14 +228,42 @@ class BinderBuilder
         $dates->setTimezone(new DateTimeZone('UTC'));
 
         $amounts = new NumberFormatter($tag, NumberFormatter::CURRENCY);
+        $numbers = new NumberFormatter($tag, NumberFormatter::DECIMAL);
 
         return [
             'date' => fn (string $iso): string => (string) $dates->format(new DateTimeImmutable($iso, new DateTimeZone('UTC'))),
-            'amount' => function (int $minor, string $currency) use ($amounts): string {
+            'amount' => function (int $minor, string $currency) use ($amounts, $numbers): string {
                 $decimals = (int) config('kostnader.minor_units.'.$currency, config('kostnader.default_minor_units', 2));
                 $amounts->setAttribute(NumberFormatter::FRACTION_DIGITS, $decimals);
+                $numbers->setAttribute(NumberFormatter::FRACTION_DIGITS, $decimals);
 
-                return (string) $amounts->formatCurrency($minor / (10 ** $decimals), $currency);
+                $amount = $minor / (10 ** $decimals);
+
+                // Pärmens Helvetica är windows-1252. ICU skriver minustecknet
+                // som U+2212 och, i nyare versioner, tusentalsavgränsaren som
+                // U+202F (fr-FR); båda saknas och blev `?` i PDF:en. ASCII-minus
+                // och hårt mellanslag (U+00A0) finns i teckentabellen.
+                $formatted = str_replace(
+                    ["\u{2212}", "\u{202F}"],
+                    ['-', "\u{00A0}"],
+                    (string) $amounts->formatCurrency($amount, $currency),
+                );
+
+                // En valutasymbol utanför windows-1252 (₹, ₩, ₫, ₪ …) kan inte
+                // skrivas i pärmen; då står valutakoden i stället för symbolen.
+                if (@iconv('UTF-8', 'Windows-1252', $formatted) === false) {
+                    $formatted = str_replace(
+                        ["\u{2212}", "\u{202F}"],
+                        ['-', "\u{00A0}"],
+                        $numbers->format($amount).' '.$currency,
+                    );
+                }
+
+                // Sista skyddsnätet: locale-siffror som inte heller går att
+                // skriva möts av pärmens landsneutrala form, som förut.
+                return @iconv('UTF-8', 'Windows-1252', $formatted) === false
+                    ? MinorUnits::format($minor, $currency).' '.$currency
+                    : $formatted;
             },
         ];
     }
@@ -426,8 +454,7 @@ class BinderBuilder
     /**
      * Försättsbladet för en pärm om ett enda item: itemets namn och bild, och
      * containerns namn. Saknas itemet (utanför omfånget) står bara containern.
-     */
-    /**
+     *
      * @param  array{date: callable(string): string, amount: callable(int, string): string}  $format
      */
     private function renderItemCover(Container $container, ?Item $item, FilesystemAdapter $disk, string $tmp, array $format): string
@@ -562,7 +589,15 @@ class BinderBuilder
             'level' => min($depth + 1, 6),
             'sections' => $sections,
             'notesHtml' => preg_replace('/<img\b[^>]*>/i', '', (string) app(RenderItemNotes::class)->handle($item->notes)),
-            'fields' => app(ContainerExportBuilder::class)->fieldEntries($item, $container),
+            // Ett eget datumfält lagras som `Y-m-d`; pärmen skriver det i
+            // beställarens format, som alla andra datum (ADR-0114 § 9).
+            'fields' => array_map(function (array $field) use ($format): array {
+                if ($field['type'] === 'date' && is_string($field['value'])) {
+                    $field['value'] = $format['date']($field['value']);
+                }
+
+                return $field;
+            }, app(ContainerExportBuilder::class)->fieldEntries($item, $container)),
             'relations' => $relations,
             'history' => $history,
             'costs' => $costs,
