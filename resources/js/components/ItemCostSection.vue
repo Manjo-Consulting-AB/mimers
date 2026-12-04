@@ -155,7 +155,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
-const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, currencyDecimals } = useFormat();
+const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, parseAmount, formatAmountForInput } = useFormat();
 
 /*
  * Itemets EGNA bilagor ur sidans `attachments` (issue 572 · [[ADR-0109
@@ -448,11 +448,12 @@ const visibleCosts = computed(() => {
  * Radens belopp i formuläret: heltalet i minsta enhet → strängen i
  * huvudenhet, med valutans antal decimaler.
  *
- * Decimalerna kommer ur `Intl` och ur samma CLDR-siffror som `formatAmount`
- * i useFormat.js läser — ingen egen tabell byggs här, av samma skäl som
- * useFormat.js avstår: en tabell i JavaScript hade varit en andra sanning om
- * vad en krona är. Omvandlingen är strängaritmetik och aldrig en division,
- * så ett belopp kan inte tappa ett öre på vägen in i fältet.
+ * Decimaltecknet är användarens format och tusentalsavgränsare skrivs aldrig
+ * ([[ADR-0114 Format för tal och datum]] § 6), så `33100,00` står i fältet
+ * för `sv-SE` och `33100.00` för `en-US`. Formateringen bor i useFormat.js
+ * tillsammans med tolkningen, så fältet och servern delar samma CLDR-siffror
+ * och ingen egen tabell byggs här. Omvandlingen är strängaritmetik och aldrig
+ * en division, så ett belopp kan inte tappa ett öre på vägen in i fältet.
  *
  * **Fältet är förifyllt, men strängen skickas bara om användaren har rört
  * det** — se patchBody(). CLDR och ISO 4217 är inte överens om antalet
@@ -462,19 +463,7 @@ const visibleCosts = computed(() => {
  * vilket belopp raden bär.
  */
 function amountInput(amount, currency) {
-    const digits = decimals(currency);
-    const negative = amount < 0;
-    const siffror = String(Math.abs(amount)).padStart(digits + 1, '0');
-    const del = digits === 0 ? '' : `.${siffror.slice(siffror.length - digits)}`;
-
-    return `${negative ? '-' : ''}${siffror.slice(0, siffror.length - digits)}${del}`;
-}
-
-function decimals(currency) {
-    // Antalet decimaler kommer ur webbens formateringsmodul; en kod `Intl`
-    // inte känner igen ger två, ett mindre fel än ett fält som inte går att
-    // fylla i (samma val som formatAmount gör).
-    return currencyDecimals(currency);
+    return formatAmountForInput(amount, currency);
 }
 
 /*
@@ -562,11 +551,15 @@ function patchBody(cost) {
     }
 
     if (String(editForm.quantity ?? '') !== String(cost.quantity ?? '')) {
-        body.quantity = editForm.quantity === '' ? null : editForm.quantity;
+        body.quantity = editForm.quantity === '' ? null : parseAmount(editForm.quantity);
     }
 
     if (editForm.amount !== savedAmount || editForm.currency !== savedCurrency) {
-        body.amount = editForm.amount;
+        // Talet tolkas ur användarens format innan det skickas
+        // ([[ADR-0114 Format för tal och datum]] § 6): fältet kan bära
+        // `33 100,50`, servern tar emot `33100.50`. Jämförelsen ovan är kvar
+        // mot det förifyllda värdet, så ett orört belopp följer aldrig med.
+        body.amount = parseAmount(editForm.amount);
         body.currency = editForm.currency;
     }
 
