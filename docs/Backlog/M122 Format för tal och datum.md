@@ -4,7 +4,7 @@ Del av [[Backlog]]. Konventionerna som varje issue förutsätter står i indexet
 
 Tillagd 2026-12-02. Belopp visas i dag som `SEK 33,100.00` och datum som `12/2/2026` för alla, eftersom talens form följer det enda språket, engelska. Milstolpen ger varje användare ett format för tal och datum, med webbläsaren som förval och ett val i profilen. Beloppsfältet läser formatet. Datum och beskrivning blir frivilliga när en transaktion registreras.
 
-**Ordningen:** en Docs-issue (600) och sju implementationsissues. 601 och 605 väntar på 600. 602 och 607 väntar på 601. 603 och 604 väntar på 602. 606 väntar på 605. Docs-issuen är #2032. Issuerna är skapade i GitHub (#2033–#2039) utan Build och sammanfattade här. GitHub-issuerna är bindande.
+**Ordningen:** en Docs-issue (600) och sju implementationsissues. 601 och 605 väntar på 600. 602 och 607 väntar på 601. 603 och 604 väntar på 602. 606 väntar på 605. Docs-issuen är #2032. Issuerna är skapade i GitHub (#2033–#2039) utan Build och sammanfattade här. GitHub-issuerna är bindande. Issue 615 (#2069) lades till 2026-12-04 och väntar på 604.
 
 ## Beslut
 
@@ -64,6 +64,8 @@ GitHub #2035. Profilen får *Number and date format* efter *Unit system*, med *S
 
 GitHub #2036. Webben tolkar beloppet efter formatet innan det skickas, så att `33 100,00` och `33,100.00` fungerar. Förifyllningen vid redigering står i samma format. REST och MCP ändras inte.
 
+Rättad 2026-12-04 efter granskningen på PR #2067: `MinorUnits` godtar komma som decimaltecken, så servern avvisar inte en text med felplacerad tusentalsavgränsare. Webben avvisar då beloppet själv och visar `cost.amount_invalid` utan att skicka formuläret. Antalet förifylls i användarens format, som beloppet. GitHub-issuen är rättad.
+
 **Läs:** [[ADR-0114 Format för tal och datum]] § 6
 
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` elevated
@@ -107,3 +109,15 @@ GitHub #2039. Pärmen formaterar belopp och datum med `NumberFormatter` och `Int
 **Användartext:** —
 
 **Beror på:** 601
+
+### 615. Felet i beloppsfältet följer formatet
+
+GitHub #2069. Tillagd 2026-12-04 efter granskningen på PR #2067. När webben avvisar ett belopp i användarens format visar den en ny text, *"The amount doesn't match your number format. Write it as :example."*, där exemplet står i användarens format. `cost.amount_invalid` står kvar för servern, REST och MCP, som godtar både punkt och komma.
+
+**Läs:** [[ADR-0114 Format för tal och datum]] § 6
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 604
