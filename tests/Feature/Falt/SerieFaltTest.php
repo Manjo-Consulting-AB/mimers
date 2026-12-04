@@ -310,6 +310,55 @@ it('avvisar ett seriefält i fields med field.series_points_only', function () {
         ->and(ItemFieldValue::query()->count())->toBe(0);
 });
 
+// ─── Webbformuläret ───────────────────────────────────────────────────────
+
+/*
+ * Issue 618 · [[ADR-0115 Seriefält]] § 11: formuläret för itemet tar aldrig
+ * emot seriens värden. Servern avvisar dem (provet ovan), så webbens klient
+ * måste lämna serien utanför `fields` — annars går ett item i en container
+ * med ett seriefält inte att spara, en regression som 618 själv orsakar.
+ */
+it('tar seriefälten ur webbformulärets fields innan de skickas', function () {
+    $kod = File::get(resource_path('js/components/ItemForm.vue'));
+    // Kommentarerna bort, så att bara koden räknas — samma tre slag som
+    // GenomgangTest rensar.
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', $kod);
+    $kod = (string) preg_replace('#^[ \t]*//.*$#m', '', $kod);
+
+    expect($kod)->toContain("normalizeFields(props.fields).filter((field) => field.type !== 'series')");
+});
+
+it('sparar ett item i en container med seriefält när formuläret inte skickar serien', function () {
+    [$account, , $headers, $container] = serieFaltKontext();
+    $field = serieFaltFalt($container);
+    $text = ItemField::factory()->for($container, 'container')->create([
+        'label' => 'Color',
+        'type' => 'text',
+        'position' => 2,
+    ]);
+
+    // POST: formuläret skickar de andra fälten, aldrig serien.
+    $svar = postJson("/api/containers/{$container->ulid}/items", [
+        'name' => 'Motorn',
+        'account' => $account->ulid,
+        'fields' => [['field' => $text->ulid, 'value' => 'Blå']],
+    ], $headers)->assertCreated();
+
+    $item = Item::query()->where('ulid', $svar->json('data.ulid'))->firstOrFail();
+
+    serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T08:00', 'value' => 1301], $headers)->assertCreated();
+
+    // PATCH utan seriefältet går igenom och lämnar serien orörd.
+    patchJson("/api/containers/{$container->ulid}/items/{$item->ulid}", [
+        'name' => 'Nytt namn',
+        'fields' => [['field' => $text->ulid, 'value' => 'Röd']],
+    ], $headers)->assertOk();
+
+    expect(ItemFieldPoint::query()->count())->toBe(1)
+        ->and(ItemFieldValue::query()->where('item_id', $item->id)->where('item_field_id', $field->id)->firstOrFail()->value_number)
+        ->toBe('1301.000000');
+});
+
 it('avvisar ett värde för ett fält som inte är en serie eller inte gäller itemet', function () {
     [$account, , $headers, $container] = serieFaltKontext();
     $item = serieFaltItem($container);
