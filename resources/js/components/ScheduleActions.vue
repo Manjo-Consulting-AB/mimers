@@ -2,31 +2,37 @@
 import { ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import ItemTargetPicker from './ItemTargetPicker.vue';
+import ScheduleActionMenu from './ScheduleActionMenu.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
 import { scheduleUrl } from './occurrencePresentation.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
- * Uppgiftens meny, se issue 1159 (M53). Samma rad av länkar och knappar står
- * på schemats sida (`context="show"`) och i redigeringen (`context="edit"`);
- * den bröts ut ur Schedules/Show.vue så att de två sidorna inte får två
- * kopior att hålla lika.
+ * Uppgiftens navigering, se issue 1159 (M53) och issue 612 (M123). Samma rad
+ * står på schemats sida (`context="show"`) och i redigeringen
+ * (`context="edit"`); den bröts ut ur Schedules/Show.vue så att de två
+ * sidorna inte får två kopior att hålla lika.
  *
- * - `show`: *Back*, *Edit*, *Pause*, *Move…*, *Back to Inbox*, *Delete*.
- * - `edit`: *Back*, *Back to the task*, *Pause*, *Move…*, *Back to Inbox*,
- *   *Delete*. Ingen *Edit* — man står redan där.
+ * **Raden bär bara navigeringen**, med villkoren oförändrade:
+ * - `show`: *Back* och *Edit*.
+ * - `edit`: *Back* och *Back to the task*. Ingen *Edit* — man står redan där.
  *
- * Handlingarnas beteende och adresser är de som stod i Show.vue, inklusive
- * `return`-hanteringen från issue 1158. Råa `<button>` och `<Link>` är kvar:
- * GenomgangTest tillåter bara dem som klickyta.
+ * De handlingar som ändrar uppgiften — *Pause* / *Resume*, *Move…*, *Back to
+ * Inbox* och *Delete* — ligger i ⋯-menyn (ScheduleActionMenu.vue), som står
+ * sist i raden. Villkoren och rutterna är desamma som när knapparna stod
+ * bredvid. Råa `<button>` och `<Link>` är kvar: GenomgangTest tillåter bara
+ * dem som klickyta.
  *
  * **Osparade ändringar.** När `dirty` är sann öppnas först
  * `UiConfirmDialog` med `inline_create.discard.*` (issue 356), samma fråga
- * som InlineCreate ställer. *Confirm* fortsätter med handlingen, *Cancel*
- * gör ingenting. För en länk förhindras navigeringen (fångstfasen, så att
- * Inertias egen klickhanterare ser `defaultPrevented`) och `router.visit`
- * körs efter bekräftelsen. *Delete* behåller sin `window.confirm` efter
- * frågan. Utan osparade ändringar körs allt direkt.
+ * som InlineCreate ställer — även för menyns rader. *Confirm* fortsätter med
+ * handlingen, *Cancel* gör ingenting. För en länk förhindras navigeringen
+ * (fångstfasen, så att Inertias egen klickhanterare ser `defaultPrevented`)
+ * och `router.visit` körs efter bekräftelsen. *Delete* behåller sin
+ * `window.confirm` efter frågan. Utan osparade ändringar körs allt direkt.
+ *
+ * Handlingarnas beteende och adresser är de som stod i Show.vue, inklusive
+ * `return`-hanteringen från issue 1158.
  */
 const props = defineProps({
     container: { type: Object, required: true },
@@ -115,11 +121,11 @@ function guardLink(event, href) {
 
 /*
  * Regelns egna två handlingar (issue 720 § Beslut 2): pausen och raderingen.
- * Båda anropar samma rutt som redigeringen — PATCH med bara `is_active` för
- * pausen, DELETE för raderingen — och servern svarar med en omdirigering.
- * `pending` är vänteläget; `onFinish` nollställer den även vid fel.
- * Bekräftelsen vid radering är webbläsarens egen dialog med serverns mening
- * ur `lang/`.
+ * Båda ligger i ⋯-menyn (issue 612) och anropar samma rutt som redigeringen —
+ * PATCH med bara `is_active` för pausen, DELETE för raderingen — och servern
+ * svarar med en omdirigering. `pending` är vänteläget; `onFinish` nollställer
+ * den även vid fel. Bekräftelsen vid radering är webbläsarens egen dialog med
+ * serverns mening ur `lang/`.
  */
 function toggle() {
     router.patch(scheduleActionUrl, {
@@ -147,11 +153,11 @@ function destroy() {
 
 /*
  * Flytten (issue 243 · [[ADR-0053 Flytt och kopiering]] § 6). Uppgiften
- * flyttas men kopieras aldrig. Knappen står bakom `can.delete`, som
+ * flyttas men kopieras aldrig. Raden i ⋯-menyn står bakom `can.delete`, som
  * raderingen: en flytt tar bort något från källan. Väljaren (issue 242)
  * lämnar målet; svaret går till schemats sida på det NYA itemet. Domänfelet
  * — en uppgift med beroenden kan flyttas inom containern men inte till en
- * annan — kommer som ett fältfel på `schedule` och ritas under knappen.
+ * annan — kommer som ett fältfel på `schedule` och ritas under raden.
  */
 const pickerOpen = ref(false);
 const pickerTrigger = ref(null);
@@ -201,6 +207,28 @@ function toInbox() {
         },
     });
 }
+
+/*
+ * Menyns fyra rader (issue 612). Raden stänger menyn och lämnar ⋯-knappen
+ * vidare som `trigger`, så att väljaren och bekräftelsedialogen har något
+ * kvar att lämna fokus till. Allt går genom `ask()`, som frågar först när
+ * formuläret är osparat — precis som knapparna gjorde på raden.
+ */
+function onToggle(trigger) {
+    ask(toggle, trigger);
+}
+
+function onMove(trigger) {
+    ask(() => openPicker(trigger), trigger);
+}
+
+function onInbox(trigger) {
+    ask(toInbox, trigger);
+}
+
+function onDestroy(trigger) {
+    ask(destroy, trigger);
+}
 </script>
 
 <template>
@@ -231,52 +259,20 @@ function toInbox() {
             {{ t('item.schedule.back_to_task') }}
         </Link>
 
-        <button
-            v-if="can.update"
-            type="button"
-            :disabled="pending"
-            class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
-            @click="ask(toggle, $event.currentTarget)"
-        >
-            {{ pending ? t('common.pending.default') : (schedule.is_active ? t('item.schedule.pause') : t('item.schedule.resume')) }}
-        </button>
-
-        <!-- Flytten (issue 243 · [[ADR-0053 Flytt och kopiering]] § 6):
-             bakom `can.delete`, som raderingen intill — en flytt tar bort
-             något från källan. Servern prövar samma grind på nytt. -->
-        <button
-            v-if="can.delete"
-            type="button"
-            :disabled="pending"
-            class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
-            @click="ask(() => openPicker($event.currentTarget), $event.currentTarget)"
-        >
-            {{ t('item.schedule.move') }}
-        </button>
-
-        <!-- *Back to Inbox* (M27 · issue 244, ADR-0054 § 6): bredvid
-             *Move…* och bakom samma `can.delete`. Ritas inte när uppgiften
-             REDAN ligger i inboxen (`containerIsInbox`): rutten hade svarat
-             422 `schedule.already_in_inbox`. -->
-        <button
-            v-if="can.delete && !containerIsInbox"
-            type="button"
-            :disabled="pending"
-            class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
-            @click="ask(toInbox, $event.currentTarget)"
-        >
-            {{ t('todo.back_to_inbox') }}
-        </button>
-
-        <button
-            v-if="can.delete"
-            type="button"
-            :disabled="pending"
-            class="inline-flex min-h-11 items-center font-medium text-red-700 hover:underline"
-            @click="ask(destroy, $event.currentTarget)"
-        >
-            {{ pending ? t('common.pending.default') : t('item.schedule.destroy') }}
-        </button>
+        <!-- Handlingarna som ändrar uppgiften (issue 612): ⋯-menyn står
+             sist i raden. Villkoren och rutterna är desamma som knapparna
+             hade här bredvid. -->
+        <ScheduleActionMenu
+            :can-update="can.update"
+            :can-delete="can.delete"
+            :container-is-inbox="containerIsInbox"
+            :is-active="schedule.is_active"
+            :pending="pending"
+            @toggle="onToggle"
+            @move="onMove"
+            @inbox="onInbox"
+            @destroy="onDestroy"
+        />
     </div>
 
     <!-- Flyttens och *Back to Inbox*:s fel (issue 243 och 244):

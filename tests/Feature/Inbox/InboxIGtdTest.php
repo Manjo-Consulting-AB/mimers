@@ -832,20 +832,23 @@ it('back to inbox nekas för en uppgift som redan ligger där', function () {
  * fynd 5 i granskningen): rutten hade svarat 422 `already_in_inbox`.
  */
 it('knapparna ritas bakom can.delete', function () {
-    foreach ([
-        'js/components/ScheduleActions.vue',
-    ] as $fil) {
-        $kod = File::get(resource_path($fil));
-        $kod = (string) preg_replace('#/\*.*?\*/#s', '', $kod);
-        $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
+    // Rutten ligger kvar i ScheduleActions.vue; raden bor i ⋯-menyn sedan
+    // issue 612.
+    $vy = File::get(resource_path('js/components/ScheduleActions.vue'));
+    $vy = (string) preg_replace('#/\*.*?\*/#s', '', $vy);
+    $vy = (string) preg_replace('#<!--.*?-->#s', '', $vy);
 
-        expect($kod)->toContain('todo.back_to_inbox')
-            ->toContain('/inbox')
-            // Knappen står bakom samma grind som *Move…* intill ...
-            ->toMatch('/v-if="can\.delete[^"]*"[\s\S]{0,400}todo\.back_to_inbox/')
-            // ... och ritas inte för en källa som redan är en inbox.
-            ->toMatch('/v-if="can\.delete && !containerIsInbox"/');
-    }
+    expect($vy)->toContain('/inbox');
+
+    $kod = File::get(resource_path('js/components/ScheduleActionMenu.vue'));
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', $kod);
+    $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
+
+    expect($kod)->toContain('todo.back_to_inbox')
+        // Raden står bakom samma grind som *Move…* intill ...
+        ->toMatch('/v-if="canDelete[^"]*"[\s\S]{0,400}todo\.back_to_inbox/')
+        // ... och ritas inte för en källa som redan är en inbox.
+        ->toMatch('/v-if="canDelete && ! containerIsInbox"/');
 
     // Bilageraden: knappen bor sedan issue 373 i radens meny, som itemets
     // bilageflik ritar med `can` och `containerIsInbox`.

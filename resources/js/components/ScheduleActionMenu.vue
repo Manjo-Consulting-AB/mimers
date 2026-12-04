@@ -1,0 +1,217 @@
+<script setup>
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import UiIcon from './UiIcon.vue';
+import { useTranslations } from '../composables/useTranslations.js';
+
+/*
+ * Uppgiftens ⋯-meny, se issue 612 (M123). Navigeringen (*Back*, *Edit*,
+ * *Back to the task*) står kvar som länkar i ScheduleActions.vue; de
+ * handlingar som ÄNDRAR uppgiften ligger här, sist i raden.
+ *
+ * Villkoren är de knapparna hade på raden, oförändrade:
+ *
+ * - *Pause* / *Resume* när `can.update`.
+ * - *Move…* när `can.delete` — en flytt tar bort något från källan.
+ * - *Back to Inbox* när `can.delete` och uppgiften inte redan ligger i
+ *   inboxen. Rutten hade annars svarat 422 `schedule.already_in_inbox`
+ *   ([[ADR-0054 Inboxen]] § 6).
+ * - *Delete* när `can.delete`.
+ *
+ * Ritas ingen rad — användaren har varken `can.update` eller `can.delete` —
+ * ritas ingen ⋯-knapp alls (samma regel som ItemActionMenu.vue).
+ *
+ * **Beteendet är ItemActionMenus.** ⋯-knappen är menyns utlösare, menyn bär
+ * `role="menu"` och raderna `role="menuitem"`, Escape stänger och lämnar
+ * fokus på knappen, pil upp och ned flyttar mellan raderna, ett klick utanför
+ * stänger och ett val stänger menyn.
+ *
+ * **Varje rad lämnar över till anroparen** med ⋯-knappen som `trigger` och
+ * stänger menyn först. Raden försvinner när menyn stängs, och fokus ska
+ * tillbaka till något som finns kvar: målväljaren, bekräftelsedialogen vid
+ * osparade ändringar — eller knappen själv. Anroparen äger `ask()` och vet om
+ * formuläret är osparat.
+ */
+defineProps({
+    /* Sant med `can.update`: raden *Pause* / *Resume*. */
+    canUpdate: { type: Boolean, default: false },
+    /* Sant med `can.delete`: *Move…*, *Back to Inbox* och *Delete*. */
+    canDelete: { type: Boolean, default: false },
+    /* Sant när uppgiften redan ligger i inboxen: ingen *Back to Inbox*. */
+    containerIsInbox: { type: Boolean, default: false },
+    /* Schemats `is_active`, för etiketten *Pause* / *Resume*. */
+    isActive: { type: Boolean, required: true },
+    /* Vänteläget: raderna stängs under tiden servern svarar. */
+    pending: { type: Boolean, default: false },
+});
+
+const emit = defineEmits(['toggle', 'move', 'inbox', 'destroy']);
+
+const { t } = useTranslations();
+
+const open = ref(false);
+const root = ref(null);
+const toggle = ref(null);
+const menu = ref(null);
+
+async function openMenu() {
+    open.value = true;
+
+    await nextTick();
+
+    menu.value?.querySelector('[role="menuitem"]')?.focus();
+}
+
+function close(returnFocus = true) {
+    if (! open.value) {
+        return;
+    }
+
+    open.value = false;
+
+    if (returnFocus) {
+        toggle.value?.focus();
+    }
+}
+
+function onToggle() {
+    if (open.value) {
+        close();
+
+        return;
+    }
+
+    openMenu();
+}
+
+function onKeydown(event) {
+    if (event.key === 'Escape' && open.value) {
+        event.stopPropagation();
+        close();
+
+        return;
+    }
+
+    if (! open.value || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) {
+        return;
+    }
+
+    const rows = Array.from(menu.value?.querySelectorAll('[role="menuitem"]') ?? []);
+    const at = rows.indexOf(document.activeElement);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+
+    event.preventDefault();
+    rows[(at + step + rows.length) % rows.length]?.focus();
+}
+
+function onOutside(event) {
+    if (open.value && root.value && ! root.value.contains(event.target)) {
+        close(false);
+    }
+}
+
+/*
+ * Ett val stänger menyn och lämnar ⋯-knappen vidare som trigger. Fokus
+ * flyttas av mottagaren — väljaren, dialogen eller knappen — inte här.
+ */
+function pause() {
+    const trigger = toggle.value;
+
+    close(false);
+    emit('toggle', trigger);
+}
+
+function move() {
+    const trigger = toggle.value;
+
+    close(false);
+    emit('move', trigger);
+}
+
+function inbox() {
+    const trigger = toggle.value;
+
+    close(false);
+    emit('inbox', trigger);
+}
+
+function destroy() {
+    const trigger = toggle.value;
+
+    close(false);
+    emit('destroy', trigger);
+}
+
+onMounted(() => document.addEventListener('click', onOutside));
+onBeforeUnmount(() => document.removeEventListener('click', onOutside));
+</script>
+
+<template>
+    <div v-if="canUpdate || canDelete" ref="root" class="relative" @keydown="onKeydown">
+        <button
+            ref="toggle"
+            type="button"
+            aria-haspopup="menu"
+            :aria-expanded="open ? 'true' : 'false'"
+            :aria-label="t('item.schedule.actions_menu')"
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border text-ink-muted outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            @click="onToggle"
+        >
+            <UiIcon name="more" :size="20" class="h-5 w-5" />
+        </button>
+
+        <div
+            v-if="open"
+            ref="menu"
+            role="menu"
+            :aria-label="t('item.schedule.actions_menu')"
+            class="absolute right-0 z-10 mt-2 flex w-64 flex-col rounded-card border border-border bg-surface p-1"
+        >
+            <button
+                v-if="canUpdate"
+                type="button"
+                role="menuitem"
+                :disabled="pending"
+                class="flex min-h-11 items-center rounded-control px-3 text-left text-body text-ink outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus disabled:text-ink-muted"
+                @click="pause"
+            >
+                {{ pending ? t('common.pending.default') : (isActive ? t('item.schedule.pause') : t('item.schedule.resume')) }}
+            </button>
+
+            <button
+                v-if="canDelete"
+                type="button"
+                role="menuitem"
+                :disabled="pending"
+                class="flex min-h-11 items-center rounded-control px-3 text-left text-body text-ink outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus disabled:text-ink-muted"
+                @click="move"
+            >
+                {{ t('item.schedule.move') }}
+            </button>
+
+            <!-- *Back to Inbox* ritas inte för en uppgift som REDAN ligger i
+                 inboxen (`containerIsInbox`): rutten hade svarat 422
+                 `schedule.already_in_inbox` (ADR-0054 § 6). -->
+            <button
+                v-if="canDelete && ! containerIsInbox"
+                type="button"
+                role="menuitem"
+                :disabled="pending"
+                class="flex min-h-11 items-center rounded-control px-3 text-left text-body text-ink outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus disabled:text-ink-muted"
+                @click="inbox"
+            >
+                {{ t('todo.back_to_inbox') }}
+            </button>
+
+            <button
+                v-if="canDelete"
+                type="button"
+                role="menuitem"
+                :disabled="pending"
+                class="flex min-h-11 items-center rounded-control px-3 text-left text-body text-danger outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus disabled:text-ink-muted"
+                @click="destroy"
+            >
+                {{ pending ? t('common.pending.default') : t('item.schedule.destroy') }}
+            </button>
+        </div>
+    </div>
+</template>
