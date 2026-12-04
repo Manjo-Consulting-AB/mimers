@@ -155,7 +155,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
-const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, parseAmount, formatAmountForInput, formatQuantityForInput } = useFormat();
+const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, parseAmount, formatAmountForInput, formatAmountExample, formatQuantityForInput } = useFormat();
 
 /*
  * Itemets EGNA bilagor ur sidans `attachments` (issue 572 · [[ADR-0109
@@ -537,9 +537,11 @@ function cancelEdit() {
  * ändrats, av samma skäl: en PATCH som inte ändrar något ska inte skriva en
  * loggrad.
  *
- * Bär beloppet eller antalet en felplacerad tusentalsavgränsare returneras
- * `null` i stället för en kropp, och felet ställs på fältet — då skickas
- * ingenting ([[ADR-0114 Format för tal och datum]] § 6).
+ * Bär beloppet eller antalet en felplacerad tusentalsavgränsare, eller är
+ * texten inte ett tal alls (`abc`, `12,,5`, `1.200,50` i ett format där
+ * kommat är decimaltecken), returneras `null` i stället för en kropp, och
+ * felet ställs på fältet — då skickas ingenting
+ * ([[ADR-0114 Format för tal och datum]] § 6).
  */
 function patchBody(cost) {
     const body = {};
@@ -563,11 +565,12 @@ function patchBody(cost) {
     if (editForm.quantity !== savedQuantity) {
         const quantity = editForm.quantity === '' ? null : parseAmount(editForm.quantity);
 
-        // Ett antal med felplacerad tusentalsavgränsare är ogiltigt och
-        // stannar i webbläsaren ([[ADR-0114 Format för tal och datum]] § 6).
+        // Ett antal med felplacerad tusentalsavgränsare, eller text som inte
+        // är ett tal alls, är ogiltigt och stannar i webbläsaren
+        // ([[ADR-0114 Format för tal och datum]] § 6).
         // Tomt fält ger `null` och är en riktig ändring — det rensar antalet.
         if (quantity === null && editForm.quantity !== '') {
-            editForm.setError('quantity', t('error.cost.amount_invalid'));
+            editForm.setError('quantity', t('error.cost.amount_format_invalid', { example: formatAmountExample() }));
 
             return null;
         }
@@ -586,7 +589,7 @@ function patchBody(cost) {
         // Ogiltigt belopp: formuläret skickas inte, och fältet visar felet
         // som servern annars hade fått gissa sig till.
         if (body.amount === null) {
-            editForm.setError('amount', t('error.cost.amount_invalid'));
+            editForm.setError('amount', t('error.cost.amount_format_invalid', { example: formatAmountExample() }));
 
             return null;
         }

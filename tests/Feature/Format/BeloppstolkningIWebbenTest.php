@@ -182,8 +182,9 @@ it('förifyller antalet i formatets decimaltecken utan tusentalsavgränsare', fu
  * mot `savedAmount` står kvar, så ett orört belopp skickas aldrig.
  *
  * Webben avvisar dessutom ett ogiltigt belopp själv: `parseAmount()` ger
- * `null`, felet ställs på fältet med `error.cost.amount_invalid`, och
- * formuläret skickas inte ([[ADR-0114 Format för tal och datum]] § 6).
+ * `null`, felet ställs på fältet med `error.cost.amount_format_invalid`,
+ * och formuläret skickas inte ([[ADR-0114 Format för tal och datum]] § 6,
+ * issue 615).
  */
 it('tolkar belopp och antal i skapaformuläret', function () {
     $form = beloppKod('components/TransactionForm.vue');
@@ -196,8 +197,8 @@ it('tolkar belopp och antal i skapaformuläret', function () {
 it('avvisar ett ogiltigt belopp och antal i skapaformuläret', function () {
     $form = beloppKod('components/TransactionForm.vue');
 
-    expect($form)->toContain("form.setError('amount', t('error.cost.amount_invalid'))")
-        ->and($form)->toContain("form.setError('quantity', t('error.cost.amount_invalid'))")
+    expect($form)->toContain("form.setError('amount', t('error.cost.amount_format_invalid', { example: formatAmountExample() }))")
+        ->and($form)->toContain("form.setError('quantity', t('error.cost.amount_format_invalid', { example: formatAmountExample() }))")
         // Kontrollen står före transform() och post(): inget skickas.
         ->and($form)->toMatch("/form\\.setError\\('amount'[\\s\\S]*form\\s*\\.transform\\(/");
 
@@ -222,8 +223,8 @@ it('avvisar ett ogiltigt antal i redigeringen och jämför antalet med det föri
     expect($vy)->toContain('editForm.quantity !== savedQuantity')
         ->and($vy)->toContain('savedQuantity = editForm.quantity')
         ->and($vy)->toContain('formatQuantityForInput(cost.quantity, formatLocale.value)')
-        ->and($vy)->toContain("editForm.setError('quantity', t('error.cost.amount_invalid'))")
-        ->and($vy)->toContain("editForm.setError('amount', t('error.cost.amount_invalid'))");
+        ->and($vy)->toContain("editForm.setError('quantity', t('error.cost.amount_format_invalid', { example: formatAmountExample() }))")
+        ->and($vy)->toContain("editForm.setError('amount', t('error.cost.amount_format_invalid', { example: formatAmountExample() }))");
 
     // `null` från patchBody() avbryter före patch(): inget skickas.
     expect($vy)->toMatch('/const body = patchBody\(cost\);\s*if \(body === null\) \{\s*focusFirstError\(\);\s*return;\s*\}/');

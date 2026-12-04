@@ -1452,8 +1452,16 @@ return [
         // Two sentences and not one: the client cannot mark the right field or
         // phrase the message without knowing which limit was hit, which is
         // exactly why the codes carry `data` (issue 45a decision 5).
+        // `amount_format_invalid` is the web's own rejection when the field
+        // does not match the user's number format (issue 615 · [[ADR-0114
+        // Format för tal och datum]] § 6). `:example` is 1200,50 written in
+        // that format by `formatAmountExample()` in useFormat.js — the
+        // sentence stays here, the number is formatted, never typed.
+        // `amount_invalid` stays as it is for the server, REST and MCP, which
+        // accept both a dot and a comma.
         'cost' => [
             'amount_invalid' => 'The amount is not a number. Write it as 1200.50 or 1200,50.',
+            'amount_format_invalid' => 'The amount doesn\'t match your number format. Write it as :example.',
             'amount_decimals' => 'The amount has too many decimals for :currency, which has at most :max_decimals.',
         ],
 

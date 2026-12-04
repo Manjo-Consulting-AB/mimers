@@ -229,7 +229,7 @@ function groupSeparator(locale) {
  * redan tar emot: siffror, ett valfritt minustecken och punkt som
  * decimaltecken ([[ADR-0114 Format för tal och datum]] § 6). Returnerar
  * `null` när texten inte går att tolka, så att formuläret kan stanna i
- * webbläsaren och visa `error.cost.amount_invalid` i stället för att skicka
+ * webbläsaren och visa `error.cost.amount_format_invalid` i stället för att skicka
  * en gissning till servern.
  *
  * Reglerna, i ordning:
@@ -241,6 +241,14 @@ function groupSeparator(locale) {
  *    `MinorUnits` godtar komma som decimaltecken.
  * 3. Formatets decimaltecken blir punkt. Det andra av punkt och komma godtas
  *    också som decimaltecken, om det inte är formatets tusentalsavgränsare.
+ * 4. Det som blev kvar måste vara ett tal. En inledande eller avslutande
+ *    decimalavgränsare med siffror godtas och normaliseras (`.5` → `0.5`,
+ *    `5.` → `5`), så att ett antal som gick att spara före webbens egen
+ *    avvisning inte stoppas här. Ett tomt fält är fortsatt en giltig tom
+ *    sträng, men `abc`, `12,,5` och `1.200,50` i ett format där kommat är
+ *    decimaltecken avvisas här — servern läser komma som decimaltecken och
+ *    skulle annars spara en gissning. Ett tal med för många decimaler, som
+ *    `1200,505`, är fortfarande ett tal och får serverns egen text.
  *
  * `locale` går att skicka in så att reglerna kan prövas i node utan en
  * webbläsare, precis som `resolveFormatLocale()`.
@@ -280,6 +288,31 @@ export function parseAmount(text, locale = currentFormatLocale()) {
         value = value.split(other).join('.');
     }
 
+    // 4. Kvar ska ett tal stå. Ett tomt fält är en giltig tom sträng — att
+    // något saknas avgör servern. Allt annat som inte är ett tal avvisas
+    // här, eftersom servern annars läser texten som ett belopp.
+    if (value === '') {
+        return '';
+    }
+
+    // En inledande eller avslutande decimalavgränsare med siffror är ett tal
+    // som gick att spara före den här kontrollen: `.5` skrivs `0.5` och `5.`
+    // skrivs `5`, samma form `MinorUnits` tar emot. Utan siffror — `.`, `,`
+    // eller `-` — är texten fortfarande inget tal.
+    if (! /^-?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(value)) {
+        return null;
+    }
+
+    if (value.startsWith('.')) {
+        value = `0${value}`;
+    } else if (value.startsWith('-.')) {
+        value = `-0${value.slice(1)}`;
+    }
+
+    if (value.endsWith('.')) {
+        value = value.slice(0, -1);
+    }
+
     return value;
 }
 
@@ -302,6 +335,20 @@ export function formatAmountForInput(amount, currency, locale = currentFormatLoc
         : `${decimalSeparator(locale)}${digitsText.slice(digitsText.length - digits)}`;
 
     return `${negative ? '-' : ''}${digitsText.slice(0, digitsText.length - digits)}${fraction}`;
+}
+
+/*
+ * Exemplet i felet när webben avvisar ett belopp (issue 615): 1200,50 i
+ * användarens format, `1200.50` för `en-US` och `1200,50` för `sv-SE` och
+ * `de-DE`. `formatAmountForInput()` hämtar antalet decimaler ur valutan, så
+ * exemplet räknas med euro — två decimaler — och inte med formulärets
+ * valuta, som kan ha noll eller tre och då gett ett annat tal än 1200,50.
+ *
+ * Ingen mening byggs här: `:example` fylls med den här strängen i
+ * `error.cost.amount_format_invalid`, och texten kommer ur `lang/`.
+ */
+export function formatAmountExample(locale = currentFormatLocale()) {
+    return formatAmountForInput(120050, 'EUR', locale);
 }
 
 /**
@@ -348,6 +395,7 @@ export function useFormat(fallbackLanguage = null) {
         decimalSeparator: () => decimalSeparator(formatLocale.value),
         parseAmount: (text) => parseAmount(text, formatLocale.value),
         formatAmountForInput: (amount, currency) => formatAmountForInput(amount, currency, formatLocale.value),
+        formatAmountExample: () => formatAmountExample(formatLocale.value),
         formatQuantityForInput: (quantity) => formatQuantityForInput(quantity, formatLocale.value),
     };
 }

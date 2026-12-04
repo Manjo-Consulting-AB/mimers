@@ -320,6 +320,32 @@ it('gör ett ogiltigt belopp till ett fältfel och inte en JSON-kropp', function
     expect(ItemTransaction::query()->count())->toBe(0);
 });
 
+it('visar serverns mening när servern avvisar ett belopp med för många decimaler', function () {
+    withoutVite();
+
+    [, $anvandare, $container, $item] = kostnadsvyKontext();
+
+    $svar = actingAs($anvandare)->post(
+        kostnadsvyUrl($container, $item).'/costs',
+        kostnadsvyKropp(['amount' => '1200,505']),
+    );
+
+    // Webben avvisar själv bara en felplacerad tusentalsavgränsare. Ett
+    // belopp med för många decimaler når servern, och då visas serverns
+    // mening — inte den nya formatmeningen (issue 615 · [[ADR-0114 Format
+    // för tal och datum]] § 6).
+    $svar->assertSessionHasErrors('amount');
+    expect($svar->getContent())->not->toContain('"error"');
+
+    $mening = session('errors')->get('amount')[0];
+
+    expect($mening)->toBe(Lang::get('ui.error.cost.amount_decimals', [
+        'currency' => 'EUR',
+        'max_decimals' => 2,
+    ], 'en'));
+    expect(ItemTransaction::query()->count())->toBe(0);
+});
+
 it('ändrar en kostnad från webben', function () {
     withoutVite();
 

@@ -59,7 +59,7 @@ const props = defineProps({
 const emit = defineEmits(['created', 'dirty']);
 
 const { t } = useTranslations();
-const { parseAmount } = useFormat();
+const { parseAmount, formatAmountExample } = useFormat();
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
 
@@ -167,19 +167,21 @@ function submit() {
     }
 
     // Webben avvisar ett ogiltigt belopp själv: står formatets
-    // tusentalsavgränsare någon annanstans än före exakt tre siffror ger
-    // parseAmount() `null` ([[ADR-0114 Format för tal och datum]] § 6), och
-    // då lämnar formuläret aldrig webbläsaren. Servern kan inte göra den
-    // bedömningen åt oss, eftersom `MinorUnits` godtar komma som
-    // decimaltecken och skulle spara texten.
+    // tusentalsavgränsare någon annanstans än före exakt tre siffror, eller
+    // är texten inte ett tal alls (`abc`, `12,,5`, `1.200,50` i ett format
+    // där kommat är decimaltecken), ger parseAmount() `null`
+    // ([[ADR-0114 Format för tal och datum]] § 6). Då lämnar formuläret
+    // aldrig webbläsaren och fältet visar exemplet i användarens format
+    // (issue 615). Servern kan inte göra den bedömningen åt oss, eftersom
+    // `MinorUnits` godtar komma som decimaltecken och skulle spara texten.
     form.clearErrors('amount', 'quantity');
 
     if (parseAmount(form.amount) === null) {
-        form.setError('amount', t('error.cost.amount_invalid'));
+        form.setError('amount', t('error.cost.amount_format_invalid', { example: formatAmountExample() }));
     }
 
     if (parseAmount(form.quantity) === null) {
-        form.setError('quantity', t('error.cost.amount_invalid'));
+        form.setError('quantity', t('error.cost.amount_format_invalid', { example: formatAmountExample() }));
     }
 
     if (form.errors.amount || form.errors.quantity) {
