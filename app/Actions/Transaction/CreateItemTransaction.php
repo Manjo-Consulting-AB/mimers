@@ -80,9 +80,15 @@ class CreateItemTransaction
         $data['kind'] ??= ItemTransaction::KIND_EXPENSE;
 
         // Datumet är frivilligt (issue 605 · [[ADR-0114 Format för tal och
-        // datum]] § 8): saknas det — eller kom det som `null` — är raden
-        // daterad idag i användarens tidszon. Kolumnen är kvar NOT NULL.
-        $data['incurred_on'] ??= $actor->today()->toDateString();
+        // datum]] § 8): saknas det — eller kom det som `null` eller som en
+        // tom/blank sträng — är raden daterad idag i användarens tidszon.
+        // Kolumnen är kvar NOT NULL. `blank()` och inte `??=`: MCP-verktygen
+        // läser rå JSON-kropp och går därför inte genom
+        // ConvertEmptyStringsToNull; `nullable|date` släpper igenom `""`, som
+        // `??=` hade behållit rakt in i DATE-kolumnen (granskningens fynd 1).
+        if (blank($data['incurred_on'] ?? null)) {
+            $data['incurred_on'] = $actor->today()->toDateString();
+        }
 
         // Beskrivningen är frivillig och lagras som `NULL` när den är tom
         // efter trimning. Normaliseringen ligger här och inte bara i

@@ -601,6 +601,36 @@ it('costs_create utan incurred_on och description skapar en rad med dagens datum
     Carbon::setTestNow();
 });
 
+// MCP-argumenten går inte genom ConvertEmptyStringsToNull (transporten läser
+// rå kropp), och `nullable|date` släpper igenom både `""` och bara
+// blanktecken. De ska räknas som utelämnade, inte skrivas in i den NOT NULL-satta
+// DATE-kolumnen (granskningens fynd 1).
+it('transactions_create och costs_create behandlar tom eller blank incurred_on som utelämnat', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-02 20:00:00', 'UTC'));
+
+    [, $token, $anvandare, , $item] = skrivMiljo();
+    $anvandare->timezone = 'Pacific/Auckland';
+    $anvandare->save();
+
+    foreach (['transactions_create', 'costs_create'] as $namn) {
+        foreach (['', '   '] as $tomt) {
+            $svar = mcpResultat(mcpVerktyg($token, $namn, [
+                'item' => $item->ulid,
+                'incurred_on' => $tomt,
+                'amount' => '100',
+                'currency' => 'SEK',
+            ]));
+
+            $rad = ItemTransaction::query()->where('ulid', $svar['ulid'])->sole();
+
+            expect($rad->incurred_on->toDateString())
+                ->toBe('2026-12-03', "$namn med incurred_on = ".json_encode($tomt));
+        }
+    }
+
+    Carbon::setTestNow();
+});
+
 it('transactions_update och costs_update tömmer beskrivningen med null', function () {
     [, $token, , $container, $item] = skrivMiljo();
 
