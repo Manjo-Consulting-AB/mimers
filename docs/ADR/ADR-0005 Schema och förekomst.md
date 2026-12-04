@@ -50,3 +50,7 @@ Att inte generera serier i förväg slipper frågan om hur långt in i framtiden
 ## Uppföljning 2026-10-04 — förekomster utan datum
 
 En förekomst får sakna `due_at` och `visible_from`, men bara när schemats `recurrence_type` är `none`. Ett återkommande schema kräver fortfarande ett första datum. `overdue` härleds som förut, och bara för förekomster som har ett datum. Förekomsten får också en GTD-lista och statusen `in_progress`. Se [[ADR-0052 Uppgifternas listor och uppgifter utan datum]].
+
+## Tillägg 2026-12-03: synligheten
+
+Sedan M24 (issue 698) styr `visible_from` påminnelsen och inte listorna: en öppen förekomst syns i listorna från att den skapas. Se [[Scheman och uppgifter]].
