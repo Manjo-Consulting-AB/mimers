@@ -28,7 +28,7 @@ Frågor **utan svar**. Så fort en punkt här är besvarad flyttar den till rät
 
 - **Pipelinens egna prov körs inte alla.** `test_process_next_issue.py` har en egen runner i `if __name__ == "__main__":` som bara samlar de `test_`-funktioner som är definierade före blocket. Proven för issue 1797 (PR-kroppen ur `.pr-kropp.md`) ligger efter blocket och har aldrig körts i CI. De tar dessutom pytest-fixturer (`tmp_path`, `capsys`) som runnern inte kan ge. Frågan är om filen ska köras med pytest, eller om runnern ska flyttas sist och proven skrivas om. Upptäckt i #1902, 2026-11-29.
 
-- **Serierna under *Costs* och på översikten.** Fälttypen serie, ett tal per datum, är föreslagen i [[ADR-0115 Seriefält]] och byggs i [[M125 Seriefält]]. Tre frågor står kvar (Tony 2026-12-04):
+- **Serierna under *Costs* och på översikten.** Fälttypen serie, tal med tidpunkt, är föreslagen i [[ADR-0115 Seriefält]] och byggs i [[M125 Seriefält]]. Tre frågor står kvar (Tony 2026-12-04):
   - *Under Costs.* Ett värde i en valuta, som portföljens värde, kan inte summeras eller jämföras med transaktionerna ([[ADR-0016 Kostnadsregistrering]]) så länge valutan bara står i rubriken. Fältet behöver en egen valuta, som `cost_entry` har. Hur serier och transaktioner möts tas upp längre fram.
   - *På containerns översikt*, med samma fält summerat över flera items. Summan behöver bära varje items senaste kända värde framåt, eftersom avstämningarna sällan görs samma dag.
   - *Gränsen mot affärssystem* i [[ADR-0033 Produktens omfång]], särskilt för lagersaldon.

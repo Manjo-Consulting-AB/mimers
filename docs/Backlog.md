@@ -147,7 +147,7 @@ Alla issues förutsätter konventionerna i [[Datamodell – översikt]] — ULID
 | [[M122 Format för tal och datum]] | **600–607, 615** | belopp och datum i användarens format, med webbläsaren som förval och ett val i profilen; beloppsfältet läser formatet; datum och beskrivning blir frivilliga när en transaktion registreras — bygger [[ADR-0114 Format för tal och datum]] |
 | [[M123 Uppgiftsformuläret]] | **609–612** | uppgiftsformuläret förklarar hur uppgiften upprepas och när den förfaller härnäst, påminnelsen säger vad den gör, beroendena ligger för sig efter formuläret och Pause, Move och Delete samlas i en ⋯-meny — ingen ADR, ingen ändring i servern |
 | [[M124 Omfångslinten stoppar fast läge]] | **613–614** | kön bygger inte en issue i läget fast när omfångslinten ser att rutan säger emot den eller att den är cross-module, och linten slutar läsa säkerhetsloggens handlingar och felkoder som notistyper — rättar fynd ur M119, ingen ADR |
-| [[M125 Seriefält]] | **617–620** | ett eget fält kan vara en serie, ett tal per datum, med senaste värdet på itemet, ett diagram och agentverktygen `series_record` och `series_list` — [[ADR-0115 Seriefält]] |
+| [[M125 Seriefält]] | **617–620** | ett eget fält kan vara en serie, tal med tidpunkt, med senaste värdet på itemet, ett diagram och agentverktygen `series_record` och `series_list` — [[ADR-0115 Seriefält]] |
 | [[Att sortera efter mockuparna]] | — | identifierat arbete som ännu inte fått en plats — ingen milstolpe |
 | [[Efter MVP]] | efter lansering | idéer som inte är beslutade |
 
