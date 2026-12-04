@@ -22,7 +22,11 @@
                      ägarens tidszon (issue 618 · [[ADR-0115 Seriefält]]
                      § 15). --}}
                 @if ($field['value'] !== null)
-                    <tr><th>{{ $field['label'] }}</th><td>{{ \Illuminate\Support\Carbon::parse($field['value']['at'])->setTimezone($timezone)->format('Y-m-d H:i') }}: {{ $field['value']['value'] }}</td></tr>
+                    {{-- Datumdelen går genom beställarens format som alla
+                         andra datum (ADR-0114 § 9); klockslaget läggs till
+                         efter, i ägarens tidszon. --}}
+                    @php($punkt = \Illuminate\Support\Carbon::parse($field['value']['at'])->setTimezone($timezone))
+                    <tr><th>{{ $field['label'] }}</th><td>{{ $formatDate($punkt->toDateString()) }} {{ $punkt->format('H:i') }}: {{ $field['value']['value'] }}</td></tr>
                 @endif
             @elseif (is_bool($field['value']))
                 <tr><th>{{ $field['label'] }}</th><td>{{ __($field['value'] ? 'ui.field.value.yes' : 'ui.field.value.no') }}</td></tr>

@@ -24,6 +24,16 @@ use Throwable;
  */
 final class FieldPointTime
 {
+    /**
+     * `recorded_at` är en `TIMESTAMP`: på MariaDB går den från
+     * `1970-01-01 00:00:01` till `2038-01-19 03:14:07` UTC, och ett värde
+     * utanför kastar ett databasfel. sqlite (testsviten) märker inget, så
+     * prövningen görs här i stället för att lita på kolumnen.
+     */
+    public const MIN_TIMESTAMP = 1;
+
+    public const MAX_TIMESTAMP = 2147483647;
+
     public static function parse(?string $at, User $user): ?Carbon
     {
         if ($at === null || trim($at) === '') {
@@ -58,5 +68,17 @@ final class FieldPointTime
         }
 
         return self::parse($at, $user);
+    }
+
+    /**
+     * Ryms tidpunkten i `recorded_at`? Framtiden inom intervallet är tillåten
+     * — en mätning kan vara inrapporterad i förväg — men årtal utanför
+     * kolumnens spann avvisas som ett valideringsfel innan databasen ser dem.
+     */
+    public static function withinColumnRange(Carbon $time): bool
+    {
+        $timestamp = $time->utc()->getTimestamp();
+
+        return $timestamp >= self::MIN_TIMESTAMP && $timestamp <= self::MAX_TIMESTAMP;
     }
 }

@@ -126,7 +126,7 @@ class ItemFieldPointController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $updateFieldPoint->handle(
+        $updated = $updateFieldPoint->handle(
             $item,
             $resolved,
             $row,
@@ -134,7 +134,9 @@ class ItemFieldPointController extends Controller
             $user,
         );
 
-        return new ItemFieldPointResource($row);
+        // Actionen läser om raden under låset och kan ha fått en annan rad
+        // än den kontrollern löste upp; svaret ska bära den som skrevs.
+        return new ItemFieldPointResource($updated);
     }
 
     /**

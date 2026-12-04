@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Field;
 
 use App\Actions\Field\FieldPointRules;
+use App\Actions\Field\FieldPointTimeInRange;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -12,7 +14,8 @@ use Illuminate\Foundation\Http\FormRequest;
  * Kroppen är något av `{value}`, `{at}` och `{note}`. Att flytta värdet till
  * en tidpunkt som redan finns avvisas av App\Actions\Field\UpdateFieldPoint
  * med 422 `field.point_time_taken` — det kräver databasen och prövas därför
- * inte här.
+ * inte här. En tidpunkt utanför `recorded_at`s spann avvisas däremot här, av
+ * App\Actions\Field\FieldPointTimeInRange.
  *
  * Behörigheten prövas av kontrollern (`ItemPolicy::update`).
  */
@@ -41,9 +44,12 @@ class UpdateFieldPointRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var User $user */
+        $user = $this->user();
+
         return [
             'value' => ['sometimes', 'required', 'numeric', 'regex:'.FieldPointRules::VALUE_PATTERN],
-            'at' => ['sometimes', 'required', 'string', 'date', 'regex:'.FieldPointRules::ISO_8601_PATTERN],
+            'at' => ['sometimes', 'required', 'string', 'date', 'regex:'.FieldPointRules::ISO_8601_PATTERN, new FieldPointTimeInRange($user)],
             'note' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }

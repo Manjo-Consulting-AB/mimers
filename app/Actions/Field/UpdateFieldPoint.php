@@ -53,7 +53,19 @@ class UpdateFieldPoint
         return DB::transaction(function () use ($item, $field, $point, $changes, $actor, $agent): ItemFieldPoint {
             ItemField::query()->whereKey($field->getKey())->lockForUpdate()->first();
 
-            $previous = ['at' => $point->apiValue()['at'], 'value' => $point->value];
+            // Raden läses om under fältlåset. Den instans kontrollern löste
+            // upp före transaktionen kan ha ändrats eller raderats medan vi
+            // väntade, och både `previous_*` i loggen och raden som skrivs
+            // ska vara den som faktiskt finns nu. En samtidig radering ger
+            // 404, inte ett 200 för ett värde som inte längre finns.
+            $locked = ItemFieldPoint::query()
+                ->whereKey($point->getKey())
+                ->where('item_id', $item->id)
+                ->where('item_field_id', $field->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $previous = ['at' => $locked->apiValue()['at'], 'value' => $locked->value];
 
             if (array_key_exists('at', $changes)) {
                 $recordedAt = FieldPointTime::parse($changes['at'], $actor);
@@ -66,7 +78,7 @@ class UpdateFieldPoint
                     ->where('item_id', $item->id)
                     ->where('item_field_id', $field->id)
                     ->where('recorded_at', $recordedAt)
-                    ->whereKeyNot($point->getKey())
+                    ->whereKeyNot($locked->getKey())
                     ->exists();
 
                 if ($taken) {
@@ -75,18 +87,18 @@ class UpdateFieldPoint
                     ], 422);
                 }
 
-                $point->recorded_at = $recordedAt;
+                $locked->recorded_at = $recordedAt;
             }
 
             if (array_key_exists('value', $changes)) {
-                $point->value = FieldPointRules::decimal($changes['value']);
+                $locked->value = FieldPointRules::decimal($changes['value']);
             }
 
             if (array_key_exists('note', $changes)) {
-                $point->note = $changes['note'];
+                $locked->note = $changes['note'];
             }
 
-            MetadataLedger::save($point);
+            MetadataLedger::save($locked);
 
             $this->syncFieldSeriesValue->handle($item, $field);
 
@@ -96,11 +108,11 @@ class UpdateFieldPoint
                 user: $actor,
                 container: $item->container,
                 item: $item,
-                meta: FieldPointRules::meta($field, $point, $previous),
+                meta: FieldPointRules::meta($field, $locked, $previous),
                 agent: $agent,
             );
 
-            return $point;
+            return $locked;
         });
     }
 }

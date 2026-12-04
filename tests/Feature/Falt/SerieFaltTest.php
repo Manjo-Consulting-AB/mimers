@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Export\ContainerExportBuilder;
 use App\Support\Usage\CountedRows;
 use App\Support\Usage\MetadataSize;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -116,6 +117,29 @@ it('migrerar item_field_point fram och tillbaka på sqlite', function () {
     // bevisas att filen faktiskt lägger in `series` i listan.
     expect(File::get($sokvag))->toContain("CHECK (type IN ('text', 'number', 'date', 'boolean', 'series'))");
 });
+
+it('avvisar en okänd typ i CHECK-villkoret men släpper igenom series på mysql', function () {
+    [$account, , , $container] = serieFaltKontext();
+
+    $rad = fn (string $typ): array => [
+        'ulid' => (string) Str::ulid(),
+        'container_id' => $container->id,
+        'item_id' => null,
+        'label' => 'Fält '.$typ,
+        'type' => $typ,
+        'position' => 1,
+        'billed_account_id' => $account->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ];
+
+    expect(fn () => DB::table('item_field')->insert($rad('unknown')))
+        ->toThrow(QueryException::class);
+
+    DB::table('item_field')->insert($rad('series'));
+
+    expect(DB::table('item_field')->where('type', 'series')->exists())->toBeTrue();
+})->skip(fn () => DB::getDriverName() !== 'mysql', 'CHECK-villkoret läggs bara på mysql.');
 
 it('skapar ett seriefält på containern, på itemet och i en mall', function () {
     [, , $headers, $container] = serieFaltKontext();
@@ -240,6 +264,37 @@ it('tolkar tidpunkten i användarens tidszon', function () {
     expect($värden[0])->toBe('2026-09-29T22:00:00Z');
 });
 
+it('avvisar en tidpunkt som recorded_at inte rymmer', function () {
+    [, , $headers, $container] = serieFaltKontext();
+    $item = serieFaltItem($container);
+    $field = serieFaltFalt($container);
+
+    // MariaDBs TIMESTAMP går från 1970-01-01 00:00:01 till 2038-01-19
+    // 03:14:07 UTC. sqlite märker inget, så gränsen prövas i valideringen.
+    foreach (['1965-05-01', '0026-09-30', '2040-01-01'] as $at) {
+        $svar = serieFaltSkriv($container, $item, $field, ['at' => $at, 'value' => 1], $headers);
+
+        $svar->assertStatus(422);
+        expect($svar->json('error.code'))->toBe('validation.failed')
+            ->and($svar->json('error.data.fields.at.0.code'))->toBe('validation.field_point_time_in_range');
+    }
+
+    // Framtiden inom intervallet godtas — en mätning kan rapporteras i förväg.
+    serieFaltSkriv($container, $item, $field, ['at' => '2037-12-31T23:59:59', 'value' => 2], $headers)->assertCreated();
+
+    $punkt = serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T08:00', 'value' => 3], $headers)->assertCreated();
+
+    $krock = patchJson(
+        "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points/{$punkt->json('data.id')}",
+        ['at' => '2040-01-01'],
+        $headers,
+    );
+
+    $krock->assertStatus(422);
+    expect($krock->json('error.code'))->toBe('validation.failed')
+        ->and($krock->json('error.data.fields.at.0.code'))->toBe('validation.field_point_time_in_range');
+});
+
 it('tar bort ett värde och speglar nästa senaste, och tar bort raden när serien blir tom', function () {
     [, , $headers, $container] = serieFaltKontext();
     $item = serieFaltItem($container);
@@ -293,6 +348,87 @@ it('avvisar en flytt till en tidpunkt som redan finns och ett värde från en an
         ['value' => 8],
         $headers,
     )->assertNotFound();
+});
+
+it('ändrar värde, anteckning och tidpunkt med en lyckad PATCH', function () {
+    [, , $headers, $container] = serieFaltKontext();
+    $item = serieFaltItem($container);
+    $field = serieFaltFalt($container);
+
+    $punkt = serieFaltSkriv($container, $item, $field, [
+        'at' => '2026-09-30T08:00',
+        'value' => 1301,
+        'note' => 'Före',
+    ], $headers)->assertCreated();
+
+    $svar = patchJson(
+        "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points/{$punkt->json('data.id')}",
+        ['value' => 1302, 'at' => '2026-09-30T09:15', 'note' => 'Efter'],
+        $headers,
+    )->assertOk();
+
+    $svar->assertJsonPath('data.id', $punkt->json('data.id'))
+        ->assertJsonPath('data.value', '1302.000000')
+        ->assertJsonPath('data.at', '2026-09-30T09:15:00Z')
+        ->assertJsonPath('data.note', 'Efter');
+
+    $rad = ItemFieldPoint::query()->firstOrFail();
+    expect($rad->value)->toBe('1302.000000')
+        ->and($rad->note)->toBe('Efter')
+        ->and($rad->recorded_at->utc()->format('Y-m-d\TH:i:s\Z'))->toBe('2026-09-30T09:15:00Z')
+        ->and(ItemFieldValue::query()->where('item_id', $item->id)->where('item_field_id', $field->id)->firstOrFail()->value_number)
+        ->toBe('1302.000000');
+
+    // Loggen bär det som skrevs över, inte bara det nya värdet (§ 8).
+    $uppdaterad = AuditLog::query()->where('action', AuditLog::ACTION_FIELD_POINT_UPDATED)->firstOrFail();
+    expect($uppdaterad->meta['previous_at'])->toBe('2026-09-30T08:00:00Z')
+        ->and($uppdaterad->meta['previous_value'])->toBe('1301.000000')
+        ->and($uppdaterad->meta['at'])->toBe('2026-09-30T09:15:00Z')
+        ->and($uppdaterad->meta['value'])->toBe('1302.000000');
+});
+
+it('räknar om speglingen när en flytt byter vilket värde som är senast', function () {
+    [, , $headers, $container] = serieFaltKontext();
+    $item = serieFaltItem($container);
+    $field = serieFaltFalt($container);
+
+    $tidig = serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T08:00', 'value' => 1301], $headers)->assertCreated();
+    serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T17:30', 'value' => 1309], $headers)->assertCreated();
+
+    // 08:00-värdet flyttas förbi 17:30 och blir seriens senaste.
+    patchJson(
+        "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points/{$tidig->json('data.id')}",
+        ['at' => '2026-09-30T18:00'],
+        $headers,
+    )->assertOk();
+
+    expect(ItemFieldValue::query()->where('item_id', $item->id)->where('item_field_id', $field->id)->firstOrFail()->value_number)
+        ->toBe('1301.000000');
+});
+
+it('läser, ändrar och tar bort serien på itemets eget fält', function () {
+    [, , $headers, $container] = serieFaltKontext();
+    $item = serieFaltItem($container);
+    $field = serieFaltFalt($container, 'Fuel level', $item);
+
+    $punkt = serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T08:00', 'value' => 1301], $headers)->assertCreated();
+
+    serieFaltLista($container, $item, $field, [], $headers)
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.value', '1301.000000');
+
+    patchJson(
+        "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points/{$punkt->json('data.id')}",
+        ['value' => 1302],
+        $headers,
+    )->assertOk()->assertJsonPath('data.value', '1302.000000');
+
+    deleteJson(
+        "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points/{$punkt->json('data.id')}",
+        [],
+        $headers,
+    )->assertNoContent();
 });
 
 it('avvisar ett seriefält i fields med field.series_points_only', function () {
@@ -374,6 +510,14 @@ it('avvisar ett värde för ett fält som inte är en serie eller inte gäller i
     serieFaltSkriv($container, $item, $främmande, ['value' => 3], $headers)
         ->assertStatus(422)
         ->assertJsonPath('error.code', 'field.not_applicable');
+
+    // Ett annat items eget fält gäller inte det här itemet.
+    $annatItem = serieFaltItem($container, 'Pumpen');
+    $annatEget = serieFaltFalt($container, 'Fuel level', $annatItem);
+
+    serieFaltSkriv($container, $item, $annatEget, ['value' => 3], $headers)
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'field.not_applicable');
 });
 
 it('avvisar ett tredje värde över gränsen men tillåter att en befintlig tidpunkt ersätts', function () {
@@ -397,29 +541,31 @@ it('avvisar ett tredje värde över gränsen men tillåter att en befintlig tidp
 });
 
 it('låter en läsare lista men inte skriva', function () {
-    [$account, , $headers, $container] = serieFaltKontext();
+    [, , $headers, $container] = serieFaltKontext();
     $item = serieFaltItem($container);
     $field = serieFaltFalt($container);
 
     $punkt = serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T08:00', 'value' => 1301], $headers)->assertCreated();
 
-    $account->forceFill(['status' => 'read_only'])->save();
+    // En annan användare med nivå `read` på containern. Att sätta ägarkontot
+    // till read_only prövar kontospärren (regel 4), inte en läsare.
+    $läsare = User::factory()->create();
+    beviljaAccess($container, $läsare, 'read', 'member');
+    $läsarToken = $läsare->createToken('api')->plainTextToken;
 
-    serieFaltLista($container, $item, $field, [], $headers)->assertOk();
+    $url = "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points";
 
-    serieFaltSkriv($container, $item, $field, ['value' => 1302], $headers)->assertForbidden();
+    medToken($läsarToken)->getJson($url)->assertOk();
 
-    patchJson(
-        "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points/{$punkt->json('data.id')}",
-        ['value' => 1302],
-        $headers,
-    )->assertForbidden();
+    medToken($läsarToken)->postJson($url, ['value' => 1302])->assertForbidden();
 
-    deleteJson(
-        "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points/{$punkt->json('data.id')}",
-        [],
-        $headers,
-    )->assertForbidden();
+    medToken($läsarToken)
+        ->patchJson("{$url}/{$punkt->json('data.id')}", ['value' => 1302])
+        ->assertForbidden();
+
+    medToken($läsarToken)
+        ->deleteJson("{$url}/{$punkt->json('data.id')}")
+        ->assertForbidden();
 });
 
 // ─── Listan, filtret och utdata ───────────────────────────────────────────
@@ -749,4 +895,31 @@ it('visar senaste värdet med datum och klockslag i exportens sidor', function (
     ])->render();
 
     expect($binder)->toContain('2026-09-30 08:00: 1301.000000');
+});
+
+it('skriver pärmens seriedatum i beställarens format', function () {
+    $item = Item::factory()->create(['name' => 'Motorn']);
+
+    $binder = view('export.binder.item', [
+        'item' => $item,
+        'level' => 2,
+        'sections' => [],
+        'notesHtml' => null,
+        'fields' => [[
+            'label' => 'Engine hours',
+            'type' => 'series',
+            'value' => ['at' => '2026-09-30T06:00:00Z', 'value' => '1301.000000'],
+            'points' => [],
+        ]],
+        'relations' => [],
+        'history' => [],
+        'costs' => null,
+        'attachments' => [],
+        // 06:00 UTC är 08:00 i Stockholm. Datumdelen går genom beställarens
+        // format (ADR-0114 § 9); klockslaget läggs till efter.
+        'formatDate' => fn (string $datum): string => $datum === '2026-09-30' ? '30.09.2026' : $datum,
+        'timezone' => 'Europe/Stockholm',
+    ])->render();
+
+    expect($binder)->toContain('30.09.2026 08:00: 1301.000000');
 });

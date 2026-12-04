@@ -43,8 +43,19 @@ class DeleteFieldPoint
         DB::transaction(function () use ($item, $field, $point, $actor, $agent): void {
             ItemField::query()->whereKey($field->getKey())->lockForUpdate()->first();
 
-            MetadataLedger::release($point);
-            $point->delete();
+            // Raden läses om under fältlåset: en samtidig DELETE hinner
+            // radera den medan vi väntar, och då ska den här begäran få 404
+            // i stället för att bokföra en andra minskning och en andra
+            // loggrad för en rad som redan är borta.
+            $locked = ItemFieldPoint::query()
+                ->whereKey($point->getKey())
+                ->where('item_id', $item->id)
+                ->where('item_field_id', $field->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            MetadataLedger::release($locked);
+            $locked->delete();
 
             $this->syncFieldSeriesValue->handle($item, $field);
 
@@ -54,7 +65,7 @@ class DeleteFieldPoint
                 user: $actor,
                 container: $item->container,
                 item: $item,
-                meta: FieldPointRules::meta($field, $point, null),
+                meta: FieldPointRules::meta($field, $locked, null),
                 agent: $agent,
             );
         });

@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Field;
 
 use App\Actions\Field\FieldPointRules;
+use App\Actions\Field\FieldPointTimeInRange;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -14,6 +16,10 @@ use Illuminate\Foundation\Http\FormRequest;
  * Ett flyttal görs om till en decimalsträng utan exponent före valideringen,
  * som App\Actions\Field\ItemFieldInput gör för talfält — `1.0E+3` ska bli
  * `1000`, inte falla på regexen.
+ *
+ * `at` prövas också mot `recorded_at`s spann av
+ * App\Actions\Field\FieldPointTimeInRange: ett årtal kolumnen inte rymmer är
+ * ett valideringsfel, inte ett databasfel.
  *
  * Behörigheten prövas av kontrollern (`ItemPolicy::update`), aldrig här.
  */
@@ -42,9 +48,12 @@ class StoreFieldPointRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var User $user */
+        $user = $this->user();
+
         return [
             'value' => ['required', 'numeric', 'regex:'.FieldPointRules::VALUE_PATTERN],
-            'at' => ['sometimes', 'nullable', 'string', 'date', 'regex:'.FieldPointRules::ISO_8601_PATTERN],
+            'at' => ['sometimes', 'nullable', 'string', 'date', 'regex:'.FieldPointRules::ISO_8601_PATTERN, new FieldPointTimeInRange($user)],
             'note' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
