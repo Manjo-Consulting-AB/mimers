@@ -14,6 +14,11 @@ import { usePage } from '@inertiajs/vue3';
  * språket. Ord — månadsnamn, veckodagar, *in 3 days* — följer språket, och
  * därför rör den här modulen dem inte (§ 4).
  *
+ * **Modulen läser också tillbaka.** `parseAmount()` gör fältets text till
+ * den form `MinorUnits` tar emot ([[ADR-0114 Format för tal och datum]] § 6),
+ * och `formatAmountForInput()` skriver ett befintligt belopp i formatets
+ * decimaltecken till redigeringens fält.
+ *
  * **Listan är en kopia av config/formats.php.** Servern skickar bara
  * `formatLocale` till varje sida; hela listan behövs för webbläsarens förval
  * (§ 2) och går därför inte att läsa ur en propp utan att lägga en ny nyckel
@@ -208,9 +213,122 @@ export function decimalSeparator(locale = currentFormatLocale()) {
         .find((part) => part.type === 'decimal')?.value ?? '.';
 }
 
+/**
+ * Formatets tusentalsavgränsare ur `Intl`, eller `null` där formatet inte
+ * grupperar. Läses ur `formatToParts()` och aldrig ur en egen tabell
+ * ([[ADR-0114 Format för tal och datum]] § 6).
+ */
+function groupSeparator(locale) {
+    return new Intl.NumberFormat(locale)
+        .formatToParts(1234567)
+        .find((part) => part.type === 'group')?.value ?? null;
+}
+
+/**
+ * Tolkar fältets text som användaren skrev den till den form `MinorUnits`
+ * redan tar emot: siffror, ett valfritt minustecken och punkt som
+ * decimaltecken ([[ADR-0114 Format för tal och datum]] § 6). Returnerar
+ * `null` när texten inte går att tolka, så att formuläret kan stanna i
+ * webbläsaren och visa `error.cost.amount_invalid` i stället för att skicka
+ * en gissning till servern.
+ *
+ * Reglerna, i ordning:
+ *
+ * 1. Mellanslag, `U+00A0` och `U+202F` tas alltid bort.
+ * 2. Formatets tusentalsavgränsare tas bort, men bara där den står före
+ *    exakt tre siffror. Står den någon annanstans är texten ogiltig och
+ *    `null` returneras — servern kan inte göra den bedömningen, eftersom
+ *    `MinorUnits` godtar komma som decimaltecken.
+ * 3. Formatets decimaltecken blir punkt. Det andra av punkt och komma godtas
+ *    också som decimaltecken, om det inte är formatets tusentalsavgränsare.
+ *
+ * `locale` går att skicka in så att reglerna kan prövas i node utan en
+ * webbläsare, precis som `resolveFormatLocale()`.
+ */
+export function parseAmount(text, locale = currentFormatLocale()) {
+    // 1. Alla slags mellanslag bort, också de hårda varianterna.
+    let value = String(text ?? '').replace(/[\s\u00A0\u202F]/gu, '');
+
+    const group = groupSeparator(locale);
+    const decimal = decimalSeparator(locale);
+
+    // 2. Tusentalsavgränsaren bara framför exakt tre siffror. Räknas först:
+    // en enda felplacerad avgränsare gör hela texten ogiltig, hellre än att
+    // några tas bort och resten blir kvar.
+    if (group !== null && group !== '' && value.includes(group)) {
+        const escaped = group.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+        const beforeThreeDigits = new RegExp(`${escaped}(?=\\d{3}(?!\\d))`, 'gu');
+        const occurrences = value.split(group).length - 1;
+        const matched = (value.match(beforeThreeDigits) ?? []).length;
+
+        if (matched !== occurrences) {
+            return null;
+        }
+
+        value = value.replace(beforeThreeDigits, '');
+    }
+
+    // 3. Decimaltecknet blir punkt, och det andra av punkt och komma godtas
+    // om det inte är formatets tusentalsavgränsare.
+    if (decimal !== '.') {
+        value = value.split(decimal).join('.');
+    }
+
+    const other = decimal === ',' ? '.' : ',';
+
+    if (other !== group && other !== decimal && value.includes(other)) {
+        value = value.split(other).join('.');
+    }
+
+    return value;
+}
+
+/**
+ * Ett belopp i minsta enhet skrivet som fältets text: huvudenhet med
+ * formatets decimaltecken och utan tusentalsavgränsare
+ * ([[ADR-0114 Format för tal och datum]] § 6). 3 310 000 öre blir `33100,00`
+ * för `sv-SE` och `33100.00` för `en-US`.
+ *
+ * Omvandlingen är strängaritmetik och aldrig en division, så ett belopp kan
+ * inte tappa ett öre på vägen in i fältet. Antalet decimaler är valutans,
+ * samma CLDR-siffror som `formatAmount()` läser.
+ */
+export function formatAmountForInput(amount, currency, locale = currentFormatLocale()) {
+    const digits = currencyDecimals(currency, locale);
+    const negative = amount < 0;
+    const digitsText = String(Math.abs(amount)).padStart(digits + 1, '0');
+    const fraction = digits === 0
+        ? ''
+        : `${decimalSeparator(locale)}${digitsText.slice(digitsText.length - digits)}`;
+
+    return `${negative ? '-' : ''}${digitsText.slice(0, digitsText.length - digits)}${fraction}`;
+}
+
+/**
+ * Antalet skrivet som fältets text: formatets decimaltecken och utan
+ * tusentalsavgränsare ([[ADR-0114 Format för tal och datum]] § 6). Servern
+ * skickar antalet som `1.500000`, och fältet ska visa `1,5` för `de-DE` —
+ * nollorna efter decimaltecknet bär inget och tas bort, så att ett orört
+ * antal känns igen på sitt förifyllda värde.
+ *
+ * Strängen lämnas tom när antalet saknas.
+ */
+export function formatQuantityForInput(quantity, locale = currentFormatLocale()) {
+    if (quantity === null || quantity === undefined || quantity === '') {
+        return '';
+    }
+
+    const [whole, fraction = ''] = String(quantity).split('.');
+    const trimmed = fraction.replace(/0+$/u, '');
+
+    return trimmed === ''
+        ? whole
+        : `${whole}${decimalSeparator(locale)}${trimmed}`;
+}
+
 /*
- * Formatet som en reaktiv propp, och de tre beloppsfunktionerna bundna till
- * det. Anroparen behöver inte känna till `formatLocale` för belopp — men för
+ * Formatet som en reaktiv propp, och beloppsfunktionerna bundna till det.
+ * Anroparen behöver inte känna till `formatLocale` för belopp — men för
  * numeriska datum skickas `formatLocale` vidare till `useRelativeDate.js`,
  * som äger datumutskriften.
  *
@@ -228,5 +346,8 @@ export function useFormat(fallbackLanguage = null) {
         unitPriceParts: (amount, quantity, currency) => unitPriceParts(amount, quantity, currency, formatLocale.value),
         currencyDecimals: (currency) => currencyDecimals(currency, formatLocale.value),
         decimalSeparator: () => decimalSeparator(formatLocale.value),
+        parseAmount: (text) => parseAmount(text, formatLocale.value),
+        formatAmountForInput: (amount, currency) => formatAmountForInput(amount, currency, formatLocale.value),
+        formatQuantityForInput: (quantity) => formatQuantityForInput(quantity, formatLocale.value),
     };
 }

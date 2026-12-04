@@ -155,7 +155,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
-const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, currencyDecimals } = useFormat();
+const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, parseAmount, formatAmountForInput, formatQuantityForInput } = useFormat();
 
 /*
  * Itemets EGNA bilagor ur sidans `attachments` (issue 572 · [[ADR-0109
@@ -448,11 +448,12 @@ const visibleCosts = computed(() => {
  * Radens belopp i formuläret: heltalet i minsta enhet → strängen i
  * huvudenhet, med valutans antal decimaler.
  *
- * Decimalerna kommer ur `Intl` och ur samma CLDR-siffror som `formatAmount`
- * i useFormat.js läser — ingen egen tabell byggs här, av samma skäl som
- * useFormat.js avstår: en tabell i JavaScript hade varit en andra sanning om
- * vad en krona är. Omvandlingen är strängaritmetik och aldrig en division,
- * så ett belopp kan inte tappa ett öre på vägen in i fältet.
+ * Decimaltecknet är användarens format och tusentalsavgränsare skrivs aldrig
+ * ([[ADR-0114 Format för tal och datum]] § 6), så `33100,00` står i fältet
+ * för `sv-SE` och `33100.00` för `en-US`. Formateringen bor i useFormat.js
+ * tillsammans med tolkningen, så fältet och servern delar samma CLDR-siffror
+ * och ingen egen tabell byggs här. Omvandlingen är strängaritmetik och aldrig
+ * en division, så ett belopp kan inte tappa ett öre på vägen in i fältet.
  *
  * **Fältet är förifyllt, men strängen skickas bara om användaren har rört
  * det** — se patchBody(). CLDR och ISO 4217 är inte överens om antalet
@@ -462,19 +463,7 @@ const visibleCosts = computed(() => {
  * vilket belopp raden bär.
  */
 function amountInput(amount, currency) {
-    const digits = decimals(currency);
-    const negative = amount < 0;
-    const siffror = String(Math.abs(amount)).padStart(digits + 1, '0');
-    const del = digits === 0 ? '' : `.${siffror.slice(siffror.length - digits)}`;
-
-    return `${negative ? '-' : ''}${siffror.slice(0, siffror.length - digits)}${del}`;
-}
-
-function decimals(currency) {
-    // Antalet decimaler kommer ur webbens formateringsmodul; en kod `Intl`
-    // inte känner igen ger två, ett mindre fel än ett fält som inte går att
-    // fylla i (samma val som formatAmount gör).
-    return currencyDecimals(currency);
+    return formatAmountForInput(amount, currency);
 }
 
 /*
@@ -485,13 +474,14 @@ function decimals(currency) {
 const editing = ref(null);
 
 /*
- * Radens belopp och valuta så som formuläret öppnades. Läses bara av
+ * Radens belopp, valuta och antal så som formuläret öppnades. Läses bara av
  * patchBody(): har ingen av dem rörts får den förifyllda strängen — som är
  * omräknad med CLDR:s decimalsiffror, se amountInput() — aldrig lämna
  * webbläsaren.
  */
 let savedAmount = '';
 let savedCurrency = '';
+let savedQuantity = '';
 
 const editForm = useForm({
     incurred_on: '',
@@ -511,7 +501,7 @@ function startEdit(cost) {
     editForm.amount = amountInput(cost.amount, cost.currency);
     editForm.currency = cost.currency;
     editForm.description = cost.description;
-    editForm.quantity = cost.quantity ?? '';
+    editForm.quantity = formatQuantityForInput(cost.quantity, formatLocale.value);
     editForm.counterparty = cost.counterparty ?? cost.supplier ?? '';
     // Ändringsläget börjar med transaktionens bilagor ur
     // ItemTransactionResource (issue 571/572 · ADR-0109 § Riktning 4).
@@ -519,6 +509,7 @@ function startEdit(cost) {
 
     savedAmount = editForm.amount;
     savedCurrency = editForm.currency;
+    savedQuantity = editForm.quantity;
 }
 
 function cancelEdit() {
@@ -545,6 +536,10 @@ function cancelEdit() {
  * De övriga fälten är `sometimes` i requesten och skickas bara när de
  * ändrats, av samma skäl: en PATCH som inte ändrar något ska inte skriva en
  * loggrad.
+ *
+ * Bär beloppet eller antalet en felplacerad tusentalsavgränsare returneras
+ * `null` i stället för en kropp, och felet ställs på fältet — då skickas
+ * ingenting ([[ADR-0114 Format för tal och datum]] § 6).
  */
 function patchBody(cost) {
     const body = {};
@@ -561,13 +556,36 @@ function patchBody(cost) {
         body.counterparty = editForm.counterparty;
     }
 
-    if (String(editForm.quantity ?? '') !== String(cost.quantity ?? '')) {
-        body.quantity = editForm.quantity === '' ? null : editForm.quantity;
+    if (editForm.quantity !== savedQuantity) {
+        const quantity = editForm.quantity === '' ? null : parseAmount(editForm.quantity);
+
+        // Ett antal med felplacerad tusentalsavgränsare är ogiltigt och
+        // stannar i webbläsaren ([[ADR-0114 Format för tal och datum]] § 6).
+        // Tomt fält ger `null` och är en riktig ändring — det rensar antalet.
+        if (quantity === null && editForm.quantity !== '') {
+            editForm.setError('quantity', t('error.cost.amount_invalid'));
+
+            return null;
+        }
+
+        body.quantity = quantity;
     }
 
     if (editForm.amount !== savedAmount || editForm.currency !== savedCurrency) {
-        body.amount = editForm.amount;
+        // Talet tolkas ur användarens format innan det skickas
+        // ([[ADR-0114 Format för tal och datum]] § 6): fältet kan bära
+        // `33 100,50`, servern tar emot `33100.50`. Jämförelsen ovan är kvar
+        // mot det förifyllda värdet, så ett orört belopp följer aldrig med.
+        body.amount = parseAmount(editForm.amount);
         body.currency = editForm.currency;
+
+        // Ogiltigt belopp: formuläret skickas inte, och fältet visar felet
+        // som servern annars hade fått gissa sig till.
+        if (body.amount === null) {
+            editForm.setError('amount', t('error.cost.amount_invalid'));
+
+            return null;
+        }
     }
 
     /*
@@ -585,7 +603,17 @@ function patchBody(cost) {
 }
 
 function submitEdit(cost) {
+    editForm.clearErrors('amount', 'quantity');
+
     const body = patchBody(cost);
+
+    // Ogiltigt belopp eller antal: patchBody() har ställt felet på fältet,
+    // och formuläret skickas inte.
+    if (body === null) {
+        focusFirstError();
+
+        return;
+    }
 
     editForm
         .transform(() => body)

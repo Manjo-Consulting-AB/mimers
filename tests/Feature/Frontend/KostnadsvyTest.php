@@ -391,7 +391,7 @@ it('rör inte beloppet vid en ändring av bara beskrivningen', function () {
     expect($vy)->toContain('savedAmount')
         ->toContain('savedCurrency');
 
-    expect($vy)->toMatch('/body\.amount = editForm\.amount;\s+body\.currency = editForm\.currency;/');
+    expect($vy)->toMatch('/body\.amount = parseAmount\(editForm\.amount\);\s+body\.currency = editForm\.currency;/');
     expect($vy)->toMatch('/editForm\.amount !== savedAmount \|\| editForm\.currency !== savedCurrency/');
 });
 

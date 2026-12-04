@@ -7,6 +7,7 @@ import TransactionDocuments from './TransactionDocuments.vue';
 import UiButton from './UiButton.vue';
 import UiInput from './UiInput.vue';
 import { useTranslations } from '../composables/useTranslations.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
 
 /*
@@ -53,6 +54,7 @@ const props = defineProps({
 const emit = defineEmits(['created', 'dirty']);
 
 const { t } = useTranslations();
+const { parseAmount } = useFormat();
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
 
@@ -159,9 +161,39 @@ function submit() {
         return;
     }
 
+    // Webben avvisar ett ogiltigt belopp själv: står formatets
+    // tusentalsavgränsare någon annanstans än före exakt tre siffror ger
+    // parseAmount() `null` ([[ADR-0114 Format för tal och datum]] § 6), och
+    // då lämnar formuläret aldrig webbläsaren. Servern kan inte göra den
+    // bedömningen åt oss, eftersom `MinorUnits` godtar komma som
+    // decimaltecken och skulle spara texten.
+    form.clearErrors('amount', 'quantity');
+
+    if (parseAmount(form.amount) === null) {
+        form.setError('amount', t('error.cost.amount_invalid'));
+    }
+
+    if (parseAmount(form.quantity) === null) {
+        form.setError('quantity', t('error.cost.amount_invalid'));
+    }
+
+    if (form.errors.amount || form.errors.quantity) {
+        focusFirstError();
+        return;
+    }
+
     form
         .transform((data) => {
-            const body = props.returnTo === null ? data : { ...data, return: props.returnTo };
+            // Beloppet och antalet tolkas ur användarens format först
+            // ([[ADR-0114 Format för tal och datum]] § 6), så att `33 100,00`
+            // och `33,100.00` når servern som `33100.00`. Fältet behåller det
+            // användaren skrev; bara kroppen som skickas är omräknad.
+            const body = props.returnTo === null
+                ? { ...data }
+                : { ...data, return: props.returnTo };
+
+            body.amount = parseAmount(data.amount);
+            body.quantity = parseAmount(data.quantity);
 
             // Utan itemets bilagor — containerns kostnadsflik — skickas ingen
             // lista alls, och då rör servern inte kopplingarna (ADR-0109
