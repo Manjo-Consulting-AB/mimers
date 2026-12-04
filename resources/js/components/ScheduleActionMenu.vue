@@ -27,9 +27,15 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * **Varje rad lämnar över till anroparen** med ⋯-knappen som `trigger` och
  * stänger menyn först. Raden försvinner när menyn stängs, och fokus ska
- * tillbaka till något som finns kvar: målväljaren, bekräftelsedialogen vid
- * osparade ändringar — eller knappen själv. Anroparen äger `ask()` och vet om
- * formuläret är osparat.
+ * tillbaka till något som finns kvar. *Move…* och dialogen vid osparade
+ * ändringar tar över fokus själva. *Pause*, *Back to Inbox* och *Delete* har
+ * ingen mottagare som gör det — även en avbruten `window.confirm` lämnar
+ * annars fokus på `<body>` — så för dem stannar fokus på ⋯-knappen.
+ *
+ * **Menyn förankras till höger.** ⋯-knappen står sist i en vänsterställd rad,
+ * så `ml-auto` flyttar den till radens högerkant. Då ryms menyns 16 rem även
+ * vid 375 px, i både `show` (Back, Edit, ⋯) och `edit` (Back, Back to the
+ * task, ⋯). Ett ensamt `left-0` hade spillt över åt höger i `edit`.
  */
 defineProps({
     /* Sant med `can.update`: raden *Pause* / *Resume*. */
@@ -110,13 +116,16 @@ function onOutside(event) {
 }
 
 /*
- * Ett val stänger menyn och lämnar ⋯-knappen vidare som trigger. Fokus
- * flyttas av mottagaren — väljaren, dialogen eller knappen — inte här.
+ * Ett val stänger menyn och lämnar ⋯-knappen vidare som trigger. *Move…*
+ * och dialogen tar sedan över fokus. *Pause*, *Back to Inbox* och *Delete*
+ * har ingen mottagare som gör det, så de lämnar fokus på ⋯-knappen — annars
+ * faller det till `<body>` när menyns rad försvinner.
  */
 function pause() {
     const trigger = toggle.value;
 
     close(false);
+    trigger?.focus();
     emit('toggle', trigger);
 }
 
@@ -131,6 +140,7 @@ function inbox() {
     const trigger = toggle.value;
 
     close(false);
+    trigger?.focus();
     emit('inbox', trigger);
 }
 
@@ -138,6 +148,7 @@ function destroy() {
     const trigger = toggle.value;
 
     close(false);
+    trigger?.focus();
     emit('destroy', trigger);
 }
 
@@ -146,7 +157,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onOutside));
 </script>
 
 <template>
-    <div v-if="canUpdate || canDelete" ref="root" class="relative" @keydown="onKeydown">
+    <div v-if="canUpdate || canDelete" ref="root" class="relative ml-auto" @keydown="onKeydown">
         <button
             ref="toggle"
             type="button"

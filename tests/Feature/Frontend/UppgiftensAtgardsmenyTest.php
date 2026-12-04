@@ -47,6 +47,13 @@ it('behåller bara navigeringen i raden och sätter menyn sist', function () {
     expect(strpos($vy, '<ScheduleActionMenu'))
         ->toBeGreaterThan(strpos($vy, ':href="back"'))
         ->toBeGreaterThan(strpos($vy, ':href="taskHref"'));
+
+    // Radens villkor skickas vidare som de är — menyn har inga egna kopior.
+    preg_match('#<ScheduleActionMenu\b[^>]*>#s', $vy, $meny);
+    expect($meny)->not->toBeEmpty('ScheduleActionMenu saknas i ScheduleActions.vue');
+    expect($meny[0])->toContain(':can-update="can.update"')
+        ->toContain(':can-delete="can.delete"')
+        ->toContain(':container-is-inbox="containerIsInbox"');
 });
 
 it('lägger handlingarna i menyn med dagens villkor', function () {
@@ -114,6 +121,12 @@ it('beter sig som ItemActionMenu: roller, Escape, pilar och klick utanför', fun
 
     // Varje rad stänger menyn först: fyra rader plus klicket utanför.
     expect(substr_count($meny, 'close(false);'))->toBe(5);
+
+    // *Move…* lämnar över till väljaren, som tar fokus. Pause, Back to Inbox
+    // och Delete har ingen mottagare som gör det — en avbruten
+    // `window.confirm` lämnar annars fokus på <body> — så de lämnar det på
+    // ⋯-knappen.
+    expect(substr_count($meny, 'trigger?.focus();'))->toBe(3);
 });
 
 it('skickar ⋯-knappen som trigger och frågar för varje rad när formuläret är osparat', function () {
