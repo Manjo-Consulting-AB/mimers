@@ -155,6 +155,26 @@ it('formaterar tvåfaktorns bekräftelsedatum i användarens format', function (
 });
 
 /*
+ * Ändringsloggen på /changelog skrev `entry.date` rått. Värdet är
+ * releasedagen som `Y-m-d` ur ChangelogFile, så en `en-US`-användare såg
+ * `2026-12-03` i stället för `12/3/2026` (ADR-0114 § 4). Här fästs att värdet
+ * går genom `formatDateOnly()` med formatet ur `useFormat()`, och att ett
+ * saknat datum blir en tom sträng.
+ */
+it('formaterar ändringsloggens releasedag i användarens format', function () {
+    $källa = formatIKodUtanKommentarer(
+        File::get(resource_path('js/pages/Changelog.vue')),
+    );
+
+    expect($källa)->toContain('const { formatLocale } = useFormat()')
+        ->and($källa)->toContain("formatDateOnly(entry.date, formatLocale) ?? ''")
+        ->and($källa)->not->toContain('{{ entry.date }}');
+
+    expect(formatIDatumKör("process.stdout.write(i.formatDateOnly('2026-12-03', 'en-US'));"))
+        ->toBe('12/3/2026');
+});
+
+/*
  * Versionens egenfält gick tidigare bara genom formatet när de var ja/nej;
  * tal och datum stod som råa lagrade strängar (punkt som decimaltecken och
  * `2026-12-02`) medan samma fält på itemets översikt följde formatet. Nu går

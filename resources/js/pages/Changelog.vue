@@ -1,6 +1,8 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
 import AppLayout from '../layouts/AppLayout.vue';
+import { formatDateOnly } from '../components/itemPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 defineOptions({ layout: AppLayout });
@@ -20,6 +22,8 @@ defineProps({
 });
 
 const { t } = useTranslations();
+// Sidan är publik: utan valt format gäller webbläsarens förval (ADR-0114 § 2).
+const { formatLocale } = useFormat();
 </script>
 
 <template>
@@ -46,7 +50,7 @@ const { t } = useTranslations();
         >
             <h2 class="text-xl font-semibold">
                 {{ entry.version }}
-                <span class="ml-2 text-sm font-normal text-slate-600">{{ entry.date }}</span>
+                <span class="ml-2 text-sm font-normal text-slate-600">{{ formatDateOnly(entry.date, formatLocale) ?? '' }}</span>
             </h2>
             <div class="help-content mt-3 text-left" v-html="entry.html" />
         </section>
