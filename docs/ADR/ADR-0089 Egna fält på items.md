@@ -1,6 +1,6 @@
 # ADR-0089 Egna fält på items
 
-**Status:** Antagen 2026-11-19 · Bygger vidare på [[ADR-0004 Fria taggar och kategorier]], [[ADR-0033 Produktens omfång]], [[ADR-0008 Soft delete och papperskorg]], [[ADR-0081 All lagrad data räknas mot kvoten]] och [[ADR-0087 MCP-server för agenter]] · Ändrar [[ADR-0088 Versionshistorik för items]] § Riktning 2 · Riktning 1 och 2 ändrade av [[ADR-0099 Kryssrutefält]] · Riktning 6 och 8 delvis ersatta av [[ADR-0101 Mallarna]] · Tillägg 2026-11-26: länkar i textfält · [[ADR-index]]
+**Status:** Antagen 2026-11-19 · Bygger vidare på [[ADR-0004 Fria taggar och kategorier]], [[ADR-0033 Produktens omfång]], [[ADR-0008 Soft delete och papperskorg]], [[ADR-0081 All lagrad data räknas mot kvoten]] och [[ADR-0087 MCP-server för agenter]] · Ändrar [[ADR-0088 Versionshistorik för items]] § Riktning 2 · Riktning 1 och 2 ändrade av [[ADR-0099 Kryssrutefält]] · Riktning 6 och 8 delvis ersatta av [[ADR-0101 Mallarna]] · Tillägg 2026-11-26: länkar i textfält · Tillägg 2026-12-04: serier · [[ADR-index]]
 
 Tonys beslut 2026-11-19, efter en diskussion samma dag. Det som står som *utformad av Claude* är detaljer som Claude satte när ADR:n skrevs och som Tony ännu inte har godkänt uttryckligen. Allt annat är Tonys.
 
@@ -129,6 +129,20 @@ Fält ärvs inte från ett item till dess barn. `parent`/`child` bär redan beh�
 - *Rita fältet som Markdown på servern:* ger fältet hela Markdown och ännu ett `v-html`.
 
 **Konsekvenser.** Issue 518 i [[M96 Länkar i fälten]]. Anteckningen ändras inte, den får bara ett prov.
+
+## Tillägg 2026-12-04: serier
+
+**Kontext.** Typen är text, tal, datum eller ja/nej, och ett eget fält har ett enda värde per item. Användaren vill följa ett tal över tid — motortimmar, lagersaldo, portföljvärde — utan att skriva över värdet.
+
+**Tonys beslut (2026-12-04):** en femte typ, `series`.
+
+- Typen `series` läggs till utöver text, tal, datum och ja/nej. Serien är tal med en tidpunkt, och rubriken bär enheten som för talfälten.
+
+**Utformat av Claude:**
+
+- Undantag från § Riktning 8: serien får egna verktyg, `series_record` och `series_list`, eftersom ett serievärde inte kan skrivas med ett enda värde i `fields`.
+
+Värdena ligger i `item_field_point`, och seriens senaste värde speglas i `item_field_value`. Se [[ADR-0115 Seriefält]].
 
 ## Om att ändra ett beslut
 

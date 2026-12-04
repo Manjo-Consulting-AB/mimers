@@ -68,10 +68,12 @@ Ett fält som användaren har definierat: en rubrik och en typ. Gäller alla ite
 | container_id | FK → container | Satt även för ett items egna fält |
 | item_id | FK → item NULL | `NULL` för containerns fält, satt för ett items egna |
 | label | VARCHAR(100) | Unik utan hänsyn till skiftläge bland fälten som syns på ett item. Prövas i applikationen |
-| type | VARCHAR(10) | `text` \| `number` \| `date` \| `boolean`, med CHECK-villkor. Låst när fältet har värden |
+| type | VARCHAR(10) | `text` \| `number` \| `date` \| `boolean` \| `series`, med CHECK-villkor. Låst när fältet har värden |
 | position | INT | Ordningen bland containerns fält, eller bland itemets egna |
 | billed_account_id | FK → account | Se [[Planer och kvoter]] § usage_counter |
 | deleted_at | | Papperskorgen, som `category` |
+
+En serie har sina värden i `item_field_point`, se [[ADR-0115 Seriefält]].
 
 Index: `(container_id, item_id, deleted_at, position)`, `(item_id, deleted_at)`.
 
@@ -96,6 +98,29 @@ Ett items värde i ett fält. En rad per item och fält, och ett tomt värde har
 UNIQUE `(item_id, item_field_id)`. Index: `(item_field_id, value_number)`, `(item_field_id, value_date)`, `(item_field_id, value_boolean)` för filter och sortering. FULLTEXT på `value_text`.
 
 Ingen `deleted_at`. Ett tömt värde är bara borta, som text som suddas ut, och versionshistoriken fångar det. Värdena i ett fält som ligger i papperskorgen syns inte och kommer tillbaka med fältet.
+
+Raden för ett seriefält speglar seriens senaste värde i `value_number`, med `value_date` tom. Den skrivs om vid varje skrivning i serien och skrivs aldrig direkt, se [[ADR-0115 Seriefält]] § 6.
+
+### item_field_point
+
+Ett värde i en serie: en rad per item, fält och tidpunkt. Seriens värden ligger här i stället för i `item_field_value`, som bara bär det senaste. Se [[ADR-0115 Seriefält]] § 5.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id, ulid | | `ulid` adresserar värdet i REST, MCP och webben |
+| item_id | FK → item, CASCADE | |
+| item_field_id | FK → item_field, CASCADE | |
+| recorded_at | TIMESTAMP | Värdets tidpunkt i UTC, med sekunder |
+| value | DECIMAL(20,6) | Aldrig flyttal, som `item_field_value.value_number` |
+| note | VARCHAR(255) NULL | Frivillig, räknas som fritext i kvoten |
+| billed_account_id | FK → account | Som `item_field_value` |
+| created_at, updated_at | | |
+
+UNIQUE `(item_field_id, item_id, recorded_at)`, som också är indexet för att läsa serien i ordning.
+
+Ingen `deleted_at`, som för `item_field_value`. Ett borttaget värde är borta, och händelseloggen bär det, se [[ADR-0115 Seriefält]] § 8.
+
+Högst 10 000 värden per item och fält (`fields.max_points_per_series`). En skrivning över gränsen avvisas med 422 `field.limit_reached`, med gränsen och värdet i `data`. Att ersätta ett befintligt värde räknas inte som ett nytt. Se [[ADR-0115 Seriefält]] § 9.
 
 ## container_template
 
@@ -319,6 +344,6 @@ Byggs mot Laravel Scout med databasdrivern i MVP, se [[ADR-0012 Sök]]. Men det 
 - efter uppgiftsstatus och förfallodatum, se [[Scheman och uppgifter]]
 - efter utlåningsstatus
 - fritext över namn, beskrivning och textfältens värden
-- efter ett fälts värde: lika med för text och ja/nej, intervall för tal och datum
+- efter ett fälts värde: lika med för text och ja/nej, intervall för tal och datum. En serie filtreras och sorteras på senaste värdet, som ett tal
 
 MariaDB FULLTEXT saknar svensk stemming — "batteri" hittar inte "batterier". Accepterat i MVP, löses av Meilisearch när det finns en VPS.

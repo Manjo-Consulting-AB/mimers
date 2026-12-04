@@ -274,6 +274,17 @@ En MCP-agent får veta att det finns ett tak först när den slår i det: `agent
 
 *Byggs som issue 578 (#1987) och 579 (#1988) i [[M116 Agenten känner sina gränser]].*
 
+## Tillägg 2026-12-04: serier
+
+Ett seriefält ([[ADR-0115 Seriefält]]) kan inte skrivas med ett enda värde i `fields`, så serien får egna verktyg. Det är ett undantag från [[ADR-0089 Egna fält på items]] § Riktning 8, som annars inte ger värdena egna verktyg.
+
+**Utformat av Claude:**
+
+- `series_record` skriver ett värde. Parametrarna är `item`, `field`, `value`, en frivillig `note` och en frivillig `at` (ISO 8601, med eller utan klockslag). Med `point` (ett värdes `ulid`) ändras det värdet, och `value: null` tar bort det.
+- `series_list` läser serien i tidsordning, med `ulid` och tidpunkt per värde och frivilliga `from` och `to`.
+- *Ett borttaget värde räknas inte mot raderingstaket* och ger ingen notis enligt § Riktning 8. Att skriva över ett värde förstör lika mycket, och båda finns i händelseloggen. Se [[ADR-0115 Seriefält]] § 10.
+- Verktygen läggs bara till, så § Riktning 15 kräver ingen avvecklingstid.
+
 ## Frågorna från diskussionen och var de besvaras
 
 Alla är besvarade 2026-11-18. 1b besvaras i [[ADR-0088 Versionshistorik för items]], utom relationer som tas bort.
