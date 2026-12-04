@@ -45,6 +45,14 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * och rubriken är *Next due date*. Ett obligatoriskt fält som ser valfritt ut
  * är ett 422 användaren inte förstår.
  *
+ * **Ett nytt formulär förifyller dagens datum först när typen blir
+ * återkommande** (M123 · issue 2082 § Beslut 1–3). `none` börjar med ett tomt
+ * fält, och `fixed`/`interval` fyller i webbläsarens lokala dag om fältet är
+ * tomt. Ett automatiskt ifyllt datum som står orört töms när användaren byter
+ * tillbaka till `none`; ett datum användaren själv valt står kvar. Redigeringen
+ * fyller varken i eller tömmer — där är fältet redan förifyllt med schemats
+ * eller förekomstens datum (Beslut 3).
+ *
  * **Datumet är frivilligt för en engångsuppgift** (M26 · issue 236 § Beslut 1,
  * [[ADR-0052 Uppgifternas listor och uppgifter utan datum]] § 3).
  * `StoreScheduleRequest`/`UpdateScheduleRequest` kräver det bara för `fixed`
@@ -240,13 +248,64 @@ form.transform((data) => {
 /* Menyn ovanför formuläret frågar innan den kastar osparade ändringar (issue 1159). */
 watch(() => form.isDirty, (dirty) => emit('dirty', dirty), { immediate: true });
 
+/*
+ * Dagens datum i webbläsarens LOKALA dag, som `YYYY-MM-DD` — samma format
+ * fältet redan har (M123 · issue 2082 § Beslut 5). `toISOString()` räknar i
+ * UTC och ger därför fel dag nära midnatt; `getFullYear()`/`getMonth()`/
+ * `getDate()` läser den lokala kalendern.
+ */
+function localToday() {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    return `${now.getFullYear()}-${month}-${day}`;
+}
+
+/*
+ * Det datum formuläret självt fyllde i, om det står kvar orört (Beslut 2).
+ * `null` betyder att användaren har valt eller ändrat datumet — då får ett
+ * byte tillbaka till `none` inte tömma fältet.
+ */
+let autoFilledAnchor = null;
+
+/*
+ * Förifyllningen gäller bara ett NYTT formulär (Beslut 1 och 3): en
+ * engångsuppgift får aldrig ett datum av sig själv, och redigeringen varken
+ * fyller i eller tömmer. Väljer användaren `fixed` eller `interval` med ett
+ * tomt fält fylls dagens lokala datum i; byter hen tillbaka till `none` töms
+ * fältet bara om det ifyllda datumet står kvar orört (Beslut 2).
+ */
 watch(() => form.recurrence_type, (type) => {
+    if (props.schedule === null) {
+        if (type === 'none') {
+            if (autoFilledAnchor !== null && form.anchor_date === autoFilledAnchor) {
+                form.anchor_date = '';
+                autoFilledAnchor = null;
+            }
+        } else if (form.anchor_date === '' || form.anchor_date === null) {
+            autoFilledAnchor = localToday();
+            form.anchor_date = autoFilledAnchor;
+        }
+    }
+
     if (type !== 'none') {
         return;
     }
 
     form.interval_unit = null;
     form.interval_count = null;
+});
+
+/*
+ * En ändring användaren gör själv tar över det automatiska datumet (Beslut 2).
+ * När formuläret självt skriver fältet är värdet identiskt med
+ * `autoFilledAnchor`, och flaggan står kvar.
+ */
+watch(() => form.anchor_date, (datum) => {
+    if (autoFilledAnchor !== null && datum !== autoFilledAnchor) {
+        autoFilledAnchor = null;
+    }
 });
 
 const interval = computed(() => form.recurrence_type !== 'none');

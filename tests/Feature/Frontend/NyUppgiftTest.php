@@ -287,6 +287,46 @@ it('en uppgift utan plats hamnar i inboxen utan lista', function () {
 });
 
 /*
+ * Klart när: en engångsuppgift (`none`) utan datum kan sparas, och en `fixed`-
+ * eller `interval`-uppgift utan datum kan inte det (M123 · issue 2082).
+ *
+ * Regeln är serverns — `anchor_date` är frivillig för `none` och obligatorisk
+ * för de återkommande typerna (StoreScheduleRequest, ADR-0052 § 3) — och
+ * formuläret speglar den. Provet ligger här för att fånga att en tom
+ * engångsuppgift verkligen går hela vägen ned utan datum.
+ */
+it('sparar en engångsuppgift utan datum men inte en återkommande', function () {
+    withoutVite();
+
+    [$person, , $container] = nyuppgiftKontext();
+    $item = nyuppgiftItem($container);
+    $url = "/containers/{$container->ulid}/items/{$item->ulid}/schedules";
+
+    actingAs($person)->post($url, [
+        'title' => 'Ring leverantören',
+        'recurrence_type' => 'none',
+        'gtd_list' => 'next',
+    ])->assertRedirect("/containers/{$container->ulid}/items/{$item->ulid}");
+
+    $schema = Schedule::query()->sole();
+
+    expect($schema->recurrence_type)->toBe('none')
+        ->and($schema->anchor_date)->toBeNull()
+        ->and($schema->openOccurrence()->sole()->due_at)->toBeNull();
+
+    foreach (['fixed', 'interval'] as $typ) {
+        actingAs($person)->post($url, [
+            'title' => 'Utan startpunkt',
+            'recurrence_type' => $typ,
+            'interval_unit' => 'month',
+            'interval_count' => 1,
+        ])->assertSessionHasErrors('anchor_date');
+    }
+
+    expect(Schedule::query()->count())->toBe(1);
+});
+
+/*
  * Klart när: en uppgift med plats hamnar på itemet med next.
  *
  * Beslut 1 och ADR-0054 § 5: den befintliga ruttens svar är oförändrat, och
