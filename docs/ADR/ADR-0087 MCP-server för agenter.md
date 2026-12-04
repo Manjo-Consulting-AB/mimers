@@ -278,7 +278,7 @@ En MCP-agent får veta att det finns ett tak först när den slår i det: `agent
 
 Ett seriefält ([[ADR-0115 Seriefält]]) kan inte skrivas med ett enda värde i `fields`, så serien får egna verktyg. Det är ett undantag från [[ADR-0089 Egna fält på items]] § Riktning 8, som annars inte ger värdena egna verktyg.
 
-**Tonys beslut (2026-12-04):** serien får två verktyg.
+**Utformat av Claude:**
 
 - `series_record` skriver ett värde. Parametrarna är `item`, `field`, `value`, en frivillig `note` och en frivillig `at` (ISO 8601, med eller utan klockslag). Med `point` (ett värdes `ulid`) ändras det värdet, och `value: null` tar bort det.
 - `series_list` läser serien i tidsordning, med `ulid` och tidpunkt per värde och frivilliga `from` och `to`.

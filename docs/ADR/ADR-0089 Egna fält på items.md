@@ -137,6 +137,9 @@ Fält ärvs inte från ett item till dess barn. `parent`/`child` bär redan beh�
 **Tonys beslut (2026-12-04):** en femte typ, `series`.
 
 - Typen `series` läggs till utöver text, tal, datum och ja/nej. Serien är tal med en tidpunkt, och rubriken bär enheten som för talfälten.
+
+**Utformat av Claude:**
+
 - Undantag från § Riktning 8: serien får egna verktyg, `series_record` och `series_list`, eftersom ett serievärde inte kan skrivas med ett enda värde i `fields`.
 
 Värdena ligger i `item_field_point`, och seriens senaste värde speglas i `item_field_value`. Se [[ADR-0115 Seriefält]].
