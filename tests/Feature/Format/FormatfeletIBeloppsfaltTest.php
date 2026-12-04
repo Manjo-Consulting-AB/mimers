@@ -1,0 +1,125 @@
+<?php
+
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Lang;
+
+/*
+ * Issue 615 · M122 · Felet i beloppsfältet följer formatet — se
+ * [[ADR-0114 Format för tal och datum]] § 6.
+ *
+ * Sedan issue 2036 avvisar webben själv ett belopp där formatets
+ * tusentalsavgränsare står fel. Den här issuen ger avvisningen en egen
+ * mening: `error.cost.amount_format_invalid` säger hur beloppet ska skrivas
+ * i användarens eget format, med `:example` räknat av
+ * `formatAmountExample()` i useFormat.js. `cost.amount_invalid` står kvar
+ * oförändrad för servern, REST och MCP, som godtar både punkt och komma.
+ *
+ * Exemplet prövas mot samma funktion klienten anropar — renderingen i
+ * webbläsaren går inte att pröva här, och formateringen är ren funktion.
+ * Formulärens anrop är en källkodsregel, som grannfilerna.
+ *
+ * Hjälparna har prefixet `formatfel` — Pest delar namnrymd mellan
+ * testfilerna.
+ */
+
+/** Kör en snutt mot useFormat.js i node och returnerar det den skriver ut. */
+function formatfelKör(string $skript): string
+{
+    $kod = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const m = await import(pathToFileURL('
+            .json_encode(resource_path('js/composables/useFormat.js'), JSON_UNESCAPED_SLASHES).').href);',
+        $skript,
+    ]);
+
+    $rader = [];
+    $status = 0;
+
+    exec('node --input-type=module -e '.escapeshellarg($kod).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    return trim(implode("\n", $rader));
+}
+
+/** Exempelbeloppet 1200,50 skrivet i ett format. */
+function formatfelExempel(string $locale): string
+{
+    $svar = formatfelKör(
+        'process.stdout.write(JSON.stringify(m.formatAmountExample('
+        .json_encode($locale).')));'
+    );
+
+    $varde = json_decode($svar, true);
+
+    return is_string($varde) ? $varde : '';
+}
+
+/** Källkoden med kommentarer borta, som grannprovets hjälpare. */
+function formatfelKod(string $sokvag): string
+{
+    $kod = File::get(resource_path("js/{$sokvag}"));
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', $kod);
+    $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
+
+    return (string) preg_replace('#^[ \t]*//.*$#m', '', $kod);
+}
+
+// --- meningen --------------------------------------------------------------
+
+/*
+ * Klart när: `error.cost.amount_format_invalid` finns med en `:example`-
+ * parameter, och `error.cost.amount_invalid` är oförändrad.
+ */
+it('har en egen mening för formatfelet med platshållaren :example', function () {
+    expect(Lang::get('ui.error.cost.amount_format_invalid', ['example' => '1200.50'], 'en'))
+        ->toBe("The amount doesn't match your number format. Write it as 1200.50.")
+        ->and(Lang::get('ui.error.cost.amount_format_invalid', ['example' => '1200,50'], 'en'))
+        ->toBe("The amount doesn't match your number format. Write it as 1200,50.");
+});
+
+it('lämnar serverns mening för ett belopp som inte är ett tal', function () {
+    expect(Lang::get('ui.error.cost.amount_invalid', [], 'en'))
+        ->toBe('The amount is not a number. Write it as 1200.50 or 1200,50.');
+});
+
+// --- exemplet --------------------------------------------------------------
+
+/*
+ * Klart när: exemplet blir `1200.50` för `en-US` och `1200,50` för `sv-SE`
+ * och `de-DE`. Det räknas av `formatAmountForInput()` i useFormat.js, med
+ * två decimaler oberoende av formulärets valuta.
+ */
+it('skriver 1200,50 i användarens format', function () {
+    expect(formatfelExempel('en-US'))->toBe('1200.50')
+        ->and(formatfelExempel('sv-SE'))->toBe('1200,50')
+        ->and(formatfelExempel('de-DE'))->toBe('1200,50');
+});
+
+// --- formulären ------------------------------------------------------------
+
+/*
+ * Klart när: `33100,00` i skapaformuläret och i redigeringen visar
+ * "… Write it as 1200.50." för `en-US`, och ett ogiltigt antal visar samma
+ * text under antalsfältet. Båda formulären ställer den nya meningen med
+ * exemplet ur formatfunktionen.
+ */
+it('använder den nya meningen och exemplet i skapaformuläret', function () {
+    $form = formatfelKod('components/TransactionForm.vue');
+
+    expect($form)->toContain("t('error.cost.amount_format_invalid', { example: formatAmountExample() })")
+        ->and($form)->toContain("form.setError('amount',")
+        ->and($form)->toContain("form.setError('quantity',");
+
+    // Den gamla meningen hör till servern och REST; webben använder den inte.
+    expect($form)->not->toContain('error.cost.amount_invalid');
+});
+
+it('använder den nya meningen och exemplet i redigeringen', function () {
+    $vy = formatfelKod('components/ItemCostSection.vue');
+
+    expect($vy)->toContain("editForm.setError('amount', t('error.cost.amount_format_invalid', { example: formatAmountExample() }))")
+        ->and($vy)->toContain("editForm.setError('quantity', t('error.cost.amount_format_invalid', { example: formatAmountExample() }))");
+
+    expect($vy)->not->toContain('error.cost.amount_invalid');
+});

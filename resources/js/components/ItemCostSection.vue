@@ -155,7 +155,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
-const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, parseAmount, formatAmountForInput, formatQuantityForInput } = useFormat();
+const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, parseAmount, formatAmountForInput, formatAmountExample, formatQuantityForInput } = useFormat();
 
 /*
  * Itemets EGNA bilagor ur sidans `attachments` (issue 572 · [[ADR-0109
@@ -567,7 +567,7 @@ function patchBody(cost) {
         // stannar i webbläsaren ([[ADR-0114 Format för tal och datum]] § 6).
         // Tomt fält ger `null` och är en riktig ändring — det rensar antalet.
         if (quantity === null && editForm.quantity !== '') {
-            editForm.setError('quantity', t('error.cost.amount_invalid'));
+            editForm.setError('quantity', t('error.cost.amount_format_invalid', { example: formatAmountExample() }));
 
             return null;
         }
@@ -586,7 +586,7 @@ function patchBody(cost) {
         // Ogiltigt belopp: formuläret skickas inte, och fältet visar felet
         // som servern annars hade fått gissa sig till.
         if (body.amount === null) {
-            editForm.setError('amount', t('error.cost.amount_invalid'));
+            editForm.setError('amount', t('error.cost.amount_format_invalid', { example: formatAmountExample() }));
 
             return null;
         }
