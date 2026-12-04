@@ -241,12 +241,14 @@ function groupSeparator(locale) {
  *    `MinorUnits` godtar komma som decimaltecken.
  * 3. Formatets decimaltecken blir punkt. Det andra av punkt och komma godtas
  *    också som decimaltecken, om det inte är formatets tusentalsavgränsare.
- * 4. Det som blev kvar måste vara ett tal. Ett tomt fält är fortsatt en
- *    giltig tom sträng, men `abc`, `12,,5` och `1.200,50` i ett format där
- *    kommat är decimaltecken avvisas här — servern läser komma som
- *    decimaltecken och skulle annars spara en gissning. Ett tal med för
- *    många decimaler, som `1200,505`, är fortfarande ett tal och får
- *    serverns egen text.
+ * 4. Det som blev kvar måste vara ett tal. En inledande eller avslutande
+ *    decimalavgränsare med siffror godtas och normaliseras (`.5` → `0.5`,
+ *    `5.` → `5`), så att ett antal som gick att spara före webbens egen
+ *    avvisning inte stoppas här. Ett tomt fält är fortsatt en giltig tom
+ *    sträng, men `abc`, `12,,5` och `1.200,50` i ett format där kommat är
+ *    decimaltecken avvisas här — servern läser komma som decimaltecken och
+ *    skulle annars spara en gissning. Ett tal med för många decimaler, som
+ *    `1200,505`, är fortfarande ett tal och får serverns egen text.
  *
  * `locale` går att skicka in så att reglerna kan prövas i node utan en
  * webbläsare, precis som `resolveFormatLocale()`.
@@ -293,7 +295,25 @@ export function parseAmount(text, locale = currentFormatLocale()) {
         return '';
     }
 
-    return /^-?\d+(\.\d+)?$/u.test(value) ? value : null;
+    // En inledande eller avslutande decimalavgränsare med siffror är ett tal
+    // som gick att spara före den här kontrollen: `.5` skrivs `0.5` och `5.`
+    // skrivs `5`, samma form `MinorUnits` tar emot. Utan siffror — `.`, `,`
+    // eller `-` — är texten fortfarande inget tal.
+    if (! /^-?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(value)) {
+        return null;
+    }
+
+    if (value.startsWith('.')) {
+        value = `0${value}`;
+    } else if (value.startsWith('-.')) {
+        value = `-0${value.slice(1)}`;
+    }
+
+    if (value.endsWith('.')) {
+        value = value.slice(0, -1);
+    }
+
+    return value;
 }
 
 /**

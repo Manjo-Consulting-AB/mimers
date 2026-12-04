@@ -142,6 +142,28 @@ it('lämnar tomt fält och tal med för många decimaler till servern', function
         ->and(formatfelTolka('', 'en-US'))->toBe('');
 });
 
+/*
+ * En inledande eller avslutande decimalavgränsare med siffror är ett tal som
+ * gick att spara före webbens egen avvisning — antalsfältet prövas av
+ * serverns `numeric` och `decimal:0,6` — och normaliseras till den form
+ * servern läser: `.5` → `0.5`, `5.` → `5`.
+ */
+it('normaliserar ett tal med inledande eller avslutande decimaltecken', function () {
+    expect(formatfelTolka('.5', 'en-US'))->toBe('0.5')
+        ->and(formatfelTolka('5.', 'en-US'))->toBe('5')
+        ->and(formatfelTolka(',5', 'sv-SE'))->toBe('0.5')
+        ->and(formatfelTolka('5,', 'sv-SE'))->toBe('5')
+        ->and(formatfelTolka('-.5', 'en-US'))->toBe('-0.5');
+});
+
+/* Utan siffror finns inget tal att normalisera, och texten avvisas. */
+it('avvisar ensamt decimaltecken och ensamt minustecken', function () {
+    expect(formatfelTolka('.', 'en-US'))->toBeNull()
+        ->and(formatfelTolka(',', 'sv-SE'))->toBeNull()
+        ->and(formatfelTolka('-', 'en-US'))->toBeNull()
+        ->and(formatfelTolka('12..5', 'en-US'))->toBeNull();
+});
+
 // --- formulären ------------------------------------------------------------
 
 /*
