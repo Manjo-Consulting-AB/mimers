@@ -178,7 +178,9 @@ defineExpose({ open });
                         :href="transactionsHref"
                         class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-accent hover:underline"
                     >
-                        <span class="font-medium">{{ transaction.description }}</span>
+                        <!-- Beskrivningen är frivillig (issue 606 · ADR-0114
+                             § 8): utan den ritas ingenting i dess ställe. -->
+                        <span v-if="transaction.description" class="font-medium">{{ transaction.description }}</span>
                         <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
                         <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
                     </Link>

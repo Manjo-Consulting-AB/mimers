@@ -5361,6 +5361,9 @@ return [
             'destroy_confirm' => 'The row is removed. Continue?',
 
             'form_incurred_on' => 'Date',
+            // Issue 606 · ADR-0114 § 8: the date is optional, and the server
+            // uses today when it is left empty.
+            'form_incurred_on_hint' => 'Today if left empty',
             'form_amount' => 'Amount',
             'form_currency' => 'Currency',
             'form_description' => 'Description',

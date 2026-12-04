@@ -28,6 +28,11 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * ([[ADR-0016 Kostnadsregistrering]]) leder hit med `?incurred_on=YYYY-MM-DD`.
  * En sträng som inte är ett datum ignoreras, och fältet står tomt.
  *
+ * **Datumet och beskrivningen är frivilliga** (issue 606 · [[ADR-0114 Format
+ * för tal och datum]] § 8). Ett tomt datum skickas inte, och servern daterar
+ * raden idag i användarens tidszon; hjälptexten under fältet säger det.
+ * Beskrivningen skickas som `null` när den är tom.
+ *
  * **Leverantörerna är en OPTIONAL prop** (`costSuppliers`), hämtad med en
  * partiell omladdning när formuläret ritas och om efter varje skrivning — en
  * skrivning är en vanlig besökning och bär inte en optional prop.
@@ -195,6 +200,17 @@ function submit() {
             body.amount = parseAmount(data.amount);
             body.quantity = parseAmount(data.quantity);
 
+            // Ett tomt datum skickas inte alls ([[ADR-0114 Format för tal och
+            // datum]] § 8): servern sätter dagens datum i användarens tidszon.
+            if (body.incurred_on === '') {
+                delete body.incurred_on;
+            }
+
+            // En tom beskrivning lagras som `NULL` (ADR-0114 § 8).
+            if (typeof body.description === 'string' && body.description.trim() === '') {
+                body.description = null;
+            }
+
             // Utan itemets bilagor — containerns kostnadsflik — skickas ingen
             // lista alls, och då rör servern inte kopplingarna (ADR-0109
             // § Riktning 10).
@@ -273,9 +289,18 @@ function submit() {
             <UiInput
                 id="cost-incurred-on"
                 v-model="form.incurred_on"
-                :described-by="describedBy"
+                :described-by="[describedBy, 'cost-incurred-on-hint'].filter(Boolean).join(' ')"
                 type="date"
             />
+
+            <!--
+                Hjälptexten säger vad ett tomt datum blir (issue 606 ·
+                [[ADR-0114 Format för tal och datum]] § 8). Den binds in i
+                `aria-describedby`, så skärmläsaren läser den med fältet.
+            -->
+            <p id="cost-incurred-on-hint" class="text-meta text-ink-muted">
+                {{ t('item.cost.form_incurred_on_hint') }}
+            </p>
         </FormField>
 
         <FormField

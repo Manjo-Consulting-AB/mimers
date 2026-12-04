@@ -50,6 +50,8 @@ const props = defineProps({
      * item: {ulid, name}, attachments: [{ulid, filename, kind}]}`.
      * `supplier` är nullbar och ritas då inte alls, och `attachments` är de
      * levande bilagorna — en tom lista ritar ingenting (issue 573).
+     * `description` är nullbar sedan issue 605 — en rad utan beskrivning
+     * ritar ingen text i cellen (issue 606).
      */
     rows: { type: Array, required: true },
     /*
@@ -142,7 +144,14 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
                     En transaktion utan bilagor ser ut som förut.
                 -->
                 <td :class="['py-1 pr-4 text-body text-ink', wrap]">
-                    <span class="block">{{ row.description }}</span>
+                    <!--
+                        Beskrivningen är frivillig (issue 606 · [[ADR-0114
+                        Format för tal och datum]] § 8): saknas den ritas
+                        ingenting i dess ställe — varken motparten, ett streck
+                        eller typen. Cellen står kvar, så radens höjd bärs av
+                        datumet, itemet och beloppet som förut.
+                    -->
+                    <span v-if="row.description" class="block">{{ row.description }}</span>
 
                     <span
                         v-if="(row.attachments ?? []).length > 0"
