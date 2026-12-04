@@ -125,8 +125,11 @@ it('redigeringens meny har Back to the task men ingen Edit', function () {
 
     expect($meny)->toContain("t('item.schedule.back_to_task')");
 
-    // Move…, Back to Inbox och Delete ritas i båda lägena.
-    expect($meny)->toContain('v-if="can.delete && !containerIsInbox"')
+    // Move…, Back to Inbox och Delete ritas i ⋯-menyn (issue 612), i båda
+    // lägena. Villkoren är de knapparna hade på raden.
+    $atgarder = menyKod('resources/js/components/ScheduleActionMenu.vue');
+
+    expect($atgarder)->toContain('v-if="canDelete && ! containerIsInbox"')
         ->toContain("t('item.schedule.move')")
         ->toContain("t('item.schedule.destroy')");
 });
@@ -163,11 +166,18 @@ it('frågar med inline_create.discard före varje handling när dirty är sann',
     expect($meny)->toContain("function ask(run, trigger = null) {\n    if (! props.dirty) {\n        run();");
     expect($meny)->toContain('confirming.value = true;');
 
-    // Varje länk och handling går genom ask()/guardLink().
+    // Varje rad i raden och i ⋯-menyn går genom ask()/guardLink(). Menyns
+    // rader lämnar över till en handler som anropar ask() med ⋯-knappen som
+    // trigger (issue 612).
+    expect($meny)->toContain('@toggle="onToggle"')
+        ->toContain('@move="onMove"')
+        ->toContain('@inbox="onInbox"')
+        ->toContain('@destroy="onDestroy"');
+
     foreach (['toggle', 'toInbox', 'destroy'] as $handling) {
-        expect($meny)->toContain("@click=\"ask({$handling}, \$event.currentTarget)\"");
+        expect($meny)->toContain("ask({$handling}, trigger)");
     }
-    expect($meny)->toContain('@click="ask(() => openPicker($event.currentTarget), $event.currentTarget)"');
+    expect($meny)->toContain('ask(() => openPicker(trigger), trigger)');
     foreach (['back', 'editHref', 'taskHref'] as $lank) {
         expect($meny)->toContain("@click.capture=\"guardLink(\$event, {$lank})\"");
     }

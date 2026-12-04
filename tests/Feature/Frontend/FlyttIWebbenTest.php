@@ -220,13 +220,16 @@ it('flyttar en bilaga från itemets sida', function () {
  * felet ritas under knappen (`moveError`).
  */
 it('schemats sida har move bakom can.delete', function () {
-    // Knapparna bor i ScheduleActions.vue sedan issue 1159; Show.vue ritar komponenten.
+    // Raden bor i ⋯-menyn sedan issue 612; väljaren och rutten ligger kvar
+    // i ScheduleActions.vue, som Show.vue ritar.
     expect(File::get(resource_path('js/pages/Containers/Items/Schedules/Show.vue')))->toContain('<ScheduleActions');
-    $vy = File::get(resource_path('js/components/ScheduleActions.vue'));
+    $meny = File::get(resource_path('js/components/ScheduleActionMenu.vue'));
 
-    preg_match('/<button[^>]*@click="ask\(\(\) => openPicker\(\$event\.currentTarget\), \$event\.currentTarget\)"[^>]*>/s', $vy, $knapp);
-    expect($knapp)->not->toBeEmpty('flyttknappen (Move…) saknas i ScheduleActions.vue');
-    expect($knapp[0])->toContain('v-if="can.delete"');
+    preg_match('/<button[^>]*@click="move"[^>]*>/s', $meny, $knapp);
+    expect($knapp)->not->toBeEmpty('Move…-raden saknas i ScheduleActionMenu.vue');
+    expect($knapp[0])->toContain('v-if="canDelete"');
+
+    $vy = File::get(resource_path('js/components/ScheduleActions.vue'));
 
     expect($vy)->toContain('<ItemTargetPicker')
         ->and($vy)->toContain('/move')

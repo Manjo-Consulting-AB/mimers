@@ -5533,6 +5533,11 @@ return [
             'pause' => 'Pause',
             'resume' => 'Resume',
 
+            // Issue 612 (M123): de handlingar som ändrar uppgiften ligger i
+            // en ⋯-meny. Etiketten är menyns och knappens enda text — knappen
+            // visar bara ikonen.
+            'actions_menu' => 'More actions',
+
             // The pause is reversible and visible (decision 6): the row stays
             // in the list, greyed out, with this sentence.
             'paused' => 'Paused',

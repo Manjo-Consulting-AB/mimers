@@ -733,10 +733,12 @@ it('visar listan för en read-mottagare men ingen skrivyta, och nekar skrivandet
     expect(File::get(resource_path('js/components/ScheduleListSection.vue')))
         ->toContain('v-if="can.create"');
 
-    $vy = File::get(resource_path('js/components/ScheduleActions.vue'));
+    // Handlingarna ritas bakom samma flaggor som kontrollern prövar. Sedan
+    // issue 612 bor de i ⋯-menyn.
+    $meny = File::get(resource_path('js/components/ScheduleActionMenu.vue'));
 
-    expect($vy)->toContain('v-if="can.update"');
-    expect($vy)->toContain('v-if="can.delete"');
+    expect($meny)->toContain('v-if="canUpdate"');
+    expect($meny)->toContain('v-if="canDelete"');
 });
 
 /*

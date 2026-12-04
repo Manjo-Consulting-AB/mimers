@@ -78,6 +78,19 @@ const occurrenceDependencyRows = computed(() => occurrenceRows(props.occurrenceD
 
     <p class="mt-1 text-sm text-slate-600">{{ item.name }}</p>
 
+    <!-- Pausen är synlig även här (issue 612): samma märke och samma mening
+         som schemats sida använder, så att ett pausat schema går att känna
+         igen på båda ytorna. -->
+    <div v-if="! schedule.is_active" class="mt-2 flex flex-wrap items-center gap-3">
+        <span class="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+            {{ t('item.schedule.paused') }}
+        </span>
+    </div>
+
+    <p v-if="! schedule.is_active" class="mt-2 text-sm text-slate-600">
+        {{ t('item.schedule.paused_note') }}
+    </p>
+
     <ScheduleActions
         context="edit"
         :container="container"

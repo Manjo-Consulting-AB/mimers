@@ -250,20 +250,22 @@ it('en write-mottagare kan inte radera från schemats sida', function () {
  * den knappen och inte till Edit-länken intill, som bär samma `can.update`.
  */
 it('sidan ritar pausen och raderingen efter can', function () {
-    // Knapparna bor i ScheduleActions.vue sedan issue 1159; märket och meningen
-    // om pausen ligger kvar i Show.vue.
-    $vy = File::get(resource_path('js/components/ScheduleActions.vue'));
+    // Raderna bor i ⋯-menyn sedan issue 612; rutten och `window.confirm`
+    // ligger kvar i ScheduleActions.vue.
+    $meny = File::get(resource_path('js/components/ScheduleActionMenu.vue'));
 
-    preg_match('/<button\b[^>]*@click="ask\(toggle,[^"]*"[^>]*>/s', $vy, $paus);
-    expect($paus)->not->toBeEmpty('pausknappen (Pause/Resume) saknas i ScheduleActions.vue');
-    expect($paus[0])->toContain('v-if="can.update"');
+    preg_match('/<button\b[^>]*@click="pause"[^>]*>/s', $meny, $paus);
+    expect($paus)->not->toBeEmpty('Pause/Resume-raden saknas i ScheduleActionMenu.vue');
+    expect($paus[0])->toContain('v-if="canUpdate"');
 
-    preg_match('/<button\b[^>]*@click="ask\(destroy,[^"]*"[^>]*>/s', $vy, $radering);
-    expect($radering)->not->toBeEmpty('raderingsknappen saknas i ScheduleActions.vue');
-    expect($radering[0])->toContain('v-if="can.delete"');
+    preg_match('/<button\b[^>]*@click="destroy"[^>]*>/s', $meny, $radering);
+    expect($radering)->not->toBeEmpty('Delete-raden saknas i ScheduleActionMenu.vue');
+    expect($radering[0])->toContain('v-if="canDelete"');
 
     // Raderingen frågar innan den raderar, med meningens text ur `lang/` —
     // ingen sträng i JavaScript (Beslut 2, samma mönster som listan).
+    $vy = File::get(resource_path('js/components/ScheduleActions.vue'));
+
     expect($vy)->toContain('window.confirm')
         ->and($vy)->toContain("t('item.schedule.destroy_confirm')");
 
