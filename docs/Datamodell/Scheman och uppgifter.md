@@ -24,7 +24,7 @@ Noll eller flera per item. En livflotte har både treårig service och ett certi
 | interval_unit | VARCHAR(10) NULL | `day` \| `week` \| `month` \| `year` |
 | interval_count | SMALLINT UNSIGNED NULL | |
 | anchor_date | DATE NULL | Startpunkt för `fixed` |
-| lead_days | SMALLINT UNSIGNED | Hur många dagar innan förfall uppgiften dyker upp. Motsvarar OmniFocus defer. |
+| lead_days | SMALLINT UNSIGNED | Hur många dagar före förfallet påminnelsen skickas. Uppgiften syns i listorna oavsett. |
 | is_active | BOOLEAN | Pausad utan att raderas |
 | default_gtd_list | VARCHAR(10) NULL | `next` \| `someday` — förvalet för en ny förekomst. Sätts när uppgiften skapas på ett item eller bearbetas ur inboxen; null när schemat ligger i inboxen, se [[ADR-0054 Inboxen]] § 5 |
 | billed_account_id | FK → account | Kontot som betalar för radens byte mot kvoten. Se [[Planer och kvoter]] § usage_counter |
@@ -49,7 +49,7 @@ Skillnaden är inte kosmetisk och kan inte uttryckas med ett enda nästa-datum-f
 |---|---|---|
 | id, ulid | | |
 | schedule_id | FK | |
-| visible_from | DATE NULL | `due_at` minus `lead_days`. Innan detta syns uppgiften inte i todo-listan. Null när `due_at` är null. |
+| visible_from | DATE NULL | `due_at` minus `lead_days`. Dagen från vilken påminnelsen kan skickas; styr inte listorna. Null när `due_at` är null. |
 | due_at | DATE NULL | Null för en uppgift utan datum. Se [[ADR-0052 Uppgifternas listor och uppgifter utan datum]] § 3 |
 | status | VARCHAR(20) | `open` \| `in_progress` \| `completed` \| `skipped` |
 | gtd_list | VARCHAR(10) NULL | `next` \| `waiting` \| `someday`, eller null när förekomsten ligger i inboxen. Se [[ADR-0054 Inboxen]] § 5 |
@@ -114,13 +114,12 @@ Läser **förekomster**, aldrig items:
 
 ```
 aktiv (status = 'open' eller 'in_progress')
-AND visible_from <= användarens idag (`User::today()`)
 AND containern är åtkomlig för användaren
 AND inga öppna beroenden
 ORDER BY due_at
 ```
 
-`idag` är användarens kalenderdag och inte serverns; se [[ADR-0044 Användarens dag]] § Beslut 1.
+`visible_from` är inte ett villkor sedan M24 (issue 698): en öppen förekomst syns i listorna från att den skapas. Bara notiserna frågar efter det, genom `ScheduleOccurrence::scopeVisibleToday()`. Där är `idag` användarens kalenderdag och inte serverns; se [[ADR-0044 Användarens dag]] § Beslut 1.
 
 Systemet är kraftigt säsongsbetonat — i april förfaller allting samtidigt. Det påverkar notisstrategin, se veckosammanfattningen i [[Notiser]].
 
