@@ -100,7 +100,7 @@ final class CountedRows
                 ->join('schedule', 'schedule.id', '=', 'schedule_occurrence.schedule_id')
                 ->join('item', 'item.id', '=', 'schedule.item_id')
                 ->join('container', 'container.id', '=', 'item.container_id'),
-            'schedule', 'loan', 'item_version', 'item_field_value' => $query
+            'schedule', 'loan', 'item_version', 'item_field_value', 'item_field_point' => $query
                 ->join('item', 'item.id', '=', "{$table}.item_id")
                 ->join('container', 'container.id', '=', 'item.container_id'),
             default => $query->join('container', 'container.id', '=', "{$table}.container_id"),

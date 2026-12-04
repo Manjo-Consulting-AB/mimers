@@ -229,8 +229,10 @@ class PurgeContent
             // tabellerna: `forceDelete()` på en byggare och `DB::table()`
             // känner inga modellhändelser.
             MetadataLedger::releaseWhere('item_field_value', fn (Builder $query) => $query->where('item.id', $itemId));
+            MetadataLedger::releaseWhere('item_field_point', fn (Builder $query) => $query->where('item.id', $itemId));
             MetadataLedger::releaseWhere('item_field', fn (Builder $query) => $query->where('item_field.item_id', $itemId));
 
+            DB::table('item_field_point')->where('item_id', $itemId)->delete();
             DB::table('item_field_value')->where('item_id', $itemId)->delete();
             DB::table('item_field')->where('item_id', $itemId)->delete();
 
@@ -306,10 +308,15 @@ class PurgeContent
                 fn (Builder $query) => $query->where('item_field_value.item_field_id', $fieldId),
             );
             MetadataLedger::releaseWhere(
+                'item_field_point',
+                fn (Builder $query) => $query->where('item_field_point.item_field_id', $fieldId),
+            );
+            MetadataLedger::releaseWhere(
                 'item_field',
                 fn (Builder $query) => $query->where('item_field.id', $fieldId),
             );
 
+            DB::table('item_field_point')->where('item_field_id', $fieldId)->delete();
             DB::table('item_field_value')->where('item_field_id', $fieldId)->delete();
 
             $field->forceDelete();

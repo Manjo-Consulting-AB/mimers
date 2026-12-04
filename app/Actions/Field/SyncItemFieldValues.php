@@ -73,6 +73,14 @@ class SyncItemFieldValues
                 throw ApiException::make('field.not_applicable', ['field' => $ulid], 422);
             }
 
+            // Ett seriefält skrivs genom sina egna rutter, aldrig som ett
+            // enskilt värde i `fields` ([[ADR-0115 Seriefält]] § 6). Gäller
+            // PATCH av itemet, skapandet i REST och webben samt MCP:s
+            // `items_create`/`items_update`.
+            if ($field->type === 'series') {
+                throw ApiException::make('field.series_points_only', ['field' => $ulid], 422);
+            }
+
             $value = $entry['value'] ?? null;
             $row = $rows->get($field->id);
 

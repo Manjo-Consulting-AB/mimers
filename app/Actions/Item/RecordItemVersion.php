@@ -264,6 +264,14 @@ class RecordItemVersion
 
         foreach ($rows as $row) {
             $type = (string) ($types[$row->item_field_id] ?? 'text');
+
+            // En serie bärs inte av versionen ([[ADR-0115 Seriefält]] § 7):
+            // det speglade senaste värdet är ingen itemändring, och en
+            // återställning ska aldrig skriva över serien.
+            if ($type === 'series') {
+                continue;
+            }
+
             $value = $row->getRawOriginal('value_text')
                 ?? $row->getRawOriginal('value_number')
                 ?? $row->getRawOriginal('value_date')
@@ -300,6 +308,15 @@ class RecordItemVersion
 
         foreach ($fieldValues as $id => $value) {
             $id = (int) $id;
+
+            // Serien har ingen plats i ögonblicksbilden, så ett önskat värde
+            // för ett seriefält ändrar ingenting här ([[ADR-0115
+            // Seriefält]] § 7). Skrivningen avvisas längre fram av
+            // SyncItemFieldValues med `field.series_points_only`.
+            if ((string) ($types[$id] ?? 'text') === 'series') {
+                continue;
+            }
+
             $normalized = $this->normalizeFieldValue((string) ($types[$id] ?? 'text'), $value);
 
             if ($normalized === null) {
@@ -391,22 +408,32 @@ class RecordItemVersion
     {
         $values = [];
 
-        ItemFieldValue::query()
+        $rows = ItemFieldValue::query()
             ->where('item_id', $item->id)
             ->orderBy('item_field_id')
-            ->get(['item_field_id', 'value_text', 'value_number', 'value_date', 'value_boolean'])
-            ->each(function (ItemFieldValue $row) use (&$values): void {
-                $value = $row->getRawOriginal('value_text')
-                    ?? $row->getRawOriginal('value_number')
-                    ?? $row->getRawOriginal('value_date');
+            ->get(['item_field_id', 'value_text', 'value_number', 'value_date', 'value_boolean']);
 
-                if ($value !== null) {
-                    $values[(string) $row->item_field_id] = (string) $value;
-                } elseif ($row->getRawOriginal('value_boolean') !== null) {
-                    // Ett ikryssat ja/nej-fält sparas som JSON `true`.
-                    $values[(string) $row->item_field_id] = true;
-                }
-            });
+        $types = ItemField::query()
+            ->whereIn('id', $rows->pluck('item_field_id')->all())
+            ->pluck('type', 'id');
+
+        $rows->each(function (ItemFieldValue $row) use (&$values, $types): void {
+            // Seriefält bärs inte av versionen ([[ADR-0115 Seriefält]] § 7).
+            if ((string) ($types[$row->item_field_id] ?? 'text') === 'series') {
+                return;
+            }
+
+            $value = $row->getRawOriginal('value_text')
+                ?? $row->getRawOriginal('value_number')
+                ?? $row->getRawOriginal('value_date');
+
+            if ($value !== null) {
+                $values[(string) $row->item_field_id] = (string) $value;
+            } elseif ($row->getRawOriginal('value_boolean') !== null) {
+                // Ett ikryssat ja/nej-fält sparas som JSON `true`.
+                $values[(string) $row->item_field_id] = true;
+            }
+        });
 
         return $values;
     }

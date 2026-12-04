@@ -104,7 +104,7 @@ class SearchController extends Controller
         // Fältens relationer laddas av samma skäl (issue 418): ItemResource
         // bär `fields` och hade annars gjort en lazy-load per träff, så
         // frågeantalet växte med antalet resultat.
-        $items->loadMissing(['container.fields', 'ownFields', 'fieldValues']);
+        $items->loadMissing(['container.fields', 'latestFieldPoints', 'ownFields', 'fieldValues']);
 
         return Inertia::render('Search', [
             'q' => $q,

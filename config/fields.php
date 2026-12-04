@@ -19,4 +19,10 @@ return [
 
     // Ett textvärdes längd. Låset för `item_field_value.value_text` i 418.
     'text_max_length' => 255,
+
+    // Värden i en serie per item och fält, se [[ADR-0115 Seriefält]] § 9.
+    // Ett värde om dagen i 27 år. Ett nytt värde över gränsen avvisas med
+    // 422 `field.limit_reached`; att ersätta eller ändra ett befintligt
+    // värde prövas inte mot gränsen.
+    'max_points_per_series' => 10000,
 ];

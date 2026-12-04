@@ -166,6 +166,12 @@ final class ItemFieldInput
         return match ($field->type) {
             'number' => ['present', 'nullable', 'numeric', 'regex:/^[+-]?\d{1,14}(\.\d{1,6})?$/'],
             'date' => ['present', 'nullable', 'date_format:Y-m-d'],
+            // Ett seriefält tar inget enskilt värde i `fields`: skrivningen
+            // går genom seriens egna rutter. Regeln släpper igenom formen så
+            // att App\Actions\Field\SyncItemFieldValues kan svara med
+            // domänkoden `field.series_points_only` i stället för ett
+            // formatfel ([[ADR-0115 Seriefält]] § 6).
+            'series' => ['present', 'nullable'],
             // `true`, `1` och `"1"` kryssar i; `false`, `0`, `"0"` och null
             // kryssar ur ([[ADR-0099 Kryssrutefält]]).
             'boolean' => ['present', 'nullable', 'boolean'],

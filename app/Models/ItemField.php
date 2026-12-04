@@ -57,7 +57,7 @@ class ItemField extends Model
      *
      * @var list<string>
      */
-    public const TYPES = ['text', 'number', 'date', 'boolean'];
+    public const TYPES = ['text', 'number', 'date', 'boolean', 'series'];
 
     /**
      * Containern fältet hör till — satt även för ett items egna fält.
@@ -87,5 +87,18 @@ class ItemField extends Model
     public function values(): HasMany
     {
         return $this->hasMany(ItemFieldValue::class);
+    }
+
+    /**
+     * Seriens värden, i tidsordning, se [[ADR-0115 Seriefält]] § 5.
+     *
+     * Bara `series`-fält har rader här; ett fält av en annan typ har ett
+     * värde i App\Models\ItemFieldValue i stället.
+     *
+     * @return HasMany<ItemFieldPoint, $this>
+     */
+    public function points(): HasMany
+    {
+        return $this->hasMany(ItemFieldPoint::class)->orderBy('recorded_at')->orderBy('id');
     }
 }

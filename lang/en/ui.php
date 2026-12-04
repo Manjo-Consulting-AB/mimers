@@ -4244,6 +4244,16 @@ return [
                 'deleted' => ':user deleted a field',
             ],
 
+            // Issue 618 · [[ADR-0115 Seriefält]] § 8. A series value has no
+            // trash: the log carries the value and its time, and the row says
+            // what happened. The field's label and the measurement live in
+            // `meta`, never in the sentence.
+            'field_point' => [
+                'recorded' => ':user recorded a value in a series on :item',
+                'updated' => ':user changed a value in a series on :item',
+                'deleted' => ':user deleted a value in a series on :item',
+            ],
+
             'invitation' => [
                 'created' => ':user sent an invitation',
                 // Issue 430: the level (and agent ceiling) of a waiting
@@ -4388,6 +4398,7 @@ return [
             'recurrence_type' => 'the repetition',
             'returned_at' => 'the return date',
             'serial_number' => 'the serial number',
+            'series_value' => 'the series value',
             'status' => 'the status',
             'supplier' => 'the supplier',
             'tags' => 'the tags',

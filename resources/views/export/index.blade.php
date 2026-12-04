@@ -72,7 +72,16 @@
                      användarens egen och översätts därför inte; ett tomt
                      fält ritas inte. --}}
                 @foreach ($item['fields'] as $field)
-                    @if (is_bool($field['value']))
+                    @if ($field['type'] === 'series')
+                        {{-- Serien visar sitt senaste värde med datum och
+                             klockslag i ägarens tidszon (issue 618 ·
+                             [[ADR-0115 Seriefält]] § 15). Talet skrivs som
+                             talfältets decimalsträng. --}}
+                        @if ($field['value'] !== null)
+                            <dt>{{ $field['label'] }}</dt>
+                            <dd>{{ \Illuminate\Support\Carbon::parse($field['value']['at'])->setTimezone($timezone)->format('Y-m-d H:i') }}: {{ $field['value']['value'] }}</dd>
+                        @endif
+                    @elseif (is_bool($field['value']))
                         <dt>{{ $field['label'] }}</dt>
                         <dd>{{ __($field['value'] ? 'ui.field.value.yes' : 'ui.field.value.no') }}</dd>
                     @elseif ($field['value'] !== null)

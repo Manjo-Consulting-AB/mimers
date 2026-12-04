@@ -4,6 +4,7 @@ use App\Models\Account;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\ItemField;
+use App\Models\ItemFieldPoint;
 use App\Models\ItemFieldValue;
 use App\Support\Usage\CountedRows;
 
@@ -64,4 +65,30 @@ it('containerfältet hittas genom container_id och värdet genom itemet', functi
     expect((int) $rader->first()->container_id)->toBe($container->id);
     expect((int) $rader->first()->payer_id)->toBe($ägare->id);
     expect($rader->first()->value_text)->toBe('Blå');
+});
+
+it('flyttar seriens värden när ägarbytet flyttar betalaren', function () {
+    $ägare = Account::factory()->create();
+    $betalare = Account::factory()->create();
+    $container = Container::factory()->for($ägare, 'account')->create();
+    $item = Item::factory()->for($container, 'container')->create();
+
+    $fält = ItemField::factory()->for($container, 'container')->create([
+        'label' => 'Engine hours',
+        'type' => 'series',
+        'billed_account_id' => $betalare->id,
+    ]);
+
+    $punkt = new ItemFieldPoint;
+    $punkt->item_id = $item->id;
+    $punkt->item_field_id = $fält->id;
+    $punkt->recorded_at = now();
+    $punkt->value = '1301.000000';
+    $punkt->billed_account_id = $betalare->id;
+    $punkt->save();
+
+    CountedRows::moveContainerPayer($container->id, $betalare->id, $ägare->id);
+
+    expect($punkt->fresh()->billed_account_id)->toBe($ägare->id)
+        ->and((int) CountedRows::query('item_field_point')->firstOrFail()->payer_id)->toBe($ägare->id);
 });

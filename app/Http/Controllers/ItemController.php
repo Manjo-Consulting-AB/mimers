@@ -795,7 +795,7 @@ class ItemController extends Controller
         // En enda rad, men ladda relationerna uttryckligen ändå så resursen
         // aldrig kör en oplanerad lazy-load — samma resonemang som
         // Api\ItemController::show().
-        $item->loadMissing(['category', 'createdByAccount', 'tags', 'container.fields', 'ownFields', 'fieldValues']);
+        $item->loadMissing(['category', 'createdByAccount', 'tags', 'container.fields', 'latestFieldPoints', 'ownFields', 'fieldValues']);
 
         $user = $request->user();
 
@@ -2019,7 +2019,7 @@ class ItemController extends Controller
 
         // En enda rad, men ladda relationerna uttryckligen ändå så resursen
         // aldrig kör en oplanerad lazy-load — samma resonemang som show().
-        $item->loadMissing(['category', 'createdByAccount', 'tags', 'container.fields', 'ownFields', 'fieldValues']);
+        $item->loadMissing(['category', 'createdByAccount', 'tags', 'container.fields', 'latestFieldPoints', 'ownFields', 'fieldValues']);
 
         $user = $request->user();
 
