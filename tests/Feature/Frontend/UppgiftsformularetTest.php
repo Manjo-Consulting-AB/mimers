@@ -523,6 +523,26 @@ it('grupperar formuläret i tre fieldset med legend', function () {
     expect(uppgiftsformularetPosition($kod, "t('item.schedule.form.summary_heading')"))->toBeLessThan($lists);
     expect(uppgiftsformularetPosition($kod, 'id="default_gtd_list"'))->toBeGreaterThan($lists);
 
+    // Ordningen inom grupperna (§ 2): *Title* före *Notes*, och i *Repetition*
+    // *Repeats* → *Repeat every* → datumfältet → *Remind me* →
+    // sammanfattningen.
+    $ordning = [
+        'id="title"',
+        'id="notes"',
+        'id="recurrence_type"',
+        "t('item.schedule.form.repeat_every')",
+        'id="anchor_date"',
+        'id="lead_days"',
+        "t('item.schedule.form.summary_heading')",
+    ];
+
+    $positioner = array_map(
+        fn (string $markör): int => uppgiftsformularetPosition($kod, $markör),
+        $ordning,
+    );
+
+    expect($positioner)->toBe(collect($positioner)->sort()->values()->all());
+
     // Orden är nya nycklar under `item.schedule.form.groups.*`.
     expect(Lang::get('ui.item.schedule.form.groups.details', [], 'en'))->toBe('Details');
     expect(Lang::get('ui.item.schedule.form.groups.repetition', [], 'en'))->toBe('Repetition');

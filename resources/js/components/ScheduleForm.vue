@@ -421,7 +421,14 @@ function submit() {
         <div class="rounded-card border border-border bg-surface">
             <!-- Details: titeln och anteckningen. -->
             <fieldset class="flex flex-col gap-4 p-4">
-                <legend class="text-body font-medium text-ink">
+                <!--
+                    `float-left w-full` tar legendaren ur webbläsarens
+                    "rendered legend"-läge (M123 · issue 616, granskningsfynd):
+                    utan det ritas orden på ramens överkant, over `p-4`, och
+                    *Repetition*/*Lists* hamnar mitt på avdelarlinjen. Som
+                    vanligt flex-barn gäller `p-4` och `gap-4` som för fälten.
+                -->
+                <legend class="float-left w-full text-body font-medium text-ink">
                     {{ t('item.schedule.form.groups.details') }}
                 </legend>
 
@@ -462,7 +469,7 @@ function submit() {
                 (§ 2).
             -->
             <fieldset class="flex flex-col gap-4 border-t border-border p-4">
-                <legend class="text-body font-medium text-ink">
+                <legend class="float-left w-full text-body font-medium text-ink">
                     {{ t('item.schedule.form.groups.repetition') }}
                 </legend>
 
@@ -655,7 +662,7 @@ function submit() {
                 v-if="(schedule === null && showList) || showEditList"
                 class="flex flex-col gap-4 border-t border-border p-4"
             >
-                <legend class="text-body font-medium text-ink">
+                <legend class="float-left w-full text-body font-medium text-ink">
                     {{ t('item.schedule.form.groups.lists') }}
                 </legend>
 
