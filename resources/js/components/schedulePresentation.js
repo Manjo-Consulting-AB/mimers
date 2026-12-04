@@ -29,3 +29,44 @@ export function recurrenceLabel(t, schedule) {
         ? t(key)
         : t(`${key}_count`, { count: schedule.interval_count });
 }
+
+/*
+ * Datumfältets etikett, se M123 · issue 2044 § 3.
+ *
+ * Fältet frågar efter olika datum beroende på typen OCH på om formuläret
+ * skapar eller redigerar. `none` har en egen nyckel eftersom datumet är
+ * frivilligt där; `fixed` frågar efter seriens start först när schemat finns
+ * (vid skapande är seriens start och första förfall samma dag). Valet ligger
+ * här och inte i mallen av samma skäl som `recurrenceLabel()`: det går att
+ * pröva i node.
+ *
+ * `isCreating` är `schedule === null` i formuläret.
+ */
+export function dueDateLabelKey(recurrenceType, isCreating) {
+    if (recurrenceType === 'none') {
+        return 'item.schedule.form.anchor_date_optional';
+    }
+
+    if (isCreating) {
+        return 'item.schedule.form.anchor_date';
+    }
+
+    return recurrenceType === 'fixed'
+        ? 'item.schedule.form.anchor_date_fixed'
+        : 'item.schedule.form.anchor_date_next';
+}
+
+/*
+ * Om något av upprepningsfälten har ändrats sedan formuläret öppnades,
+ * se issue 2044 § 5. Servern flyttar den öppna förekomsten när fälten ändras
+ * (UpdateSchedule, issue 699 § Beslut 5), och webbläsaren gissar aldrig vart.
+ *
+ * Fälten jämförs som text: `interval_count` kommer som tal ur resursen men
+ * blir en sträng när användaren skriver i fältet, och `null` och tom sträng
+ * betyder samma sak — inget val.
+ */
+export function recurrenceFieldsChanged(current, initial) {
+    const keys = ['recurrence_type', 'interval_count', 'interval_unit', 'anchor_date'];
+
+    return keys.some((key) => String(current?.[key] ?? '') !== String(initial?.[key] ?? ''));
+}

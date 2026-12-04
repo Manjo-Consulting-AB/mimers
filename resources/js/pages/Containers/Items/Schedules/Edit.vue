@@ -97,6 +97,7 @@ const occurrenceDependencyRows = computed(() => occurrenceRows(props.occurrenceD
         :schedule="schedule"
         :open-due-at="openDueAt"
         :return-to="returnTo"
+        :container-is-inbox="containerIsInbox"
         @dirty="dirty = $event"
     />
 

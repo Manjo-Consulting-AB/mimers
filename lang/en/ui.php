@@ -5586,14 +5586,14 @@ return [
                 'recurrence_type' => 'Repeats',
 
                 'type' => [
-                    'none' => 'Once',
-                    'fixed' => 'Fixed date on the calendar',
-                    'interval' => 'Interval from last done',
+                    'none' => 'Does not repeat',
+                    'fixed' => 'According to calendar',
+                    'interval' => 'After completion',
                 ],
 
-                'recurrence_none' => 'Once. The task disappears when it is done.',
-                'recurrence_fixed' => 'Repeats on the calendar. The insurance renews on 1 January even if you paid late.',
-                'recurrence_interval' => 'Counted from last done. A service twelve months after the previous one.',
+                'recurrence_none' => 'Done once. The task leaves your lists when you complete it.',
+                'recurrence_fixed' => 'Follows the calendar, whenever you complete it. The insurance renews on 1 January even if you paid late.',
+                'recurrence_interval' => 'Counted from the day you complete it. A service twelve months after the previous one.',
 
                 // The units are singular: they combine with a count, and the
                 // sentence above inflects the word by the number (decision 2).
@@ -5612,13 +5612,16 @@ return [
                 // too, where it is the start of the series and the first due
                 // date. Only the label changes — a required field that looks
                 // optional is a 422 the user does not understand.
+                //
+                // M123 · issue 2044 § 3: the label follows BOTH the type and
+                // the surface. `none` gets its own key because its date is
+                // optional; `fixed` asks for the start of the series only when
+                // editing, since the series starts on the first due date when
+                // it is created. The existing keys keep their names and words.
                 'anchor_date' => 'First due date',
                 'anchor_date_fixed' => 'Start of the series',
-                // M24 · the edit form (issue 702 § Beslut 3): on an existing
-                // non-`fixed` schedule the field is prefilled with the open
-                // occurrence's due date, so the label says *Next due date* and
-                // not *First due date*. The create form keeps `anchor_date`.
                 'anchor_date_next' => 'Next due date',
+                'anchor_date_optional' => 'Due date (optional)',
                 // Knappen som tömmer datumet (M26 · issue 236 § Beslut 1):
                 // för `none` är datumet frivilligt, och ett fält som går att
                 // lämna tomt behöver en väg tillbaka till tomt.
@@ -5630,23 +5633,32 @@ return [
                 // för nästa förekomst (`default_gtd_list`). Alternativen är
                 // `todo.list.*` — samma fyra ord i båda formulären.
                 'gtd_list' => 'List',
-                'default_gtd_list' => 'Default list for new occurrences',
+                // M123 · issue 2044 § 6: vid redigering ritas fältet bara för
+                // en återkommande uppgift utanför inboxen, och ordet säger när
+                // valet får verkan. Den gamla texten sa *occurrence*.
+                'default_gtd_list' => 'List when it repeats',
                 // M27 · issue 244 (ADR-0054 § 5): regeln som lärde in förvalet
                 // när en uppgift lämnade Inbox är borta. Förvalet sätts när
                 // uppgiften skapas eller bearbetas, och meningen säger det.
                 'default_gtd_list_hint' => 'The default is set when the task is created, or when it is processed from the inbox.',
 
-                // `lead_days` is explained by what it DOES (decision 5): it is
-                // `visible_from`, and without the sentence the field is
-                // incomprehensible. Since M24 (issue 698) it is the REMINDER
-                // and not the list: the task shows up as soon as it is created,
-                // and `lead_days` counts down to the reminder.
-                // M26 · issue 236 § Beslut 3: fältet heter *Reminder* och ritas
-                // bara när datumet är satt — utan ett datum gör påminnelsen
-                // ingenting. `lead_days` står kvar som fältnamn i koden.
-                'reminder' => 'Reminder',
-                'lead_days' => 'Days before due',
-                'lead_days_hint' => 'You get a reminder this many days before it is due.',
+                // M123 · issue 2044 § 4: `lead_days` är påminnelsen och inte
+                // listan (M24 · issue 698). Etiketten är *Remind me*, talet bär
+                // sitt efterled bredvid fältet, och hjälptexten säger att
+                // uppgiften syns i listorna ändå.
+                'reminder' => 'Remind me',
+                'lead_days' => 'days before due date',
+                'lead_days_hint' => 'You get a notification this many days before the task is due. The task shows in your lists either way.',
+
+                // Sammanfattningen (§ 5). Regeln kommer ur
+                // `item.schedule.recurrence.*` — samma mening som uppgiftens
+                // sida visar — och raderna nedan säger vad typen gör med
+                // missade datum och vilket datum formuläret visar.
+                'summary_heading' => 'How it repeats',
+                'summary_consequence_fixed' => 'Missed dates are skipped.',
+                'summary_consequence_interval' => 'If you complete it late, the next due date moves with it.',
+                'summary_first_due' => 'First due: :date',
+                'summary_recalculated' => 'The next due date is recalculated when you save.',
             ],
 
             'create' => [
