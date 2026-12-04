@@ -72,75 +72,80 @@ const occurrenceDependencyRows = computed(() => occurrenceRows(props.occurrenceD
 </script>
 
 <template>
-    <Head :title="t('item.schedule.update.title')" />
+    <!-- Rubriken, navigeringen, formuläret och beroendena delar en kolumn
+         (issue 616 § 1). Kolumnen håller ⋯-menyn vid formulärets kant och inte
+         vid skärmens, och `ScheduleForm` bär samma bredd. -->
+    <div class="max-w-2xl">
+        <Head :title="t('item.schedule.update.title')" />
 
-    <h1 class="text-2xl font-semibold">{{ t('item.schedule.update.heading') }}</h1>
+        <h1 class="text-2xl font-semibold">{{ t('item.schedule.update.heading') }}</h1>
 
-    <p class="mt-1 text-sm text-slate-600">{{ item.name }}</p>
+        <p class="mt-1 text-sm text-slate-600">{{ item.name }}</p>
 
-    <!-- Pausen är synlig även här (issue 612): samma märke och samma mening
-         som schemats sida använder, så att ett pausat schema går att känna
-         igen på båda ytorna. -->
-    <div v-if="! schedule.is_active" class="mt-2 flex flex-wrap items-center gap-3">
-        <span class="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
-            {{ t('item.schedule.paused') }}
-        </span>
+        <!-- Pausen är synlig även här (issue 612): samma märke och samma mening
+             som schemats sida använder, så att ett pausat schema går att känna
+             igen på båda ytorna. -->
+        <div v-if="! schedule.is_active" class="mt-2 flex flex-wrap items-center gap-3">
+            <span class="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+                {{ t('item.schedule.paused') }}
+            </span>
+        </div>
+
+        <p v-if="! schedule.is_active" class="mt-2 text-sm text-slate-600">
+            {{ t('item.schedule.paused_note') }}
+        </p>
+
+        <ScheduleActions
+            context="edit"
+            :container="container"
+            :item="item"
+            :schedule="schedule"
+            :can="can"
+            :container-is-inbox="containerIsInbox"
+            :return-to="returnTo"
+            :back="back"
+            :dirty="dirty"
+        />
+
+        <ScheduleForm
+            class="mt-8"
+            :container-ulid="container.ulid"
+            :item-ulid="item.ulid"
+            :schedule="schedule"
+            :open-due-at="openDueAt"
+            :return-to="returnTo"
+            :container-is-inbox="containerIsInbox"
+            @dirty="dirty = $event"
+        />
+
+        <!-- Beroendena redigeras här (issue 1160), i en egen del efter formuläret
+             (issue 611): de sparas direkt och är därför inte en del av Save ovan.
+             Sidan laddas om efter en tillägg eller borttagning; sektionen behåller
+             formulärets osparade ändringar med preserveState. -->
+        <section class="mt-10 border-t border-border pt-8">
+            <h2 class="text-lg font-semibold">{{ t('item.schedule.dependency.heading') }}</h2>
+            <p class="mt-1 text-sm text-slate-600">{{ t('item.schedule.dependency.saved_directly') }}</p>
+
+            <ScheduleDependencySection
+                level="schedule"
+                :container-ulid="container.ulid"
+                :item-ulid="item.ulid"
+                :rows="scheduleDependencyRows"
+                :url="scheduleDependencyUrl(container.ulid, item.ulid, schedule.ulid)"
+                :counterparts="counterparts.schedule"
+                :can="can"
+            />
+
+            <ScheduleDependencySection
+                level="occurrence"
+                :container-ulid="container.ulid"
+                :item-ulid="item.ulid"
+                :rows="occurrenceDependencyRows"
+                :url="occurrenceDependencyUrl(container.ulid, item.ulid, schedule.ulid, openOccurrenceUlid)"
+                :counterparts="counterparts.occurrence"
+                :active="hasOpenOccurrence"
+                :can="can"
+            />
+        </section>
     </div>
-
-    <p v-if="! schedule.is_active" class="mt-2 text-sm text-slate-600">
-        {{ t('item.schedule.paused_note') }}
-    </p>
-
-    <ScheduleActions
-        context="edit"
-        :container="container"
-        :item="item"
-        :schedule="schedule"
-        :can="can"
-        :container-is-inbox="containerIsInbox"
-        :return-to="returnTo"
-        :back="back"
-        :dirty="dirty"
-    />
-
-    <ScheduleForm
-        class="mt-8"
-        :container-ulid="container.ulid"
-        :item-ulid="item.ulid"
-        :schedule="schedule"
-        :open-due-at="openDueAt"
-        :return-to="returnTo"
-        :container-is-inbox="containerIsInbox"
-        @dirty="dirty = $event"
-    />
-
-    <!-- Beroendena redigeras här (issue 1160), i en egen del efter formuläret
-         (issue 611): de sparas direkt och är därför inte en del av Save ovan.
-         Sidan laddas om efter en tillägg eller borttagning; sektionen behåller
-         formulärets osparade ändringar med preserveState. -->
-    <section class="mt-10 border-t border-border pt-8">
-        <h2 class="text-lg font-semibold">{{ t('item.schedule.dependency.heading') }}</h2>
-        <p class="mt-1 text-sm text-slate-600">{{ t('item.schedule.dependency.saved_directly') }}</p>
-
-        <ScheduleDependencySection
-            level="schedule"
-            :container-ulid="container.ulid"
-            :item-ulid="item.ulid"
-            :rows="scheduleDependencyRows"
-            :url="scheduleDependencyUrl(container.ulid, item.ulid, schedule.ulid)"
-            :counterparts="counterparts.schedule"
-            :can="can"
-        />
-
-        <ScheduleDependencySection
-            level="occurrence"
-            :container-ulid="container.ulid"
-            :item-ulid="item.ulid"
-            :rows="occurrenceDependencyRows"
-            :url="occurrenceDependencyUrl(container.ulid, item.ulid, schedule.ulid, openOccurrenceUlid)"
-            :counterparts="counterparts.occurrence"
-            :active="hasOpenOccurrence"
-            :can="can"
-        />
-    </section>
 </template>

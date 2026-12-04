@@ -4,9 +4,10 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 
 /*
- * Issue 612 (M123): uppgiftens navigering står kvar som länkar, och de
- * handlingar som ändrar uppgiften — *Pause* / *Resume*, *Move…*, *Back to
- * Inbox* och *Delete* — ligger i en ⋯-meny sist i raden. Menyn beter sig som
+ * Issue 612 (M123): de handlingar som ändrar uppgiften — *Pause* / *Resume*,
+ * *Move…*, *Back to Inbox* och *Delete* — ligger i en ⋯-meny sist i raden.
+ * Sedan issue 616 § 5 är navigeringen knappar: *Back*, *Edit* och *Back to the
+ * task* ritas som `UiButton` med `variant="secondary"`. Menyn beter sig som
  * ItemActionMenu.vue, och ett pausat schema säger det även på
  * redigeringssidan.
  *
@@ -23,14 +24,16 @@ function atgardsmenyKod(string $sokvag): string
 it('behåller bara navigeringen i raden och sätter menyn sist', function () {
     $vy = atgardsmenyKod('js/components/ScheduleActions.vue');
 
-    // De tre länkarna finns kvar med dagens villkor.
-    preg_match('#<Link\s[^>]*:href="editHref"[^>]*>#s', $vy, $edit);
-    expect($edit)->not->toBeEmpty('Edit-länken saknas i ScheduleActions.vue');
-    expect($edit[0])->toContain('v-if="context === \'show\' && can.update"');
+    // De tre navigeringsknapparna finns kvar med dagens villkor.
+    preg_match('#<UiButton\s[^>]*:href="editHref"[^>]*>#s', $vy, $edit);
+    expect($edit)->not->toBeEmpty('Edit-knappen saknas i ScheduleActions.vue');
+    expect($edit[0])->toContain('v-if="context === \'show\' && can.update"')
+        ->toContain('variant="secondary"');
 
-    preg_match('#<Link\s[^>]*:href="taskHref"[^>]*>#s', $vy, $uppgift);
-    expect($uppgift)->not->toBeEmpty('Back to the task-länken saknas i ScheduleActions.vue');
-    expect($uppgift[0])->toContain('v-if="context === \'edit\'"');
+    preg_match('#<UiButton\s[^>]*:href="taskHref"[^>]*>#s', $vy, $uppgift);
+    expect($uppgift)->not->toBeEmpty('Back to the task-knappen saknas i ScheduleActions.vue');
+    expect($uppgift[0])->toContain('v-if="context === \'edit\'"')
+        ->toContain('variant="secondary"');
 
     expect($vy)->toContain("t('item.schedule.back_to_list')");
 
@@ -184,4 +187,31 @@ it('visar Paused och paused_note på redigeringssidan för ett pausat schema', f
 
 it('har nyckeln item.schedule.actions_menu', function () {
     expect(Lang::get('ui.item.schedule.actions_menu', [], 'en'))->toBe('More actions');
+});
+
+/*
+ * M123 · issue 616 § 5: navigeringen använder `UiButton` med `href`, och
+ * knappen ritar Inertias `Link` när adressen är satt och `<button>` annars —
+ * med samma variant- och storleksklasser i båda grenarna.
+ */
+it('låter UiButton rita en Link med href och en button utan', function () {
+    $knapp = atgardsmenyKod('js/components/UiButton.vue');
+
+    expect($knapp)->toContain("import { Link } from '@inertiajs/vue3';")
+        ->toContain('href: { type: String, default: null }')
+        ->toContain('<Link')
+        ->toContain(':href="href"');
+
+    // Klasslistan står en gång och binds i BÅDA rot-elementen, så att länken
+    // och knappen aldrig glider isär.
+    expect(substr_count($knapp, ':class="[baseClasses, variantClasses]"'))->toBe(2);
+
+    // Utan `href` ritas `<button>` som förut, med typ, vänteläge och disabled.
+    // Kommentarerna nämner `<button>` med flit och tas bort först.
+    $utanKommentarer = (string) preg_replace('#/\*.*?\*/#s', '', $knapp);
+    $utanKommentarer = (string) preg_replace('#<!--.*?-->#s', '', $utanKommentarer);
+
+    preg_match('/<button\b[^>]*>/s', $utanKommentarer, $knappTag);
+    expect($knappTag[0] ?? '')->toContain(':type="type"')
+        ->toContain(':disabled="pending || disabled"');
 });

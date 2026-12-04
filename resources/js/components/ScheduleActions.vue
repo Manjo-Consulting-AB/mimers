@@ -1,8 +1,9 @@
 <script setup>
 import { ref } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import ItemTargetPicker from './ItemTargetPicker.vue';
 import ScheduleActionMenu from './ScheduleActionMenu.vue';
+import UiButton from './UiButton.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
 import { scheduleUrl } from './occurrencePresentation.js';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -20,8 +21,13 @@ import { useTranslations } from '../composables/useTranslations.js';
  * De handlingar som ändrar uppgiften — *Pause* / *Resume*, *Move…*, *Back to
  * Inbox* och *Delete* — ligger i ⋯-menyn (ScheduleActionMenu.vue), som står
  * sist i raden. Villkoren och rutterna är desamma som när knapparna stod
- * bredvid. Råa `<button>` och `<Link>` är kvar: GenomgangTest tillåter bara
- * dem som klickyta.
+ * bredvid.
+ *
+ * **Navigeringen är knappar sedan issue 616 § 5.** *Back*, *Edit* och *Back to
+ * the task* ritas som `UiButton` med `variant="secondary"` och `href` — länken
+ * och knappen ser likadana ut, och ⋯-menyn står för sig till höger i en rad
+ * med `justify-between`. `@click.capture` ligger kvar på knapparna, så att
+ * `guardLink()` fortfarande fångar klicket före Inertias egen hanterare.
  *
  * **Osparade ändringar.** När `dirty` är sann öppnas först
  * `UiConfirmDialog` med `inline_create.discard.*` (issue 356), samma fråga
@@ -232,36 +238,41 @@ function onDestroy(trigger) {
 </script>
 
 <template>
-    <div class="mt-4 flex flex-wrap gap-4 text-sm">
-        <Link
-            :href="back"
-            class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
-            @click.capture="guardLink($event, back)"
-        >
-            {{ t('item.schedule.back_to_list') }}
-        </Link>
+    <!-- Navigeringen till vänster, ⋯-menyn till höger (issue 616 § 5).
+         `flex-wrap` håller raden inom 375 px: knapparna bryter i stället för
+         att skrolla i sidled. -->
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+            <UiButton
+                variant="secondary"
+                :href="back"
+                @click.capture="guardLink($event, back)"
+            >
+                {{ t('item.schedule.back_to_list') }}
+            </UiButton>
 
-        <Link
-            v-if="context === 'show' && can.update"
-            :href="editHref"
-            class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
-            @click.capture="guardLink($event, editHref)"
-        >
-            {{ t('item.schedule.edit') }}
-        </Link>
+            <UiButton
+                v-if="context === 'show' && can.update"
+                variant="secondary"
+                :href="editHref"
+                @click.capture="guardLink($event, editHref)"
+            >
+                {{ t('item.schedule.edit') }}
+            </UiButton>
 
-        <Link
-            v-if="context === 'edit'"
-            :href="taskHref"
-            class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
-            @click.capture="guardLink($event, taskHref)"
-        >
-            {{ t('item.schedule.back_to_task') }}
-        </Link>
+            <UiButton
+                v-if="context === 'edit'"
+                variant="secondary"
+                :href="taskHref"
+                @click.capture="guardLink($event, taskHref)"
+            >
+                {{ t('item.schedule.back_to_task') }}
+            </UiButton>
+        </div>
 
         <!-- Handlingarna som ändrar uppgiften (issue 612): ⋯-menyn står
-             sist i raden. Villkoren och rutterna är desamma som knapparna
-             hade här bredvid. -->
+             för sig sist i raden. Villkoren och rutterna är desamma som
+             knapparna hade här bredvid. -->
         <ScheduleActionMenu
             :can-update="can.update"
             :can-delete="can.delete"
