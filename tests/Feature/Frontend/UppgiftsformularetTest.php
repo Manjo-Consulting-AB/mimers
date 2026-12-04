@@ -24,6 +24,12 @@ use function Pest\Laravel\withoutVite;
  *
  * Hjälparna har prefixet `uppgiftsformularet` — Pest lägger alla testfiler i
  * samma namnrymd när hela sviten körs.
+ *
+ * M123 · issue 2082 kompletterar med förifyllningen: ett nytt formulär fyller
+ * dagens lokala datum först när typen blir återkommande, tömmer det igen vid
+ * ett orört byte tillbaka till `none`, och rör inget i redigeringen. Den lokala
+ * dagen körs på riktigt i node; de tre grenarna avgörs ur källkoden, som
+ * resten av filen.
  */
 
 /**
@@ -72,6 +78,51 @@ function uppgiftsformularetPosition(string $kod, string $markör): int
     expect($position)->not->toBeFalse("{$markör} saknas i ScheduleForm.vue");
 
     return (int) $position;
+}
+
+/**
+ * Kör komponentens `localToday()` i node med klockan fryst till ett lokalt
+ * ögonblick i en given tidszon (M123 · issue 2082 § Beslut 5).
+ *
+ * Den egna implementationen läses ur källfilen och körs — den prövas alltså på
+ * riktigt och inte bara som en sträng. Det andra svaret är vad `toISOString()`
+ * hade sagt om samma ögonblick, så att provet kan visa att skillnaden mellan
+ * lokal dag och UTC-dag är verklig och inte inbillad.
+ *
+ * @return array{0: string, 1: string}
+ */
+function uppgiftsformularetLokalDag(string $tidszon, string $ogonblick): array
+{
+    preg_match('/function localToday\(\) \{\n(.*?)\n\}/s', uppgiftsformularetKod(), $traff);
+
+    expect($traff[1] ?? '')->not->toBeEmpty('localToday() saknas i ScheduleForm.vue');
+
+    $skript = implode("\n", [
+        'const RealDate = Date;',
+        "const fixed = new RealDate({$ogonblick});",
+        'globalThis.Date = class extends RealDate {',
+        '    constructor(...args) { super(...(args.length === 0 ? [fixed.getTime()] : args)); }',
+        '};',
+        'function localToday() {',
+        $traff[1],
+        '}',
+        'process.stdout.write(localToday() + "\n" + fixed.toISOString().slice(0, 10));',
+    ]);
+
+    $rader = [];
+    $status = 0;
+
+    exec(
+        'TZ='.escapeshellarg($tidszon).' node --input-type=module -e '.escapeshellarg($skript).' 2>&1',
+        $rader,
+        $status,
+    );
+
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    [$lokal, $utc] = explode("\n", implode("\n", $rader));
+
+    return [$lokal, $utc];
 }
 
 // --- 1. upprepningen --------------------------------------------------------
@@ -311,6 +362,86 @@ it('skickar inte default_gtd_list när fältet är dolt', function () {
     $kod = uppgiftsformularetKod();
 
     expect($kod)->toMatch('/form\.transform\(\(data\)[\s\S]*delete body\.default_gtd_list/');
+});
+
+// --- 7. förifyllning av datumet (M123 · issue 2082) -------------------------
+
+/*
+ * Klart när: ett nytt formulär har `none` förvalt och ett tomt datumfält.
+ *
+ * `fields` är utgångsläget: typen faller tillbaka på `none` och datumet på en
+ * tom sträng när ingen `openDueAt` eller `schedule` finns. Ingen serverändring
+ * behövs — det är samma startvärden som förut (Beslut 1).
+ */
+it('startar ett nytt formulär med none och ett tomt datumfält', function () {
+    $kod = uppgiftsformularetKod();
+
+    expect($kod)->toContain("recurrence_type: props.schedule?.recurrence_type ?? 'none'")
+        ->toContain("(props.openDueAt ?? props.schedule?.anchor_date ?? '')");
+});
+
+/*
+ * Klart när: byte till `fixed` eller `interval` i ett nytt formulär med tomt
+ * fält fyller i dagens LOKALA datum (Beslut 1 och 5).
+ *
+ * Funktionen körs på riktigt i node. Ögonblicket är lokal midnatt i Stockholm:
+ * den lokala dagen är den 1 maj medan UTC fortfarande är den 30 april, så ett
+ * `toISOString()`-svar hade blivit fel dag — provet skiljer de två.
+ */
+it('fyller dagens lokala datum när typen blir återkommande', function () {
+    [$lokal, $utc] = uppgiftsformularetLokalDag('Europe/Stockholm', '2027, 4, 1, 0, 30');
+
+    expect($lokal)->toBe('2027-05-01')
+        ->and($utc)->toBe('2027-04-30');
+
+    $kod = uppgiftsformularetKod();
+
+    // Fyllningen sker bara i ett nytt formulär och bara när fältet är tomt.
+    expect($kod)->toMatch('/props\.schedule === null[\s\S]*?form\.anchor_date === \'\'[\s\S]*?autoFilledAnchor = localToday\(\)/')
+        ->toContain('form.anchor_date = autoFilledAnchor;');
+
+    // Och den lokala dagen byggs utan `toISOString()`.
+    expect($kod)->not->toContain('toISOString');
+});
+
+/*
+ * Klart när: byte tillbaka till `none` tömmer ett automatiskt ifyllt datum som
+ * står orört, men låter ett datum användaren valt stå kvar (Beslut 2).
+ */
+it('tömmer bara det automatiskt ifyllda datumet vid byte till none', function () {
+    $kod = uppgiftsformularetKod();
+
+    // Tömningen kräver att fältet bär det automatiska värdet och att
+    // användaren inte har rört det.
+    expect($kod)->toContain('autoFilledAnchor !== null && form.anchor_date === autoFilledAnchor')
+        ->toContain("form.anchor_date = '';");
+
+    // En egen ändring tar över flaggan, så att nästa byte till `none` inte
+    // tömmer något användaren valt.
+    expect($kod)->toContain('watch(() => form.anchor_date, (datum) => {')
+        ->toContain('datum !== autoFilledAnchor');
+});
+
+/*
+ * Klart när: redigeringsformuläret fyller inget i och tömmer inget vid
+ * typbyte (Beslut 3). Båda grenarna ligger innanför grinden `schedule === null`.
+ */
+it('rör inte datumet i redigeringsformuläret', function () {
+    preg_match('/watch\(\(\) => form\.recurrence_type, \(type\) => \{(.*?)\n\}\);/s', uppgiftsformularetKod(), $traff);
+
+    $watch = $traff[1] ?? '';
+
+    expect($watch)->not->toBeEmpty('watch på recurrence_type saknas');
+
+    $grind = strpos($watch, 'props.schedule === null');
+    $fyll = strpos($watch, 'autoFilledAnchor = localToday();');
+    $tom = strpos($watch, "form.anchor_date = '';");
+
+    expect($grind)->toBeInt()
+        ->and($fyll)->toBeInt()
+        ->and($tom)->toBeInt()
+        ->and($grind)->toBeLessThan($fyll)
+        ->and($grind)->toBeLessThan($tom);
 });
 
 // --- ordet occurrence och datumräkningen -----------------------------------
