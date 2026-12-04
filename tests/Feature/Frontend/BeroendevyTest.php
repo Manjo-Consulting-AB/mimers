@@ -1128,13 +1128,14 @@ it('kostar ett konstant antal frågor oavsett antal beroenden', function () {
  */
 it('har varje ny beroendenyckel och ingen svensk sträng i vyn', function () {
     $nycklar = [
+        'item.schedule.dependency.heading',
+        'item.schedule.dependency.saved_directly',
         'item.schedule.dependency.heading_schedule',
         'item.schedule.dependency.heading_occurrence',
         'item.schedule.dependency.note_schedule',
         'item.schedule.dependency.note_occurrence',
         'item.schedule.dependency.empty_schedule',
         'item.schedule.dependency.empty_occurrence',
-        'item.schedule.dependency.occurrence_none',
         'item.schedule.dependency.counterpart',
         'item.schedule.dependency.counterpart_none',
         'item.schedule.dependency.no_counterparts',
@@ -1160,9 +1161,9 @@ it('har varje ny beroendenyckel och ingen svensk sträng i vyn', function () {
     expect(Lang::get('ui.item.schedule.dependency.heading_schedule', [], 'en'))
         ->toBe('Always waits for');
     expect(Lang::get('ui.item.schedule.dependency.heading_occurrence', [], 'en'))
-        ->toBe('Waiting on this time');
+        ->toBe('Waits for, this time only');
     expect(Lang::get('ui.item.schedule.dependency.note_schedule', [], 'en'))
-        ->toContain('Every new occurrence');
+        ->toContain('Every time this task comes up');
 
     // Och borttagningen säger att ingenting annat försvann (Beslut 7).
     expect(Lang::get('ui.flash.schedule-dependency-removed', [], 'en'))

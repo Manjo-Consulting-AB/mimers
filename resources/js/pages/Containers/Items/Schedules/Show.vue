@@ -107,6 +107,14 @@ const scheduleDependencyRows = computed(() => scheduleRows(props.scheduleDepende
 
 const occurrenceDependencyRows = computed(() => occurrenceRows(props.occurrenceDependencies));
 
+/*
+ * Rubriken ritas bara när något faktiskt står under den (issue 1160), och
+ * förekomstnivån räknas bara när schemat har en öppen förekomst — annars
+ * hade rubriken stått ensam över en del som issue 611 § 3 inte ritar.
+ */
+const hasDependencies = computed(() => scheduleDependencyRows.value.length > 0
+    || (props.hasOpenOccurrence && occurrenceDependencyRows.value.length > 0));
+
 </script>
 
 <template>
@@ -209,34 +217,40 @@ const occurrenceDependencyRows = computed(() => occurrenceRows(props.occurrenceD
     </section>
 
     <!--
-        Beroendena som en läsbar lista (issue 1160): de redigeras på
-        redigeringssidan, så sektionerna ritas utan formulär och utan
-        borttagning (`update: false`). En sektion utan rader ritas inte alls —
-        står det inget i någon av dem syns ingen beroenderubrik.
+        Beroendena som en läsbar lista (issue 1160) i en egen del efter
+        uppgiftens innehåll (issue 611): de redigeras på redigeringssidan, så
+        sektionerna ritas utan formulär och utan borttagning
+        (`update: false`). En del utan rader ritas inte alls — står det inget i
+        någon av sektionerna syns ingen beroenderubrik, och förekomstnivån
+        räknas inte när det inte finns någon öppen förekomst.
 
         Schemanivån är REGELN som ärvs av varje ny förekomst; förekomstnivån
         är UNDANTAGET som bara gäller den här gången (63c § Beslut 2).
     -->
-    <ScheduleDependencySection
-        v-if="scheduleDependencyRows.length > 0"
-        level="schedule"
-        :container-ulid="container.ulid"
-        :item-ulid="item.ulid"
-        :rows="scheduleDependencyRows"
-        url=""
-        :counterparts="[]"
-        :can="{ update: false }"
-    />
+    <section v-if="hasDependencies" class="mt-10 border-t border-border pt-8">
+        <h2 class="text-lg font-semibold">{{ t('item.schedule.dependency.heading') }}</h2>
 
-    <ScheduleDependencySection
-        v-if="occurrenceDependencyRows.length > 0"
-        level="occurrence"
-        :container-ulid="container.ulid"
-        :item-ulid="item.ulid"
-        :rows="occurrenceDependencyRows"
-        url=""
-        :counterparts="[]"
-        :active="hasOpenOccurrence"
-        :can="{ update: false }"
-    />
+        <ScheduleDependencySection
+            v-if="scheduleDependencyRows.length > 0"
+            level="schedule"
+            :container-ulid="container.ulid"
+            :item-ulid="item.ulid"
+            :rows="scheduleDependencyRows"
+            url=""
+            :counterparts="[]"
+            :can="{ update: false }"
+        />
+
+        <ScheduleDependencySection
+            v-if="occurrenceDependencyRows.length > 0"
+            level="occurrence"
+            :container-ulid="container.ulid"
+            :item-ulid="item.ulid"
+            :rows="occurrenceDependencyRows"
+            url=""
+            :counterparts="[]"
+            :active="hasOpenOccurrence"
+            :can="{ update: false }"
+        />
+    </section>
 </template>

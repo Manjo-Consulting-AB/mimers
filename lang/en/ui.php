@@ -5731,9 +5731,13 @@ return [
             ],
 
             // The dependencies, see issue 63c decisions 2, 3, 4, 5, 7 and 9.
-            // The section lives in
-            // resources/js/components/ScheduleDependencySection.vue and is
-            // drawn TWICE on the schedule's page, once per level.
+            // The sections live in
+            // resources/js/components/ScheduleDependencySection.vue and are
+            // drawn TWICE on the schedule's page, once per level. Since issue
+            // 611 they sit in one <section> of their own, after the form:
+            // `heading` is that shared section's heading, and `saved_directly`
+            // is the sentence on the edit page that says the dependencies are
+            // not part of the form's Save.
             //
             // Two levels, two headings (decision 2): `heading_schedule` is the
             // RULE inherited by every new occurrence, `heading_occurrence` is
@@ -5744,15 +5748,17 @@ return [
             // `note_schedule` is the inheritance sentence: without it a rule
             // looks like a one-off choice.
             'dependency' => [
+                'heading' => 'Dependencies',
+                'saved_directly' => 'Changes here are saved right away. They are not part of Save above.',
+
                 'heading_schedule' => 'Always waits for',
-                'heading_occurrence' => 'Waiting on this time',
+                'heading_occurrence' => 'Waits for, this time only',
 
-                'note_schedule' => 'A rule for this task. Every new occurrence is linked automatically to the counterpart’s then-open occurrence.',
-                'note_occurrence' => 'An exception that applies to this occurrence only.',
+                'note_schedule' => 'Every time this task comes up, it waits for the other task to be completed first.',
+                'note_occurrence' => 'Applies to the current due date only. The next time starts without it.',
 
-                'empty_schedule' => 'The task is not waiting for anything.',
-                'empty_occurrence' => 'The occurrence is not waiting for anything.',
-                'occurrence_none' => 'No open occurrence, so there are no exceptions to show.',
+                'empty_schedule' => 'Doesn’t wait for anything.',
+                'empty_occurrence' => 'Doesn’t wait for anything this time.',
 
                 'counterpart' => 'Counterpart',
                 'counterpart_none' => '— choose a task —',
@@ -5761,7 +5767,7 @@ return [
                 'submit' => 'Add',
                 'remove' => 'Remove',
                 'remove_confirm_schedule' => 'The dependency is removed. Both tasks remain. Continue?',
-                'remove_confirm_occurrence' => 'The exception is removed. Both tasks and both occurrences remain. Continue?',
+                'remove_confirm_occurrence' => 'The exception is removed. Both tasks remain. Continue?',
 
                 'satisfied' => 'Done',
                 'blocking' => 'Blocking',

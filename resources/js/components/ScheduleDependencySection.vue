@@ -76,6 +76,14 @@ const { formatLocale } = useFormat();
 
 const title = (key) => t(`item.schedule.dependency.${key}_${props.level}`);
 
+/*
+ * Förekomstnivån ritas inte alls när schemat saknar öppen förekomst (issue
+ * 611 § 3): då finns inga undantag att visa, och rubriken med en tom lista
+ * hade sagt att det fanns en yta där det inte finns någon. Schemanivån ritas
+ * alltid.
+ */
+const visible = computed(() => props.level !== 'occurrence' || props.active);
+
 /* Två sektioner på samma sida: id:t måste skilja dem, annars pekar etiketten
  * på fel inmatning (issue 68b). */
 const fieldId = computed(() => `dependency-counterpart-${props.level}`);
@@ -121,124 +129,118 @@ function remove(row) {
 </script>
 
 <template>
-    <section class="mt-10">
-        <h2 class="text-lg font-semibold">{{ title('heading') }}</h2>
+    <section v-if="visible" class="mt-6">
+        <h3 class="text-base font-semibold">{{ title('heading') }}</h3>
         <p class="mt-1 text-sm text-slate-600">{{ title('note') }}</p>
 
-        <p v-if="! active" class="mt-2 text-sm text-slate-600">
-            {{ t('item.schedule.dependency.occurrence_none') }}
+        <p v-if="rows.length === 0" class="mt-2 text-sm text-slate-600">
+            {{ title('empty') }}
         </p>
 
-        <template v-else>
-            <p v-if="rows.length === 0" class="mt-2 text-sm text-slate-600">
-                {{ title('empty') }}
+        <ul v-else class="mt-2 flex flex-col gap-2">
+            <li
+                v-for="row in rows"
+                :key="row.ulid"
+                class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-slate-300 bg-white px-4 py-2"
+            >
+                <!-- Motpartens item och titel: ett schema betyder ingenting
+                     utan sitt item (Beslut 3), och raden länkar vidare till
+                     motpartens eget schema (Beslut 5). -->
+                <Link
+                    :href="scheduleUrl(containerUlid, itemUlid, row.schedule_ulid)"
+                    class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
+                >
+                    {{ row.item.name }}
+                </Link>
+
+                <span class="text-sm text-slate-900">{{ row.title }}</span>
+
+                <span v-if="row.due" class="text-sm text-slate-600">
+                    {{ t('item.schedule.occurrence.due', { date: formatDateOnly(row.due, formatLocale) }) }}
+                </span>
+
+                <!-- Uppfylld eller blockerande, ur serverns `satisfied`
+                     (Beslut 4). Bara förekomstnivån har fältet: på
+                     schemanivån finns ingen motpart att vara klar. -->
+                <span
+                    v-if="row.satisfied !== null"
+                    class="rounded px-2 py-0.5 text-xs font-medium"
+                    :class="row.satisfied
+                        ? 'bg-slate-200 text-slate-700'
+                        : 'bg-amber-100 text-amber-900'"
+                >
+                    {{ row.satisfied
+                        ? t('item.schedule.dependency.satisfied')
+                        : t('item.schedule.dependency.blocking') }}
+                </span>
+
+                <button
+                    v-if="can.update"
+                    type="button"
+                    :disabled="pending === row.ulid"
+                    class="inline-flex min-h-11 items-center text-sm text-red-700 hover:underline"
+                    @click="remove(row)"
+                >
+                    {{ pending === row.ulid ? t('common.pending.default') : t('item.schedule.dependency.remove') }}
+                </button>
+            </li>
+        </ul>
+
+        <template v-if="can.update">
+            <p v-if="counterparts.length === 0" class="mt-4 text-sm text-slate-600">
+                {{ t('item.schedule.dependency.no_counterparts') }}
             </p>
 
-            <ul v-else class="mt-2 flex flex-col gap-2">
-                <li
-                    v-for="row in rows"
-                    :key="row.ulid"
-                    class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-slate-300 bg-white px-4 py-2"
+            <form v-else class="mt-4 flex max-w-lg flex-col gap-3" @submit.prevent="submit">
+                <div class="flex flex-col gap-1">
+                    <label :for="fieldId" class="text-sm font-medium text-slate-800">
+                        {{ t('item.schedule.dependency.counterpart') }}
+                    </label>
+
+                    <!-- Motparten visas med sitt item först: listan sorteras
+                         på itemets namn och därefter schemats titel, och
+                         ordningen ska gå att läsa. -->
+                    <select
+                        :id="fieldId"
+                        v-model="form.depends_on"
+                        :aria-describedby="form.errors.depends_on ? `${fieldId}-error` : undefined"
+                        name="depends_on"
+                        required
+                        class="self-start rounded border border-slate-300 bg-white px-3 py-2"
+                    >
+                        <option value="">{{ t('item.schedule.dependency.counterpart_none') }}</option>
+                        <option
+                            v-for="candidate in counterparts"
+                            :key="candidate.ulid"
+                            :value="candidate.ulid"
+                        >
+                            {{ candidate.item.name }} · {{ candidate.title }}
+                        </option>
+                    </select>
+
+                    <!-- De sex domänfelen hamnar alla här (Beslut 6):
+                         `dependency_self`, `dependency_cycle`,
+                         `dependency_not_in_container` och `not_open`
+                         handlar om vilket schema eller vilken förekomst
+                         som valdes. -->
+                    <p
+                        v-if="form.errors.depends_on"
+                        :id="`${fieldId}-error`"
+                        role="alert"
+                        class="text-sm text-red-700"
+                    >
+                        {{ form.errors.depends_on }}
+                    </p>
+                </div>
+
+                <button
+                    type="submit"
+                    :disabled="form.processing"
+                    class="self-start inline-flex min-h-11 items-center rounded bg-blue-700 px-4 font-medium text-white disabled:opacity-50"
                 >
-                    <!-- Motpartens item och titel: ett schema betyder ingenting
-                         utan sitt item (Beslut 3), och raden länkar vidare till
-                         motpartens eget schema (Beslut 5). -->
-                    <Link
-                        :href="scheduleUrl(containerUlid, itemUlid, row.schedule_ulid)"
-                        class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
-                    >
-                        {{ row.item.name }}
-                    </Link>
-
-                    <span class="text-sm text-slate-900">{{ row.title }}</span>
-
-                    <span v-if="row.due" class="text-sm text-slate-600">
-                        {{ t('item.schedule.occurrence.due', { date: formatDateOnly(row.due, formatLocale) }) }}
-                    </span>
-
-                    <!-- Uppfylld eller blockerande, ur serverns `satisfied`
-                         (Beslut 4). Bara förekomstnivån har fältet: på
-                         schemanivån finns ingen motpart att vara klar. -->
-                    <span
-                        v-if="row.satisfied !== null"
-                        class="rounded px-2 py-0.5 text-xs font-medium"
-                        :class="row.satisfied
-                            ? 'bg-slate-200 text-slate-700'
-                            : 'bg-amber-100 text-amber-900'"
-                    >
-                        {{ row.satisfied
-                            ? t('item.schedule.dependency.satisfied')
-                            : t('item.schedule.dependency.blocking') }}
-                    </span>
-
-                    <button
-                        v-if="can.update"
-                        type="button"
-                        :disabled="pending === row.ulid"
-                        class="inline-flex min-h-11 items-center text-sm text-red-700 hover:underline"
-                        @click="remove(row)"
-                    >
-                        {{ pending === row.ulid ? t('common.pending.default') : t('item.schedule.dependency.remove') }}
-                    </button>
-                </li>
-            </ul>
-
-            <template v-if="can.update">
-                <p v-if="counterparts.length === 0" class="mt-4 text-sm text-slate-600">
-                    {{ t('item.schedule.dependency.no_counterparts') }}
-                </p>
-
-                <form v-else class="mt-4 flex max-w-lg flex-col gap-3" @submit.prevent="submit">
-                    <div class="flex flex-col gap-1">
-                        <label :for="fieldId" class="text-sm font-medium text-slate-800">
-                            {{ t('item.schedule.dependency.counterpart') }}
-                        </label>
-
-                        <!-- Motparten visas med sitt item först: listan sorteras
-                             på itemets namn och därefter schemats titel, och
-                             ordningen ska gå att läsa. -->
-                        <select
-                            :id="fieldId"
-                            v-model="form.depends_on"
-                            :aria-describedby="form.errors.depends_on ? `${fieldId}-error` : undefined"
-                            name="depends_on"
-                            required
-                            class="self-start rounded border border-slate-300 bg-white px-3 py-2"
-                        >
-                            <option value="">{{ t('item.schedule.dependency.counterpart_none') }}</option>
-                            <option
-                                v-for="candidate in counterparts"
-                                :key="candidate.ulid"
-                                :value="candidate.ulid"
-                            >
-                                {{ candidate.item.name }} · {{ candidate.title }}
-                            </option>
-                        </select>
-
-                        <!-- De sex domänfelen hamnar alla här (Beslut 6):
-                             `dependency_self`, `dependency_cycle`,
-                             `dependency_not_in_container` och `not_open`
-                             handlar om vilket schema eller vilken förekomst
-                             som valdes. -->
-                        <p
-                            v-if="form.errors.depends_on"
-                            :id="`${fieldId}-error`"
-                            role="alert"
-                            class="text-sm text-red-700"
-                        >
-                            {{ form.errors.depends_on }}
-                        </p>
-                    </div>
-
-                    <button
-                        type="submit"
-                        :disabled="form.processing"
-                        class="self-start inline-flex min-h-11 items-center rounded bg-blue-700 px-4 font-medium text-white disabled:opacity-50"
-                    >
-                        {{ form.processing ? t('common.pending.default') : t('item.schedule.dependency.submit') }}
-                    </button>
-                </form>
-            </template>
+                    {{ form.processing ? t('common.pending.default') : t('item.schedule.dependency.submit') }}
+                </button>
+            </form>
         </template>
     </section>
 </template>
