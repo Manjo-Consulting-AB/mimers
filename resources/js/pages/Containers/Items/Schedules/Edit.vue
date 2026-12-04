@@ -101,27 +101,33 @@ const occurrenceDependencyRows = computed(() => occurrenceRows(props.occurrenceD
         @dirty="dirty = $event"
     />
 
-    <!-- Beroendena redigeras här (issue 1160). Sidan laddas om efter en
-         tillägg eller borttagning; sektionen behåller formulärets osparade
-         ändringar med preserveState. -->
-    <ScheduleDependencySection
-        level="schedule"
-        :container-ulid="container.ulid"
-        :item-ulid="item.ulid"
-        :rows="scheduleDependencyRows"
-        :url="scheduleDependencyUrl(container.ulid, item.ulid, schedule.ulid)"
-        :counterparts="counterparts.schedule"
-        :can="can"
-    />
+    <!-- Beroendena redigeras här (issue 1160), i en egen del efter formuläret
+         (issue 611): de sparas direkt och är därför inte en del av Save ovan.
+         Sidan laddas om efter en tillägg eller borttagning; sektionen behåller
+         formulärets osparade ändringar med preserveState. -->
+    <section class="mt-10 border-t border-border pt-8">
+        <h2 class="text-lg font-semibold">{{ t('item.schedule.dependency.heading') }}</h2>
+        <p class="mt-1 text-sm text-slate-600">{{ t('item.schedule.dependency.saved_directly') }}</p>
 
-    <ScheduleDependencySection
-        level="occurrence"
-        :container-ulid="container.ulid"
-        :item-ulid="item.ulid"
-        :rows="occurrenceDependencyRows"
-        :url="occurrenceDependencyUrl(container.ulid, item.ulid, schedule.ulid, openOccurrenceUlid)"
-        :counterparts="counterparts.occurrence"
-        :active="hasOpenOccurrence"
-        :can="can"
-    />
+        <ScheduleDependencySection
+            level="schedule"
+            :container-ulid="container.ulid"
+            :item-ulid="item.ulid"
+            :rows="scheduleDependencyRows"
+            :url="scheduleDependencyUrl(container.ulid, item.ulid, schedule.ulid)"
+            :counterparts="counterparts.schedule"
+            :can="can"
+        />
+
+        <ScheduleDependencySection
+            level="occurrence"
+            :container-ulid="container.ulid"
+            :item-ulid="item.ulid"
+            :rows="occurrenceDependencyRows"
+            :url="occurrenceDependencyUrl(container.ulid, item.ulid, schedule.ulid, openOccurrenceUlid)"
+            :counterparts="counterparts.occurrence"
+            :active="hasOpenOccurrence"
+            :can="can"
+        />
+    </section>
 </template>
