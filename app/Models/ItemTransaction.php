@@ -31,6 +31,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * denormaliseras från itemet vid sparning.
  *
  * Tabellen heter `item_transaction`, inte Eloquents standardplural `cost_entries`.
+ *
+ * `description` är NULL-bar sedan issue 605 ([[ADR-0114 Format för tal och
+ * datum]] § 8): en transaktion får sakna beskrivning. `incurred_on` är kvar
+ * NOT NULL — saknas datumet sätter App\Actions\Transaction\
+ * CreateItemTransaction dagens datum i användarens tidszon.
  */
 #[Fillable(['kind', 'quantity', 'incurred_on', 'currency', 'description', 'counterparty'])]
 #[RouteKey('ulid')]

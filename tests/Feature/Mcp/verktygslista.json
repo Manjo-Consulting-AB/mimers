@@ -297,9 +297,7 @@
         },
         "required": [
             "item",
-            "incurred_on",
-            "amount",
-            "description"
+            "amount"
         ],
         "annotations": {
             "destructiveHint": false,
@@ -360,7 +358,10 @@
                 "type": "string"
             },
             "description": {
-                "type": "string"
+                "type": [
+                    "string",
+                    "null"
+                ]
             },
             "incurred_on": {
                 "type": "string"
@@ -1248,9 +1249,7 @@
         },
         "required": [
             "item",
-            "incurred_on",
-            "amount",
-            "description"
+            "amount"
         ],
         "annotations": {
             "destructiveHint": false,
@@ -1317,7 +1316,10 @@
                 "type": "string"
             },
             "description": {
-                "type": "string"
+                "type": [
+                    "string",
+                    "null"
+                ]
             },
             "incurred_on": {
                 "type": "string"

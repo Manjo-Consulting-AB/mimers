@@ -9,6 +9,12 @@ use Illuminate\Foundation\Http\FormRequest;
  * PATCH /api/containers/{container}/items/{item}/costs/{cost}, se issue 45a §
  * Beslut 12. Varje dokumenterat fält är valfritt; bara skickade fält ändras.
  *
+ * **`description` får tömmas men `incurred_on` får bara bytas** (issue 605 ·
+ * [[ADR-0114 Format för tal och datum]] § 8). `description: null`, `""` och
+ * bara blanktecken lagras som `NULL`. Ett `incurred_on: null` faller på
+ * `required`, eftersom kolumnen är NOT NULL och servern aldrig gissar ett
+ * datum vid en ändring — dagens datum sätts bara när en rad skapas.
+ *
  * `amount` och `currency` tolkas ALLTID som ett par: skickas det ena krävs
  * det andra (`required_with` åt båda hållen). Skälet är att decimalgränsen
  * hänger på valutan — en PATCH som byter EUR till JPY utan att skicka
@@ -68,6 +74,14 @@ class UpdateItemTransactionRequest extends FormRequest
             $this->merge(['quantity' => trim($data['quantity'])]);
         }
 
+        // Beskrivningen får tömmas sedan issue 605 ([[ADR-0114 Format för tal
+        // och datum]] § 8): `null`, en tom sträng och bara blanktecken lagras
+        // alla som `NULL`.
+        if (array_key_exists('description', $data) && is_string($data['description'])) {
+            $description = trim($data['description']);
+            $this->merge(['description' => $description === '' ? null : $description]);
+        }
+
         // ConvertEmptyStringsToNull gör "" till null innan valideringen — se
         // StoreItemTransactionRequest. En tom sträng ska nå MinorUnits, inte falla
         // på validation.string.
@@ -82,10 +96,12 @@ class UpdateItemTransactionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'incurred_on' => ['sometimes', 'date'],
+            // `required` är implicit och slår därför även på ett `null` som
+            // klienten skickar: datumet får bytas men inte tömmas (issue 605).
+            'incurred_on' => ['sometimes', 'required', 'date'],
             'amount' => ['required_with:currency', 'string'],
             'currency' => ['required_with:amount', 'string', new IsoCurrency],
-            'description' => ['sometimes', 'string', 'max:255'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:255'],
             'kind' => ['sometimes', 'nullable', 'in:expense,income'],
             'quantity' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:999999999999.999999', 'decimal:0,6'],
             'counterparty' => ['sometimes', 'nullable', 'string', 'max:255'],

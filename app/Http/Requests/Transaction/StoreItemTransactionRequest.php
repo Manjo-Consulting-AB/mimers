@@ -7,8 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * POST /api/containers/{container}/items/{item}/costs, se issue 45a § Beslut
- * 5 och 11. Kroppen är `{"incurred_on", "amount", "currency"?, "description",
- * "supplier"?}`.
+ * 5 och 11. Kroppen är `{"incurred_on"?, "amount", "currency"?,
+ * "description"?, "supplier"?}`.
  *
  * `amount` är en STRÄNG i huvudenhet och valideras bara som `present|string`
  * här — själva formen (komma eller punkt, decimalgräns, BIGINT-gräns) tolkas
@@ -34,6 +34,13 @@ use Illuminate\Foundation\Http\FormRequest;
  * sätts av kontrollern (§ Beslut 2 och 3). `currency` normaliseras till
  * versaler och `supplier` trimmas i prepareForValidation() (§ Beslut 11); en
  * leverantör som bara består av blanktecken blir `null`, inte en tom sträng.
+ *
+ * **`incurred_on` och `description` är frivilliga sedan issue 605**
+ * ([[ADR-0114 Format för tal och datum]] § 8). Ett utelämnat datum sätter
+ * App\Actions\Transaction\CreateItemTransaction till dagens datum i
+ * användarens tidszon; kolumnen är kvar NOT NULL. En beskrivning som saknas,
+ * är `null` eller bara består av blanktecken lagras som `NULL` — därför trimmas
+ * den redan här, samma regel som för leverantören.
  */
 class StoreItemTransactionRequest extends FormRequest
 {
@@ -72,6 +79,15 @@ class StoreItemTransactionRequest extends FormRequest
             $this->merge(['quantity' => trim($data['quantity'])]);
         }
 
+        // Beskrivningen får utelämnas eller vara tom ([[ADR-0114 Format för
+        // tal och datum]] § 8). En sträng som bara består av blanktecken
+        // lagras som `null`, och övriga trimmas — samma regel som för
+        // `supplier` ovan.
+        if (array_key_exists('description', $data) && is_string($data['description'])) {
+            $description = trim($data['description']);
+            $this->merge(['description' => $description === '' ? null : $description]);
+        }
+
         // ConvertEmptyStringsToNull gör "" till null innan valideringen. En
         // tom sträng ska nå MinorUnits och bli cost.amount_invalid, inte
         // falla på validation.string — så null återställs till "" här. Ett
@@ -88,7 +104,7 @@ class StoreItemTransactionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'incurred_on' => ['required', 'date'],
+            'incurred_on' => ['nullable', 'date'],
             'amount' => ['present', 'string'],
             // `nullable` och inte `sometimes|required`: ett tomt värde och en
             // saknad nyckel betyder samma sak — "föreslå containerns" — och
@@ -96,7 +112,7 @@ class StoreItemTransactionRequest extends FormRequest
             // där, så en rad kan aldrig lagras med en kod utanför ISO 4217
             // ([[ADR-0078 Valutor ur ISO 4217]] § 1).
             'currency' => ['nullable', 'string', new IsoCurrency],
-            'description' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:255'],
             'kind' => ['nullable', 'in:expense,income'],
             'quantity' => ['nullable', 'numeric', 'gt:0', 'max:999999999999.999999', 'decimal:0,6'],
             'counterparty' => ['nullable', 'string', 'max:255'],

@@ -45,7 +45,7 @@ class TransactionsUpdate extends McpTool
             'amount' => $schema->string()->description('The amount as a decimal string in the currency\'s main unit, for example "100" or "125.50"; requires currency. A dot or a comma may be used as the decimal separator; never use thousands separators.'),
             'currency' => $schema->string()->description('ISO 4217 code; requires amount.'),
             'quantity' => $schema->string()->description('How many units, as a decimal string with at most six decimals; null clears it.')->nullable(),
-            'description' => $schema->string()->description('What the transaction was.'),
+            'description' => $schema->string()->description('What the transaction was; null clears it.')->nullable(),
             'counterparty' => $schema->string()->description('Who was paid (an expense) or who paid (an income).'),
             'attachment_ids' => $schema->array()->items($schema->string())->max(20)->description('ULIDs of attachments on the same item to link. Replaces the current links when given; omit to leave them unchanged.'),
         ];
@@ -60,10 +60,11 @@ class TransactionsUpdate extends McpTool
         $fields = $request->validate([
             'kind' => ['sometimes', 'nullable', 'string', 'in:expense,income'],
             'quantity' => ['sometimes', 'nullable', 'string', 'numeric', 'gt:0', 'max:999999999999.999999', 'decimal:0,6'],
-            'incurred_on' => ['sometimes', 'date'],
+            // `required` är implicit: datumet får bytas men inte tömmas.
+            'incurred_on' => ['sometimes', 'required', 'date'],
             'amount' => ['required_with:currency', 'string'],
             'currency' => ['required_with:amount', 'string', new IsoCurrency],
-            'description' => ['sometimes', 'string', 'max:255'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:255'],
             'counterparty' => ['sometimes', 'nullable', 'string', 'max:255'],
             'attachment_ids' => ['sometimes', 'array', 'max:20'],
             'attachment_ids.*' => ['string', 'distinct'],
