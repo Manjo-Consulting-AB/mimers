@@ -2,6 +2,10 @@
 <html lang="{{ app()->getLocale() }}">
 <head><meta charset="utf-8">@include('export.binder._style')</head>
 <body>
+    {{-- Pärmen skickar in beställarens datumformat; en direkt rendering av
+         vyn utan det står kvar på ISO-formen, som förut. --}}
+    @php($formatDate ??= fn (string $iso): string => $iso)
+
     <h{{ $level }}>{{ $item->name }}</h{{ $level }}>
 
     <table>
@@ -46,7 +50,7 @@
                 <table>
                     @foreach ($schedule->occurrences as $occurrence)
                         <tr>
-                            <td style="width: 70pt;">{{ $occurrence->completed_at?->toDateString() }}</td>
+                            <td style="width: 70pt;">{{ $occurrence->completed_at === null ? '' : $formatDate($occurrence->completed_at->toDateString()) }}</td>
                             <td>{{ $occurrence->completion_note }}</td>
                         </tr>
                     @endforeach
@@ -61,8 +65,8 @@
             @foreach ($item->loans as $loan)
                 <tr>
                     <td>{{ $loan->borrower_name }}</td>
-                    <td>{{ $loan->lent_at?->toDateString() }}</td>
-                    <td>{{ $loan->returned_at?->toDateString() ?? __('export.no_value') }}</td>
+                    <td>{{ $loan->lent_at === null ? '' : $formatDate($loan->lent_at->toDateString()) }}</td>
+                    <td>{{ $loan->returned_at === null ? __('export.no_value') : $formatDate($loan->returned_at->toDateString()) }}</td>
                     <td>{{ $loan->note }}</td>
                 </tr>
             @endforeach

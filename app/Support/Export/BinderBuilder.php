@@ -13,9 +13,12 @@ use App\Models\Export;
 use App\Models\Item;
 use App\Models\ItemLink;
 use App\Models\ItemTransaction;
+use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Notification\LocaleResolver;
 use App\Support\Transaction\MinorUnits;
+use DateTimeImmutable;
+use DateTimeZone;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -23,6 +26,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
+use IntlDateFormatter;
+use NumberFormatter;
 use RuntimeException;
 use setasign\Fpdi\Fpdi;
 use Throwable;
@@ -58,6 +63,15 @@ use Throwable;
  *
  * **Historiken** ritas som meningen ur `ui.audit.action.{åtgärd}` (issue 116),
  * aldrig som den råa åtgärdskoden.
+ *
+ * **Tal och datum** följer beställarens `format_locale` när det är satt
+ * (issue 2039 · [[ADR-0114 Format för tal och datum]] § 9): belopp med
+ * `NumberFormatter` (CURRENCY) och datum med `IntlDateFormatter` (SHORT, ingen
+ * tid). Taggen skrivs om från `sv-SE` till `sv_SE`, som PHP vill ha den. Är
+ * värdet `NULL` står pärmen kvar på de landsneutrala former som går att läsa
+ * fel i inget land, `2026-12-02` och `33100.00 SEK`. Formatet rör bara
+ * siffror — orden följer fortfarande språket (§ 4), och exportens JSON och CSV
+ * är maskinläsbara och ändras inte.
  *
  * **Sidnummer.** Varje del renderas för sig med dompdf så att dess sidantal
  * är känt; förteckningen renderas SIST (den behöver alla andra delars
@@ -181,11 +195,89 @@ class BinderBuilder
     }
 
     /**
+     * Pärmens två formatfunktioner — datum och belopp — ur beställarens
+     * `format_locale` ([[ADR-0114 Format för tal och datum]] § 9).
+     *
+     * Är formatet `NULL` returneras identitets- och reservformerna: datumet
+     * står som `2026-12-02` och beloppet som `33100.00 SEK`, vilket är
+     * dagens pärm och går att läsa fel i inget land.
+     *
+     * Är det satt får PHP taggen med understreck (`sv_SE`), och:
+     *
+     *  - **datum** via `IntlDateFormatter` med `SHORT` och ingen tid, i UTC så
+     *    att en datumsträng utan tid aldrig flyttar sig över ett dygn;
+     *  - **belopp** via `NumberFormatter` med `CURRENCY`. Delningen till
+     *    huvudenhet sker bara här, vid presentationen: lagringen är heltal i
+     *    minsta enhet, och formatterarens decimaler läses ur samma config som
+     *    `MinorUnits`, så beloppet skrivs med de decimaler det lagras med.
+     *
+     * @return array{date: callable(string): string, amount: callable(int, string): string}
+     */
+    private function formatter(?string $formatLocale): array
+    {
+        if ($formatLocale === null) {
+            return [
+                'date' => fn (string $iso): string => $iso,
+                'amount' => fn (int $minor, string $currency): string => MinorUnits::format($minor, $currency).' '.$currency,
+            ];
+        }
+
+        $tag = str_replace('-', '_', $formatLocale);
+
+        $dates = new IntlDateFormatter($tag, IntlDateFormatter::SHORT, IntlDateFormatter::NONE);
+        $dates->setTimezone(new DateTimeZone('UTC'));
+
+        $amounts = new NumberFormatter($tag, NumberFormatter::CURRENCY);
+        $numbers = new NumberFormatter($tag, NumberFormatter::DECIMAL);
+
+        return [
+            'date' => fn (string $iso): string => (string) $dates->format(new DateTimeImmutable($iso, new DateTimeZone('UTC'))),
+            'amount' => function (int $minor, string $currency) use ($amounts, $numbers): string {
+                $decimals = (int) config('kostnader.minor_units.'.$currency, config('kostnader.default_minor_units', 2));
+                $amounts->setAttribute(NumberFormatter::FRACTION_DIGITS, $decimals);
+                $numbers->setAttribute(NumberFormatter::FRACTION_DIGITS, $decimals);
+
+                $amount = $minor / (10 ** $decimals);
+
+                // Pärmens Helvetica är windows-1252. ICU skriver minustecknet
+                // som U+2212 och, i nyare versioner, tusentalsavgränsaren som
+                // U+202F (fr-FR); båda saknas och blev `?` i PDF:en. ASCII-minus
+                // och hårt mellanslag (U+00A0) finns i teckentabellen.
+                $formatted = str_replace(
+                    ["\u{2212}", "\u{202F}"],
+                    ['-', "\u{00A0}"],
+                    (string) $amounts->formatCurrency($amount, $currency),
+                );
+
+                // En valutasymbol utanför windows-1252 (₹, ₩, ₫, ₪ …) kan inte
+                // skrivas i pärmen; då står valutakoden i stället för symbolen.
+                if (@iconv('UTF-8', 'Windows-1252', $formatted) === false) {
+                    $formatted = str_replace(
+                        ["\u{2212}", "\u{202F}"],
+                        ['-', "\u{00A0}"],
+                        $numbers->format($amount).' '.$currency,
+                    );
+                }
+
+                // Sista skyddsnätet: locale-siffror som inte heller går att
+                // skriva möts av pärmens landsneutrala form, som förut.
+                return @iconv('UTF-8', 'Windows-1252', $formatted) === false
+                    ? MinorUnits::format($minor, $currency).' '.$currency
+                    : $formatted;
+            },
+        ];
+    }
+
+    /**
      * @param  array{sections: list<string>, costs: bool, attachments: list<string>, mode: string}  $options
      */
-    private function assemble(Export $export, Container $container, ItemScope $scope, array $options, $requester, FilesystemAdapter $disk, string $tmp, string $partial): void
+    private function assemble(Export $export, Container $container, ItemScope $scope, array $options, ?User $requester, FilesystemAdapter $disk, string $tmp, string $partial): void
     {
         $sections = $options['sections'];
+
+        // Beställarens format, om hen har valt ett. Allt som är siffror i
+        // pärmen går genom det; `NULL` ger dagens landsneutrala former.
+        $format = $this->formatter($requester?->format_locale);
 
         // Trädet byggs av itemraderna utan relationer — de laddas ett item i
         // taget i renderingen nedan.
@@ -201,8 +293,8 @@ class BinderBuilder
         $parts = [];
 
         $parts['cover'] = $export->item_id !== null
-            ? $this->renderItemCover($container, $single, $disk, $tmp)
-            : $this->renderCover($container, $disk, $tmp, $export);
+            ? $this->renderItemCover($container, $single, $disk, $tmp, $format)
+            : $this->renderCover($container, $disk, $tmp, $export, $format);
 
         $entries = [];
 
@@ -218,7 +310,7 @@ class BinderBuilder
 
                 $plan = $this->planAttachments($item, $options, $disk, $tmp, $n, $budget);
 
-                $path = $this->renderItem($item, $depth, $container, $sections, $relatedLinks, $itemsById, $requester, $disk, $tmp, $n, $plan['links']);
+                $path = $this->renderItem($item, $depth, $container, $sections, $relatedLinks, $itemsById, $requester, $disk, $tmp, $n, $format, $plan['links']);
 
                 $entries[] = ['name' => $item->name, 'depth' => $depth, 'paths' => [$path]];
 
@@ -345,13 +437,16 @@ class BinderBuilder
         return [$ordered, $related];
     }
 
-    private function renderCover(Container $container, FilesystemAdapter $disk, string $tmp, Export $export): string
+    /**
+     * @param  array{date: callable(string): string, amount: callable(int, string): string}  $format
+     */
+    private function renderCover(Container $container, FilesystemAdapter $disk, string $tmp, Export $export, array $format): string
     {
         return $this->renderPart($disk, $tmp.'/cover.pdf', 'export.binder.cover', [
             'container' => $container,
             'owner' => $container->account->name,
             'image' => $this->coverImage($container->coverAttachment, $disk),
-            'date' => now()->toDateString(),
+            'date' => $format['date'](now()->toDateString()),
             'fields' => $container->fields,
         ]);
     }
@@ -359,8 +454,10 @@ class BinderBuilder
     /**
      * Försättsbladet för en pärm om ett enda item: itemets namn och bild, och
      * containerns namn. Saknas itemet (utanför omfånget) står bara containern.
+     *
+     * @param  array{date: callable(string): string, amount: callable(int, string): string}  $format
      */
-    private function renderItemCover(Container $container, ?Item $item, FilesystemAdapter $disk, string $tmp): string
+    private function renderItemCover(Container $container, ?Item $item, FilesystemAdapter $disk, string $tmp, array $format): string
     {
         $cover = $item === null ? null : app(ResolveItemCover::class)->handle($item);
 
@@ -369,7 +466,7 @@ class BinderBuilder
             'title' => $item === null ? $container->name : $item->name,
             'owner' => $container->account->name,
             'image' => $this->coverImage($cover, $disk),
-            'date' => now()->toDateString(),
+            'date' => $format['date'](now()->toDateString()),
         ]);
     }
 
@@ -396,9 +493,10 @@ class BinderBuilder
      * @param  list<string>  $sections
      * @param  array<int, list<array{relation: string, item_id: int}>>  $relatedLinks
      * @param  Collection<int, Item>  $itemsById
+     * @param  array{date: callable(string): string, amount: callable(int, string): string}  $format
      * @param  list<array{filename: string, type: ?string, size: ?string, url: string, note: ?string}>  $attachments  bilagorna som står som länkar
      */
-    private function renderItem(Item $item, int $depth, Container $container, array $sections, array $relatedLinks, $itemsById, $requester, FilesystemAdapter $disk, string $tmp, int $n, array $attachments = []): string
+    private function renderItem(Item $item, int $depth, Container $container, array $sections, array $relatedLinks, $itemsById, ?User $requester, FilesystemAdapter $disk, string $tmp, int $n, array $format, array $attachments = []): string
     {
         $with = ['category', 'tags', 'ownFields', 'fieldValues', 'loans'];
 
@@ -428,7 +526,7 @@ class BinderBuilder
 
         if (in_array('history', $sections, true) && $requester !== null) {
             $history = array_map(fn (array $row): array => [
-                'date' => substr($row['created_at'], 0, 10),
+                'date' => $format['date'](substr($row['created_at'], 0, 10)),
                 'sentence' => $this->sentence($row),
             ], app(PresentAuditEvents::class)->handle(app(ListAuditEvents::class)->forItem($requester, $item)));
         }
@@ -459,24 +557,24 @@ class BinderBuilder
             foreach ($codes as $code) {
                 $expense = $expenses[$code] ?? 0;
                 $income = $incomes[$code] ?? 0;
-                $format = fn (int $v): string => MinorUnits::format($v, $code).' '.$code;
+                $amount = fn (int $v): string => $format['amount']($v, $code);
 
                 $totals[] = [
                     'currency' => $code,
-                    'amount' => $format($expense),
-                    'income' => $hasIncome ? $format($income) : null,
-                    'net' => $hasIncome ? $format($income - $expense) : null,
+                    'amount' => $amount($expense),
+                    'income' => $hasIncome ? $amount($income) : null,
+                    'net' => $hasIncome ? $amount($income - $expense) : null,
                 ];
             }
 
             $costs = [
                 'rows' => $item->transactions->map(fn ($c): array => [
-                    'date' => $c->incurred_on->toDateString(),
+                    'date' => $format['date']($c->incurred_on->toDateString()),
                     'kind' => $c->kind === ItemTransaction::KIND_INCOME ? 'income' : 'expense',
                     'description' => $c->description,
                     'supplier' => $c->counterparty,
                     'quantity' => $c->quantity === null ? null : rtrim(rtrim((string) $c->quantity, '0'), '.'),
-                    'amount' => MinorUnits::format((int) $c->amount, $c->currency).' '.$c->currency,
+                    'amount' => $format['amount']((int) $c->amount, $c->currency),
                     // Bilagornas filnamn skrivs under raden, som text — inte
                     // som länkar (ADR-0109 § Riktning 11).
                     'attachments' => $c->attachments->pluck('filename')->sort()->values()->all(),
@@ -491,11 +589,20 @@ class BinderBuilder
             'level' => min($depth + 1, 6),
             'sections' => $sections,
             'notesHtml' => preg_replace('/<img\b[^>]*>/i', '', (string) app(RenderItemNotes::class)->handle($item->notes)),
-            'fields' => app(ContainerExportBuilder::class)->fieldEntries($item, $container),
+            // Ett eget datumfält lagras som `Y-m-d`; pärmen skriver det i
+            // beställarens format, som alla andra datum (ADR-0114 § 9).
+            'fields' => array_map(function (array $field) use ($format): array {
+                if ($field['type'] === 'date' && is_string($field['value'])) {
+                    $field['value'] = $format['date']($field['value']);
+                }
+
+                return $field;
+            }, app(ContainerExportBuilder::class)->fieldEntries($item, $container)),
             'relations' => $relations,
             'history' => $history,
             'costs' => $costs,
             'attachments' => $attachments,
+            'formatDate' => $format['date'],
         ]);
     }
 
