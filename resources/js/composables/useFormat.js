@@ -88,6 +88,52 @@ export function currentFormatLocale() {
     return resolveFormatLocale(usePage().props?.formatLocale ?? null);
 }
 
+/*
+ * Taggen som *Same as browser* visar i profilen ([[ADR-0114 Format för tal
+ * och datum]] § 3): den tagg webbläsaren faktiskt ger, upplöst mot listan
+ * enligt § 2. Valet sparar `null`, men användaren ska se vilket format som
+ * gäller just nu.
+ *
+ * `browser` går att skicka in så att regeln kan prövas i node utan en
+ * webbläsare, precis som `resolveFormatLocale()`.
+ */
+export function browserFormatLocale(available = FORMAT_LOCALES, fallbackLanguage = null, browser = browserLanguage()) {
+    return resolveFormatLocale(null, browser, available, fallbackLanguage);
+}
+
+/*
+ * Landets namn i gränssnittets språk, till profilens formatval. Formatets
+ * tagg är BCP 47, och regionen är delen efter bindestrecket (`sv-SE` → `SE`).
+ * Ordet följer språket och siffrorna formatet ([[ADR-0114 Format för tal och
+ * datum]] § 4), så namnet hämtas ur `Intl.DisplayNames` i stället för att
+ * skrivas in per format.
+ *
+ * En motor utan `DisplayNames` får taggen själv som namn: ett val som går att
+ * läsa är bättre än ett tomt.
+ */
+export function formatLocaleCountry(locale, language = 'en') {
+    const region = String(locale).split('-')[1];
+
+    try {
+        return new Intl.DisplayNames([language], { type: 'region' }).of(region) ?? locale;
+    } catch {
+        return locale;
+    }
+}
+
+/*
+ * Exemplens belopp, räknat ur minsta enhet: 3 310 000 öre blir 33 100,00.
+ * Talet skrivs utan valuta — valutan är kontots, och exemplet visar talets
+ * form. Räknas av `Intl` och skrivs aldrig in för hand
+ * ([[ADR-0114 Format för tal och datum]] § 3).
+ */
+export function formatExampleAmount(amount, locale) {
+    return new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(amount / 100);
+}
+
 /**
  * Beloppet i användarens format. Talet kommer ur servern som ett heltal i
  * minsta valutaenhet ([[ADR-0016 Kostnadsregistrering]] § Konsekvenser:

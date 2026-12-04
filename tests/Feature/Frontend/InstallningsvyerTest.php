@@ -302,6 +302,30 @@ it('sparar personens format för tal och datum', function () {
     expect($anvandare->fresh()->format_locale)->toBe('sv-SE');
 });
 
+/*
+ * M122 · issue 2035: valet i profilen sparar med profilens Save. Tyskland är
+ * exemplet i issuen, och *Same as browser* rensar valet till `null`.
+ */
+it('sparar tyskt format och rensar det till null med Same as browser', function () {
+    withoutVite();
+
+    $anvandare = User::factory()->create();
+    actingAs($anvandare);
+
+    from('/settings/profile')
+        ->patch('/settings/profile', installningProfilKropp($anvandare, ['format_locale' => 'de-DE']))
+        ->assertRedirect('/settings/profile')
+        ->assertSessionHas('status', 'profile-updated');
+
+    expect($anvandare->fresh()->format_locale)->toBe('de-DE');
+
+    from('/settings/profile')
+        ->patch('/settings/profile', installningProfilKropp($anvandare, ['format_locale' => null]))
+        ->assertRedirect('/settings/profile');
+
+    expect($anvandare->fresh()->format_locale)->toBeNull();
+});
+
 it('sparar null när personen väljer Same as browser', function () {
     withoutVite();
 
@@ -456,6 +480,10 @@ it('har profilens och kontots texter och läser dem ur lang/', function () {
         'settings.locales.en_GB',
         'settings.units.metric',
         'settings.units.imperial',
+        'settings.profile.format_locale',
+        'settings.profile.format_same_as_browser',
+        'settings.profile.format_option',
+        'settings.profile.format_example',
         'flash.profile-updated',
         'flash.account-updated',
         'flash.email-change-requested',
@@ -472,6 +500,12 @@ it('har profilens och kontots texter och läser dem ur lang/', function () {
     $profil = File::get(resource_path('js/pages/Settings/Profile.vue'));
 
     foreach (['settings.profile.account.name_hint', 'settings.profile.account.currency', 'settings.profile.account.read_only'] as $nyckel) {
+        expect($profil)->toContain($nyckel);
+    }
+
+    // Formatvalet (issue 2035) läser sin etikett och sina två mallar ur
+    // katalogen; exemplen räknas i Profile.vue och står inte i texten.
+    foreach (['settings.profile.format_locale', 'settings.profile.format_same_as_browser', 'settings.profile.format_option', 'settings.profile.format_example'] as $nyckel) {
         expect($profil)->toContain($nyckel);
     }
 

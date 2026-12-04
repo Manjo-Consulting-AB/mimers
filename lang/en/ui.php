@@ -1815,6 +1815,18 @@ return [
 
             'unit_system' => 'Unit system',
 
+            /*
+             * Issue 2035 · [[ADR-0114 Format för tal och datum]] § 3. The
+             * first choice saves `null` and shows the tag the browser
+             * actually gave; the rest are the formats in the configuration,
+             * each with a country name and an example. The example is
+             * computed by `Intl` — the separators are words and live here.
+             */
+            'format_locale' => 'Number and date format',
+            'format_same_as_browser' => 'Same as browser (:locale)',
+            'format_option' => ':country — :example',
+            'format_example' => ':amount · :date · :time',
+
             // Personal account section, issue 398 · [[ADR-0085 Profilen bär
             // personkontot]]. The name is its own field and others can see it.
             'account' => [
