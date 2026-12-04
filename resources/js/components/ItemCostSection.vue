@@ -155,7 +155,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
 const page = usePage();
-const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, parseAmount, formatAmountForInput } = useFormat();
+const { formatLocale, formatAmount, formatSignedAmount, unitPriceParts, parseAmount, formatAmountForInput, formatQuantityForInput } = useFormat();
 
 /*
  * Itemets EGNA bilagor ur sidans `attachments` (issue 572 · [[ADR-0109
@@ -474,13 +474,14 @@ function amountInput(amount, currency) {
 const editing = ref(null);
 
 /*
- * Radens belopp och valuta så som formuläret öppnades. Läses bara av
+ * Radens belopp, valuta och antal så som formuläret öppnades. Läses bara av
  * patchBody(): har ingen av dem rörts får den förifyllda strängen — som är
  * omräknad med CLDR:s decimalsiffror, se amountInput() — aldrig lämna
  * webbläsaren.
  */
 let savedAmount = '';
 let savedCurrency = '';
+let savedQuantity = '';
 
 const editForm = useForm({
     incurred_on: '',
@@ -500,7 +501,7 @@ function startEdit(cost) {
     editForm.amount = amountInput(cost.amount, cost.currency);
     editForm.currency = cost.currency;
     editForm.description = cost.description;
-    editForm.quantity = cost.quantity ?? '';
+    editForm.quantity = formatQuantityForInput(cost.quantity, formatLocale.value);
     editForm.counterparty = cost.counterparty ?? cost.supplier ?? '';
     // Ändringsläget börjar med transaktionens bilagor ur
     // ItemTransactionResource (issue 571/572 · ADR-0109 § Riktning 4).
@@ -508,6 +509,7 @@ function startEdit(cost) {
 
     savedAmount = editForm.amount;
     savedCurrency = editForm.currency;
+    savedQuantity = editForm.quantity;
 }
 
 function cancelEdit() {
@@ -534,6 +536,10 @@ function cancelEdit() {
  * De övriga fälten är `sometimes` i requesten och skickas bara när de
  * ändrats, av samma skäl: en PATCH som inte ändrar något ska inte skriva en
  * loggrad.
+ *
+ * Bär beloppet eller antalet en felplacerad tusentalsavgränsare returneras
+ * `null` i stället för en kropp, och felet ställs på fältet — då skickas
+ * ingenting ([[ADR-0114 Format för tal och datum]] § 6).
  */
 function patchBody(cost) {
     const body = {};
@@ -550,8 +556,19 @@ function patchBody(cost) {
         body.counterparty = editForm.counterparty;
     }
 
-    if (String(editForm.quantity ?? '') !== String(cost.quantity ?? '')) {
-        body.quantity = editForm.quantity === '' ? null : parseAmount(editForm.quantity);
+    if (editForm.quantity !== savedQuantity) {
+        const quantity = editForm.quantity === '' ? null : parseAmount(editForm.quantity);
+
+        // Ett antal med felplacerad tusentalsavgränsare är ogiltigt och
+        // stannar i webbläsaren ([[ADR-0114 Format för tal och datum]] § 6).
+        // Tomt fält ger `null` och är en riktig ändring — det rensar antalet.
+        if (quantity === null && editForm.quantity !== '') {
+            editForm.setError('quantity', t('error.cost.amount_invalid'));
+
+            return null;
+        }
+
+        body.quantity = quantity;
     }
 
     if (editForm.amount !== savedAmount || editForm.currency !== savedCurrency) {
@@ -561,6 +578,14 @@ function patchBody(cost) {
         // mot det förifyllda värdet, så ett orört belopp följer aldrig med.
         body.amount = parseAmount(editForm.amount);
         body.currency = editForm.currency;
+
+        // Ogiltigt belopp: formuläret skickas inte, och fältet visar felet
+        // som servern annars hade fått gissa sig till.
+        if (body.amount === null) {
+            editForm.setError('amount', t('error.cost.amount_invalid'));
+
+            return null;
+        }
     }
 
     /*
@@ -578,7 +603,17 @@ function patchBody(cost) {
 }
 
 function submitEdit(cost) {
+    editForm.clearErrors('amount', 'quantity');
+
     const body = patchBody(cost);
+
+    // Ogiltigt belopp eller antal: patchBody() har ställt felet på fältet,
+    // och formuläret skickas inte.
+    if (body === null) {
+        focusFirstError();
+
+        return;
+    }
 
     editForm
         .transform(() => body)

@@ -35,7 +35,7 @@ function beloppKör(string $skript): string
 }
 
 /** Fältets text tolkad med `parseAmount()` för ett format. */
-function beloppTolka(string $text, string $locale): string
+function beloppTolka(string $text, string $locale): ?string
 {
     $svar = beloppKör(
         'process.stdout.write(JSON.stringify(m.parseAmount('
@@ -45,7 +45,7 @@ function beloppTolka(string $text, string $locale): string
 
     $varde = json_decode($svar, true);
 
-    return is_string($varde) ? $varde : '';
+    return is_string($varde) ? $varde : null;
 }
 
 /** Ett belopp i minsta enhet skrivet som fältets text för ett format. */
@@ -54,6 +54,19 @@ function beloppForFalt(int $amount, string $currency, string $locale): string
     $svar = beloppKör(
         'process.stdout.write(JSON.stringify(m.formatAmountForInput('
         .$amount.', '.json_encode($currency).', '.json_encode($locale).')));'
+    );
+
+    $varde = json_decode($svar, true);
+
+    return is_string($varde) ? $varde : '';
+}
+
+/** Serverns antal (`1.500000`) skrivet som fältets text för ett format. */
+function beloppAntalForFalt(?string $quantity, string $locale): string
+{
+    $svar = beloppKör(
+        'process.stdout.write(JSON.stringify(m.formatQuantityForInput('
+        .json_encode($quantity).', '.json_encode($locale).')));'
     );
 
     $varde = json_decode($svar, true);
@@ -114,15 +127,17 @@ it('tar bort vanliga, hårda och smala hårda mellanslag', function () {
 });
 
 /*
- * Klart när: `33100,00` skickas oförändrat för `en-US`, eftersom kommat är
- * formatets tusentalsavgränsare och inte står före exakt tre siffror. Att
- * `MinorUnits` sedan tolkar kommat som decimaltecken i stället för att svara
- * `cost.amount_invalid` står under `Frågor och antaganden` i PR:en.
+ * Klart när: `33100,00` och `1,23` inte skickas för `en-US`, och `33100.00`
+ * inte skickas för `de-DE`. Kommat respektive punkten är formatets
+ * tusentalsavgränsare och står inte före exakt tre siffror, så tolkaren
+ * svarar `null` och formuläret stannar i webbläsaren — servern kan inte
+ * avvisa formen, eftersom `MinorUnits` godtar komma som decimaltecken.
  */
-it('lämnar ett belopp med felplacerad tusentalsavgränsare orört', function () {
-    expect(beloppTolka('33100,00', 'en-US'))->toBe('33100,00')
-        ->and(beloppTolka('1,23', 'en-US'))->toBe('1,23')
-        ->and(beloppTolka('33.10,00', 'de-DE'))->toBe('33.10,00');
+it('signalerar ett ogiltigt belopp när tusentalsavgränsaren står fel', function () {
+    expect(beloppTolka('33100,00', 'en-US'))->toBeNull()
+        ->and(beloppTolka('1,23', 'en-US'))->toBeNull()
+        ->and(beloppTolka('33100.00', 'de-DE'))->toBeNull()
+        ->and(beloppTolka('33.10,00', 'de-DE'))->toBeNull();
 });
 
 // --- antalet ---------------------------------------------------------------
@@ -130,6 +145,7 @@ it('lämnar ett belopp med felplacerad tusentalsavgränsare orört', function ()
 /* Antalet tolkas på samma sätt som beloppet. */
 it('tolkar antalet med formatets decimaltecken', function () {
     expect(beloppTolka('1,5', 'sv-SE'))->toBe('1.5')
+        ->and(beloppTolka('1,5', 'de-DE'))->toBe('1.5')
         ->and(beloppTolka('1.5', 'en-US'))->toBe('1.5')
         ->and(beloppTolka('', 'sv-SE'))->toBe('');
 });
@@ -147,12 +163,27 @@ it('förifyller beloppet i formatets decimaltecken utan tusentalsavgränsare', f
         ->and(beloppForFalt(-125050, 'SEK', 'sv-SE'))->toBe('-1250,50');
 });
 
+/*
+ * Klart när: antalet förifylls i formatets decimaltecken utan
+ * tusentalsavgränsare — `1,5` för `de-DE`, inte serverns `1.500000` — och
+ * ett orört antal skickas inte. Nollorna efter decimaltecknet bär inget.
+ */
+it('förifyller antalet i formatets decimaltecken utan tusentalsavgränsare', function () {
+    expect(beloppAntalForFalt('1.500000', 'de-DE'))->toBe('1,5')
+        ->and(beloppAntalForFalt('2.000000', 'sv-SE'))->toBe('2')
+        ->and(beloppAntalForFalt(null, 'sv-SE'))->toBe('');
+});
+
 // --- formulären ------------------------------------------------------------
 
 /*
  * Båda fälten använder tolkaren: skapaformuläret tolkar belopp och antal i
  * `transform()`, och redigeringen tolkar dem i `patchBody()`. Jämförelsen
  * mot `savedAmount` står kvar, så ett orört belopp skickas aldrig.
+ *
+ * Webben avvisar dessutom ett ogiltigt belopp själv: `parseAmount()` ger
+ * `null`, felet ställs på fältet med `error.cost.amount_invalid`, och
+ * formuläret skickas inte ([[ADR-0114 Format för tal och datum]] § 6).
  */
 it('tolkar belopp och antal i skapaformuläret', function () {
     $form = beloppKod('components/TransactionForm.vue');
@@ -160,6 +191,15 @@ it('tolkar belopp och antal i skapaformuläret', function () {
     expect($form)->toContain('parseAmount(data.amount)')
         ->and($form)->toContain('parseAmount(data.quantity)')
         ->and($form)->toContain("from '../composables/useFormat.js'");
+});
+
+it('avvisar ett ogiltigt belopp och antal i skapaformuläret', function () {
+    $form = beloppKod('components/TransactionForm.vue');
+
+    expect($form)->toContain("form.setError('amount', t('error.cost.amount_invalid'))")
+        ->and($form)->toContain("form.setError('quantity', t('error.cost.amount_invalid'))")
+        // Kontrollen står före transform() och post(): inget skickas.
+        ->and($form)->toMatch("/form\\.setError\\('amount'[\\s\\S]*form\\s*\\.transform\\(/");
 });
 
 it('tolkar belopp och antal i redigeringen men jämför med det förifyllda värdet', function () {
@@ -171,4 +211,14 @@ it('tolkar belopp och antal i redigeringen men jämför med det förifyllda vär
 
     // Förifyllningen går genom formatets decimaltecken, inte en hård punkt.
     expect($vy)->toContain('return formatAmountForInput(amount, currency);');
+});
+
+it('avvisar ett ogiltigt antal i redigeringen och jämför antalet med det förifyllda värdet', function () {
+    $vy = beloppKod('components/ItemCostSection.vue');
+
+    expect($vy)->toContain('editForm.quantity !== savedQuantity')
+        ->and($vy)->toContain('savedQuantity = editForm.quantity')
+        ->and($vy)->toContain('formatQuantityForInput(cost.quantity, formatLocale.value)')
+        ->and($vy)->toContain("editForm.setError('quantity', t('error.cost.amount_invalid'))")
+        ->and($vy)->toContain("editForm.setError('amount', t('error.cost.amount_invalid'))");
 });

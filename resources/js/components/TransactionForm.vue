@@ -161,6 +161,27 @@ function submit() {
         return;
     }
 
+    // Webben avvisar ett ogiltigt belopp själv: står formatets
+    // tusentalsavgränsare någon annanstans än före exakt tre siffror ger
+    // parseAmount() `null` ([[ADR-0114 Format för tal och datum]] § 6), och
+    // då lämnar formuläret aldrig webbläsaren. Servern kan inte göra den
+    // bedömningen åt oss, eftersom `MinorUnits` godtar komma som
+    // decimaltecken och skulle spara texten.
+    form.clearErrors('amount', 'quantity');
+
+    if (parseAmount(form.amount) === null) {
+        form.setError('amount', t('error.cost.amount_invalid'));
+    }
+
+    if (parseAmount(form.quantity) === null) {
+        form.setError('quantity', t('error.cost.amount_invalid'));
+    }
+
+    if (form.errors.amount || form.errors.quantity) {
+        focusFirstError();
+        return;
+    }
+
     form
         .transform((data) => {
             // Beloppet och antalet tolkas ur användarens format först

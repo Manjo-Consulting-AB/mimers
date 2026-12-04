@@ -228,14 +228,17 @@ function groupSeparator(locale) {
  * Tolkar fältets text som användaren skrev den till den form `MinorUnits`
  * redan tar emot: siffror, ett valfritt minustecken och punkt som
  * decimaltecken ([[ADR-0114 Format för tal och datum]] § 6). Returnerar
- * texten oförändrad när den inte går att tolka, så att servern svarar
- * `cost.amount_invalid` i stället för att webben gissar.
+ * `null` när texten inte går att tolka, så att formuläret kan stanna i
+ * webbläsaren och visa `error.cost.amount_invalid` i stället för att skicka
+ * en gissning till servern.
  *
  * Reglerna, i ordning:
  *
  * 1. Mellanslag, `U+00A0` och `U+202F` tas alltid bort.
  * 2. Formatets tusentalsavgränsare tas bort, men bara där den står före
- *    exakt tre siffror. Står den någon annanstans lämnas hela texten orörd.
+ *    exakt tre siffror. Står den någon annanstans är texten ogiltig och
+ *    `null` returneras — servern kan inte göra den bedömningen, eftersom
+ *    `MinorUnits` godtar komma som decimaltecken.
  * 3. Formatets decimaltecken blir punkt. Det andra av punkt och komma godtas
  *    också som decimaltecken, om det inte är formatets tusentalsavgränsare.
  *
@@ -250,8 +253,8 @@ export function parseAmount(text, locale = currentFormatLocale()) {
     const decimal = decimalSeparator(locale);
 
     // 2. Tusentalsavgränsaren bara framför exakt tre siffror. Räknas först:
-    // en enda felplacerad avgränsare gör att texten lämnas orörd, hellre än
-    // att några tas bort och resten blir kvar.
+    // en enda felplacerad avgränsare gör hela texten ogiltig, hellre än att
+    // några tas bort och resten blir kvar.
     if (group !== null && group !== '' && value.includes(group)) {
         const escaped = group.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
         const beforeThreeDigits = new RegExp(`${escaped}(?=\\d{3}(?!\\d))`, 'gu');
@@ -259,7 +262,7 @@ export function parseAmount(text, locale = currentFormatLocale()) {
         const matched = (value.match(beforeThreeDigits) ?? []).length;
 
         if (matched !== occurrences) {
-            return value;
+            return null;
         }
 
         value = value.replace(beforeThreeDigits, '');
@@ -301,6 +304,28 @@ export function formatAmountForInput(amount, currency, locale = currentFormatLoc
     return `${negative ? '-' : ''}${digitsText.slice(0, digitsText.length - digits)}${fraction}`;
 }
 
+/**
+ * Antalet skrivet som fältets text: formatets decimaltecken och utan
+ * tusentalsavgränsare ([[ADR-0114 Format för tal och datum]] § 6). Servern
+ * skickar antalet som `1.500000`, och fältet ska visa `1,5` för `de-DE` —
+ * nollorna efter decimaltecknet bär inget och tas bort, så att ett orört
+ * antal känns igen på sitt förifyllda värde.
+ *
+ * Strängen lämnas tom när antalet saknas.
+ */
+export function formatQuantityForInput(quantity, locale = currentFormatLocale()) {
+    if (quantity === null || quantity === undefined || quantity === '') {
+        return '';
+    }
+
+    const [whole, fraction = ''] = String(quantity).split('.');
+    const trimmed = fraction.replace(/0+$/u, '');
+
+    return trimmed === ''
+        ? whole
+        : `${whole}${decimalSeparator(locale)}${trimmed}`;
+}
+
 /*
  * Formatet som en reaktiv propp, och beloppsfunktionerna bundna till det.
  * Anroparen behöver inte känna till `formatLocale` för belopp — men för
@@ -323,5 +348,6 @@ export function useFormat(fallbackLanguage = null) {
         decimalSeparator: () => decimalSeparator(formatLocale.value),
         parseAmount: (text) => parseAmount(text, formatLocale.value),
         formatAmountForInput: (amount, currency) => formatAmountForInput(amount, currency, formatLocale.value),
+        formatQuantityForInput: (quantity) => formatQuantityForInput(quantity, formatLocale.value),
     };
 }
