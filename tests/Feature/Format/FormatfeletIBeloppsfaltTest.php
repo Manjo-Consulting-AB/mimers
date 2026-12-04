@@ -55,6 +55,20 @@ function formatfelExempel(string $locale): string
     return is_string($varde) ? $varde : '';
 }
 
+/** Fältets text tolkad med `parseAmount()` för ett format. */
+function formatfelTolka(string $text, string $locale): ?string
+{
+    $svar = formatfelKör(
+        'process.stdout.write(JSON.stringify(m.parseAmount('
+        .json_encode($text, JSON_UNESCAPED_UNICODE).', '
+        .json_encode($locale).')));'
+    );
+
+    $varde = json_decode($svar, true);
+
+    return is_string($varde) ? $varde : null;
+}
+
 /** Källkoden med kommentarer borta, som grannprovets hjälpare. */
 function formatfelKod(string $sokvag): string
 {
@@ -94,6 +108,38 @@ it('skriver 1200,50 i användarens format', function () {
     expect(formatfelExempel('en-US'))->toBe('1200.50')
         ->and(formatfelExempel('sv-SE'))->toBe('1200,50')
         ->and(formatfelExempel('de-DE'))->toBe('1200,50');
+});
+
+// --- tolkaren --------------------------------------------------------------
+
+/*
+ * Klart när: ett ogiltigt belopp under `sv-SE` avvisas av webben, så att
+ * fältet visar den nya meningen med `1200,50`. Tolkaren svarar `null` för
+ * allt som inte är ett tal, också där kommat är formatets decimaltecken och
+ * servern annars hade läst texten som ett belopp.
+ */
+it('avvisar text som inte är ett tal i svenskt format', function () {
+    expect(formatfelTolka('abc', 'sv-SE'))->toBeNull()
+        ->and(formatfelTolka('12,,5', 'sv-SE'))->toBeNull()
+        ->and(formatfelTolka('1.200,50', 'sv-SE'))->toBeNull();
+});
+
+/* Samma avvisning för `en-US`, där punkten är decimaltecknet. */
+it('avvisar text som inte är ett tal i amerikanskt format', function () {
+    expect(formatfelTolka('abc', 'en-US'))->toBeNull()
+        ->and(formatfelTolka('12..5', 'en-US'))->toBeNull()
+        ->and(formatfelTolka('1,200.50.5', 'en-US'))->toBeNull();
+});
+
+/*
+ * Gränserna: ett tomt fält är fortsatt en tom sträng — servern säger till om
+ * ett värde saknas — och ett tal med för många decimaler är fortfarande ett
+ * tal, så att serverns egen text om decimalerna visas.
+ */
+it('lämnar tomt fält och tal med för många decimaler till servern', function () {
+    expect(formatfelTolka('', 'sv-SE'))->toBe('')
+        ->and(formatfelTolka('1200,505', 'sv-SE'))->toBe('1200.505')
+        ->and(formatfelTolka('', 'en-US'))->toBe('');
 });
 
 // --- formulären ------------------------------------------------------------

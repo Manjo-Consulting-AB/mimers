@@ -241,6 +241,12 @@ function groupSeparator(locale) {
  *    `MinorUnits` godtar komma som decimaltecken.
  * 3. Formatets decimaltecken blir punkt. Det andra av punkt och komma godtas
  *    också som decimaltecken, om det inte är formatets tusentalsavgränsare.
+ * 4. Det som blev kvar måste vara ett tal. Ett tomt fält är fortsatt en
+ *    giltig tom sträng, men `abc`, `12,,5` och `1.200,50` i ett format där
+ *    kommat är decimaltecken avvisas här — servern läser komma som
+ *    decimaltecken och skulle annars spara en gissning. Ett tal med för
+ *    många decimaler, som `1200,505`, är fortfarande ett tal och får
+ *    serverns egen text.
  *
  * `locale` går att skicka in så att reglerna kan prövas i node utan en
  * webbläsare, precis som `resolveFormatLocale()`.
@@ -280,7 +286,14 @@ export function parseAmount(text, locale = currentFormatLocale()) {
         value = value.split(other).join('.');
     }
 
-    return value;
+    // 4. Kvar ska ett tal stå. Ett tomt fält är en giltig tom sträng — att
+    // något saknas avgör servern. Allt annat som inte är ett tal avvisas
+    // här, eftersom servern annars läser texten som ett belopp.
+    if (value === '') {
+        return '';
+    }
+
+    return /^-?\d+(\.\d+)?$/u.test(value) ? value : null;
 }
 
 /**
