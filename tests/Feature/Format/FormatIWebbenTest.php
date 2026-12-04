@@ -211,6 +211,49 @@ it('formaterar versionens egenfält efter typ och format', function () {
 });
 
 /*
+ * Filterchipsen och den tomma träfflistans mening skrev egna fälts tal och
+ * datum som råvärden ur adressen: `2026-12-02` även för en-US och punkt även
+ * för sv-SE (ADR-0114 § 4). Nu går de absoluta värdena genom
+ * `formatFieldValue()` med formatet, medan de relativa värdena fortsatt blir
+ * snabbvalets ord och adressens värden lämnas orörda.
+ */
+it('formaterar egna fälts filtervärden efter formatet', function () {
+    foreach (['components/ItemFilterBar.vue', 'pages/Containers/Items/Index.vue'] as $fil) {
+        expect(formatIKodUtanKommentarer(File::get(resource_path("js/{$fil}"))))
+            ->toContain('t, formatLocale.value)');
+    }
+
+    $kod = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const f = await import(pathToFileURL('
+            .json_encode(resource_path('js/components/itemFilter.js'), JSON_UNESCAPED_SLASHES).').href);',
+        'const t = (key, params = {}) => key + JSON.stringify(params);',
+        'const fields = [{ ulid: "D", label: "Köpt", type: "date" }, { ulid: "N", label: "Vikt", type: "number" }];',
+        'const filter = { q: null, tags: [], category: null, fields: { D: { min: "2026-12-02", max: "within:30" }, N: { max: "1985.5" } } };',
+        'const etiketter = (format) => f.activeFilters(filter, [], [], fields, t, format).map((entry) => entry.label);',
+        'process.stdout.write(JSON.stringify({ sv: etiketter("sv-SE"), us: etiketter("en-US"), adress: filter.fields }));',
+    ]);
+
+    $rader = [];
+    $status = 0;
+    exec('node --input-type=module -e '.escapeshellarg($kod).' 2>&1', $rader, $status);
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    $svar = json_decode(implode("\n", $rader), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($svar['sv'])->toBe([
+        'item.index.filter_label_field_range{"label":"Köpt","min":"2026-12-02","max":"item.index.filter_field_within{\\"days\\":\\"30\\"}"}',
+        'item.index.filter_label_field_max{"label":"Vikt","value":"1985,5"}',
+    ])->and($svar['us'])->toBe([
+        'item.index.filter_label_field_range{"label":"Köpt","min":"12/2/2026","max":"item.index.filter_field_within{\\"days\\":\\"30\\"}"}',
+        'item.index.filter_label_field_max{"label":"Vikt","value":"1985.5"}',
+    ])->and($svar['adress'])->toBe([
+        'D' => ['min' => '2026-12-02', 'max' => 'within:30'],
+        'N' => ['max' => '1985.5'],
+    ]);
+});
+
+/*
  * Klart när: med `formatLocale = null` och `navigator.language = 'sv'` visas
  * samma som för `sv-SE` (ADR-0114 § 2).
  *

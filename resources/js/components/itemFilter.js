@@ -1,8 +1,7 @@
 /*
  * Filtrens etiketter — issue 59a § Beslut 4 och 6.
  *
- * Filen är ren: den importerar varken Vue eller Inertia, och den tar `t` som
- * argument. Samma konstruktion som resources/js/components/categoryTree.js —
+ * Filen ritar ingenting själv och tar `t` och formatet som argument. Samma konstruktion som resources/js/components/categoryTree.js —
  * reglerna går att läsa utan en webbläsare, och ingen svensk sträng bor här.
  *
  * Etiketterna används på TVÅ ställen — chipsen ovanför listan (Beslut 6) och
@@ -21,6 +20,8 @@
  * och ingenting sållas ur listan.
  */
 
+import { formatFieldValue } from './fields/fieldPresentation.js';
+
 /*
  * De aktiva filtren, i den ordning de ritas och räknas upp: sökordet först,
  * sedan taggarna i länkens ordning, sist kategorin.
@@ -31,8 +32,12 @@
  *
  * `name` bär namnet utan etikett, för den grupperade taggformuleringen i
  * filterSummary().
+ *
+ * `formatLocale` är användarens format (useFormat.js): ett absolut tal eller
+ * datum i ett eget fält skrivs i det (ADR-0114 § 4). Värdena i adressen
+ * rörs inte.
  */
-export function activeFilters(filter, tags, categories, fields, t) {
+export function activeFilters(filter, tags, categories, fields, t, formatLocale = 'en-US') {
     const entries = [];
 
     if (filter.q !== null && filter.q !== '') {
@@ -87,7 +92,7 @@ export function activeFilters(filter, tags, categories, fields, t) {
             key: 'field',
             value: ulid,
             name: field.label,
-            label: fieldFilterLabel(field, operations, t),
+            label: fieldFilterLabel(field, operations, t, formatLocale),
         });
     }
 
@@ -98,13 +103,13 @@ export function activeFilters(filter, tags, categories, fields, t) {
  * Etiketten för ett fältfilter. Text har ett värde; tal och datum har en
  * undre och/eller övre gräns.
  */
-function fieldFilterLabel(field, operations, t) {
+function fieldFilterLabel(field, operations, t, formatLocale) {
     if (operations.eq !== undefined) {
         return t('item.index.filter_label_field_eq', { label: field.label, value: operations.eq });
     }
 
-    const min = operations.min === undefined ? null : fieldValueLabel(operations.min, t);
-    const max = operations.max === undefined ? null : fieldValueLabel(operations.max, t);
+    const min = operations.min === undefined ? null : fieldValueLabel(field, operations.min, t, formatLocale);
+    const max = operations.max === undefined ? null : fieldValueLabel(field, operations.max, t, formatLocale);
 
     if (min !== null && max !== null) {
         return t('item.index.filter_label_field_range', { label: field.label, min, max });
@@ -119,9 +124,10 @@ function fieldFilterLabel(field, operations, t) {
 
 /*
  * Ett relativt datum blir snabbvalets ord — *Today*, *Within 30 days*,
- * *Past 90 days* — och ett absolut datum står som det är.
+ * *Past 90 days* — och ett absolut tal eller datum skrivs i användarens
+ * format efter fältets typ.
  */
-function fieldValueLabel(value, t) {
+function fieldValueLabel(field, value, t, formatLocale) {
     if (value === 'today') {
         return t('item.index.filter_field_today');
     }
@@ -129,7 +135,7 @@ function fieldValueLabel(value, t) {
     const relative = /^(within|past):(\d+)$/.exec(String(value));
 
     if (relative === null) {
-        return value;
+        return formatFieldValue({ type: field.type, value }, formatLocale, t) ?? value;
     }
 
     return t(

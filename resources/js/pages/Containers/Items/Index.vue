@@ -16,6 +16,7 @@ import ItemViewSwitch from '../../../components/ItemViewSwitch.vue';
 import UiConfirmDialog from '../../../components/UiConfirmDialog.vue';
 import UiIcon from '../../../components/UiIcon.vue';
 import { activeFilters, filterSummary } from '../../../components/itemFilter.js';
+import { useFormat } from '../../../composables/useFormat.js';
 import { useInlineCreate } from '../../../composables/useInlineCreate.js';
 import { useTranslations } from '../../../composables/useTranslations.js';
 
@@ -277,6 +278,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const { formatLocale } = useFormat();
 const page = usePage();
 
 /*
@@ -418,7 +420,7 @@ const hasFilter = computed(() => props.filter.q !== null
     || Object.keys(props.filter.fields ?? {}).length > 0);
 
 const summary = computed(() => filterSummary(
-    activeFilters(props.filter, props.tags, props.categoryTree, props.filterFields, t),
+    activeFilters(props.filter, props.tags, props.categoryTree, props.filterFields, t, formatLocale.value),
     t,
 ));
 

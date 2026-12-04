@@ -5,6 +5,7 @@ import ItemFieldFilter from './ItemFieldFilter.vue';
 import TaxonomyPicker from './TaxonomyPicker.vue';
 import { categoryOptions } from './categoryTree.js';
 import { activeFilters } from './itemFilter.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -112,9 +113,10 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const { formatLocale } = useFormat();
 
 const options = computed(() => categoryOptions(props.categories));
-const entries = computed(() => activeFilters(props.filter, props.tags, props.categories, props.fields, t));
+const entries = computed(() => activeFilters(props.filter, props.tags, props.categories, props.fields, t, formatLocale.value));
 
 const q = ref('');
 const selectedTags = ref([]);
