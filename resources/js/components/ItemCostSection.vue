@@ -500,7 +500,7 @@ function startEdit(cost) {
     editForm.incurred_on = cost.incurred_on;
     editForm.amount = amountInput(cost.amount, cost.currency);
     editForm.currency = cost.currency;
-    editForm.description = cost.description;
+    editForm.description = cost.description ?? '';
     editForm.quantity = formatQuantityForInput(cost.quantity, formatLocale.value);
     editForm.counterparty = cost.counterparty ?? cost.supplier ?? '';
     // Ändringsläget börjar med transaktionens bilagor ur
@@ -548,7 +548,11 @@ function patchBody(cost) {
         body.incurred_on = editForm.incurred_on;
     }
 
-    if (editForm.description !== cost.description) {
+    // Beskrivningen får tömmas (issue 606 · [[ADR-0114 Format för tal och
+    // datum]] § 8): en tom sträng skickas som den är, och servern lagrar
+    // `NULL`. Jämförelsen normaliserar radens `null` till samma tomma sträng,
+    // så ett orört fält aldrig blir en ändring.
+    if (editForm.description !== (cost.description ?? '')) {
         body.description = editForm.description;
     }
 
@@ -771,8 +775,11 @@ function destroy(cost) {
                         proppar. En fil visaren inte kan visa öppnas genom
                         filens vanliga adress, som i bilagefliken.
                     -->
-                    <span class="flex min-w-0 flex-col">
-                        <span class="text-title text-ink">{{ cost.description }}</span>
+                    <span
+                        v-if="cost.description || (cost.attachments ?? []).length > 0"
+                        class="flex min-w-0 flex-col"
+                    >
+                        <span v-if="cost.description" class="text-title text-ink">{{ cost.description }}</span>
 
                         <span
                             v-if="(cost.attachments ?? []).length > 0"

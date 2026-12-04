@@ -1001,7 +1001,7 @@ function destroy() {
                                         :href="transactionsUrl(row)"
                                         class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta text-accent hover:underline"
                                     >
-                                        <span class="font-medium">{{ transaction.description }}</span>
+                                        <span v-if="transaction.description" class="font-medium">{{ transaction.description }}</span>
                                         <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
                                         <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
                                     </Link>
@@ -1110,7 +1110,7 @@ function destroy() {
                         :href="transactionsUrl(row)"
                         class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta text-accent hover:underline"
                     >
-                        <span class="font-medium">{{ transaction.description }}</span>
+                        <span v-if="transaction.description" class="font-medium">{{ transaction.description }}</span>
                         <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
                         <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
                     </Link>
