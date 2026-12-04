@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
 
 /*
  * Knappen, se issue 98 och [[ADR-0042 Designsystemet]] § Beslut.
@@ -35,6 +36,12 @@ import { computed } from 'vue';
  * de fyra kontrollerna: webbläsarens egen heuristik låter ett textfält matcha
  * även vid musklick, medan en knapp slipper ringen efter ett klick.
  * FormFields felmeddelande bär `focus:` — det fokuseras av kod.
+ *
+ * **`href` gör knappen till en länk** (M123 · issue 616 § 5). Är proppen satt
+ * ritas Inertias `Link` med samma variant- och storleksklasser; annars ritas
+ * `<button>` som förut. Det är ingen ny variant — bara rot-elementet byter,
+ * så att navigeringen kan se ut som de andra knapparna och ändå navigera.
+ * `DesignsystemTest` § *fyra varianter och två storlekar* gäller oförändrat.
  */
 const props = defineProps({
     variant: { type: String, default: 'primary' },
@@ -42,11 +49,16 @@ const props = defineProps({
     /*
      * `button` och inte `submit` som standard: en tyst åtgärd inuti ett
      * formulär ska inte skicka det av misstag. Formulären säger `submit`
-     * själva.
+     * själva. Proppen används bara av `<button>`; en länk har ingen typ.
      */
     type: { type: String, default: 'button' },
     pending: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
+    /*
+     * Adressen. Satt ritar komponenten en `Link` i stället för en `<button>`,
+     * med samma klasser — se docblocken ovan.
+     */
+    href: { type: String, default: null },
 });
 
 const VARIANTS = {
@@ -67,14 +79,28 @@ const SIZES = {
 };
 
 const variantClasses = computed(() => [VARIANTS[props.variant], SIZES[props.size]]);
+
+/*
+ * Klassen som bär formen och träffytan. Den står en gång och används av BÅDA
+ * rot-elementen, så att länken och knappen aldrig glider isär.
+ */
+const baseClasses = 'inline-flex min-h-11 items-center justify-center rounded-control font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50';
 </script>
 
 <template>
+    <Link
+        v-if="href"
+        :href="href"
+        :class="[baseClasses, variantClasses]"
+    >
+        <slot />
+    </Link>
+
     <button
+        v-else
         :type="type"
         :disabled="pending || disabled"
-        class="inline-flex min-h-11 items-center justify-center rounded-control font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50"
-        :class="variantClasses"
+        :class="[baseClasses, variantClasses]"
     >
         <slot />
     </button>

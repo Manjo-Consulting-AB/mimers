@@ -410,248 +410,308 @@ function submit() {
 </script>
 
 <template>
-    <form class="flex max-w-lg flex-col gap-4" @submit.prevent="submit">
-        <FormField
-            v-slot="{ describedBy }"
-            :label="t('item.schedule.form.title')"
-            id="title"
-            :error="form.errors.title"
-        >
-            <UiInput
-                id="title"
-                v-model="form.title"
-                :described-by="describedBy"
-                name="title"
-                required
-            />
-        </FormField>
+    <!--
+        Formuläret är en sammanhållen kolumn på `max-w-2xl` (M123 · issue 616
+        § 1), grupperat i tre delar i en gemensam ram (§ 2): *Details*,
+        *Repetition* och *Lists*. Ramen bär samma tokens som `UiCard`, och
+        delarna skiljs av en tunn linje. Save står sist i ramen, under en linje
+        (§ 4). Fälten, id:na, namnen och villkoren är oförändrade.
+    -->
+    <form class="max-w-2xl" @submit.prevent="submit">
+        <div class="rounded-card border border-border bg-surface">
+            <!-- Details: titeln och anteckningen. -->
+            <fieldset class="flex flex-col gap-4 p-4">
+                <!--
+                    `float-left w-full` tar legendaren ur webbläsarens
+                    "rendered legend"-läge (M123 · issue 616, granskningsfynd):
+                    utan det ritas orden på ramens överkant, over `p-4`, och
+                    *Repetition*/*Lists* hamnar mitt på avdelarlinjen. Som
+                    vanligt flex-barn gäller `p-4` och `gap-4` som för fälten.
+                -->
+                <legend class="float-left w-full text-body font-medium text-ink">
+                    {{ t('item.schedule.form.groups.details') }}
+                </legend>
 
-        <FormField
-            v-slot="{ describedBy }"
-            :label="t('item.schedule.form.notes')"
-            id="notes"
-            :error="form.errors.notes"
-        >
-            <UiTextarea
-                id="notes"
-                v-model="form.notes"
-                :described-by="describedBy"
-                name="notes"
-                :rows="3"
-            />
-        </FormField>
-
-        <!--
-            Återkommandet: tre val och meningen som förklarar det valda
-            (M123 · issue 2044 § 1). Förklaringen står UNDER väljaren och
-            byter med valet — den som väljer fel ser skillnaden direkt, utan
-            att läsa en ADR.
-        -->
-        <FormField
-            v-slot="{ describedBy }"
-            :label="t('item.schedule.form.recurrence_type')"
-            id="recurrence_type"
-            :error="form.errors.recurrence_type"
-        >
-            <UiSelect
-                id="recurrence_type"
-                v-model="form.recurrence_type"
-                :described-by="describedBy"
-                name="recurrence_type"
-            >
-                <option value="none">{{ t('item.schedule.form.type.none') }}</option>
-                <option value="fixed">{{ t('item.schedule.form.type.fixed') }}</option>
-                <option value="interval">{{ t('item.schedule.form.type.interval') }}</option>
-            </UiSelect>
-
-            <p class="text-body text-ink-muted">
-                {{ t(`item.schedule.form.recurrence_${form.recurrence_type}`) }}
-            </p>
-        </FormField>
-
-        <!--
-            Intervallfälten finns bara när typen kräver dem, och nollställs när
-            den inte gör det (Beslut 4): `prohibited_if` i den delade
-            FormRequesten avvisar dem annars, och ett fält som skickas med men
-            inte syns är ett 422 användaren inte kan förklara.
-        -->
-        <template v-if="interval">
-            <FormField
-                v-slot="{ describedBy }"
-                :label="t('item.schedule.form.interval_count')"
-                id="interval_count"
-                :error="form.errors.interval_count"
-            >
-                <UiInput
-                    id="interval_count"
-                    v-model="form.interval_count"
-                    :described-by="describedBy"
-                    type="number"
-                    name="interval_count"
-                    min="1"
-                    required
-                />
-            </FormField>
-
-            <FormField
-                v-slot="{ describedBy }"
-                :label="t('item.schedule.form.unit')"
-                id="interval_unit"
-                :error="form.errors.interval_unit"
-            >
-                <UiSelect
-                    id="interval_unit"
-                    v-model="form.interval_unit"
-                    :described-by="describedBy"
-                    name="interval_unit"
-                    required
+                <FormField
+                    v-slot="{ describedBy }"
+                    :label="t('item.schedule.form.title')"
+                    id="title"
+                    :error="form.errors.title"
                 >
-                    <option :value="null">{{ t('item.schedule.form.unit_none') }}</option>
-                    <option value="day">{{ t('item.schedule.form.units.day') }}</option>
-                    <option value="week">{{ t('item.schedule.form.units.week') }}</option>
-                    <option value="month">{{ t('item.schedule.form.units.month') }}</option>
-                    <option value="year">{{ t('item.schedule.form.units.year') }}</option>
-                </UiSelect>
-            </FormField>
-        </template>
+                    <UiInput
+                        id="title"
+                        v-model="form.title"
+                        :described-by="describedBy"
+                        name="title"
+                        required
+                    />
+                </FormField>
 
-        <!--
-            Datumet, alltid synligt (§ 3). Rubriken väljs av `anchorDateLabel`:
-            `none` frågar efter ett frivilligt datum, `fixed` efter seriens
-            start först vid redigering, och de återkommande typerna efter
-            första eller nästa förfall. `required` följer SAMMA regel som
-            FormRequesten (Beslut 1): bara `fixed` och `interval` kräver ett
-            datum, och en engångsuppgift får lämnas tom — därför knappen som
-            tömmer fältet.
-        -->
-        <FormField
-            v-slot="{ describedBy }"
-            :label="anchorDateLabel"
-            id="anchor_date"
-            :error="form.errors.anchor_date"
-        >
-            <div class="flex items-center gap-2">
-                <UiInput
+                <FormField
+                    v-slot="{ describedBy }"
+                    :label="t('item.schedule.form.notes')"
+                    id="notes"
+                    :error="form.errors.notes"
+                >
+                    <UiTextarea
+                        id="notes"
+                        v-model="form.notes"
+                        :described-by="describedBy"
+                        name="notes"
+                        :rows="3"
+                    />
+                </FormField>
+            </fieldset>
+
+            <!--
+                Repetition: typen och förklaringen, *Repeat every*-raden,
+                datumet, påminnelsen och sammanfattningen — i den ordningen
+                (§ 2).
+            -->
+            <fieldset class="flex flex-col gap-4 border-t border-border p-4">
+                <legend class="float-left w-full text-body font-medium text-ink">
+                    {{ t('item.schedule.form.groups.repetition') }}
+                </legend>
+
+                <!--
+                    Återkommandet: tre val och meningen som förklarar det valda
+                    (M123 · issue 2044 § 1). Förklaringen står UNDER väljaren och
+                    byter med valet — den som väljer fel ser skillnaden direkt, utan
+                    att läsa en ADR.
+                -->
+                <FormField
+                    v-slot="{ describedBy }"
+                    :label="t('item.schedule.form.recurrence_type')"
+                    id="recurrence_type"
+                    :error="form.errors.recurrence_type"
+                >
+                    <UiSelect
+                        id="recurrence_type"
+                        v-model="form.recurrence_type"
+                        :described-by="describedBy"
+                        name="recurrence_type"
+                    >
+                        <option value="none">{{ t('item.schedule.form.type.none') }}</option>
+                        <option value="fixed">{{ t('item.schedule.form.type.fixed') }}</option>
+                        <option value="interval">{{ t('item.schedule.form.type.interval') }}</option>
+                    </UiSelect>
+
+                    <p class="text-body text-ink-muted">
+                        {{ t(`item.schedule.form.recurrence_${form.recurrence_type}`) }}
+                    </p>
+                </FormField>
+
+                <!--
+                    *Repeat every* (M123 · issue 616 § 3): antalet och enheten på
+                    en rad, med en `sr-only`-etikett per fält så att varje
+                    inmatning har ett namn. Fälten finns bara när typen kräver
+                    dem, och nollställs när den inte gör det (Beslut 4):
+                    `prohibited_if` i den delade FormRequesten avvisar dem
+                    annars, och ett fält som skickas med men inte syns är ett
+                    422 användaren inte kan förklara. Felen ritas under var
+                    sitt fält, alltså under raden.
+                -->
+                <fieldset v-if="interval" class="flex flex-col gap-2">
+                    <legend class="text-body font-medium text-ink">
+                        {{ t('item.schedule.form.repeat_every') }}
+                    </legend>
+
+                    <div class="flex items-start gap-2">
+                        <FormField
+                            v-slot="{ describedBy }"
+                            :label="t('item.schedule.form.interval_count')"
+                            id="interval_count"
+                            :error="form.errors.interval_count"
+                            label-hidden
+                        >
+                            <UiInput
+                                id="interval_count"
+                                v-model="form.interval_count"
+                                :described-by="describedBy"
+                                type="number"
+                                name="interval_count"
+                                min="1"
+                                required
+                                class="w-20"
+                            />
+                        </FormField>
+
+                        <FormField
+                            v-slot="{ describedBy }"
+                            :label="t('item.schedule.form.unit')"
+                            id="interval_unit"
+                            :error="form.errors.interval_unit"
+                            label-hidden
+                        >
+                            <UiSelect
+                                id="interval_unit"
+                                v-model="form.interval_unit"
+                                :described-by="describedBy"
+                                name="interval_unit"
+                                required
+                            >
+                                <option :value="null">{{ t('item.schedule.form.unit_none') }}</option>
+                                <option value="day">{{ t('item.schedule.form.units.day') }}</option>
+                                <option value="week">{{ t('item.schedule.form.units.week') }}</option>
+                                <option value="month">{{ t('item.schedule.form.units.month') }}</option>
+                                <option value="year">{{ t('item.schedule.form.units.year') }}</option>
+                            </UiSelect>
+                        </FormField>
+                    </div>
+                </fieldset>
+
+                <!--
+                    Datumet, alltid synligt (§ 3). Rubriken väljs av `anchorDateLabel`:
+                    `none` frågar efter ett frivilligt datum, `fixed` efter seriens
+                    start först vid redigering, och de återkommande typerna efter
+                    första eller nästa förfall. `required` följer SAMMA regel som
+                    FormRequesten (Beslut 1): bara `fixed` och `interval` kräver ett
+                    datum, och en engångsuppgift får lämnas tom — därför knappen som
+                    tömmer fältet.
+                -->
+                <FormField
+                    v-slot="{ describedBy }"
+                    :label="anchorDateLabel"
                     id="anchor_date"
-                    v-model="form.anchor_date"
-                    :described-by="describedBy"
-                    type="date"
-                    name="anchor_date"
-                    :required="dateRequired"
-                />
-
-                <button
-                    v-if="form.anchor_date"
-                    type="button"
-                    :aria-label="t('item.schedule.form.anchor_date_clear')"
-                    class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control border border-border text-ink-muted outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                    @click="form.anchor_date = ''"
+                    :error="form.errors.anchor_date"
                 >
-                    <UiIcon name="close" :size="16" class="h-4 w-4" />
-                </button>
-            </div>
-        </FormField>
+                    <div class="flex items-center gap-2">
+                        <UiInput
+                            id="anchor_date"
+                            v-model="form.anchor_date"
+                            :described-by="describedBy"
+                            type="date"
+                            name="anchor_date"
+                            :required="dateRequired"
+                        />
 
-        <!--
-            Påminnelsen (M123 · issue 2044 § 4). Utan ett datum gör
-            `lead_days` ingenting — det räknar ner till notisen — så fältet
-            döljs i stället för att stå kvar och lova en notis som aldrig
-            kommer. Värdet står kvar i formuläret och skickas med, så att ett
-            datum som sätts tillbaka får sin gamla påminnelse. Etiketten är
-            *Remind me*, och efterledet säger vad talet betyder.
-        -->
-        <FormField
-            v-if="form.anchor_date"
-            v-slot="{ describedBy }"
-            :label="t('item.schedule.form.reminder')"
-            id="lead_days"
-            :error="form.errors.lead_days"
-        >
-            <div class="flex items-center gap-2">
-                <UiInput
+                        <button
+                            v-if="form.anchor_date"
+                            type="button"
+                            :aria-label="t('item.schedule.form.anchor_date_clear')"
+                            class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control border border-border text-ink-muted outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                            @click="form.anchor_date = ''"
+                        >
+                            <UiIcon name="close" :size="16" class="h-4 w-4" />
+                        </button>
+                    </div>
+                </FormField>
+
+                <!--
+                    Påminnelsen (M123 · issue 2044 § 4). Utan ett datum gör
+                    `lead_days` ingenting — det räknar ner till notisen — så fältet
+                    döljs i stället för att stå kvar och lova en notis som aldrig
+                    kommer. Värdet står kvar i formuläret och skickas med, så att ett
+                    datum som sätts tillbaka får sin gamla påminnelse. Etiketten är
+                    *Remind me*, och efterledet säger vad talet betyder.
+                -->
+                <FormField
+                    v-if="form.anchor_date"
+                    v-slot="{ describedBy }"
+                    :label="t('item.schedule.form.reminder')"
                     id="lead_days"
-                    v-model="form.lead_days"
-                    :described-by="describedBy"
-                    type="number"
-                    name="lead_days"
-                    min="0"
-                    max="365"
-                    class="w-24"
-                />
+                    :error="form.errors.lead_days"
+                >
+                    <div class="flex items-center gap-2">
+                        <UiInput
+                            id="lead_days"
+                            v-model="form.lead_days"
+                            :described-by="describedBy"
+                            type="number"
+                            name="lead_days"
+                            min="0"
+                            max="365"
+                            class="w-24"
+                        />
 
-                <span class="text-body text-ink-muted">{{ t('item.schedule.form.lead_days') }}</span>
+                        <span class="text-body text-ink-muted">{{ t('item.schedule.form.lead_days') }}</span>
+                    </div>
+
+                    <p class="text-body text-ink-muted">{{ t('item.schedule.form.lead_days_hint') }}</p>
+                </FormField>
+
+                <!--
+                    Sammanfattningen (§ 5): regeln, följden för typen och datumraden.
+                    Den ritas bara när typen är återkommande och både antal och enhet
+                    är valda, så den aldrig lovar en serie ur ett halvfyllt fält.
+                -->
+                <div
+                    v-if="showSummary"
+                    class="flex flex-col gap-1 rounded-control border border-border bg-surface-sunken p-3"
+                >
+                    <p class="text-body font-medium text-ink">{{ t('item.schedule.form.summary_heading') }}</p>
+                    <p class="text-body text-ink">{{ summaryRule }}</p>
+                    <p class="text-body text-ink-muted">{{ summaryConsequence }}</p>
+                    <p v-if="summaryDue !== null" class="text-body text-ink-muted">{{ summaryDue }}</p>
+                </div>
+            </fieldset>
+
+            <!--
+                Lists (M123 · issue 616 § 2): gruppen och dess legend ritas bara
+                när listfältet ritas — vid skapande när `showList` är sann, vid
+                redigering bara för en återkommande uppgift utanför inboxen.
+                Skapande frågar efter den första förekomstens lista
+                (`gtd_list`); redigering efter schemats förval för nästa
+                förekomst (`default_gtd_list`). Är fältet dolt skickas det
+                inte: `transform` tar bort nyckeln ur PATCH:en.
+
+                Alternativen är `todo.list.*`, samma ord som kolumnens värden —
+                utom `inbox`, som är en plats och inte en lista (ADR-0054 § 5).
+            -->
+            <fieldset
+                v-if="(schedule === null && showList) || showEditList"
+                class="flex flex-col gap-4 border-t border-border p-4"
+            >
+                <legend class="float-left w-full text-body font-medium text-ink">
+                    {{ t('item.schedule.form.groups.lists') }}
+                </legend>
+
+                <FormField
+                    v-if="schedule === null && showList"
+                    v-slot="{ describedBy }"
+                    :label="t('item.schedule.form.gtd_list')"
+                    id="gtd_list"
+                    :error="form.errors.gtd_list"
+                >
+                    <UiSelect
+                        id="gtd_list"
+                        v-model="form.gtd_list"
+                        :described-by="describedBy"
+                        name="gtd_list"
+                    >
+                        <option value="next">{{ t('todo.list.next') }}</option>
+                        <option value="waiting">{{ t('todo.list.waiting') }}</option>
+                        <option value="someday">{{ t('todo.list.someday') }}</option>
+                    </UiSelect>
+                </FormField>
+
+                <FormField
+                    v-if="showEditList"
+                    v-slot="{ describedBy }"
+                    :label="t('item.schedule.form.default_gtd_list')"
+                    id="default_gtd_list"
+                    :error="form.errors.default_gtd_list"
+                >
+                    <UiSelect
+                        id="default_gtd_list"
+                        v-model="form.default_gtd_list"
+                        :described-by="describedBy"
+                        name="default_gtd_list"
+                    >
+                        <option value="next">{{ t('todo.list.next') }}</option>
+                        <option value="someday">{{ t('todo.list.someday') }}</option>
+                    </UiSelect>
+
+                    <p class="text-body text-ink-muted">{{ t('item.schedule.form.default_gtd_list_hint') }}</p>
+                </FormField>
+            </fieldset>
+
+            <!-- Save står sist i ramen, under en linje och vänsterställd (§ 4). -->
+            <div class="border-t border-border p-4">
+                <UiButton type="submit" :pending="form.processing" class="self-start">
+                    {{ submitLabel }}
+                </UiButton>
             </div>
-
-            <p class="text-body text-ink-muted">{{ t('item.schedule.form.lead_days_hint') }}</p>
-        </FormField>
-
-        <!--
-            Sammanfattningen (§ 5): regeln, följden för typen och datumraden.
-            Den ritas bara när typen är återkommande och både antal och enhet
-            är valda, så den aldrig lovar en serie ur ett halvfyllt fält.
-        -->
-        <div
-            v-if="showSummary"
-            class="flex flex-col gap-1 rounded-control border border-border bg-surface-sunken p-3"
-        >
-            <p class="text-body font-medium text-ink">{{ t('item.schedule.form.summary_heading') }}</p>
-            <p class="text-body text-ink">{{ summaryRule }}</p>
-            <p class="text-body text-ink-muted">{{ summaryConsequence }}</p>
-            <p v-if="summaryDue !== null" class="text-body text-ink-muted">{{ summaryDue }}</p>
         </div>
-
-        <!--
-            Listan (§ 6). Skapande frågar efter den första förekomstens lista
-            (`gtd_list`) och visar fältet för alla typer när `showList` är
-            sann. Redigering frågar efter schemats förval för nästa förekomst
-            (`default_gtd_list`) och visar det bara för en återkommande
-            uppgift utanför inboxen. Är fältet dolt skickas det inte:
-            `transform` tar bort nyckeln ur PATCH:en.
-
-            Alternativen är `todo.list.*`, samma ord som kolumnens värden —
-            utom `inbox`, som är en plats och inte en lista (ADR-0054 § 5).
-        -->
-        <FormField
-            v-if="schedule === null && showList"
-            v-slot="{ describedBy }"
-            :label="t('item.schedule.form.gtd_list')"
-            id="gtd_list"
-            :error="form.errors.gtd_list"
-        >
-            <UiSelect
-                id="gtd_list"
-                v-model="form.gtd_list"
-                :described-by="describedBy"
-                name="gtd_list"
-            >
-                <option value="next">{{ t('todo.list.next') }}</option>
-                <option value="waiting">{{ t('todo.list.waiting') }}</option>
-                <option value="someday">{{ t('todo.list.someday') }}</option>
-            </UiSelect>
-        </FormField>
-
-        <FormField
-            v-if="showEditList"
-            v-slot="{ describedBy }"
-            :label="t('item.schedule.form.default_gtd_list')"
-            id="default_gtd_list"
-            :error="form.errors.default_gtd_list"
-        >
-            <UiSelect
-                id="default_gtd_list"
-                v-model="form.default_gtd_list"
-                :described-by="describedBy"
-                name="default_gtd_list"
-            >
-                <option value="next">{{ t('todo.list.next') }}</option>
-                <option value="someday">{{ t('todo.list.someday') }}</option>
-            </UiSelect>
-
-            <p class="text-body text-ink-muted">{{ t('item.schedule.form.default_gtd_list_hint') }}</p>
-        </FormField>
-
-        <UiButton type="submit" :pending="form.processing" class="self-start">
-            {{ submitLabel }}
-        </UiButton>
     </form>
 </template>

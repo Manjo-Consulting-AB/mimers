@@ -115,11 +115,11 @@ it('ritar menyn på båda sidorna', function () {
 it('redigeringens meny har Back to the task men ingen Edit', function () {
     $meny = menyKod('resources/js/components/ScheduleActions.vue');
 
-    preg_match('#<Link\s[^>]*:href="editHref"[^>]*>#s', $meny, $edit);
+    preg_match('#<UiButton\s[^>]*:href="editHref"[^>]*>#s', $meny, $edit);
     expect($edit)->not->toBeEmpty();
     expect($edit[0])->toContain('v-if="context === \'show\' && can.update"');
 
-    preg_match('#<Link\s[^>]*:href="taskHref"[^>]*>#s', $meny, $uppgift);
+    preg_match('#<UiButton\s[^>]*:href="taskHref"[^>]*>#s', $meny, $uppgift);
     expect($uppgift)->not->toBeEmpty();
     expect($uppgift[0])->toContain('v-if="context === \'edit\'"');
 
@@ -132,6 +132,33 @@ it('redigeringens meny har Back to the task men ingen Edit', function () {
     expect($atgarder)->toContain('v-if="canDelete && ! containerIsInbox"')
         ->toContain("t('item.schedule.move')")
         ->toContain("t('item.schedule.destroy')");
+});
+
+/*
+ * M123 · issue 616 § 5: navigeringen är knappar. *Back*, *Edit* och *Back to
+ * the task* är `UiButton` med `variant="secondary"` och `href`, och ⋯-menyn
+ * står för sig till höger i samma rad.
+ */
+it('ritar navigeringen som UiButton med secondary och href', function () {
+    $meny = menyKod('resources/js/components/ScheduleActions.vue');
+
+    foreach (['back', 'editHref', 'taskHref'] as $lank) {
+        preg_match("#<UiButton\\s[^>]*:href=\"{$lank}\"[^>]*>#s", $meny, $knapp);
+        expect($knapp)->not->toBeEmpty("UiButton för {$lank} saknas i ScheduleActions.vue");
+        expect($knapp[0])->toContain('variant="secondary"');
+    }
+
+    // Ingen rå `<Link>` kvar i raden — knappen är klickytan.
+    $utanKommentarer = (string) preg_replace('#/\*.*?\*/#s', '', $meny);
+    $utanKommentarer = (string) preg_replace('#<!--.*?-->#s', '', $utanKommentarer);
+
+    expect($utanKommentarer)->not->toContain('<Link');
+
+    // Raden håller isär navigeringen och ⋯-menyn: `justify-between`.
+    expect($meny)->toContain('flex flex-wrap items-center justify-between');
+    expect(strpos($meny, '<ScheduleActionMenu'))
+        ->toBeGreaterThan(strpos($meny, ':href="back"'))
+        ->toBeGreaterThan(strpos($meny, ':href="taskHref"'));
 });
 
 it('låter Back to the task bära return när returnTo är satt', function () {

@@ -477,3 +477,146 @@ it('räknar inget datum i ScheduleForm', function () {
     expect($kod)->not->toContain('setMonth');
     expect($kod)->not->toContain('setFullYear');
 });
+
+// --- layouten (M123 · issue 616) -------------------------------------------
+
+/*
+ * Klart när: redigeringsvyns rubrik, navigeringsrad, formulär och
+ * *Dependencies* står i en kolumn med `max-w-2xl`, och `ScheduleForm` har
+ * `max-w-2xl`.
+ */
+it('ställer sidan och formuläret i en kolumn på max-w-2xl', function () {
+    $formular = uppgiftsformularetKod();
+    $redigera = uppgiftsformularetKod('js/pages/Containers/Items/Schedules/Edit.vue');
+
+    expect($formular)->toContain('class="max-w-2xl"');
+    expect($formular)->not->toContain('max-w-lg');
+
+    // Kolumnen omsluter rubriken, navigeringen, formuläret och beroendena.
+    $kolumn = uppgiftsformularetPosition($redigera, 'class="max-w-2xl"');
+
+    foreach (['<h1', '<ScheduleActions', '<ScheduleForm', '<ScheduleDependencySection'] as $markör) {
+        expect(uppgiftsformularetPosition($redigera, $markör))->toBeGreaterThan($kolumn);
+    }
+});
+
+/*
+ * Klart när: formuläret har tre `fieldset` med `legend` *Details*,
+ * *Repetition* och *Lists*, med fälten i ordningen i § 2.
+ */
+it('grupperar formuläret i tre fieldset med legend', function () {
+    $kod = uppgiftsformularetKod();
+
+    $details = uppgiftsformularetPosition($kod, "t('item.schedule.form.groups.details')");
+    $repetition = uppgiftsformularetPosition($kod, "t('item.schedule.form.groups.repetition')");
+    $lists = uppgiftsformularetPosition($kod, "t('item.schedule.form.groups.lists')");
+
+    expect($details)->toBeLessThan($repetition);
+    expect($repetition)->toBeLessThan($lists);
+
+    expect(substr_count($kod, '<fieldset'))->toBeGreaterThanOrEqual(3);
+    expect(substr_count($kod, '<legend'))->toBeGreaterThanOrEqual(3);
+
+    // Fälten ligger i rätt grupp: *Details* före *Repetition* före *Lists*.
+    expect(uppgiftsformularetPosition($kod, 'id="notes"'))->toBeLessThan($repetition);
+    expect(uppgiftsformularetPosition($kod, 'id="recurrence_type"'))->toBeGreaterThan($repetition);
+    expect(uppgiftsformularetPosition($kod, "t('item.schedule.form.summary_heading')"))->toBeLessThan($lists);
+    expect(uppgiftsformularetPosition($kod, 'id="default_gtd_list"'))->toBeGreaterThan($lists);
+
+    // Ordningen inom grupperna (§ 2): *Title* före *Notes*, och i *Repetition*
+    // *Repeats* → *Repeat every* → datumfältet → *Remind me* →
+    // sammanfattningen.
+    $ordning = [
+        'id="title"',
+        'id="notes"',
+        'id="recurrence_type"',
+        "t('item.schedule.form.repeat_every')",
+        'id="anchor_date"',
+        'id="lead_days"',
+        "t('item.schedule.form.summary_heading')",
+    ];
+
+    $positioner = array_map(
+        fn (string $markör): int => uppgiftsformularetPosition($kod, $markör),
+        $ordning,
+    );
+
+    expect($positioner)->toBe(collect($positioner)->sort()->values()->all());
+
+    // Orden är nya nycklar under `item.schedule.form.groups.*`.
+    expect(Lang::get('ui.item.schedule.form.groups.details', [], 'en'))->toBe('Details');
+    expect(Lang::get('ui.item.schedule.form.groups.repetition', [], 'en'))->toBe('Repetition');
+    expect(Lang::get('ui.item.schedule.form.groups.lists', [], 'en'))->toBe('Lists');
+});
+
+/*
+ * Klart när: *Lists* och dess `legend` ritas inte när listfältet inte ritas.
+ */
+it('ritar Lists och dess legend bara när listfältet ritas', function () {
+    $kod = uppgiftsformularetKod();
+
+    expect($kod)->toMatch(
+        '/<fieldset\s+v-if="\(schedule === null && showList\) \|\| showEditList"[^>]*>\s*'
+        .'<legend[^>]*>\s*\{\{ t\(\'item\.schedule\.form\.groups\.lists\'\) \}\}/s',
+    );
+});
+
+/*
+ * Klart när: *Count* och *Unit* står på en rad under `legend` *Repeat every*,
+ * med `sr-only`-etiketterna, och ritas inte för `none`.
+ */
+it('ställer Count och Unit på en rad under Repeat every med sr-only-etiketter', function () {
+    expect(Lang::get('ui.item.schedule.form.repeat_every', [], 'en'))->toBe('Repeat every');
+
+    $kod = uppgiftsformularetKod();
+
+    $rubrik = uppgiftsformularetPosition($kod, "t('item.schedule.form.repeat_every')");
+    $antal = uppgiftsformularetPosition($kod, 'id="interval_count"');
+    $enhet = uppgiftsformularetPosition($kod, 'id="interval_unit"');
+
+    expect($rubrik)->toBeLessThan($antal);
+    expect($antal)->toBeLessThan($enhet);
+
+    // Båda etiketterna är `sr-only` (FormFields `label-hidden`), och
+    // talfältet är smalt så att raden ryms på 375 px.
+    $slut = strpos($kod, '</fieldset>', $enhet);
+    $rad = substr($kod, $rubrik, (int) $slut - $rubrik);
+
+    expect(substr_count($rad, 'label-hidden'))->toBe(2);
+    expect($rad)->toContain('class="w-20"');
+
+    // Raden ritas bara när typen kräver intervallfälten (`interval`).
+    expect($kod)->toContain('<fieldset v-if="interval"');
+    expect($kod)->not->toContain('overflow-x');
+});
+
+/*
+ * Klart när: Save står under en linje sist i ramen.
+ */
+it('lägger Save under en linje sist i ramen', function () {
+    $kod = uppgiftsformularetKod();
+
+    expect($kod)->toMatch('/<div class="border-t border-border p-4">\s*<UiButton type="submit"/s');
+    expect($kod)->not->toContain('sticky');
+
+    // Save står efter det sista fältet.
+    expect(uppgiftsformularetPosition($kod, 'type="submit"'))
+        ->toBeGreaterThan(uppgiftsformularetPosition($kod, 'id="default_gtd_list"'));
+});
+
+/*
+ * Klart när: fält, id:n, namn, villkor, valideringen och det PATCH:en och
+ * POST:en skickar är oförändrade. Detta prov låser id:na och namnen;
+ * beteendet prövas i SchemavyTest och NyUppgiftTest.
+ */
+it('behåller fältens id och namn', function () {
+    $kod = uppgiftsformularetKod();
+
+    foreach ([
+        'title', 'notes', 'recurrence_type', 'interval_count', 'interval_unit',
+        'anchor_date', 'lead_days', 'gtd_list', 'default_gtd_list',
+    ] as $fält) {
+        expect($kod)->toContain("id=\"{$fält}\"");
+        expect($kod)->toContain("name=\"{$fält}\"");
+    }
+});

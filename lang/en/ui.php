@@ -5594,6 +5594,16 @@ return [
             ],
 
             'form' => [
+                // M123 · issue 616 § 2: formuläret är grupperat i tre delar
+                // med var sin legend, och talfältet och enheten står på en
+                // rad under *Repeat every* (§ 3). Orden är nya nycklar; inga
+                // fält, villkor eller rutter ändras.
+                'groups' => [
+                    'details' => 'Details',
+                    'repetition' => 'Repetition',
+                    'lists' => 'Lists',
+                ],
+
                 'title' => 'Title',
                 'notes' => 'Notes',
                 'recurrence_type' => 'Repeats',
@@ -5619,6 +5629,10 @@ return [
                 ],
                 'unit_none' => '— pick a unit —',
                 'interval_count' => 'Count',
+                // M123 · issue 616 § 3: *Count* och *Unit* står på samma rad
+                // under den här etiketten. Etiketterna ovan finns kvar som
+                // `sr-only`, så att varje fält har ett namn för skärmläsaren.
+                'repeat_every' => 'Repeat every',
 
                 // `anchor_date` is asked for ALL three types (decision 4):
                 // StoreScheduleRequest requires it for `interval` and `none`
