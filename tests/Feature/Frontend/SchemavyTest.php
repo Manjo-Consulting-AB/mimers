@@ -278,7 +278,7 @@ it('skriver förfallodagen med datumregeln och den synliga från-dagen absolut',
 
     expect($vy)->toContain('useRelativeDate')
         ->toContain('dueDate(props.occurrence.due_at, props.occurrence.overdue)')
-        ->toContain('formatDateOnly(props.occurrence.visible_from, locale.value)');
+        ->toContain('formatDateOnly(props.occurrence.visible_from, formatLocale.value)');
 });
 
 /*

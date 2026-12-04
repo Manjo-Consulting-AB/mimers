@@ -103,7 +103,7 @@ function hjalkostKontext(): array
  *
  * Raden ritas ur `props.totals` och bär valutan som text, så två valutor ger
  * två rader och aldrig en tredje summa. Beloppet formateras med
- * `formatAmount()` ur `TransactionDonut.vue` — samma tal och samma decimaler som
+ * `formatAmount()` ur `useFormat.js` — samma tal och samma decimaler som
  * kostnadsvyerna.
  */
 it('ritar rubriken, perioden och en rad per valuta med valutan utskriven', function () {
@@ -114,7 +114,8 @@ it('ritar rubriken, perioden och en rad per valuta med valutan utskriven', funct
         ->toContain('v-for="total in props.totals"')
         ->toContain('{{ total.currency }}')
         ->toContain('formatAmount(total.amount, total.currency)')
-        ->toContain("import { formatAmount } from './TransactionDonut.vue'");
+        ->toContain("import { useFormat } from '../composables/useFormat.js'")
+        ->toContain('const { formatAmount } = useFormat();');
 
     // Ingen summa över valutorna: komponenten ritar raderna och räknar inte.
     expect($summeringen)->not->toContain('reduce');
@@ -309,21 +310,24 @@ it('håller hjälten på samma höjd med en eller ingen valuta', function () {
  * Klart när: containerns kostnadsflik ritar som förut.
  *
  * `TransactionDonut` står kvar för containerns kostnadsflik och de andra
- * kostnadsvyerna, och de använder `formatAmount()` därifrån. Issue 475 sätter
- * `HeroCosts` i containerns hjälte; fliken rörs inte här.
+ * kostnadsvyerna, och de hämtar `formatAmount()` ur `useFormat.js`. Issue 475
+ * sätter `HeroCosts` i containerns hjälte; fliken rörs inte här.
  */
 it('lämnar containerns kostnadsflik orörd', function () {
     $fliken = hjalkostUtanKommentarer(File::get(resource_path('js/pages/Containers/Costs.vue')));
 
-    expect($fliken)->toContain("import TransactionDonut, { formatAmount } from '../../components/TransactionDonut.vue'")
+    expect($fliken)->toContain("import TransactionDonut from '../../components/TransactionDonut.vue'")
+        ->toContain("import { useFormat } from '../../composables/useFormat.js'")
         ->toContain('<TransactionDonut');
     expect($fliken)->not->toContain('HeroCosts');
 
-    // Och donuten själv finns kvar med sin formatering.
+    // Och donuten själv finns kvar, med formateringen i den delade modulen.
     $donuten = hjalkostUtanKommentarer(File::get(resource_path('js/components/TransactionDonut.vue')));
 
-    expect($donuten)->toContain('export function formatAmount')
+    expect($donuten)->toContain("import { useFormat } from '../composables/useFormat.js'")
         ->toContain('<svg');
+
+    expect($donuten)->not->toContain("LOCALE = 'en'");
 });
 
 /*

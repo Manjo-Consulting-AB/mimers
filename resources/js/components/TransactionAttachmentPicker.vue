@@ -1,11 +1,11 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
-import { usePage } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
 import UiButton from './UiButton.vue';
 import UiIcon from './UiIcon.vue';
 import UiInput from './UiInput.vue';
 import { formatDateOnly } from './itemPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -50,13 +50,11 @@ const props = defineProps({
 const emit = defineEmits(['close', 'done', 'upload']);
 
 const { t } = useTranslations();
-const page = usePage();
+const { formatLocale } = useFormat();
 
 const dialogElement = ref(null);
 const query = ref('');
 const chosen = ref([]);
-
-const locale = computed(() => page.props.locale);
 
 /* Sökningen jämför filnamnet, skiftlägesoberoende, och ingenting annat. */
 const filtered = computed(() => {
@@ -81,7 +79,7 @@ function toggle(ulid) {
 
 /* Uppladdningsdatumet är en tidsstämpel; bara datumdelen ritas här. */
 function uploadedOn(attachment) {
-    return formatDateOnly(String(attachment.created_at ?? '').slice(0, 10), locale.value);
+    return formatDateOnly(String(attachment.created_at ?? '').slice(0, 10), formatLocale.value);
 }
 
 function kindLabel(attachment) {

@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { formatAmount } from './TransactionDonut.vue';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -19,8 +19,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Komponenten räknar ingenting och frågar ingenting.** `totals` kommer
  * färdigsummerad ur App\Actions\Dashboard\HeroFigures — samma form som
  * `CostReport::monthForContainers()` ger — och filen varken summerar eller
- * växlar valutorna. Beloppet formateras med `formatAmount()` ur
- * `TransactionDonut.vue`, så att summeringen och kostnadsvyerna visar samma tal med
+ * växlar valutorna. Beloppet formateras med `formatAmount()` ur useFormat.js,
+ * så att summeringen och kostnadsvyerna visar samma tal med
  * samma decimaler; en egen formatering hade varit en andra sanning om vad ett
  * belopp är.
  *
@@ -43,6 +43,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const { formatAmount } = useFormat();
 
 const TONES = {
     surface: {

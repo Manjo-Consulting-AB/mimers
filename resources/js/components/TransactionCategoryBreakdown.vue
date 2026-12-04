@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { formatAmount } from './TransactionDonut.vue';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -55,6 +55,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const { formatAmount } = useFormat();
 
 /* Nyckeln null-gruppen ritas med. En ULID är tjugosex tecken och kan aldrig
    vara `other`, så nyckeln kolliderar inte med en riktig kategori. */

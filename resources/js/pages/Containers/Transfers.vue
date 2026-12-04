@@ -7,6 +7,7 @@ import ContainerSettingsLayout from '../../layouts/ContainerSettingsLayout.vue';
 import HelpLink from '../../components/HelpLink.vue';
 import TransferForm from '../../components/TransferForm.vue';
 import { formatDate } from '../../components/accessPresentation.js';
+import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 defineOptions({
@@ -57,6 +58,7 @@ const props = defineProps({
 
 const { t } = useTranslations();
 const page = usePage();
+const { formatLocale } = useFormat();
 
 /*
  * En överlåtelse som fortfarande väntar — `pending`, eller samma rad efter att
@@ -148,10 +150,10 @@ const planHref = computed(() => `/settings/plan?account=${props.container.accoun
                 <span class="text-slate-700">{{ retainedLabel(transfer) }}</span>
                 <span v-if="transfer.grants_bonus" class="text-slate-700">{{ t('transfer.outgoing.pro') }}</span>
                 <span class="text-xs text-slate-600">
-                    {{ t('transfer.row.created', { date: formatDate(transfer.created_at, page.props.locale) }) }}
+                    {{ t('transfer.row.created', { date: formatDate(transfer.created_at, formatLocale) }) }}
                 </span>
                 <span class="text-xs text-slate-600">
-                    {{ t('transfer.row.expires', { date: formatDate(transfer.expires_at, page.props.locale) }) }}
+                    {{ t('transfer.row.expires', { date: formatDate(transfer.expires_at, formatLocale) }) }}
                 </span>
 
                 <Link
@@ -180,10 +182,10 @@ const planHref = computed(() => `/settings/plan?account=${props.container.accoun
                 <span class="text-slate-700">{{ recipient(transfer) }}</span>
                 <span class="text-slate-700">{{ t(`transfer.status.${transfer.status}`) }}</span>
                 <span class="text-xs text-slate-600">
-                    {{ t('transfer.row.created', { date: formatDate(transfer.created_at, page.props.locale) }) }}
+                    {{ t('transfer.row.created', { date: formatDate(transfer.created_at, formatLocale) }) }}
                 </span>
                 <span v-if="transfer.accepted_at" class="text-xs text-slate-600">
-                    {{ t('transfer.row.accepted', { date: formatDate(transfer.accepted_at, page.props.locale) }) }}
+                    {{ t('transfer.row.accepted', { date: formatDate(transfer.accepted_at, formatLocale) }) }}
                 </span>
             </li>
         </ul>

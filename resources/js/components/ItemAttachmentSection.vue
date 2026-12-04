@@ -11,8 +11,8 @@ import UiConfirmDialog from './UiConfirmDialog.vue';
 import UiEmptyState from './UiEmptyState.vue';
 import UiIcon from './UiIcon.vue';
 import { attachmentPreview, financesTabUrl, formatByteSize } from './attachmentPresentation.js';
-import { formatSignedAmount } from './TransactionDonut.vue';
 import { formatDateOnly } from './itemPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useIncludeChildren } from '../composables/useIncludeChildren.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -226,7 +226,7 @@ const { t } = useTranslations();
  */
 const page = usePage();
 const itemName = computed(() => page.props.item?.name ?? '');
-const locale = computed(() => page.props.locale);
+const { formatLocale, formatSignedAmount } = useFormat();
 
 /*
  * Växeln (issue 1247): läget, vänteläget och navigeringen ur den delade
@@ -774,7 +774,7 @@ function toInbox(attachment) {
                             class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-accent hover:underline"
                         >
                             <span class="font-medium">{{ transaction.description }}</span>
-                            <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, locale) }}</span>
+                            <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
                             <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
                         </Link>
                     </div>

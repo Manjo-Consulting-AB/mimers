@@ -1,9 +1,9 @@
 <script setup>
 import { computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
-import { formatSignedAmount, unitPriceParts } from './TransactionDonut.vue';
+import { Link } from '@inertiajs/vue3';
 import { attachmentKindIcon } from './attachmentPresentation.js';
 import { formatDateOnly } from './itemPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import UiIcon from './UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -24,7 +24,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  * parameter i itemvyn. Bildens *Senaste kostnader* är de första raderna i den
  * här tabellen och får ingen egen panel (Beslut 1).
  *
- * **Beloppet formateras av `formatAmount` ur TransactionDonut.vue**, samma funktion
+ * **Beloppet formateras av `formatAmount` ur useFormat.js**, samma funktion
  * som donuten och dashboardens bricka ritar sina tal med (issue 168 §
  * Beslut 3): servern skickar heltalet i minsta valutaenhet
  * ([[ADR-0016 Kostnadsregistrering]] § Konsekvenser) och avrundningen sker
@@ -65,9 +65,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const page = usePage();
-
-const locale = computed(() => page.props.locale);
+const { formatLocale, formatSignedAmount, unitPriceParts } = useFormat();
 
 /* Itemets kostnadsflik: samma två ULID:n och samma `?tab=` som itemvyns egen
    flikrad bygger (issue 168). */
@@ -88,7 +86,7 @@ const unitLine = (row) => {
  */
 const wrap = computed(() => (props.showContainer ? '[overflow-wrap:anywhere]' : ''));
 
-const date = (row) => formatDateOnly(row.incurred_on, locale.value);
+const date = (row) => formatDateOnly(row.incurred_on, formatLocale.value);
 
 /*
  * Den kopplade bilagans vanliga adress (issue 573 · [[ADR-0109 Bilagor på

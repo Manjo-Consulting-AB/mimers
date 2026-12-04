@@ -1,9 +1,10 @@
 <script setup>
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import HelpFeedback from '../../components/HelpFeedback.vue';
 import HelpSearchBox from '../../components/HelpSearchBox.vue';
+import { useFormat } from '../../composables/useFormat.js';
 import { formatLocaleDate } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
@@ -62,11 +63,11 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const locale = computed(() => usePage().props.locale);
+const { formatLocale } = useFormat();
 
 const updated = computed(() => formatLocaleDate(
     new Date(`${props.article.updated}T00:00:00`),
-    locale.value,
+    formatLocale.value,
 ));
 
 const content = ref(null);

@@ -99,8 +99,9 @@ export function grantedByLabel(t, grantedByNames, access) {
 }
 
 /**
- * Ett datum ur en ISO 8601-sträng, i användarens locale. Formen är
- * klientens — orden runt den ("Går ut :date") kommer ur lang/.
+ * Ett datum ur en ISO 8601-sträng, i användarens format ([[ADR-0114 Format
+ * för tal och datum]] § 4). Formen är klientens — orden runt den ("Går ut
+ * :date") kommer ur lang/.
  */
 export function formatDate(iso, locale) {
     if (!iso) {

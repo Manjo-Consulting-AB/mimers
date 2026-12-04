@@ -440,7 +440,7 @@ it('alla sex befintliga propar når sin flik', function () {
     // fråga. Fälten kommer ur samma `ItemResource` som allt annat — sedan
     // issue 420 ur `customFieldRows()`, som ritar containerns fält och
     // itemets egna på samma sätt.
-    expect($vy)->toContain('<ItemFieldGrid :item="item" :locale="locale"');
+    expect($vy)->toContain('<ItemFieldGrid :item="item" :locale="formatLocale"');
 
     $rutnat = (string) preg_replace('#/\*.*?\*/#s', '', File::get(resource_path('js/components/ItemFieldGrid.vue')));
 

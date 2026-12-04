@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import AppLayout from '../../../../layouts/AppLayout.vue';
 import ContainerLayout from '../../../../layouts/ContainerLayout.vue';
 import OpenOccurrence from '../../../../components/OpenOccurrence.vue';
@@ -11,6 +11,7 @@ import { formatDateOnly } from '../../../../components/itemPresentation.js';
 import { occurrenceStatusLabel } from '../../../../components/occurrencePresentation.js';
 import { occurrenceRows, scheduleRows } from '../../../../components/scheduleDependencyRows.js';
 import { recurrenceLabel } from '../../../../components/schedulePresentation.js';
+import { useFormat } from '../../../../composables/useFormat.js';
 import { useTranslations } from '../../../../composables/useTranslations.js';
 
 defineOptions({
@@ -77,9 +78,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
-const page = usePage();
-
-const locale = computed(() => page.props.locale);
+const { formatLocale } = useFormat();
 
 const recurrence = computed(() => recurrenceLabel(t, props.schedule));
 
@@ -101,7 +100,7 @@ const badgeClass = (occurrence) => (occurrence.status === 'completed'
     ? 'bg-emerald-100 text-emerald-900'
     : 'bg-amber-100 text-amber-900');
 
-const date = (value) => formatDateOnly(value, locale.value);
+const date = (value) => formatDateOnly(value, formatLocale.value);
 
 /* Beroenderadena i den läsbara listan (issue 1160): normaliseringen delas med Edit.vue. */
 const scheduleDependencyRows = computed(() => scheduleRows(props.scheduleDependencies));
@@ -190,7 +189,7 @@ const occurrenceDependencyRows = computed(() => occurrenceRows(props.occurrenceD
                     </span>
 
                     <span v-if="occurrence.completed_at" class="text-sm text-slate-600">
-                        {{ t('item.schedule.occurrence.completed_at', { date: formatDate(occurrence.completed_at, locale) }) }}
+                        {{ t('item.schedule.occurrence.completed_at', { date: formatDate(occurrence.completed_at, formatLocale) }) }}
                     </span>
 
                     <!-- Kontot är varvet och inte den anställde (Beslut 4):

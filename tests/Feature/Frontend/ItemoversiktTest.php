@@ -65,7 +65,7 @@ it('ritar varje ifyllt fält i rutnätet och inget tomt fält', function () {
     expect($rutnat)->toContain('props.categoryName !== null')
         ->and($rutnat)->not->toContain('quick_facts');
 
-    expect(itemoversiktSektion())->toContain('<ItemFieldGrid :item="item" :locale="locale" :category-name="categoryName"');
+    expect(itemoversiktSektion())->toContain('<ItemFieldGrid :item="item" :locale="formatLocale" :category-name="categoryName"');
 
     // Bara kategorin slås upp i lang; fältens rubriker är användarens text.
     expect(Lang::has('ui.item.show.category', 'en'))->toBeTrue('etiketten item.show.category saknas');
@@ -136,7 +136,7 @@ it('ritar den pågående utlåningen bara när openLoan finns', function () {
     expect($tagg)->not->toBeFalse();
 
     expect($sektion)->toContain("t('item.loan.borrowed_by', { name: openLoan.borrower_name })")
-        ->and($sektion)->toContain("t('item.loan.due_at', { date: formatDateOnly(openLoan.due_at, locale) })")
+        ->and($sektion)->toContain("t('item.loan.due_at', { date: formatDateOnly(openLoan.due_at, formatLocale) })")
         ->and($sektion)->toContain('v-if="openLoanOverdue"');
 
     // Raden står efter snabbåtgärderna och före anteckningen.

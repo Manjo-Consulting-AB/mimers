@@ -1,8 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import { formatDateOnly } from './itemPresentation.js';
 import { scheduleUrl } from './occurrencePresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
 
@@ -71,9 +72,7 @@ const props = defineProps({
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
 
-const page = usePage();
-
-const locale = computed(() => page.props.locale);
+const { formatLocale } = useFormat();
 
 const title = (key) => t(`item.schedule.dependency.${key}_${props.level}`);
 
@@ -154,7 +153,7 @@ function remove(row) {
                     <span class="text-sm text-slate-900">{{ row.title }}</span>
 
                     <span v-if="row.due" class="text-sm text-slate-600">
-                        {{ t('item.schedule.occurrence.due', { date: formatDateOnly(row.due, locale) }) }}
+                        {{ t('item.schedule.occurrence.due', { date: formatDateOnly(row.due, formatLocale) }) }}
                     </span>
 
                     <!-- Uppfylld eller blockerande, ur serverns `satisfied`

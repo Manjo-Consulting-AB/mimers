@@ -1,4 +1,5 @@
 import { formatDateOnly } from '../itemPresentation.js';
+import { decimalSeparator } from '../../composables/useFormat.js';
 
 /*
  * Presentationen av egna fält, se issue 419 och [[ADR-0089 Egna fält på
@@ -18,8 +19,8 @@ import { formatDateOnly } from '../itemPresentation.js';
  * `formatDateOnly()` — samma hjälpare som de sex fasta datumen, så ett
  * datumfält aldrig flyttar sig för att användaren bor i en annan tidszon. Ett
  * tal är en DECIMAL(20,6)-sträng ur servern ([[ADR-0089 Egna fält på items]]
- * § Riktning 9) och formateras med användarens språk: decimaltecknet ur
- * `Intl`, men siffrorna själva läses aldrig som ett flyttal och
+ * § Riktning 9) och formateras med användarens FORMAT: decimaltecknet ur
+ * `Intl` (useFormat.js), men siffrorna själva läses aldrig som ett flyttal och
  * heltalsdelen grupperas inte. 14 heltalssiffror och 6 decimaler är 20
  * värdesiffror, och en `Number` räcker bara till 15–16 — ett sådant tal hade
  * tappat sina sista decimaler på vägen till skärmen. Heltalsdelen skrivs ut
@@ -275,9 +276,7 @@ function formatDecimal(value, locale) {
         return `${sign}${whole}`;
     }
 
-    const separator = new Intl.NumberFormat(locale)
-        .formatToParts(1.5)
-        .find((part) => part.type === 'decimal')?.value ?? '.';
+    const separator = decimalSeparator(locale);
 
     return `${sign}${whole}${separator}${decimals}`;
 }

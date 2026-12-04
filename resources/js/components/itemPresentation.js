@@ -3,8 +3,9 @@ import { formatLocaleDate } from '../composables/useRelativeDate.js';
 /*
  * Presentationshjälpare för item, se issue 57a § Beslut 8.
  *
- * `formatDateOnly` formaterar ett DATUM ("2024-05-17") för användarens språk
- * UTAN att räkna om det till en annan tidszon.
+ * `formatDateOnly` formaterar ett DATUM ("2024-05-17") med användarens format
+ * ([[ADR-0114 Format för tal och datum]] § 4) UTAN att räkna om det till en
+ * annan tidszon.
  *
  * Fällan är att gå via `new Date("2024-05-17")`: en sträng utan tid tolkas
  * som UTC midnatt, och `toLocaleDateString()` i en negativ offset visar då

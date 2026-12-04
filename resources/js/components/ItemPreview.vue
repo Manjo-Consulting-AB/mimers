@@ -1,11 +1,11 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import ItemIcon from './ItemIcon.vue';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 import { useRelativeDate } from '../composables/useRelativeDate.js';
 import { formatFieldValue } from './fields/fieldPresentation.js';
-import { formatAmount } from './TransactionDonut.vue';
 
 /*
  * Förhandsvisningen, se issue 576 · [[ADR-0110 Kartans förhandsvisning]] § 7,
@@ -77,8 +77,7 @@ const emit = defineEmits(['enter', 'leave']);
 
 const { t } = useTranslations();
 const { dueDate, eventDate } = useRelativeDate();
-
-const locale = computed(() => usePage().props.locale);
+const { formatLocale, formatAmount } = useFormat();
 
 /* Dialogens namn: itemets namn, inte sammanfattningen (§ 13). */
 const nameId = `item-preview-name-${useId()}`;
@@ -96,7 +95,7 @@ const overdue = computed(() => (item.value?.status ?? props.node.status) === 'ov
 const fieldRows = computed(() => (props.preview?.fields ?? []).map((field, index) => ({
     key: `${index}-${field.label}`,
     label: field.label,
-    value: formatFieldValue(field, locale.value, t),
+    value: formatFieldValue(field, formatLocale.value, t),
 })).filter((row) => row.value !== null));
 
 /* Uppgifterna: antalet per grupp som har rader, i `ListTodo`:s ordning. */

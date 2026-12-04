@@ -1,0 +1,186 @@
+import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+
+/*
+ * Användarens format för tal och datum, se [[ADR-0114 Format för tal och
+ * datum]] § 2, § 4 och § 5. Modulen är webbens ENDA ställe som väljer talets
+ * form: belopp, antal, styckpris, decimalsiffror och decimaltecken går genom
+ * `Intl.NumberFormat` här. Datumen stannar i `useRelativeDate.js` där
+ * `DatumregelTest` vaktar `toLocaleDateString`, men de tar sitt format
+ * härifrån — se `useFormat()`.
+ *
+ * **Formatet är personens, språket är gränssnittets.** Den delade proppen
+ * `formatLocale` bär användarens BCP 47-tagg, och `locale` bär fortfarande
+ * språket. Ord — månadsnamn, veckodagar, *in 3 days* — följer språket, och
+ * därför rör den här modulen dem inte (§ 4).
+ *
+ * **Listan är en kopia av config/formats.php.** Servern skickar bara
+ * `formatLocale` till varje sida; hela listan behövs för webbläsarens förval
+ * (§ 2) och går därför inte att läsa ur en propp utan att lägga en ny nyckel
+ * i den delade proppen. Ordningen är betydelsefull — samma språk ger det
+ * första formatet — och kopian får inte glida ifrån serverns lista.
+ */
+export const FORMAT_LOCALES = [
+    'en-US',
+    'en-GB',
+    'sv-SE',
+    'nb-NO',
+    'da-DK',
+    'fi-FI',
+    'de-DE',
+    'nl-NL',
+    'fr-FR',
+    'es-ES',
+];
+
+const FALLBACK_FORMAT = 'en-US';
+
+/** Webbläsarens språktagg, eller null där det inte finns någon webbläsare. */
+function browserLanguage() {
+    return typeof navigator !== 'undefined' && typeof navigator.language === 'string'
+        ? navigator.language
+        : null;
+}
+
+/*
+ * Formatet att formatera med: användarens valda tagg, annars webbläsarens
+ * (§ 2). `sv` blir `sv-SE` och `en` blir `en-US` genom att första taggen med
+ * samma språk vinner; en okänd tagg faller hela vägen till `en-US`.
+ *
+ * `fallbackLanguage` är sidans språk och används bara när det inte finns
+ * någon webbläsartagg alls — en serverrenderad sida eller en miljö utan
+ * `navigator`. I en webbläsare avgör alltid `navigator.language`, så
+ * språket kan inte smyga in som format där.
+ *
+ * `browser`, `available` och `fallbackLanguage` går att skicka in så att
+ * regeln kan prövas i node utan en webbläsare.
+ */
+export function resolveFormatLocale(formatLocale = null, browser = browserLanguage(), available = FORMAT_LOCALES, fallbackLanguage = null) {
+    if (formatLocale) {
+        return formatLocale;
+    }
+
+    const language = (tag) => String(tag).split('-')[0].toLowerCase();
+
+    if (browser) {
+        if (available.includes(browser)) {
+            return browser;
+        }
+
+        // En tagg utan träff i listan faller hela vägen till en-US — aldrig
+        // vidare till sidans språk, som är ett ord och inte ett format.
+        return available.find((tag) => language(tag) === language(browser)) ?? FALLBACK_FORMAT;
+    }
+
+    if (fallbackLanguage) {
+        const matching = available.find((tag) => language(tag) === language(fallbackLanguage));
+
+        if (matching) {
+            return matching;
+        }
+    }
+
+    return FALLBACK_FORMAT;
+}
+
+/** Formatet ur sidans propp, med § 2:s förval när proppen är tom. */
+export function currentFormatLocale() {
+    return resolveFormatLocale(usePage().props?.formatLocale ?? null);
+}
+
+/**
+ * Beloppet i användarens format. Talet kommer ur servern som ett heltal i
+ * minsta valutaenhet ([[ADR-0016 Kostnadsregistrering]] § Konsekvenser:
+ * aldrig ett flyttal, och avrundning sker först vid presentation), och
+ * valutans decimaler kommer ur CLDR via `Intl`.
+ *
+ * `Intl` kastar på en kod den inte känner igen, och `currency` valideras som
+ * tre bokstäver och inget annat (StoreItemTransactionRequest), så en okänd
+ * kod är möjlig i databasen. Då visas talet med två decimaler i stället för
+ * att kasta: en felaktig decimal är ett mindre fel än en startsida som inte
+ * ritas alls.
+ */
+export function formatAmount(amount, currency, locale = currentFormatLocale()) {
+    let formatter;
+
+    try {
+        formatter = new Intl.NumberFormat(locale, { style: 'currency', currency });
+    } catch {
+        formatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    const digits = formatter.resolvedOptions().maximumFractionDigits;
+
+    return formatter.format(amount / 10 ** digits);
+}
+
+/*
+ * Antal × styckpris (issue 1781 · ADR-0102 § Riktning 6). Styckpriset räknas
+ * fram vid visningen ur beloppet och antalet och avrundas till valutans
+ * decimaler — det lagras aldrig. Returnerar `null` utan ett giltigt antal.
+ */
+export function unitPriceParts(amount, quantity, currency, locale = currentFormatLocale()) {
+    const count = Number(quantity);
+
+    if (quantity === null || quantity === undefined || ! Number.isFinite(count) || count <= 0) {
+        return null;
+    }
+
+    return {
+        quantity: new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(count),
+        price: formatAmount(Math.round(Math.abs(amount) / count), currency, locale),
+    };
+}
+
+/* Beloppet med tecken: en intäkt får `+` framför. */
+export function formatSignedAmount(amount, currency, kind, locale = currentFormatLocale()) {
+    return `${kind === 'income' ? '+' : ''}${formatAmount(amount, currency, locale)}`;
+}
+
+/**
+ * Valutans antal decimaler enligt `Intl`, eller två för en kod den inte
+ * känner igen. Används av beloppsfältet, som skriver om heltalet i minsta
+ * enhet till en sträng utan att dividera (ItemCostSection).
+ */
+export function currencyDecimals(currency, locale = currentFormatLocale()) {
+    try {
+        return new Intl.NumberFormat(locale, { style: 'currency', currency })
+            .resolvedOptions().maximumFractionDigits;
+    } catch {
+        return 2;
+    }
+}
+
+/**
+ * Formatets decimaltecken. Talfältet (fieldPresentation.js) bevarar
+ * siffrorna som de kom och byter bara ut decimaltecknet, så det behöver
+ * tecknet och ingen formatering av talet.
+ */
+export function decimalSeparator(locale = currentFormatLocale()) {
+    return new Intl.NumberFormat(locale)
+        .formatToParts(1.5)
+        .find((part) => part.type === 'decimal')?.value ?? '.';
+}
+
+/*
+ * Formatet som en reaktiv propp, och de tre beloppsfunktionerna bundna till
+ * det. Anroparen behöver inte känna till `formatLocale` för belopp — men för
+ * numeriska datum skickas `formatLocale` vidare till `useRelativeDate.js`,
+ * som äger datumutskriften.
+ *
+ *   const { formatAmount, formatLocale } = useFormat()
+ *   formatAmount(total.amount, total.currency)
+ *   formatDateOnly(cost.incurred_on, formatLocale.value)
+ */
+export function useFormat(fallbackLanguage = null) {
+    const formatLocale = computed(() => resolveFormatLocale(usePage().props?.formatLocale ?? null, browserLanguage(), FORMAT_LOCALES, fallbackLanguage));
+
+    return {
+        formatLocale,
+        formatAmount: (amount, currency) => formatAmount(amount, currency, formatLocale.value),
+        formatSignedAmount: (amount, currency, kind) => formatSignedAmount(amount, currency, kind, formatLocale.value),
+        unitPriceParts: (amount, quantity, currency) => unitPriceParts(amount, quantity, currency, formatLocale.value),
+        currencyDecimals: (currency) => currencyDecimals(currency, formatLocale.value),
+        decimalSeparator: () => decimalSeparator(formatLocale.value),
+    };
+}

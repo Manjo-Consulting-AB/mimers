@@ -9,6 +9,7 @@ import ActivityTypeChart from '../../components/ActivityTypeChart.vue';
 import HistoryFilterBar from '../../components/HistoryFilterBar.vue';
 import HistoryRow from '../../components/HistoryRow.vue';
 import UiCard from '../../components/UiCard.vue';
+import { useFormat } from '../../composables/useFormat.js';
 import { formatLocaleDate } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
@@ -117,9 +118,9 @@ const props = defineProps({
 const { t } = useTranslations();
 const page = usePage();
 
-/* De delade propparna — användarens dag och hennes locale (issue 137). */
+/* De delade propparna — användarens dag och hennes format (issue 137). */
 const today = computed(() => page.props.today ?? null);
-const locale = computed(() => page.props.locale);
+const { formatLocale } = useFormat();
 
 const filtered = computed(() => Object.values(props.filter).some((value) => value !== null && value !== ''));
 
@@ -168,7 +169,7 @@ function dayLabel(date) {
 
     const parsed = parseDay(date);
 
-    return parsed === null ? date : formatLocaleDate(parsed, locale.value);
+    return parsed === null ? date : formatLocaleDate(parsed, formatLocale.value);
 }
 </script>
 

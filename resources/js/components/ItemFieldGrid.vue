@@ -30,7 +30,7 @@ import { useTranslations } from '../composables/useTranslations.js';
 const props = defineProps({
     /* Itemet ur detaljvyns props, ur App\Http\Resources\ItemResource. */
     item: { type: Object, required: true },
-    /* Användarens språk, för datumformatet. */
+    /* Användarens format, för tal- och datumutskriften (ADR-0114 § 4). */
     locale: { type: String, required: true },
     /* Kategorins namn, eller null när itemet saknar kategori. */
     categoryName: { type: String, default: null },

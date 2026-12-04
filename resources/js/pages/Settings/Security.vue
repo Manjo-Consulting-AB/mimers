@@ -14,7 +14,9 @@ import TotpQrCode from '../../components/TotpQrCode.vue';
 import UiButton from '../../components/UiButton.vue';
 import UiListRow from '../../components/UiListRow.vue';
 import UserDeletionForm from '../../components/UserDeletionForm.vue';
+import { formatDateOnly } from '../../components/itemPresentation.js';
 import { useTranslations } from '../../composables/useTranslations.js';
+import { useFormat } from '../../composables/useFormat.js';
 import { useRelativeDate } from '../../composables/useRelativeDate.js';
 import { useErrorFocus } from '../Auth/useErrorFocus.js';
 
@@ -94,6 +96,7 @@ const props = defineProps({
 
 const { t } = useTranslations();
 const page = usePage();
+const { formatLocale } = useFormat();
 const { eventDate } = useRelativeDate();
 const { focusFirstError } = useErrorFocus();
 
@@ -281,7 +284,7 @@ function outcomeLabel(login) {
         <!-- Läge 3 · bekräftad. -->
         <template v-else>
             <p class="text-sm text-slate-700">
-                {{ t('settings.security.totp.confirmed_at', { date: props.totpConfirmedAt }) }}
+                {{ t('settings.security.totp.confirmed_at', { date: formatDateOnly(props.totpConfirmedAt, formatLocale) }) }}
             </p>
 
             <div class="flex flex-col gap-2 rounded border border-slate-200 bg-white p-4">

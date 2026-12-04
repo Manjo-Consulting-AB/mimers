@@ -5,7 +5,7 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import ContainerLayout from '../../layouts/ContainerLayout.vue';
 import ContainerDetailsPanel from '../../components/ContainerDetailsPanel.vue';
 import ContainerTasksPanel from '../../components/ContainerTasksPanel.vue';
-import TransactionDonut, { formatAmount } from '../../components/TransactionDonut.vue';
+import TransactionDonut from '../../components/TransactionDonut.vue';
 import HistoryRow from '../../components/HistoryRow.vue';
 import InfoPanel from '../../components/InfoPanel.vue';
 import OverviewPanelFrame from '../../components/OverviewPanelFrame.vue';
@@ -16,6 +16,7 @@ import UiCard from '../../components/UiCard.vue';
 import UiEmptyState from '../../components/UiEmptyState.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import UiStat from '../../components/UiStat.vue';
+import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { movePanelTo } from '../../support/overviewPanels.js';
 
@@ -197,6 +198,7 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const { formatAmount } = useFormat();
 
 /* Panelens rubrik, för raden i redigeringsläget och för pilarnas etikett. */
 const panelNames = computed(() => ({

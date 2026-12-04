@@ -677,12 +677,14 @@ it('föreslår bara motparter med samma riktning som uppslaget ber om', function
 });
 
 it('visar antal × styckpris och märker intäkter med ett plus och text', function () {
-    $donut = File::get(resource_path('js/components/TransactionDonut.vue'));
+    // Formateringen bor i useFormat.js sedan issue 2034; donuten och tabellen
+    // hämtar samma funktion därifrån.
+    $format = File::get(resource_path('js/composables/useFormat.js'));
     $tabell = finansKalla('TransactionTable.vue');
     $sektion = finansKalla('ItemCostSection.vue');
 
-    expect($donut)->toContain('Math.round(Math.abs(amount) / count)');
-    expect($donut)->toContain("kind === 'income' ? '+' : ''");
+    expect($format)->toContain('Math.round(Math.abs(amount) / count)')
+        ->toContain("kind === 'income' ? '+' : ''");
     expect(Lang::get('ui.item.cost.row_unit_price', ['quantity' => '100', 'price' => '$12.50'], 'en'))
         ->toBe('100 × $12.50');
     expect(Lang::get('ui.item.cost.row_income', [], 'en'))->toBe('Income');
