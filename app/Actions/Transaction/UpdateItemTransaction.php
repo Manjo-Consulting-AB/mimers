@@ -75,6 +75,13 @@ class UpdateItemTransaction
             unset($data['kind']);
         }
 
+        // Beskrivningen får tömmas (issue 605 · [[ADR-0114 Format för tal och
+        // datum]] § 8): `null`, `""` och bara blanktecken lagras som `NULL`.
+        // Nyckeln avgör — saknas den rörs beskrivningen inte.
+        if (array_key_exists('description', $data)) {
+            $data['description'] = $this->descriptionOrNull($data['description']);
+        }
+
         if (array_key_exists('amount', $data)) {
             $amount = MinorUnits::parse($data['amount'], $data['currency']);
             unset($data['amount']);
@@ -127,6 +134,21 @@ class UpdateItemTransaction
         });
 
         return $cost->load('createdByAccount');
+    }
+
+    /**
+     * Beskrivningen efter trimning, eller `NULL` när den saknas eller är tom
+     * ([[ADR-0114 Format för tal och datum]] § 8).
+     */
+    private function descriptionOrNull(mixed $description): ?string
+    {
+        if (! is_string($description)) {
+            return null;
+        }
+
+        $trimmed = trim($description);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     /**

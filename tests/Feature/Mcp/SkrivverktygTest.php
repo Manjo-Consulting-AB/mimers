@@ -16,6 +16,7 @@ use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
 use App\Models\Tag;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 /*
  * Issue 404 · Skrivverktygen, se [[ADR-0087 MCP-server för agenter]] Riktning
@@ -556,4 +557,107 @@ it('transactions_update utan attachment_ids lämnar kopplingarna och med en tom 
     // En tom lista tar bort alla.
     mcpResultat(mcpVerktyg($token, 'transactions_update', ['transaction' => $rad->ulid, 'attachment_ids' => []]));
     expect($rad->fresh()->attachments()->count())->toBe(0);
+});
+
+it('transactions_create utan incurred_on och description skapar en rad med dagens datum och NULL', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-02 20:00:00', 'UTC'));
+
+    [, $token, $anvandare, $container, $item] = skrivMiljo();
+    $anvandare->timezone = 'Pacific/Auckland';
+    $anvandare->save();
+
+    $svar = mcpResultat(mcpVerktyg($token, 'transactions_create', [
+        'item' => $item->ulid,
+        'amount' => '100',
+        'currency' => 'SEK',
+    ]));
+
+    $rad = ItemTransaction::query()->where('ulid', $svar['ulid'])->sole();
+
+    expect($rad->incurred_on->toDateString())->toBe('2026-12-03')
+        ->and($rad->description)->toBeNull();
+
+    Carbon::setTestNow();
+});
+
+it('costs_create utan incurred_on och description skapar en rad med dagens datum och NULL', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-02 20:00:00', 'UTC'));
+
+    [, $token, $anvandare, $container, $item] = skrivMiljo();
+    $anvandare->timezone = 'Pacific/Auckland';
+    $anvandare->save();
+
+    $svar = mcpResultat(mcpVerktyg($token, 'costs_create', [
+        'item' => $item->ulid,
+        'amount' => '100',
+        'currency' => 'SEK',
+    ]));
+
+    $rad = ItemTransaction::query()->where('ulid', $svar['ulid'])->sole();
+
+    expect($rad->incurred_on->toDateString())->toBe('2026-12-03')
+        ->and($rad->description)->toBeNull();
+
+    Carbon::setTestNow();
+});
+
+// MCP-argumenten går inte genom ConvertEmptyStringsToNull (transporten läser
+// rå kropp), och `nullable|date` släpper igenom både `""` och bara
+// blanktecken. De ska räknas som utelämnade, inte skrivas in i den NOT NULL-satta
+// DATE-kolumnen (granskningens fynd 1).
+it('transactions_create och costs_create behandlar tom eller blank incurred_on som utelämnat', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-02 20:00:00', 'UTC'));
+
+    [, $token, $anvandare, , $item] = skrivMiljo();
+    $anvandare->timezone = 'Pacific/Auckland';
+    $anvandare->save();
+
+    foreach (['transactions_create', 'costs_create'] as $namn) {
+        foreach (['', '   '] as $tomt) {
+            $svar = mcpResultat(mcpVerktyg($token, $namn, [
+                'item' => $item->ulid,
+                'incurred_on' => $tomt,
+                'amount' => '100',
+                'currency' => 'SEK',
+            ]));
+
+            $rad = ItemTransaction::query()->where('ulid', $svar['ulid'])->sole();
+
+            expect($rad->incurred_on->toDateString())
+                ->toBe('2026-12-03', "$namn med incurred_on = ".json_encode($tomt));
+        }
+    }
+
+    Carbon::setTestNow();
+});
+
+it('transactions_update och costs_update tömmer beskrivningen med null', function () {
+    [, $token, , $container, $item] = skrivMiljo();
+
+    $transaktion = ItemTransaction::factory()->create([
+        'item_id' => $item->id,
+        'container_id' => $container->id,
+        'description' => 'Impeller',
+    ]);
+
+    mcpResultat(mcpVerktyg($token, 'transactions_update', [
+        'transaction' => $transaktion->ulid,
+        'description' => null,
+    ]));
+
+    expect($transaktion->fresh()->description)->toBeNull();
+
+    $kostnad = ItemTransaction::factory()->create([
+        'item_id' => $item->id,
+        'container_id' => $container->id,
+        'kind' => ItemTransaction::KIND_EXPENSE,
+        'description' => 'Olja',
+    ]);
+
+    mcpResultat(mcpVerktyg($token, 'costs_update', [
+        'cost' => $kostnad->ulid,
+        'description' => null,
+    ]));
+
+    expect($kostnad->fresh()->description)->toBeNull();
 });

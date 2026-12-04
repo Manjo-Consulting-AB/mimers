@@ -43,7 +43,7 @@ class CostsUpdate extends McpTool
             'incurred_on' => $schema->string()->description('The date of the expense, YYYY-MM-DD.'),
             'amount' => $schema->string()->description('The amount as a decimal string in the currency\'s main unit, for example "100" or "125.50"; requires currency. A dot or a comma may be used as the decimal separator; never use thousands separators.'),
             'currency' => $schema->string()->description('ISO 4217 code; requires amount.'),
-            'description' => $schema->string()->description('What the expense was.'),
+            'description' => $schema->string()->description('What the expense was; null clears it.')->nullable(),
             'supplier' => $schema->string()->description('Who was paid.'),
         ];
     }
@@ -55,10 +55,11 @@ class CostsUpdate extends McpTool
         [$cost, $item, $container] = $this->costOf($agent, $args['cost']);
 
         $fields = $request->validate([
-            'incurred_on' => ['sometimes', 'date'],
+            // `required` är implicit: datumet får bytas men inte tömmas.
+            'incurred_on' => ['sometimes', 'required', 'date'],
             'amount' => ['required_with:currency', 'string'],
             'currency' => ['required_with:amount', 'string', new IsoCurrency],
-            'description' => ['sometimes', 'string', 'max:255'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:255'],
             'supplier' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
 

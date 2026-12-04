@@ -79,6 +79,23 @@ class CreateItemTransaction
         // utgift (ADR-0102).
         $data['kind'] ??= ItemTransaction::KIND_EXPENSE;
 
+        // Datumet är frivilligt (issue 605 · [[ADR-0114 Format för tal och
+        // datum]] § 8): saknas det — eller kom det som `null` eller som en
+        // tom/blank sträng — är raden daterad idag i användarens tidszon.
+        // Kolumnen är kvar NOT NULL. `blank()` och inte `??=`: MCP-verktygen
+        // läser rå JSON-kropp och går därför inte genom
+        // ConvertEmptyStringsToNull; `nullable|date` släpper igenom `""`, som
+        // `??=` hade behållit rakt in i DATE-kolumnen (granskningens fynd 1).
+        if (blank($data['incurred_on'] ?? null)) {
+            $data['incurred_on'] = $actor->today()->toDateString();
+        }
+
+        // Beskrivningen är frivillig och lagras som `NULL` när den är tom
+        // efter trimning. Normaliseringen ligger här och inte bara i
+        // StoreItemTransactionRequest, så att MCP-verktygen — som validerar
+        // själva — får samma beteende genom samma kodväg.
+        $data['description'] = $this->descriptionOrNull($data['description'] ?? null);
+
         $amount = MinorUnits::parse($data['amount'], $data['currency']);
         unset($data['amount']);
 
@@ -126,6 +143,21 @@ class CreateItemTransaction
         });
 
         return $cost->load('createdByAccount');
+    }
+
+    /**
+     * Beskrivningen efter trimning, eller `NULL` när den saknas eller är tom
+     * ([[ADR-0114 Format för tal och datum]] § 8).
+     */
+    private function descriptionOrNull(mixed $description): ?string
+    {
+        if (! is_string($description)) {
+            return null;
+        }
+
+        $trimmed = trim($description);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     /**

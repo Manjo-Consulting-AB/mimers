@@ -135,9 +135,9 @@ it('ger 422 för ett ogiltigt formulär även med return', function () {
     [, $anvandare, $container, $item] = kostnadReturKontext();
 
     actingAs($anvandare)
-        ->postJson(kostnadReturUrl($container, $item), kostnadReturKropp(['description' => '', 'return' => '/tasks']))
+        ->postJson(kostnadReturUrl($container, $item), kostnadReturKropp(['incurred_on' => 'inte-ett-datum', 'return' => '/tasks']))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['description']);
+        ->assertJsonValidationErrors(['incurred_on']);
 });
 
 it('ger containerns flik costDefaults, optional costSuppliers och createdCost', function () {
