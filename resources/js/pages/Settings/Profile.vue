@@ -11,6 +11,8 @@ import ImageCropEditor from '../../components/ImageCropEditor.vue';
 import ProfileHeroSection from '../../components/ProfileHeroSection.vue';
 import UiSheet from '../../components/UiSheet.vue';
 import UserAvatar from '../../components/UserAvatar.vue';
+import { browserFormatLocale, formatExampleAmount, formatLocaleCountry } from '../../composables/useFormat.js';
+import { formatLocaleDate, formatLocaleTime } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from '../Auth/useErrorFocus.js';
 
@@ -58,6 +60,15 @@ const props = defineProps({
     userLocale: { type: String, default: null },
     userTimezone: { type: String, default: null },
     userUnitSystem: { type: String, default: null },
+
+    // Personens format för tal och datum ([[ADR-0114 Format för tal och
+    // datum]] § 3). `formatLocale` är det sparade valet, `null` för *Same as
+    // browser*; `formatLocales` är listan i konfigurationens ordning, samma
+    // lista som valideringen använder. Den delade proppen bär också ett
+    // `formatLocale`, men den har samma värde — kontrollern skickar det här
+    // tillsammans med listan.
+    formatLocale: { type: String, default: null },
+    formatLocales: { type: Array, default: () => [] },
 
     // E-postformulärets två lägen, se issue 130: ett konto utan lösenord kan
     // inte begära ett byte, och ett konto med bekräftad tvåfaktor behöver
@@ -230,6 +241,7 @@ const form = useForm({
     locale: props.userLocale,
     timezone: props.userTimezone,
     unit_system: props.userUnitSystem,
+    format_locale: props.formatLocale,
     ...(canUpdateAccount.value
         ? { account_name: props.personalAccount.name, currency: props.personalAccount.currency }
         : {}),
@@ -237,6 +249,38 @@ const form = useForm({
 
 const locales = computed(() => ['sv_SE', 'en_GB']);
 const units = computed(() => ['metric', 'imperial']);
+
+/*
+ * Formatvalet, se [[ADR-0114 Format för tal och datum]] § 3.
+ *
+ * **Första valet sparar `null`** och visar webbläsarens tagg — den tagg
+ * `useFormat.js` faktiskt löser fram, så att användaren ser vilket format
+ * som gäller när inget är valt. **Resten är `formatLocales` i
+ * konfigurationens ordning**, med landets namn och ett exempel.
+ *
+ * **Exemplet räknas av `Intl` och skrivs aldrig in för hand**: talet ur
+ * 3 310 000 öre, datumet ur 2026-12-02 14:05. Datumet byggs i lokal tid —
+ * en DATE har ingen tidszon att räknas om över — och skrivs med datumregeln,
+ * som äger datumutskriften. Orden (landets namn, separatorerna) följer
+ * språket, siffrorna formatet (§ 4). Valet sparas med profilens Save, som
+ * de andra fälten.
+ */
+const formatExampleDate = new Date(2026, 11, 2, 14, 5);
+const FORMAT_EXAMPLE_AMOUNT = 3310000;
+
+const browserLocale = computed(() => browserFormatLocale(props.formatLocales, page.props.locale));
+
+const formatOptions = computed(() => props.formatLocales.map((locale) => ({
+    value: locale,
+    label: t('settings.profile.format_option', {
+        country: formatLocaleCountry(locale, page.props.locale),
+        example: t('settings.profile.format_example', {
+            amount: formatExampleAmount(FORMAT_EXAMPLE_AMOUNT, locale),
+            date: formatLocaleDate(formatExampleDate, locale),
+            time: formatLocaleTime(formatExampleDate, locale),
+        }),
+    }),
+})));
 
 function submit() {
     form.patch('/settings/profile', { onError: focusFirstError });
@@ -330,6 +374,32 @@ function submit() {
             >
                 <option v-for="unit in units" :key="unit" :value="unit">
                     {{ t(`settings.units.${unit}`) }}
+                </option>
+            </select>
+        </FormField>
+
+        <!-- Format för tal och datum, se [[ADR-0114 Format för tal och datum]]
+             § 3. Första valet sparar `null` och visar webbläsarens tagg;
+             resten är listan i konfigurationens ordning med ett exempel per
+             format, räknat av Intl i `formatOptions`. -->
+        <FormField
+            v-slot="{ describedBy }"
+            :label="t('settings.profile.format_locale')"
+            id="format_locale"
+            :error="form.errors.format_locale"
+        >
+            <select
+                id="format_locale"
+                v-model="form.format_locale"
+                :aria-describedby="describedBy"
+                name="format_locale"
+                class="rounded border border-slate-300 bg-white px-3 py-2"
+            >
+                <option :value="null">
+                    {{ t('settings.profile.format_same_as_browser', { locale: browserLocale }) }}
+                </option>
+                <option v-for="option in formatOptions" :key="option.value" :value="option.value">
+                    {{ option.label }}
                 </option>
             </select>
         </FormField>
