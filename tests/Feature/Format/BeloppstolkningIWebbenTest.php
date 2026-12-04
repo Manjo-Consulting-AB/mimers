@@ -200,6 +200,9 @@ it('avvisar ett ogiltigt belopp och antal i skapaformuläret', function () {
         ->and($form)->toContain("form.setError('quantity', t('error.cost.amount_invalid'))")
         // Kontrollen står före transform() och post(): inget skickas.
         ->and($form)->toMatch("/form\\.setError\\('amount'[\\s\\S]*form\\s*\\.transform\\(/");
+
+    // Felet avbryter: utan `return` skulle formuläret skickas ändå.
+    expect($form)->toMatch('/if \(form\.errors\.amount \|\| form\.errors\.quantity\) \{\s*focusFirstError\(\);\s*return;\s*\}/');
 });
 
 it('tolkar belopp och antal i redigeringen men jämför med det förifyllda värdet', function () {
@@ -221,4 +224,7 @@ it('avvisar ett ogiltigt antal i redigeringen och jämför antalet med det föri
         ->and($vy)->toContain('formatQuantityForInput(cost.quantity, formatLocale.value)')
         ->and($vy)->toContain("editForm.setError('quantity', t('error.cost.amount_invalid'))")
         ->and($vy)->toContain("editForm.setError('amount', t('error.cost.amount_invalid'))");
+
+    // `null` från patchBody() avbryter före patch(): inget skickas.
+    expect($vy)->toMatch('/const body = patchBody\(cost\);\s*if \(body === null\) \{\s*focusFirstError\(\);\s*return;\s*\}/');
 });
