@@ -463,11 +463,15 @@ it('kräver anchor_date för de återkommande typerna', function () {
 
     // Etiketten byter med typen: `fixed` frågar efter seriens startpunkt, de
     // andra efter första förfallodatumet. Ett obligatoriskt fält som ser
-    // valfritt ut är ett 422 användaren inte förstår (Beslut 4).
+    // valfritt ut är ett 422 användaren inte förstår (Beslut 4). Sedan
+    // M123 · issue 2044 § 3 väljs nyckeln i schedulePresentation.js.
     $vy = File::get(resource_path('js/components/ScheduleForm.vue'));
 
-    expect($vy)->toContain('anchor_date_fixed');
-    expect($vy)->toContain("t('item.schedule.form.anchor_date')");
+    expect($vy)->toContain('dueDateLabelKey');
+
+    expect(File::get(resource_path('js/components/schedulePresentation.js')))
+        ->toContain('anchor_date_fixed')
+        ->toContain("'item.schedule.form.anchor_date'");
 
     expect(Lang::get('ui.item.schedule.form.anchor_date', [], 'en'))->toBe('First due date');
     expect(Lang::get('ui.item.schedule.form.anchor_date_fixed', [], 'en'))->toBe('Start of the series');
@@ -478,7 +482,8 @@ it('kräver anchor_date för de återkommande typerna', function () {
  *
  * Sedan M24 (issue 698 § Beslut 3) är `lead_days` PÅMINNELSEN och inte
  * listan: uppgiften syns från att den skapas, och fältet räknar ner till
- * notisen. Hjälptexten säger därför `reminder` och nämner inte todo-listan.
+ * notisen. Hjälptexten säger därför att notisen kommer och att uppgiften syns
+ * i listorna ändå (M123 · issue 2044 § 4) — inte att fältet styr listan.
  */
 it('sätter lead_days och förklarar fältet med vad det gör', function () {
     [$konto, $anvandare, $container, $item] = schemavyKontext();
@@ -503,8 +508,9 @@ it('sätter lead_days och förklarar fältet med vad det gör', function () {
     // hittar ingen egen. Fältet är påminnelsen, inte listan (issue 698).
     $hint = Lang::get('ui.item.schedule.form.lead_days_hint', [], 'en');
 
-    expect($hint)->toContain('reminder')
-        ->and($hint)->not->toContain('to-do list');
+    expect($hint)->toContain('notification')
+        ->toContain('lists either way');
+    expect($hint)->not->toContain('to-do list');
 
     expect(File::get(resource_path('js/components/ScheduleForm.vue')))
         ->toContain('item.schedule.form.lead_days_hint');

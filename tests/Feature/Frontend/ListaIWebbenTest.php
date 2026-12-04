@@ -268,9 +268,9 @@ it('har varje ny nyckel', function () {
         'todo.in_progress' => 'In progress',
         'todo.no_date' => 'No date',
         'item.schedule.form.gtd_list' => 'List',
-        'item.schedule.form.default_gtd_list' => 'Default list for new occurrences',
+        'item.schedule.form.default_gtd_list' => 'List when it repeats',
         'item.schedule.form.default_gtd_list_hint' => 'The default is set when the task is created, or when it is processed from the inbox.',
-        'item.schedule.form.reminder' => 'Reminder',
+        'item.schedule.form.reminder' => 'Remind me',
     ];
 
     expect($nycklar)->toHaveCount(11);

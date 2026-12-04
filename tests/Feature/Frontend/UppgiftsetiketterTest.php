@@ -190,15 +190,19 @@ it('skickar den öppna förekomstens förfall till redigeringssidan', function (
 });
 
 /*
- * Klart när: ScheduleForm.vue innehåller `props.openDueAt`, `anchor_date_next`
- * och en `fixed`-gren; `trans('ui.item.schedule.form.anchor_date_next')` är
- * `Next due date` och `trans('ui.item.schedule.form.anchor_date')` är
+ * Klart när: ScheduleForm.vue innehåller `props.openDueAt` och en
+ * `fixed`-gren; nyckeln `anchor_date_next` väljs i schedulePresentation.js
+ * (M123 · issue 2044 § 3), och `trans('ui.item.schedule.form.anchor_date_next')`
+ * är `Next due date` medan `trans('ui.item.schedule.form.anchor_date')` är
  * fortfarande `First due date`.
  */
 it('förifyller Next due date utom för fixed', function () {
     $vy = File::get(resource_path('js/components/ScheduleForm.vue'));
 
-    expect($vy)->toContain('props.openDueAt')
+    expect($vy)->toContain('props.openDueAt');
+
+    // Nyckelvalet bor i schedulePresentation.js sedan M123 · issue 2044 § 3.
+    expect(File::get(resource_path('js/components/schedulePresentation.js')))
         ->toContain('anchor_date_next');
 
     /*

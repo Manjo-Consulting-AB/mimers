@@ -7,6 +7,9 @@ import UiIcon from './UiIcon.vue';
 import UiInput from './UiInput.vue';
 import UiSelect from './UiSelect.vue';
 import UiTextarea from './UiTextarea.vue';
+import { formatDateOnly } from './itemPresentation.js';
+import { recurrenceFieldsChanged, dueDateLabelKey, recurrenceLabel } from './schedulePresentation.js';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
 
@@ -28,18 +31,19 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * fältet är hela mekanismen: formuläret ritar det aldrig och PATCH:en från
  * listan bär bara det.
  *
- * **Skillnaden mellan de tre typerna förklaras med exempel, inte med ordet**
- * (Beslut 3). Meningen under väljaren är [[ADR-0005 Schema och förekomst]]:s
+ * **Skillnaden mellan de tre typerna förklaras med exempel** (M123 · issue
+ * 2044 § 1). Meningen under väljaren är [[ADR-0005 Schema och förekomst]]:s
  * egna exempel — försäkringen som förnyas 1 januari och oljebytet tolv månader
  * efter förra bytet — och den byter med valet. Ett val mellan tre ord utan
  * förklaring blir ett val någon gör fel en gång och sedan aldrig ändrar.
  *
- * **`anchor_date` frågas för alla tre typerna, och etiketten följer typen**
- * (Beslut 4). Fältet är alltid synligt men rubriken byter: *Startpunkt i
- * serien* för `fixed`, *Första förfallodatum* annars. Vid REDIGERING av ett
- * icke-`fixed` schema (issue 702 § Beslut 3) är fältet förifyllt med den
- * öppna förekomstens förfall och rubriken är *Nästa förfallodatum*. Ett
- * obligatoriskt fält som ser valfritt ut är ett 422 användaren inte förstår.
+ * **`anchor_date` frågas för alla tre typerna, och etiketten följer typen och
+ * ytan** (§ 3). `none` frågar efter ett frivilligt datum; `fixed` frågar efter
+ * seriens start först vid REDIGERING, eftersom seriens start och första förfall
+ * är samma dag när schemat skapas. Vid redigering av ett icke-`fixed` schema
+ * (issue 702 § Beslut 3) är fältet förifyllt med den öppna förekomstens förfall
+ * och rubriken är *Next due date*. Ett obligatoriskt fält som ser valfritt ut
+ * är ett 422 användaren inte förstår.
  *
  * **Datumet är frivilligt för en engångsuppgift** (M26 · issue 236 § Beslut 1,
  * [[ADR-0052 Uppgifternas listor och uppgifter utan datum]] § 3).
@@ -48,13 +52,16 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * som tömmer det. Samma regler delas med `/api`. Masken säger samma sak som
  * servern: ett tomt datum på en engångsuppgift är ett svar och inte ett fel.
  *
- * **Listan väljs i samma formulär** (M26 · issue 236 § Beslut 2; M27 · issue
- * 244). När ett schema SKAPAS frågar *List* efter listan den första
- * förekomsten hamnar i och skickar `gtd_list`; vid REDIGERING visas *Default
- * list for new occurrences* och skickar schemats `default_gtd_list`. Bara det
- * ena fältet finns i `fields`, så en skapande POST bär aldrig
- * `default_gtd_list` och en PATCH aldrig `gtd_list`. På `/tasks/create` med
- * platsen *Inbox* döljs fältet helt (`showList`, issue 246): uppgiften har
+ * **Listan väljs i samma formulär och står sist** (§ 2 och § 6; M26 · issue
+ * 236 § Beslut 2). När ett schema SKAPAS frågar *List* efter listan den första
+ * förekomsten hamnar i och skickar `gtd_list` — för alla tre typerna när
+ * `showList` är sann. Vid REDIGERING visas *List when it repeats* bara för
+ * `fixed` och `interval` utanför inboxen och skickar schemats
+ * `default_gtd_list`. Är fältet dolt tar `transform` bort nyckeln ur PATCH:en:
+ * ett dolt fält ska inte skickas, och `UpdateScheduleRequest` har det som
+ * `sometimes`. Bara det ena fältet finns i `fields`, så en skapande POST bär
+ * aldrig `default_gtd_list` och en PATCH aldrig `gtd_list`. På `/tasks/create`
+ * med platsen *Inbox* döljs fältet helt (`showList`, issue 246): uppgiften har
  * ingen lista (ADR-0054 § 5).
  *
  * **`inbox` är inget val** ([[ADR-0054 Inboxen]] § 5): inboxen är en plats och
@@ -68,10 +75,18 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * annars — och det är `/api`:s egen regel, inte en vyn hittat på. Därför
  * `watch` och inte bara `v-if`.
  *
- * **`lead_days` förklaras med vad den gör** (Beslut 5): det är
- * `visible_from`, fältet som avgör när uppgiften dyker upp i todo-listan.
- * Standardvärdet är serverns — modellens `lead_days` är 0 i `$attributes` och
- * i migrationen — och vyn hittar inget eget.
+ * **`lead_days` är påminnelsen och förklaras med vad den gör** (§ 4). Sedan
+ * M24 (issue 698) styr den bara notisen — uppgiften syns i listorna ändå —
+ * och sedan issue 2044 säger etiketten *Remind me* med efterledet *days
+ * before due date*. Standardvärdet är serverns — modellens `lead_days` är 0 i
+ * `$attributes` och i migrationen — och vyn hittar inget eget.
+ *
+ * **Sammanfattningen** (§ 5) upprepar regeln som uppgiftens sida visar, säger
+ * vad typen gör med missade datum och namnger datumet — eller säger att
+ * servern räknar om det vid sparning. Den ritas bara när typen är återkommande
+ * och både antal och enhet är valda, och den gissar aldrig ett datum:
+ * `formatDateOnly()` med användarens `formatLocale` skriver den öppna
+ * förekomstens förfall precis som raden *Next due* på schemats sida.
  *
  * Ingen egen validering: reglerna bor i StoreScheduleRequest/
  * UpdateScheduleRequest, som delas rakt av med `/api`, och felen renderas av
@@ -122,11 +137,19 @@ const props = defineProps({
      * (CreateSchedule), så regeln hänger inte på klienten.
      */
     showList: { type: Boolean, default: true },
+    /*
+     * Om itemet ligger i inboxen (M123 · issue 2044 § 6). Bara redigerings-
+     * formuläret använder den: en uppgift i inboxen har ingen lista, så
+     * *List when it repeats* ritas inte. Förvalet `false` lämnar skapande-
+     * formuläret och alla andra anropare orörda.
+     */
+    containerIsInbox: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['dirty']);
 
 const { t } = useTranslations();
+const { formatLocale } = useFormat();
 const { focusFirstError } = useErrorFocus();
 
 /*
@@ -144,25 +167,26 @@ const fields = {
     /*
      * `fixed` är seriens startpunkt i kalendern och behåller schemats eget
      * datum; för de andra är fältet nästa förfallodatum och förifylls med den
-     * öppna förekomstens förfall (Beslut 3).
+     * öppna förekomstens förfall (issue 702 § Beslut 3).
      */
     anchor_date: props.schedule?.recurrence_type === 'fixed'
         ? (props.schedule.anchor_date ?? '')
         : (props.openDueAt ?? props.schedule?.anchor_date ?? ''),
-    // Fältet heter *Reminder* i vyn och `lead_days` i koden (Beslut 3):
-    // nyckeln `item.schedule.form.reminder` är etiketten, `lead_days` är
-    // kolumnen. Utan ett datum ritas fältet inte — men värdet står kvar.
+    // Etiketten är *Remind me* och `lead_days` är kolumnen (§ 4): nyckeln
+    // `item.schedule.form.reminder` är etiketten. Utan ett datum ritas fältet
+    // inte — men värdet står kvar.
     lead_days: props.schedule?.lead_days ?? 0,
     /*
-     * Listan (Beslut 2). Bara det ena fältet finns i formuläret: skapande
-     * skickar `gtd_list` och redigering `default_gtd_list`, så POST:en och
-     * PATCH:en bär varsitt fält och aldrig båda. Förvalet är `next`: en uppgift
-     * som skapas på ett riktigt item börjar där (ADR-0054 § 5), och ett schema
+     * Listan (§ 6). Bara det ena fältet finns i formuläret: skapande skickar
+     * `gtd_list` och redigering `default_gtd_list`, så POST:en och PATCH:en
+     * bär varsitt fält och aldrig båda. Förvalet är `next`: en uppgift som
+     * skapas på ett riktigt item börjar där (ADR-0054 § 5), och ett schema
      * utan förval visar `next` — alternativet *Not set* finns inte längre.
      *
      * Är `showList` false (bara `/tasks/create` med platsen *Inbox*) finns
-     * `gtd_list` inte med alls: ett dolt fält ska inte skickas. Servern nollar
-     * ändå, så regeln hänger inte på klienten.
+     * `gtd_list` inte med alls. Vid REDIGERING tar `transform` bort
+     * `default_gtd_list` när fältet är dolt: ett dolt fält ska inte skickas,
+     * och servern behåller radens värde.
      */
     ...(props.schedule === null
         ? (props.showList ? { gtd_list: 'next' } : {})
@@ -178,6 +202,40 @@ const fields = {
 };
 
 const form = useForm(fields);
+
+/*
+ * Utgångsläget för upprepningen, sparat innan användaren rör något (M123 ·
+ * issue 2044 § 5). Sammanfattningen jämför mot det för att avgöra om servern
+ * räknar om nästa förfall vid sparning — den öppna förekomsten flyttar när
+ * fälten ändras (UpdateSchedule, issue 699 § Beslut 5).
+ */
+const initialRecurrence = {
+    recurrence_type: fields.recurrence_type,
+    interval_count: fields.interval_count,
+    interval_unit: fields.interval_unit,
+    anchor_date: fields.anchor_date,
+};
+
+/*
+ * Ett dolt listfält ska inte skickas (§ 6). `default_gtd_list` är `sometimes`
+ * i UpdateScheduleRequest, och servern behåller radens värde när nyckeln
+ * saknas. Skapandeformuläret rörs inte: där finns `gtd_list` bara när
+ * `showList` är sann.
+ */
+const showEditList = computed(() => props.schedule !== null
+    && !props.containerIsInbox
+    && form.recurrence_type !== 'none');
+
+form.transform((data) => {
+    if (props.schedule === null || showEditList.value) {
+        return data;
+    }
+
+    const body = { ...data };
+    delete body.default_gtd_list;
+
+    return body;
+});
 
 /* Menyn ovanför formuläret frågar innan den kastar osparade ändringar (issue 1159). */
 watch(() => form.isDirty, (dirty) => emit('dirty', dirty), { immediate: true });
@@ -197,19 +255,74 @@ const interval = computed(() => form.recurrence_type !== 'none');
 const dateRequired = computed(() => form.recurrence_type !== 'none');
 
 /*
- * Rubriken följer typen OCH ytan (issue 702 § Beslut 3): för `fixed` är
- * datumet seriens startpunkt; för de andra är det första förfallodatumet i
- * skapandeformuläret och NÄSTA förfallodatum när ett befintligt schema
- * redigeras, där fältet är förifyllt med den öppna förekomstens förfall.
+ * Rubriken följer typen OCH ytan (M123 · issue 2044 § 3): `none` frågar efter
+ * ett frivilligt datum, `fixed` efter seriens start först vid redigering, och
+ * de återkommande typerna efter första eller nästa förfall. Valet av nyckel
+ * bor i schedulePresentation.js så att alla sex kombinationerna går att pröva.
  */
-const anchorDateLabel = computed(() => {
-    if (form.recurrence_type === 'fixed') {
-        return t('item.schedule.form.anchor_date_fixed');
+const anchorDateLabel = computed(() => t(dueDateLabelKey(
+    form.recurrence_type,
+    props.schedule === null,
+)));
+
+/*
+ * Sammanfattningen (§ 5) ritas bara när typen är återkommande och både antal
+ * och enhet är valda. Regeln är samma mening som uppgiftens sida visar —
+ * `recurrenceLabel()` ur schedulePresentation.js — och följden säger vad
+ * typen gör med missade datum.
+ */
+const showSummary = computed(() => form.recurrence_type !== 'none'
+    && form.interval_count !== null
+    && form.interval_count !== ''
+    && form.interval_unit !== null
+    && form.interval_unit !== '');
+
+const summaryRule = computed(() => recurrenceLabel(t, {
+    recurrence_type: form.recurrence_type,
+    interval_unit: form.interval_unit,
+    interval_count: Number(form.interval_count),
+}));
+
+const summaryConsequence = computed(() => t(
+    `item.schedule.form.summary_consequence_${form.recurrence_type}`,
+));
+
+const recurrenceChanged = computed(() => props.schedule !== null && recurrenceFieldsChanged(
+    {
+        recurrence_type: form.recurrence_type,
+        interval_count: form.interval_count,
+        interval_unit: form.interval_unit,
+        anchor_date: form.anchor_date,
+    },
+    initialRecurrence,
+));
+
+/*
+ * Datumraden i sammanfattningen (§ 5). Skapande visar det ifyllda datumet som
+ * *First due*; redigering visar den öppna förekomstens förfall som *Next due*
+ * så länge upprepningsfälten är orörda. Har de ändrats säger raden att servern
+ * räknar om vid sparning — vyn gissar aldrig vart. Datumet formateras som raden
+ * *Next due* på schemats sida: `formatDateOnly()` med användarens
+ * `formatLocale`.
+ */
+const summaryDue = computed(() => {
+    if (props.schedule === null) {
+        return form.anchor_date === '' || form.anchor_date === null
+            ? null
+            : t('item.schedule.form.summary_first_due', {
+                date: formatDateOnly(form.anchor_date, formatLocale.value),
+            });
     }
 
-    return props.schedule === null
-        ? t('item.schedule.form.anchor_date')
-        : t('item.schedule.form.anchor_date_next');
+    if (recurrenceChanged.value) {
+        return t('item.schedule.form.summary_recalculated');
+    }
+
+    return props.openDueAt === null
+        ? null
+        : t('item.schedule.next_due', {
+            date: formatDateOnly(props.openDueAt, formatLocale.value),
+        });
 });
 
 /*
@@ -270,58 +383,10 @@ function submit() {
         </FormField>
 
         <!--
-            Listan (Beslut 2). Skapande frågar efter den första förekomstens
-            lista (`gtd_list`), redigering efter schemats förval för nästa
-            förekomst (`default_gtd_list`) — bara det ena fältet finns i
-            `fields`, så en POST och en PATCH bär aldrig samma nyckel.
-            Alternativen är `todo.list.*`, samma ord som kolumnens värden —
-            utom `inbox`, som är en plats och inte en lista (ADR-0054 § 5).
-            `showList` false (platsen är *Inbox* på `/tasks/create`, issue 246)
-            tar bort fältet helt — dolt OCH oskickat.
-        -->
-        <FormField
-            v-if="schedule === null && showList"
-            v-slot="{ describedBy }"
-            :label="t('item.schedule.form.gtd_list')"
-            id="gtd_list"
-            :error="form.errors.gtd_list"
-        >
-            <UiSelect
-                id="gtd_list"
-                v-model="form.gtd_list"
-                :described-by="describedBy"
-                name="gtd_list"
-            >
-                <option value="next">{{ t('todo.list.next') }}</option>
-                <option value="waiting">{{ t('todo.list.waiting') }}</option>
-                <option value="someday">{{ t('todo.list.someday') }}</option>
-            </UiSelect>
-        </FormField>
-
-        <FormField
-            v-if="schedule !== null"
-            v-slot="{ describedBy }"
-            :label="t('item.schedule.form.default_gtd_list')"
-            id="default_gtd_list"
-            :error="form.errors.default_gtd_list"
-        >
-            <UiSelect
-                id="default_gtd_list"
-                v-model="form.default_gtd_list"
-                :described-by="describedBy"
-                name="default_gtd_list"
-            >
-                <option value="next">{{ t('todo.list.next') }}</option>
-                <option value="someday">{{ t('todo.list.someday') }}</option>
-            </UiSelect>
-
-            <p class="text-body text-ink-muted">{{ t('item.schedule.form.default_gtd_list_hint') }}</p>
-        </FormField>
-
-        <!--
             Återkommandet: tre val och meningen som förklarar det valda
-            (Beslut 3). Förklaringen står UNDER väljaren och byter med valet —
-            den som väljer fel ser skillnaden direkt, utan att läsa en ADR.
+            (M123 · issue 2044 § 1). Förklaringen står UNDER väljaren och
+            byter med valet — den som väljer fel ser skillnaden direkt, utan
+            att läsa en ADR.
         -->
         <FormField
             v-slot="{ describedBy }"
@@ -392,12 +457,13 @@ function submit() {
         </template>
 
         <!--
-            Startpunkten, alltid synlig (Beslut 4). Rubriken följer typen: för
-            `fixed` är datumet seriens startpunkt i kalendern, för de andra är
-            det första gången uppgiften förfaller. `required` följer SAMMA
-            regel som FormRequesten (Beslut 1): bara `fixed` och `interval`
-            kräver ett datum, och en engångsuppgift får lämnas tom — därför
-            knappen som tömmer fältet.
+            Datumet, alltid synligt (§ 3). Rubriken väljs av `anchorDateLabel`:
+            `none` frågar efter ett frivilligt datum, `fixed` efter seriens
+            start först vid redigering, och de återkommande typerna efter
+            första eller nästa förfall. `required` följer SAMMA regel som
+            FormRequesten (Beslut 1): bara `fixed` och `interval` kräver ett
+            datum, och en engångsuppgift får lämnas tom — därför knappen som
+            tömmer fältet.
         -->
         <FormField
             v-slot="{ describedBy }"
@@ -428,11 +494,12 @@ function submit() {
         </FormField>
 
         <!--
-            Påminnelsen (Beslut 3). Utan ett datum gör `lead_days` ingenting —
-            `visible_from` räknas bara fram när det finns ett `due_at` — så
-            fältet döljs i stället för att stå kvar och lova en notis som
-            aldrig kommer. Värdet står kvar i formuläret och skickas med, så
-            att ett datum som sätts tillbaka får sin gamla påminnelse.
+            Påminnelsen (M123 · issue 2044 § 4). Utan ett datum gör
+            `lead_days` ingenting — det räknar ner till notisen — så fältet
+            döljs i stället för att stå kvar och lova en notis som aldrig
+            kommer. Värdet står kvar i formuläret och skickas med, så att ett
+            datum som sätts tillbaka får sin gamla påminnelse. Etiketten är
+            *Remind me*, och efterledet säger vad talet betyder.
         -->
         <FormField
             v-if="form.anchor_date"
@@ -441,18 +508,87 @@ function submit() {
             id="lead_days"
             :error="form.errors.lead_days"
         >
-            <UiInput
-                id="lead_days"
-                v-model="form.lead_days"
-                :described-by="describedBy"
-                type="number"
-                name="lead_days"
-                min="0"
-                max="365"
-                class="self-start"
-            />
+            <div class="flex items-center gap-2">
+                <UiInput
+                    id="lead_days"
+                    v-model="form.lead_days"
+                    :described-by="describedBy"
+                    type="number"
+                    name="lead_days"
+                    min="0"
+                    max="365"
+                    class="w-24"
+                />
+
+                <span class="text-body text-ink-muted">{{ t('item.schedule.form.lead_days') }}</span>
+            </div>
 
             <p class="text-body text-ink-muted">{{ t('item.schedule.form.lead_days_hint') }}</p>
+        </FormField>
+
+        <!--
+            Sammanfattningen (§ 5): regeln, följden för typen och datumraden.
+            Den ritas bara när typen är återkommande och både antal och enhet
+            är valda, så den aldrig lovar en serie ur ett halvfyllt fält.
+        -->
+        <div
+            v-if="showSummary"
+            class="flex flex-col gap-1 rounded-control border border-border bg-surface-sunken p-3"
+        >
+            <p class="text-body font-medium text-ink">{{ t('item.schedule.form.summary_heading') }}</p>
+            <p class="text-body text-ink">{{ summaryRule }}</p>
+            <p class="text-body text-ink-muted">{{ summaryConsequence }}</p>
+            <p v-if="summaryDue !== null" class="text-body text-ink-muted">{{ summaryDue }}</p>
+        </div>
+
+        <!--
+            Listan (§ 6). Skapande frågar efter den första förekomstens lista
+            (`gtd_list`) och visar fältet för alla typer när `showList` är
+            sann. Redigering frågar efter schemats förval för nästa förekomst
+            (`default_gtd_list`) och visar det bara för en återkommande
+            uppgift utanför inboxen. Är fältet dolt skickas det inte:
+            `transform` tar bort nyckeln ur PATCH:en.
+
+            Alternativen är `todo.list.*`, samma ord som kolumnens värden —
+            utom `inbox`, som är en plats och inte en lista (ADR-0054 § 5).
+        -->
+        <FormField
+            v-if="schedule === null && showList"
+            v-slot="{ describedBy }"
+            :label="t('item.schedule.form.gtd_list')"
+            id="gtd_list"
+            :error="form.errors.gtd_list"
+        >
+            <UiSelect
+                id="gtd_list"
+                v-model="form.gtd_list"
+                :described-by="describedBy"
+                name="gtd_list"
+            >
+                <option value="next">{{ t('todo.list.next') }}</option>
+                <option value="waiting">{{ t('todo.list.waiting') }}</option>
+                <option value="someday">{{ t('todo.list.someday') }}</option>
+            </UiSelect>
+        </FormField>
+
+        <FormField
+            v-if="showEditList"
+            v-slot="{ describedBy }"
+            :label="t('item.schedule.form.default_gtd_list')"
+            id="default_gtd_list"
+            :error="form.errors.default_gtd_list"
+        >
+            <UiSelect
+                id="default_gtd_list"
+                v-model="form.default_gtd_list"
+                :described-by="describedBy"
+                name="default_gtd_list"
+            >
+                <option value="next">{{ t('todo.list.next') }}</option>
+                <option value="someday">{{ t('todo.list.someday') }}</option>
+            </UiSelect>
+
+            <p class="text-body text-ink-muted">{{ t('item.schedule.form.default_gtd_list_hint') }}</p>
         </FormField>
 
         <UiButton type="submit" :pending="form.processing" class="self-start">
