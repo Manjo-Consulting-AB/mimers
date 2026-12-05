@@ -50,6 +50,7 @@ use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InvitationResponseController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemFieldController;
+use App\Http\Controllers\ItemFieldPointController;
 use App\Http\Controllers\ItemLinkController;
 use App\Http\Controllers\ItemMoveController;
 use App\Http\Controllers\ItemPreviewController;
@@ -2471,6 +2472,37 @@ Route::middleware('auth')->group(function () {
     Route::delete('/containers/{container}/items/{item}/fields/{ownField}', [ItemFieldController::class, 'destroyForItem'])
         ->scopeBindings()
         ->name('containers.items.fields.destroy');
+
+    /*
+     * Issue 620 · Seriens värden i webben — panelen och dialogen, se
+     * App\Http\Controllers\ItemFieldPointController och [[ADR-0115 Seriefält]]
+     * § 11.
+     *
+     * **Samma fyra rutter som `/api`**, bredvid itemets fältrutter: listan
+     * svarar JSON när panelen öppnas, och skrivningarna svarar `back()` med en
+     * flash-kod. De anropar issue 618:s actions rakt av — ingen regel bor här.
+     *
+     * `{field}` är containerns fält ELLER itemets eget, så det binds INTE av
+     * `scopeBindings()` — kontrollern slår upp det med samma mängd som
+     * actionerna skriver mot. `{point}` binds genom fältet och itemet, så en
+     * ULID från en annan serie blir 404. Grindarna är itemets `view` (GET) och
+     * `update` (POST/PATCH/DELETE), som för itemets egna fält.
+     */
+    Route::get('/containers/{container}/items/{item}/fields/{field}/points', [ItemFieldPointController::class, 'index'])
+        ->scopeBindings()
+        ->name('containers.items.fields.points');
+
+    Route::post('/containers/{container}/items/{item}/fields/{field}/points', [ItemFieldPointController::class, 'store'])
+        ->scopeBindings()
+        ->name('containers.items.fields.points.store');
+
+    Route::patch('/containers/{container}/items/{item}/fields/{field}/points/{point}', [ItemFieldPointController::class, 'update'])
+        ->scopeBindings()
+        ->name('containers.items.fields.points.update');
+
+    Route::delete('/containers/{container}/items/{item}/fields/{field}/points/{point}', [ItemFieldPointController::class, 'destroy'])
+        ->scopeBindings()
+        ->name('containers.items.fields.points.destroy');
 
     /*
      * Issue 116 · Containerns historikflik, se App\Http\Controllers\

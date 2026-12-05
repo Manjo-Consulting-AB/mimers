@@ -401,6 +401,9 @@ it('fäller en ny handskriven svg utanför undantagen', function () {
         'components/TotpQrCode.vue',
         'components/ItemMapEdges.vue',
         'components/ItemGraph.vue',
+        // Issue 620 · [[ADR-0115 Seriefält]] § 11: seriens linjediagram.
+        // Det ritar data, som grannarna ovan, och ingen ikon.
+        'components/FieldSeriesChart.vue',
     ];
 
     $vueFiler = array_values(array_filter(

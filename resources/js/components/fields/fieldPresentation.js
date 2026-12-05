@@ -1,5 +1,6 @@
 import { formatDateOnly } from '../itemPresentation.js';
 import { decimalSeparator } from '../../composables/useFormat.js';
+import { formatLocaleDate, formatLocaleTime } from '../../composables/useRelativeDate.js';
 
 /*
  * Presentationen av egna fält, se issue 419 och [[ADR-0089 Egna fält på
@@ -39,6 +40,17 @@ import { decimalSeparator } from '../../composables/useFormat.js';
  * **Typen bestämmer inmatningen.** `fieldInputType()` är hela regeln:
  * talfältet är `<input type="number">` och tar därmed bara tal, datumfältet
  * är webbläsarens datumväljare, och textfältet är ett vanligt textfält.
+ *
+ * **En serie är ett mätvärde med en tidpunkt** ([[ADR-0115 Seriefält]] § 4
+ * och § 11, issue 620). Servern ger seriens senaste värde som `{at, value}`
+ * ur `ItemResource::fields`, eller `null` när serien är tom. Raden visar
+ * talet och tidpunkten i användarens format och tidszon; ett värde är ett
+ * MÄTVÄRDE och inte ett årtal eller ett serienummer, så det grupperas som
+ * ett tal (`1,301` för `en-US`) — till skillnad från talfältet, som skriver
+ * siffrorna som de kom. Serien har dessutom en annan yta: raden öppnar en
+ * panel, och en tom serie ritas bara för den som får ändra itemet, med
+ * knappen *Add value*. Den regeln bor här av samma skäl som de andra — vyn
+ * ska inte kunna rita en tom serie för en läsare.
  */
 
 /**
@@ -108,20 +120,32 @@ export function hasStoredValue(field) {
  * för ett ja/nej-fält bär dessutom `type: 'boolean'`, `fieldId` (ULID:en som
  * PATCH:en pekar på) och `checked` (det råa värdet).
  *
+ * `options.timezone` är användarens IANA-tidszon, och `options.canEdit`
+ * avgör om en tom serie ritas. Båda har förval så att anropare utan serier
+ * (och proven) slipper skicka dem.
+ *
  * @param {object} item itemet ur `ItemResource`
- * @param {string} locale användarens språk
+ * @param {string} locale användarens format
  * @param {(key: string) => string} [t] översättaren, för *Yes* och *No*
- * @returns {Array<{key: string, label: string, value: string}>}
+ * @param {{timezone?: string|null, canEdit?: boolean}} [options]
+ * @returns {Array<{key: string, label: string, value: string|null}>}
  */
-export function customFieldRows(item, locale, t = (key) => key) {
+export function customFieldRows(item, locale, t = (key) => key, options = {}) {
+    const { timezone = null, canEdit = false } = options;
+
     return (item.fields ?? [])
-        .filter((field) => field.type === 'boolean'
-            || (field.value !== null && field.value !== undefined && field.value !== ''))
+        .filter((field) => {
+            if (field.type === 'series') {
+                return canEdit || seriesPoint(field.value) !== null;
+            }
+
+            return field.type === 'boolean' || hasValue(field.value);
+        })
         .map((field) => {
             const row = {
                 key: `field-${field.id}`,
                 label: field.label,
-                value: formatFieldValue(field, locale, t),
+                value: formatFieldValue(field, locale, t, timezone),
             };
 
             if (field.type === 'text') {
@@ -138,22 +162,76 @@ export function customFieldRows(item, locale, t = (key) => key) {
                 row.checked = isChecked(field.value);
             }
 
+            if (field.type === 'series') {
+                row.type = 'series';
+                row.fieldId = field.id;
+                row.latest = seriesPoint(field.value);
+            }
+
             return row;
         });
+}
+
+/**
+ * Finns ett värde att rita? Samma regel som `customFieldRows()` alltid har
+ * använt för text, tal och datum: `null`, `undefined` och den tomma strängen
+ * är tomma.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function hasValue(value) {
+    return value !== null && value !== undefined && value !== '';
+}
+
+/**
+ * Seriens senaste värde som `{at, value}`, eller `null` för en tom serie.
+ * Servern ger redan det senaste värdet ([[ADR-0115 Seriefält]] § 6), så
+ * ordningen räknas aldrig om här.
+ *
+ * @param {unknown} value
+ * @returns {{at: string, value: string}|null}
+ */
+export function seriesPoint(value) {
+    if (value === null || value === undefined || typeof value !== 'object') {
+        return null;
+    }
+
+    return hasValue(value.at) && hasValue(value.value)
+        ? { at: value.at, value: value.value }
+        : null;
 }
 
 /**
  * Värdet som användaren ska läsa, formaterat efter fältets typ. Ett ja/nej-fält
  * ger alltid *Yes* eller *No* — aldrig `null` och aldrig `true`.
  *
- * @param {{type: string, value: string|boolean|null}} field
+ * @param {{type: string, value: string|boolean|{at: string, value: string}|null}} field
  * @param {string} locale
  * @param {(key: string) => string} [t] översättaren; `field.value.yes`/`no`
+ * @param {string|null} [timezone] användarens tidszon, för en serie
  * @returns {string|null}
  */
-export function formatFieldValue(field, locale, t = (key) => key) {
+export function formatFieldValue(field, locale, t = (key) => key, timezone = null) {
     if (field.type === 'boolean') {
         return t(isChecked(field.value) ? 'field.value.yes' : 'field.value.no');
+    }
+
+    if (field.type === 'series') {
+        const point = seriesPoint(field.value);
+
+        if (point !== null) {
+            const number = formatSeriesNumber(point.value, locale);
+            const at = formatSeriesDateTime(point.at, locale, timezone);
+
+            return at === null ? number : `${number} · ${at}`;
+        }
+
+        // Ett filtervärde är en Decimal-sträng och inte en tidpunkt: chipen
+        // ovanför listan visar det tal användaren filtrerade på.
+        return hasValue(field.value) && typeof field.value !== 'object'
+            ? formatSeriesNumber(field.value, locale)
+            : null;
     }
 
     if (field.value === null || field.value === undefined || field.value === '') {
@@ -279,4 +357,140 @@ function formatDecimal(value, locale) {
     const separator = decimalSeparator(locale);
 
     return `${sign}${whole}${separator}${decimals}`;
+}
+
+/**
+ * Ett mätvärde i användarens format, med tusentalsavgränsare.
+ *
+ * Till skillnad från `formatDecimal()` ovan är ett serievärde alltid ett tal
+ * och inte ett årtal eller ett serienummer ([[ADR-0115 Seriefält]] § 1), så
+ * det grupperas: `1301` blir `1,301` för `en-US` och `1 301` för `sv-SE`.
+ * Heltalsdelen grupperas med `BigInt` — `DECIMAL(20,6)` ryms inte i en
+ * `Number` utan att sista siffrorna tappas — och decimalerna hängs på orörda
+ * efter formatets decimaltecken.
+ *
+ * @param {string} value
+ * @param {string} locale
+ * @returns {string}
+ */
+function formatSeriesNumber(value, locale) {
+    const text = String(value).trim();
+    const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(text);
+
+    // Servern har redan prövat formatet (App\Actions\Field\FieldPointRules);
+    // ett värde som inte matchar skrivs ut som det kom.
+    if (match === null) {
+        return text;
+    }
+
+    const [, sign, integer, fraction = ''] = match;
+    const decimals = fraction.replace(/0+$/, '');
+    const whole = integer.replace(/^0+(?=\d)/, '');
+
+    let grouped;
+
+    try {
+        grouped = new Intl.NumberFormat(locale).format(BigInt(whole));
+    } catch {
+        grouped = whole;
+    }
+
+    return decimals === ''
+        ? `${sign}${grouped}`
+        : `${sign}${grouped}${decimalSeparator(locale)}${decimals}`;
+}
+
+/**
+ * Tidpunkten med datum och klockslag i användarens format och tidszon —
+ * `9/30/2026, 5:30 PM` för `en-US`, `2026-09-30, 17:30` för `sv-SE`. Båda
+ * utskrifterna lånas ur datumregeln (useRelativeDate.js), så ingen panel
+ * väljer en egen form.
+ *
+ * @param {string} at ISO 8601 i UTC
+ * @param {string} locale
+ * @param {string|null} timezone
+ * @returns {string|null}
+ */
+export function formatSeriesDateTime(at, locale, timezone = null) {
+    const date = new Date(at);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return `${formatLocaleDate(date, locale, timezone)}, ${formatLocaleTime(date, locale, timezone)}`;
+}
+
+/**
+ * Tidpunkten som värdet i `<input type="datetime-local">`, alltså
+ * `YYYY-MM-DDTHH:mm` i användarens tidszon. Fältet är en NAIV lokal tid, och
+ * servern tolkar den i användarens tidszon (App\Actions\Field\FieldPointTime),
+ * så förvalet måste räknas i samma zon — annars hamnar "nu" på fel klockslag
+ * för den som har en annan tidszon i webbläsaren än i kontot.
+ *
+ * Det här är ingen visad form och därför inget anrop till datumregeln: det är
+ * ett maskinvärde som webbläsaren läser tillbaka.
+ *
+ * @param {Date|string} at
+ * @param {string|null} timezone
+ * @returns {string}
+ */
+export function dateTimeInputValue(at, timezone = null) {
+    const date = at instanceof Date ? at : new Date(at);
+
+    if (Number.isNaN(date.getTime())) {
+        return '';
+    }
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone ?? undefined,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(date);
+
+    const part = (type) => parts.find((candidate) => candidate.type === type)?.value ?? '';
+
+    return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
+}
+
+/**
+ * Har den valda tiden redan ett värde? Dialogen varnar innan den sparar, så
+ * att en registrering som ersätter en tidigare mätning syns först och inte
+ * efteråt ([[ADR-0115 Seriefält]] § 4).
+ *
+ * Bara en hel minut utan sekunder kan skrivas i fältet. En tidpunkt med
+ * sekunder är därför en ANNAN tidpunkt och ersätts inte av en sparning —
+ * jämförelsen kräver att värdet ligger på hela minuten.
+ *
+ * @param {string} at värdets tidpunkt, ISO 8601
+ * @param {string} localValue fältets `YYYY-MM-DDTHH:mm`
+ * @param {string|null} timezone
+ * @returns {boolean}
+ */
+export function sameSeriesPointTime(at, localValue, timezone = null) {
+    const date = new Date(at);
+
+    if (Number.isNaN(date.getTime()) || !localValue) {
+        return false;
+    }
+
+    return date.getUTCSeconds() === 0
+        && date.getUTCMilliseconds() === 0
+        && dateTimeInputValue(date, timezone) === localValue;
+}
+
+/**
+ * Seriens värden nyast först, som panelens lista ritar dem. Servern svarar i
+ * tidsordning ([[ADR-0115 Seriefält]] § 4); sorteringen är en presentationsregel
+ * och görs på tidpunkten, aldrig på `id` eller `created_at`.
+ *
+ * @param {Array<{at: string}>} points
+ * @returns {Array<{at: string}>}
+ */
+export function newestFirst(points) {
+    return [...(points ?? [])].sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }

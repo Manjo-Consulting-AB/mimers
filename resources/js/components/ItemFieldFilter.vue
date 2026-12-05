@@ -155,7 +155,11 @@ function dateValue(raw) {
                     <option value="0">{{ t('field.value.no') }}</option>
                 </select>
 
-                <div v-else-if="field.type === 'number'" class="flex gap-2">
+                <!-- En serie filtreras som ett tal, på sitt senaste värde
+                     ([[ADR-0115 Seriefält]] § 6 och § 11): samma From/To som
+                     talfältet, för servern jämför den speglade
+                     `value_number`-raden. -->
+                <div v-else-if="field.type === 'number' || field.type === 'series'" class="flex gap-2">
                     <input
                         :id="`item-filter-field-${field.ulid}`"
                         type="number"
