@@ -14,6 +14,7 @@ use App\Models\ItemField;
 use App\Models\ItemFieldPoint;
 use App\Support\Access\AccessLevel;
 use App\Support\Agent\AgentGroup;
+use App\Support\Agent\ItemAudience;
 use App\Support\Mcp\McpToolException;
 use App\Support\Mcp\SeriesField;
 use App\Support\Mcp\ToolKind;
@@ -93,12 +94,30 @@ class SeriesRecord extends WritesItems
         // bli `1000`, inte falla på regexen.
         $value = $request->get('value');
 
+        // MCP-anropet har ingen ConvertEmptyStringsToNull, så `''` når
+        // valideringen och Laravel hoppar över `numeric` och `regex` för en
+        // tom sträng. En tom sträng är inget värde: den normaliseras till
+        // `null` och avvisas nedan — även med `point`, så att den aldrig
+        // råkar radera värdet tyst.
+        $blankValue = is_string($value) && trim($value) === '';
+
         if (is_float($value)) {
             $request->merge(['value' => sprintf('%.6F', $value)]);
+        } elseif ($blankValue) {
+            $request->merge(['value' => null]);
         }
 
+        // En tom anteckning lagras som `null`, som REST-ytan gör genom
+        // ConvertEmptyStringsToNull.
         if (is_string($request->get('note'))) {
-            $request->merge(['note' => trim($request->get('note'))]);
+            $note = trim($request->get('note'));
+            $request->merge(['note' => $note === '' ? null : $note]);
+        }
+
+        // En tom `at` är utelämnad, inte en tidpunkt: annars flyttar den
+        // värdet tyst till nu när `point` är satt.
+        if (is_string($request->get('at')) && trim($request->get('at')) === '') {
+            $request->merge(['at' => null]);
         }
 
         $args = $request->validate([
@@ -110,6 +129,14 @@ class SeriesRecord extends WritesItems
 
         $pointUlid = $args['point'] ?? null;
         $pointUlid = is_string($pointUlid) && trim($pointUlid) !== '' ? trim($pointUlid) : null;
+
+        // En tom sträng är ett valideringsfel, inte `value: null`: med
+        // `point` ska den inte tyst radera värdet.
+        if ($blankValue) {
+            throw ApiException::make('validation.failed', ['fields' => [
+                'value' => [['code' => 'validation.numeric', 'data' => (object) []]],
+            ]], 422);
+        }
 
         // `value: null` betyder bara "ta bort" tillsammans med `point`.
         // Utan `point` finns inget att ta bort, och ett nytt värde måste vara
@@ -126,6 +153,8 @@ class SeriesRecord extends WritesItems
             if ($args['value'] === null) {
                 $before = $point->apiValue();
                 $ulid = $point->ulid;
+
+                $this->guardCopy($agent, app(ItemAudience::class)->forItem($container, $item));
 
                 $this->writeAsAgent(fn () => app(DeleteFieldPoint::class)->handle(
                     $item,
@@ -153,6 +182,8 @@ class SeriesRecord extends WritesItems
                 $changes['note'] = $args['note'];
             }
 
+            $this->guardCopy($agent, app(ItemAudience::class)->forItem($container, $item));
+
             $updated = $this->writeAsAgent(fn (): ItemFieldPoint => app(UpdateFieldPoint::class)->handle(
                 $item,
                 $field,
@@ -169,6 +200,8 @@ class SeriesRecord extends WritesItems
                 'deleted' => false,
             ]);
         }
+
+        $this->guardCopy($agent, app(ItemAudience::class)->forItem($container, $item));
 
         [$recorded] = $this->writeAsAgent(fn (): array => app(RecordFieldPoint::class)->handle(
             $item,

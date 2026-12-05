@@ -185,6 +185,56 @@ it('avvisar value: null utan point som ett valideringsfel', function () {
         ->and($fel['data']['fields']['value'][0]['code'])->toBe('validation.required_without');
 });
 
+it('avvisar en tom value som valideringsfel och låter den aldrig radera med point', function () {
+    [, $token, , , $item, $field] = serieVerktygMiljo();
+
+    // Utan point: en tom sträng är inget värde.
+    $fel = mcpFel(serieVerktygSkriv($token, $item, $field, ['value' => '']));
+
+    expect($fel['code'])->toBe('validation.failed')
+        ->and($fel['data']['fields']['value'][0]['code'])->toBe('validation.numeric');
+
+    $skrivet = mcpResultat(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T08:00Z', 'value' => 1301]));
+
+    // Med point får en tom sträng inte heller tyst radera värdet.
+    $fel = mcpFel(serieVerktygSkriv($token, $item, $field, [
+        'point' => $skrivet['ulid'],
+        'value' => '   ',
+    ]));
+
+    expect($fel['code'])->toBe('validation.failed');
+
+    $lista = mcpResultat(serieVerktygLista($token, $item, $field));
+
+    expect($lista['points'])->toHaveCount(1)
+        ->and($lista['points'][0]['value'])->toBe('1301.000000');
+});
+
+it('tolkar en tom at som utelämnad och lämnar värdets tidpunkt', function () {
+    [, $token, , , $item, $field] = serieVerktygMiljo();
+
+    $skrivet = mcpResultat(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T08:00Z', 'value' => 1301]));
+
+    travelTo('2026-10-01 09:00:00');
+
+    $andrat = mcpResultat(serieVerktygSkriv($token, $item, $field, [
+        'point' => $skrivet['ulid'],
+        'value' => 1302,
+        'at' => '   ',
+        'note' => '   ',
+    ]));
+
+    expect($andrat['at'])->toBe('2026-09-30T08:00:00Z')
+        ->and($andrat['value'])->toBe('1302.000000');
+
+    $lista = mcpResultat(serieVerktygLista($token, $item, $field));
+
+    // Tidpunkten står kvar, och en tom anteckning lagras som null.
+    expect($lista['points'])->toHaveCount(1)
+        ->and($lista['points'][0]['at'])->toBe('2026-09-30T08:00:00Z')
+        ->and($lista['points'][0]['content']['note'])->toBeNull();
+});
+
 it('avvisar ett fält som inte är en serie med field.not_applicable', function () {
     [, $token, , $container, $item] = serieVerktygMiljo();
 
@@ -231,20 +281,78 @@ it('ger resource.not_found när agenten inte är påslagen i containern', functi
         ->toBe('resource.not_found');
 });
 
+it('avvisar series_record med agent.copy_widens_access när skrivningen når fler än lässnittet', function () {
+    [$agent, $token] = mcpAgentMedToken();
+
+    $privat = mcpEgenContainer($agent, 'Privat');
+    $delad = mcpEgenContainer($agent, 'Delad');
+
+    beviljaAccess($delad, User::factory()->create(), 'read', 'guest');
+
+    $privatItem = Item::factory()->create(['container_id' => $privat->id, 'name' => 'Privat']);
+    $delatItem = Item::factory()->create(['container_id' => $delad->id, 'name' => 'Delat']);
+    $delatFalt = ItemField::factory()->for($delad, 'container')->create([
+        'label' => 'Motortimmar',
+        'type' => 'series',
+    ]);
+
+    // Värdet skrivs innan lässnittet snävas in, så att point-vägen har något
+    // att ändra.
+    $skrivet = mcpResultat(serieVerktygSkriv($token, $delatItem, $delatFalt, [
+        'at' => '2026-09-30T08:00Z',
+        'value' => 1301,
+    ]));
+
+    // Läsningen i den privata containern: snittet blir {användaren}, och den
+    // delade containern når fler.
+    mcpResultat(mcpVerktyg($token, 'items_get', ['item' => $privatItem->ulid]));
+
+    expect(mcpFel(serieVerktygSkriv($token, $delatItem, $delatFalt, [
+        'at' => '2026-09-30T09:00Z',
+        'value' => 1302,
+        'note' => 'hemligt',
+    ]))['code'])->toBe('agent.copy_widens_access');
+
+    expect(mcpFel(serieVerktygSkriv($token, $delatItem, $delatFalt, [
+        'point' => $skrivet['ulid'],
+        'value' => 1303,
+    ]))['code'])->toBe('agent.copy_widens_access');
+
+    $lista = mcpResultat(serieVerktygLista($token, $delatItem, $delatFalt));
+
+    expect($lista['points'])->toHaveCount(1)
+        ->and($lista['points'][0]['value'])->toBe('1301.000000');
+});
+
+it('säger i hinten att gränsen gäller seriens värden när serien är full', function () {
+    [, $token, , , $item, $field] = serieVerktygMiljo();
+
+    config(['fields.max_points_per_series' => 1]);
+
+    mcpResultat(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T08:00Z', 'value' => 1301]));
+
+    $fel = mcpFel(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T09:00Z', 'value' => 1302]));
+
+    expect($fel['code'])->toBe('field.limit_reached')
+        ->and($fel['hint'])->toContain('series has as many values');
+});
+
 // ─── series_list ────────────────────────────────────────────────────────────
 
 it('listar värdena i tidsordning och respekterar from och to', function () {
     [, $token, , , $item, $field] = serieVerktygMiljo();
 
-    mcpResultat(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T08:00:00Z', 'value' => 1301, 'note' => 'Morgon']));
-    mcpResultat(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T12:00:00Z', 'value' => 1305]));
+    // Skrivna ur tidsordning, så att en sortering på `id` inte också blir
+    // grön: det sena värdet skrivs först, det tidiga sist.
     mcpResultat(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T17:30:00Z', 'value' => 1309, 'note' => 'Kväll']));
+    mcpResultat(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T12:00:00Z', 'value' => 1305]));
+    mcpResultat(serieVerktygSkriv($token, $item, $field, ['at' => '2026-09-30T08:00:00Z', 'value' => 1301, 'note' => 'Morgon']));
 
     $lista = mcpResultat(serieVerktygLista($token, $item, $field));
 
     expect(collect($lista['points'])->pluck('value')->all())
         ->toBe(['1301.000000', '1305.000000', '1309.000000'])
-        ->and($lista['points'][0]['note'])->toBe('Morgon')
+        ->and($lista['points'][0]['content']['note'])->toBe('Morgon')
         ->and($lista['points'][0]['ulid'])->toBeString()
         ->and($lista['points'][0]['at'])->toBe('2026-09-30T08:00:00Z')
         ->and($lista['next_cursor'])->toBeNull();
