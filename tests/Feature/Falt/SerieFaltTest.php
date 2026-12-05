@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\Container\CreateContainer;
+use App\Actions\Trash\PurgeContainer;
+use App\Actions\Trash\PurgeContent;
 use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Container;
@@ -96,6 +98,39 @@ function serieFaltLista(Container $container, Item $item, ItemField $field, arra
     $url = "/api/containers/{$container->ulid}/items/{$item->ulid}/fields/{$field->ulid}/points";
 
     return getJson($query === [] ? $url : $url.'?'.http_build_query($query), $headers);
+}
+
+/**
+ * En container, ett item och ett seriefält med ett värde, skapade genom
+ * actionen och REST precis som i produktionen — så att `usage_counter`
+ * bokför raderna och gallringsproven kan jämföra den med CountedRows.
+ *
+ * @return array{0: Account, 1: Container, 2: Item, 3: ItemField}
+ */
+function serieFaltGallringsmiljo(): array
+{
+    [$account, $user, $headers] = kontoMedMedlem();
+    $container = app(CreateContainer::class)->handle($user, $account, 'Båten', 'boat', 'abc');
+
+    $itemSvar = postJson("/api/containers/{$container->ulid}/items", [
+        'name' => 'Motorn',
+        'account' => $account->ulid,
+    ], $headers)->assertCreated();
+    $item = Item::query()->where('ulid', $itemSvar->json('data.ulid'))->firstOrFail();
+
+    $fältSvar = postJson("/api/containers/{$container->ulid}/fields", [
+        'label' => 'Engine hours',
+        'type' => 'series',
+    ], $headers)->assertCreated();
+    $field = ItemField::query()->where('ulid', $fältSvar->json('data.ulid'))->firstOrFail();
+
+    serieFaltSkriv($container, $item, $field, [
+        'at' => '2026-09-30T08:00',
+        'value' => 1301,
+        'note' => 'Oljebyte',
+    ], $headers)->assertCreated();
+
+    return [$account, $container, $item, $field];
 }
 
 // ─── Migrationen och typen ────────────────────────────────────────────────
@@ -656,33 +691,43 @@ it('filtrerar och sorterar på seriens senaste värde', function () {
 
     $a = serieFaltItem($container, 'Alfa');
     $b = serieFaltItem($container, 'Beta');
+    $c = serieFaltItem($container, 'Gamma');
+    $tom = serieFaltItem($container, 'Delta');
 
-    // Alfa slutar på 5 men hade 100 tidigare; Beta slutar på 50.
+    // Alfa hade 100 tidigare men slutar på 2, så ett filter på min=10 får
+    // inte se det gamla värdet. De senaste värdena är 2, 50 och 5 — en
+    // ordning som går emot namnordningen i BÅDA riktningarna, så ett prov
+    // som bara faller tillbaka på namnet fälls. Delta har inga värden och
+    // ska ligga sist oavsett riktning.
     serieFaltSkriv($container, $a, $field, ['at' => '2026-09-01T08:00', 'value' => 100], $headers)->assertCreated();
-    serieFaltSkriv($container, $a, $field, ['at' => '2026-09-02T08:00', 'value' => 5], $headers)->assertCreated();
-    serieFaltSkriv($container, $b, $field, ['at' => '2026-09-01T08:00', 'value' => 1], $headers)->assertCreated();
+    serieFaltSkriv($container, $a, $field, ['at' => '2026-09-02T08:00', 'value' => 2], $headers)->assertCreated();
     serieFaltSkriv($container, $b, $field, ['at' => '2026-09-02T08:00', 'value' => 50], $headers)->assertCreated();
+    serieFaltSkriv($container, $c, $field, ['at' => '2026-09-02T08:00', 'value' => 5], $headers)->assertCreated();
 
     $url = "/api/containers/{$container->ulid}/items?field[{$field->ulid}][min]=10";
     $filtrerat = getJson($url, $headers)->assertOk();
 
     expect(collect($filtrerat->json('data'))->pluck('name')->all())->toBe(['Beta']);
 
-    $sorterat = getJson(
+    $asc = getJson(
         "/api/containers/{$container->ulid}/items?sort={$field->ulid}&direction=asc",
         $headers,
     )->assertOk();
+    $desc = getJson(
+        "/api/containers/{$container->ulid}/items?sort={$field->ulid}&direction=desc",
+        $headers,
+    )->assertOk();
 
-    expect(collect($sorterat->json('data'))->pluck('name')->all())->toBe(['Alfa', 'Beta']);
+    // asc: 2, 5, 50 — desc: 50, 5, 2. Delta sist i båda.
+    expect(collect($asc->json('data'))->pluck('name')->all())->toBe(['Alfa', 'Gamma', 'Beta', 'Delta'])
+        ->and(collect($desc->json('data'))->pluck('name')->all())->toBe(['Beta', 'Gamma', 'Alfa', 'Delta']);
 });
 
 it('hämtar serierna för en lista utan en fråga per item', function () {
     [$account, , $headers, $container] = serieFaltKontext();
     $field = serieFaltFalt($container);
 
-    $items = collect(range(1, 8))->map(fn (int $i): Item => serieFaltItem($container, "Item {$i}"));
-
-    foreach ($items as $item) {
+    $skriv = function (Item $item) use ($account, $field): void {
         $punkt = new ItemFieldPoint;
         $punkt->item_id = $item->id;
         $punkt->item_field_id = $field->id;
@@ -690,19 +735,33 @@ it('hämtar serierna för en lista utan en fråga per item', function () {
         $punkt->value = '1.000000';
         $punkt->billed_account_id = $account->id;
         $punkt->save();
-    }
+    };
+
+    $skriv(serieFaltItem($container, 'Item 1'));
+    $url = "/api/containers/{$container->ulid}/items";
 
     // Värm Sanctum-guarden innan mätningen börjar.
-    getJson("/api/containers/{$container->ulid}/items", $headers)->assertOk();
+    getJson($url, $headers)->assertOk();
 
-    DB::enableQueryLog();
-    getJson("/api/containers/{$container->ulid}/items", $headers)->assertOk();
-    $frågor = count(DB::getQueryLog());
-    DB::disableQueryLog();
+    $mät = function () use ($url, $headers): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        getJson($url, $headers)->assertOk();
+        $antal = count(DB::getQueryLog());
+        DB::disableQueryLog();
 
-    // Åtta items, samma fasta antal frågor — en lat läsning per item hade
-    // gett minst åtta till.
-    expect($frågor)->toBeLessThan(20);
+        return $antal;
+    };
+
+    $medEtt = $mät();
+
+    // Fler items med egna värden. En lat läsning per item hade gett fler
+    // frågor; ett fast antal är detsamma oavsett hur många rader som listas.
+    foreach (range(2, 15) as $i) {
+        $skriv(serieFaltItem($container, "Item {$i}"));
+    }
+
+    expect($mät())->toBe($medEtt);
 });
 
 it('låser typen när serien har värden', function () {
@@ -832,6 +891,41 @@ it('räknar seriens note i metadata_bytes och minskar när värdet tas bort', fu
 
     expect($efter)->toBe($före)
         ->and($efter)->toBe(CountedRows::bytesPerAccount()[$account->id] ?? 0);
+});
+
+it('gallrar itemets serievärden och håller kvoteräknaren i takt', function () {
+    [$account, , $item, $field] = serieFaltGallringsmiljo();
+
+    app(PurgeContent::class)->item($item);
+
+    expect(Item::withTrashed()->whereKey($item->id)->exists())->toBeFalse()
+        ->and(DB::table('item_field_point')->where('item_id', $item->id)->exists())->toBeFalse()
+        // Containerns definition lever vidare; bara itemets värde är borta.
+        ->and(ItemField::query()->whereKey($field->id)->exists())->toBeTrue()
+        ->and((int) DB::table('usage_counter')->where('account_id', $account->id)->value('metadata_bytes'))
+        ->toBe(CountedRows::bytesPerAccount()[$account->id] ?? 0);
+});
+
+it('gallrar seriefältet med dess värden och håller kvoteräknaren i takt', function () {
+    [$account, , , $field] = serieFaltGallringsmiljo();
+
+    app(PurgeContent::class)->field($field);
+
+    expect(ItemField::query()->whereKey($field->id)->exists())->toBeFalse()
+        ->and(DB::table('item_field_point')->where('item_field_id', $field->id)->exists())->toBeFalse()
+        ->and((int) DB::table('usage_counter')->where('account_id', $account->id)->value('metadata_bytes'))
+        ->toBe(CountedRows::bytesPerAccount()[$account->id] ?? 0);
+});
+
+it('gallrar containerns serievärden och håller kvoteräknaren i takt', function () {
+    [$account, $container, , $field] = serieFaltGallringsmiljo();
+
+    app(PurgeContainer::class)->handle($container);
+
+    expect(Container::withTrashed()->whereKey($container->id)->exists())->toBeFalse()
+        ->and(DB::table('item_field_point')->where('item_field_id', $field->id)->exists())->toBeFalse()
+        ->and((int) DB::table('usage_counter')->where('account_id', $account->id)->value('metadata_bytes'))
+        ->toBe(CountedRows::bytesPerAccount()[$account->id] ?? 0);
 });
 
 it('visar senaste värdet med datum och klockslag i exportens sidor', function () {

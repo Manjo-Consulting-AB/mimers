@@ -348,9 +348,8 @@ class Item extends Model
      *
      * Relationen finns för containerexporten, som behöver hela serien per
      * fält, och läses annars genom App\Models\ItemField::points(). Det senaste
-     * värdet per fält hämtas med App\Models\ItemField::latestPoint() i
-     * stället, så att en lista över items inte drar in tiotusen rader per
-     * fält.
+     * värdet per fält hämtas med Item::latestFieldPoints() i stället, så att
+     * en lista över items inte drar in tiotusen rader per fält.
      *
      * @return HasMany<ItemFieldPoint, $this>
      */
