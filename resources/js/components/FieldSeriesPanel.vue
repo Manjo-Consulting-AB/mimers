@@ -46,6 +46,12 @@ const props = defineProps({
     trigger: { type: Object, default: null },
     /* Bumpas av anroparen när ett värde sparats: listan hämtas om. */
     refreshKey: { type: Number, default: 0 },
+    /*
+     * Felet från en misslyckad radering, eller null. Rutnätet äger
+     * raderingen och stänger bekräftelsen när servern svarar med ett fel;
+     * felet ritas här, på ytan blicken redan står på.
+     */
+    error: { type: String, default: null },
 });
 
 const emit = defineEmits(['close', 'add', 'edit', 'delete']);
@@ -188,6 +194,8 @@ function onClosed() {
                         <UiIcon name="close" :size="20" class="h-5 w-5" />
                     </button>
                 </div>
+
+                <p v-if="error" role="alert" class="text-body text-danger">{{ error }}</p>
 
                 <p v-if="loading" class="text-body text-ink-muted">{{ t('item.series.loading') }}</p>
 

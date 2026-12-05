@@ -484,6 +484,61 @@ export function sameSeriesPointTime(at, localValue, timezone = null) {
 }
 
 /**
+ * Kroppen för en sparning i serien, se [[ADR-0115 Seriefält]] § 4 och § 11.
+ *
+ * **Ett nytt värde har alltid med tidpunkten; en ändring bara när fältet har
+ * rörts.** Fältet är en `datetime-local` på hela minuter, medan ett värde som
+ * skrivits utan `at` (agent eller API) bär sekunder. Skickade ändringen alltid
+ * `at` hade en rättad anteckning flyttat 08:00:30 till 08:00:00 — och i den
+ * dubbla timmen vid övergången till vintertid kunnat flytta värdet en timme.
+ * Servern låter `at` vara (`sometimes` i UpdateFieldPointRequest), så
+ * dialogen jämför med fältets värde när den öppnades och skickar det bara när
+ * användaren har ändrat det.
+ *
+ * Värdet skickas som den sträng användaren skrev — aldrig som ett flyttal
+ * ([[ADR-0115 Seriefält]] § 5).
+ *
+ * @param {{at: string, value: string, note: string}} form
+ * @param {string} initialAt fältets värde när dialogen öppnades
+ * @param {{id: string}|null} point värdet som ändras, eller null för ett nytt
+ * @returns {{at?: string, value: string, note: string|null}}
+ */
+export function seriesSaveBody(form, initialAt, point) {
+    const body = {};
+
+    if (point === null || form.at !== initialAt) {
+        body.at = form.at;
+    }
+
+    body.value = form.value;
+    body.note = form.note.trim() === '' ? null : form.note.trim();
+
+    return body;
+}
+
+/**
+ * Ersätter sparningen ett värde som redan finns på tidpunkten?
+ *
+ * Bara när ett NYTT värde läggs till: servern ersätter då raden på samma
+ * tidpunkt ([[ADR-0115 Seriefält]] § 4). En ändring som flyttas till en annan
+ * rads tidpunkt ersätter ingenting — den avvisas med 422
+ * `field.point_time_taken` — så dialogen ska inte varna för ersättning där.
+ *
+ * @param {Array<{at: string}>} points seriens värden
+ * @param {string} localValue fältets `YYYY-MM-DDTHH:mm`
+ * @param {string|null} timezone
+ * @param {{id: string}|null} point värdet som ändras, eller null för ett nytt
+ * @returns {boolean}
+ */
+export function replacesExistingPoint(points, localValue, timezone = null, point = null) {
+    if (point !== null || !localValue) {
+        return false;
+    }
+
+    return (points ?? []).some((candidate) => sameSeriesPointTime(candidate.at, localValue, timezone));
+}
+
+/**
  * Seriens värden nyast först, som panelens lista ritar dem. Servern svarar i
  * tidsordning ([[ADR-0115 Seriefält]] § 4); sorteringen är en presentationsregel
  * och görs på tidpunkten, aldrig på `id` eller `created_at`.

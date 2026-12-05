@@ -134,9 +134,43 @@ it('säger att värdet ersätts när exakt den tidpunkten redan finns', function
     $dialog = serieVyKalla('components/fields/FieldSeriesValueDialog.vue');
 
     expect($dialog)->toContain("import { useForm } from '@inertiajs/vue3'")
-        ->toContain('sameSeriesPointTime(')
+        ->toContain('replacesExistingPoint(')
         ->toContain('v-if="willReplace"')
         ->toContain("t('item.series.replace_warning')");
+});
+
+it('varnar för ersättning bara när ett nytt värde läggs till', function () {
+    $svar = json_decode(serieVyNode('process.stdout.write(JSON.stringify(['
+        ."m.replacesExistingPoint([{ id: 'p1', at: '2026-09-30T08:00:00Z' }], '2026-09-30T08:00', 'UTC', null),"
+        ."m.replacesExistingPoint([{ id: 'p1', at: '2026-09-30T08:00:00Z' }], '2026-09-30T08:00', 'UTC', { id: 'p2' }),"
+        ."m.replacesExistingPoint([{ id: 'p1', at: '2026-09-30T08:00:30Z' }], '2026-09-30T08:00', 'UTC', null)]));"), true, 512, JSON_THROW_ON_ERROR);
+
+    // Ett nytt värde på en upptagen tidpunkt ersätter raden. En ändring som
+    // flyttas dit avvisas av servern med 422 och ersätter ingenting, så
+    // dialogen ska inte varna där.
+    expect($svar)->toBe([true, false, false]);
+});
+
+it('skickar tidpunkten bara när fältet har ändrats', function () {
+    $svar = json_decode(serieVyNode('process.stdout.write(JSON.stringify(['
+        ."m.seriesSaveBody({ at: '2026-09-30T08:00', value: '42', note: 'Rättat' }, '2026-09-30T08:00', { id: 'p1' }),"
+        ."m.seriesSaveBody({ at: '2026-09-30T09:00', value: '42', note: 'Rättat' }, '2026-09-30T08:00', { id: 'p1' }),"
+        ."m.seriesSaveBody({ at: '2026-09-30T08:00', value: '1301', note: '  ' }, '2026-09-30T08:00', null)]));"), true, 512, JSON_THROW_ON_ERROR);
+
+    // En ändring av bara talet eller anteckningen flyttar inte tidpunkten:
+    // fältet skriver hela minuter, medan ett värde som kom utan `at` bär
+    // sekunder. Ett nytt värde har alltid med tidpunkten.
+    expect($svar[0])->toBe(['value' => '42', 'note' => 'Rättat'])
+        ->and($svar[1]['at'])->toBe('2026-09-30T09:00')
+        ->and($svar[2])->toBe(['at' => '2026-09-30T08:00', 'value' => '1301', 'note' => null]);
+});
+
+it('skickar serievärdet som den skrevs och inte som ett flyttal', function () {
+    $dialog = serieVyKalla('components/fields/FieldSeriesValueDialog.vue');
+
+    expect($dialog)->toContain(':value="form.value"')
+        ->toContain('@input="form.value = $event.target.value"');
+    expect($dialog)->not->toContain('v-model="form.value"');
 });
 
 // ─── Ytorna ────────────────────────────────────────────────────────────────
@@ -167,6 +201,19 @@ it('ritar panelen med diagram, lista nyast först och knapparna bara för den so
         ->toContain("emit('edit', point)")
         ->toContain("emit('delete', point)")
         ->toContain("t('item.series.load_failed')");
+});
+
+it('visar felet från en misslyckad radering i panelen', function () {
+    $rutnat = serieVyKalla('components/ItemFieldGrid.vue');
+    $panel = serieVyKalla('components/FieldSeriesPanel.vue');
+
+    // Rutnätet äger raderingen: bekräftelsen stängs när servern svarar med
+    // ett formulärfel, och felet ritas i panelen i stället för att försvinna
+    // bakom en stängd dialog.
+    expect($rutnat)->toContain(':error="deletion.errors.value"')
+        ->toContain('deletion.clearErrors()');
+    expect($panel)->toContain('error: { type: String, default: null }')
+        ->toContain('v-if="error"');
 });
 
 it('ritar diagrammet som en egen SVG med en punkt per värde och tid och värde i tooltipen', function () {

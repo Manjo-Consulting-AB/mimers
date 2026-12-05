@@ -301,3 +301,49 @@ it('lägger seriens gräns på fältet value', function () {
 
     expect(ItemFieldPoint::query()->count())->toBe(1);
 });
+
+it('behåller sekunderna när en ändring inte skickar tidpunkten', function () {
+    withoutVite();
+
+    [, $user, $container] = serieWebbKontext();
+    $item = serieWebbItem($container);
+    $field = serieWebbFalt($container);
+
+    actingAs($user);
+
+    // Ett värde som skrivits utan `at` (agent eller API) bär sekunder, och
+    // dialogen skickar bara `at` när användaren har rört fältet.
+    serieWebbSkriv($container, $item, $field, ['at' => '2026-09-30T08:00:30Z', 'value' => 1301]);
+    $punkt = ItemFieldPoint::query()->firstOrFail();
+
+    patch(serieWebbUrl($container, $item, $field)."/{$punkt->ulid}", ['note' => 'Rättat'])
+        ->assertRedirect()
+        ->assertSessionHas('status', 'field-point-updated');
+
+    expect($punkt->fresh()->recorded_at->utc()->format('Y-m-d\TH:i:s\Z'))->toBe('2026-09-30T08:00:30Z')
+        ->and($punkt->fresh()->note)->toBe('Rättat');
+});
+
+it('svarar med ett formulärfel när fältet har hamnat i papperskorgen', function () {
+    withoutVite();
+
+    [, $user, $container] = serieWebbKontext();
+    $item = serieWebbItem($container);
+    $field = serieWebbFalt($container);
+
+    actingAs($user);
+
+    serieWebbSkriv($container, $item, $field, ['at' => '2026-09-30T08:00:00Z', 'value' => 1301]);
+    $punkt = ItemFieldPoint::query()->firstOrFail();
+
+    // Fältet hamnar i papperskorgen medan panelen är öppen. Raderingen ska
+    // svara med en omdirigering och ett formulärfel, aldrig med en rå
+    // JSON-kropp på en webbsida.
+    $field->delete();
+
+    delete(serieWebbUrl($container, $item, $field)."/{$punkt->ulid}")
+        ->assertRedirect()
+        ->assertSessionHasErrors('value');
+
+    expect(ItemFieldPoint::query()->count())->toBe(1);
+});

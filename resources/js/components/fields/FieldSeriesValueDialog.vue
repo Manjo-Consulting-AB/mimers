@@ -6,7 +6,8 @@ import UiButton from '../UiButton.vue';
 import UiInput from '../UiInput.vue';
 import {
     dateTimeInputValue,
-    sameSeriesPointTime,
+    replacesExistingPoint,
+    seriesSaveBody,
 } from './fieldPresentation.js';
 import { fetchSeriesPoints } from './seriesClient.js';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -26,8 +27,14 @@ import { useTranslations } from '../../composables/useTranslations.js';
  *
  * **Dialogen säger till innan en tidpunkt ersätts.** Finns exakt den
  * tidpunkten redan i serien visas `replace_warning` medan användaren skriver;
- * servern ersätter värdet, och det ska inte vara en överraskning. Listan
- * hämtas när dialogen öppnas, samma JSON-väg som panelen använder.
+ * servern ersätter värdet, och det ska inte vara en överraskning. Bara ett
+ * NYTT värde kan ersätta: en ändring som flyttas till en upptagen tidpunkt
+ * avvisas av servern i stället. Listan hämtas när dialogen öppnas, samma
+ * JSON-väg som panelen använder.
+ *
+ * **Tidpunkten skickas bara när fältet har ändrats.** Se
+ * `seriesSaveBody()` — en ändring av bara talet eller anteckningen flyttar
+ * inte en tidpunkt som bär sekunder.
  *
  * **Felen är formulärfel.** Fälten heter `at`, `value` och `note`, och
  * servern lägger både valideringsfel och seriens domänfel där, så de ritas på
@@ -60,6 +67,12 @@ const form = useForm({
 /* Seriens värden, för ersättningsvarningen. */
 const existing = ref([]);
 
+/*
+ * Tidpunkten som dialogen öppnades med. Bara ett värde som ändrats i fältet
+ * skickar `at` tillbaka; se `seriesSaveBody()`.
+ */
+const initialAt = ref('');
+
 const heading = computed(() => (props.point === null
     ? t('item.series.add_heading')
     : t('item.series.edit_heading')));
@@ -67,17 +80,16 @@ const heading = computed(() => (props.point === null
 const url = computed(() => `/containers/${props.containerUlid}/items/${props.itemUlid}/fields/${props.field?.id}/points`);
 
 /*
- * Finns den valda tidpunkten redan? Värdet som ändras jämförs inte med sig
- * självt — servern flyttar raden och ersätter ingen annan.
+ * Finns den valda tidpunkten redan? Bara ett nytt värde kan ersätta en rad —
+ * en ändring som flyttas till en upptagen tidpunkt avvisas av servern med
+ * `field.point_time_taken`, så varningen hör bara till tillägget.
  */
-const willReplace = computed(() => {
-    if (!form.at) {
-        return false;
-    }
-
-    return existing.value.some((point) => point.id !== (props.point?.id ?? null)
-        && sameSeriesPointTime(point.at, form.at, props.timezone));
-});
+const willReplace = computed(() => replacesExistingPoint(
+    existing.value,
+    form.at,
+    props.timezone,
+    props.point,
+));
 
 async function loadExisting() {
     if (props.field === null) {
@@ -103,6 +115,7 @@ watch(
             form.at = props.point === null
                 ? dateTimeInputValue(new Date(), props.timezone)
                 : dateTimeInputValue(props.point.at, props.timezone);
+            initialAt.value = form.at;
             form.value = props.point?.value ?? '';
             form.note = props.point?.note ?? '';
 
@@ -130,11 +143,11 @@ function save() {
         },
     };
 
-    const body = {
-        at: form.at,
-        value: form.value,
-        note: form.note.trim() === '' ? null : form.note.trim(),
-    };
+    const body = seriesSaveBody(
+        { at: form.at, value: form.value, note: form.note },
+        initialAt.value,
+        props.point,
+    );
 
     if (props.point === null) {
         form.transform(() => body).post(url.value, options);
@@ -200,14 +213,23 @@ function onClosed() {
                 </FormField>
 
                 <FormField v-slot="{ describedBy }" :label="t('item.series.value')" id="series-value-number" :error="form.errors.value">
+                    <!--
+                        `:value`/`@input` i stället för `v-model`: den senare
+                        gör ett `<input type="number">` till en JS Number, och
+                        ett värde med fler än 15–16 värdesiffror avrundas då
+                        innan det skickas — fast kolumnen är DECIMAL(20,6)
+                        ([[ADR-0115 Seriefält]] § 5). Strängen skickas som den
+                        skrevs.
+                    -->
                     <input
                         id="series-value-number"
-                        v-model="form.value"
+                        :value="form.value"
                         type="number"
                         step="any"
                         required
                         :aria-describedby="describedBy"
                         class="min-h-11 w-full rounded-control border border-border bg-surface px-3 py-2 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        @input="form.value = $event.target.value"
                     >
                 </FormField>
 

@@ -165,7 +165,11 @@ class ItemFieldPointController extends Controller
 
     /**
      * DELETE …/fields/{field}/points/{point} — `back()` med
-     * `field-point-deleted`.
+     * `field-point-deleted`. Ett domänfel blir ett formulärfel som i
+     * `store()` och `update()`: fältet kan ha hamnat i papperskorgen medan
+     * panelen var öppen, och då ska svaret vara en omdirigering — aldrig en
+     * rå JSON-kropp på en webbsida ([[ADR-0020 Plattformsidentitet och
+     * frontendgräns]] § Konsekvenser).
      */
     public function destroy(
         Request $request,
@@ -174,16 +178,23 @@ class ItemFieldPointController extends Controller
         string $field,
         string $point,
         DeleteFieldPoint $deleteFieldPoint,
+        ApiErrorTranslator $translator,
     ): RedirectResponse {
         Gate::authorize('update', $item);
-
-        $resolved = $this->field($container, $item, $field);
-        $row = $this->point($item, $resolved, $point);
 
         /** @var User $user */
         $user = $request->user();
 
-        $deleteFieldPoint->handle($item, $resolved, $row, $user);
+        try {
+            $resolved = $this->field($container, $item, $field);
+            $row = $this->point($item, $resolved, $point);
+
+            $deleteFieldPoint->handle($item, $resolved, $row, $user);
+        } catch (ApiException $e) {
+            throw ValidationException::withMessages([
+                $this->errorField($e) => $translator->message($e),
+            ]);
+        }
 
         return back()->with('status', 'field-point-deleted');
     }

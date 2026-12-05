@@ -109,6 +109,8 @@ const deletePoint = ref(null);
 const deletion = useForm({});
 
 function openPanel(row, event) {
+    // Ett gammalt raderingsfel hör inte till en panel som öppnas på nytt.
+    deletion.clearErrors();
     panelField.value = { id: row.fieldId, label: row.label };
     panelTrigger.value = event?.currentTarget ?? null;
     panelOpen.value = true;
@@ -160,12 +162,20 @@ function cancelDelete() {
 function confirmDelete() {
     const url = `/containers/${props.containerUlid}/items/${props.item.ulid}/fields/${panelField.value.id}/points/${deletePoint.value.id}`;
 
+    deletion.clearErrors();
+
     deletion.delete(url, {
         preserveScroll: true,
         onSuccess: () => {
             deleteOpen.value = false;
             deletePoint.value = null;
             seriesRefresh.value += 1;
+        },
+        // Ett domänfel blir ett formulärfel, och dialogen stängs så felet
+        // syns i panelen: den ligger annars över ytan som bär raden.
+        onError: () => {
+            deleteOpen.value = false;
+            deletePoint.value = null;
         },
     });
 }
@@ -243,6 +253,7 @@ function confirmDelete() {
             :timezone="timezone"
             :trigger="panelTrigger"
             :refresh-key="seriesRefresh"
+            :error="deletion.errors.value"
             @close="closePanel"
             @add="openAddFromPanel"
             @edit="openEdit"
