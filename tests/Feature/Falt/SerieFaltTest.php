@@ -655,7 +655,7 @@ it('ger {at, value} i ItemResource och containerexporten och null utan värden',
     $tom = serieFaltItem($container, 'Utan värden');
     $field = serieFaltFalt($container);
 
-    serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T08:00', 'value' => 1301], $headers)->assertCreated();
+    serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T08:00', 'value' => 1301, 'note' => 'Före start'], $headers)->assertCreated();
     serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T17:30', 'value' => 1309], $headers)->assertCreated();
 
     $serie = collect(getJson("/api/containers/{$container->ulid}/items/{$item->ulid}", $headers)->json('data.fields'))
@@ -676,7 +676,9 @@ it('ger {at, value} i ItemResource och containerexporten och null utan värden',
 
     expect($post['value'])->toBe(['at' => '2026-09-30T17:30:00Z', 'value' => '1309.000000'])
         ->and(collect($post['points'])->pluck('value')->all())->toBe(['1301.000000', '1309.000000'])
-        ->and(collect($post['points'])->pluck('at')->all())->toBe(['2026-09-30T08:00:00Z', '2026-09-30T17:30:00Z']);
+        ->and(collect($post['points'])->pluck('at')->all())->toBe(['2026-09-30T08:00:00Z', '2026-09-30T17:30:00Z'])
+        // Anteckningen följer med per värde, null när den saknas.
+        ->and(collect($post['points'])->pluck('note')->all())->toBe(['Före start', null]);
 
     $tom->load(['fieldValues', 'fieldPoints', 'ownFields']);
     $tomPost = collect(app(ContainerExportBuilder::class)->fieldEntries($tom, $container))->firstWhere('label', 'Engine hours');

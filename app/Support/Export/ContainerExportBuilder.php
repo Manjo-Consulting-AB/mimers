@@ -678,7 +678,8 @@ class ContainerExportBuilder
      * App\Http\Resources\ItemResource::fields().
      *
      * **Ett seriefält bär hela serien**, i tidsordning och med tidpunkten i
-     * UTC, under `points`; `value` är det senaste värdet som `{at, value}`
+     * UTC och med varje värdes `note` (null utan), under `points`; `value`
+     * är det senaste värdet som `{at, value}`
      * ([[ADR-0115 Seriefält]] § 10 och 15). Det gör container.json
      * maskinläsbar utan en andra fråga per fält.
      *
@@ -687,7 +688,7 @@ class ContainerExportBuilder
      * itemets redan laddade `fieldPoints` — en fråga per item, aldrig en per
      * fält.
      *
-     * @return list<array{label: string, type: string, value: string|bool|array{at: string, value: string}|null, points?: list<array{at: string, value: string}>}>
+     * @return list<array{label: string, type: string, value: string|bool|array{at: string, value: string}|null, points?: list<array{at: string, value: string, note: string|null}>}>
      */
     public function fieldEntries(Item $item, Container $container): array
     {
@@ -706,7 +707,10 @@ class ContainerExportBuilder
                         'type' => 'series',
                         'value' => $this->fieldValue($field, null, $latest),
                         'points' => $series
-                            ->map(fn (ItemFieldPoint $point): array => $point->apiValue())
+                            ->map(fn (ItemFieldPoint $point): array => [
+                                ...$point->apiValue(),
+                                'note' => $point->note,
+                            ])
                             ->values()
                             ->all(),
                     ];
