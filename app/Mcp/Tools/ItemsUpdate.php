@@ -55,7 +55,7 @@ class ItemsUpdate extends WritesItems
             'fields' => $schema->array()->items($schema->object([
                 'field' => $schema->string()->description('The ULID of a field on the item: one of the container\'s fields or the item\'s own.'),
                 'value' => $schema->anyOf([$schema->string(), $schema->number(), $schema->boolean()])->nullable()->description('The new value, or null/empty to clear. Text, a number, YYYY-MM-DD or true/false according to the field type (false clears a checkbox).'),
-            ]))->description('Custom field values to set. Omitted fields keep their value.'),
+            ]))->description('Custom field values to set. Omitted fields keep their value. A series field is written with series_record, not here.'),
         ];
     }
 

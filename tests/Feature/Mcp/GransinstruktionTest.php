@@ -26,7 +26,7 @@ it('ger gränsstycket ordagrant efter den fasta texten', function () {
 
     $text = gransInitialize($token);
 
-    $stycke = "Limits for this agent: 120 reads per minute; 30 creates and updates per minute and 500 per hour; 20 deletions per hour; 10 uploads per minute. All of the user's agents together share 300 reads per minute, 60 creates and updates per minute and 40 deletions per hour. Pace yourself and split large jobs into smaller batches. If you get agent.rate_limited, wait retry_after_seconds and continue. If you get agent.delete_limit, stop deleting and tell the user: it lifts only when they have read the deletion notice in Mimers, not after a set time.";
+    $stycke = "Limits for this agent: 120 reads per minute; 30 creates and updates per minute and 500 per hour; 20 deletions per hour; 10 uploads per minute. All of the user's agents together share 300 reads per minute, 60 creates and updates per minute and 40 deletions per hour. A series holds at most 10000 values per item and field. Pace yourself and split large jobs into smaller batches. If you get agent.rate_limited, wait retry_after_seconds and continue. If you get agent.delete_limit, stop deleting and tell the user: it lifts only when they have read the deletion notice in Mimers, not after a set time.";
 
     expect($text)
         ->toContain("the user has not enabled this agent yet.\n\n".$stycke)
@@ -46,6 +46,14 @@ it('bygger stycket ur config och utelämnar slag utan poster', function () {
     expect($text)->toContain('50 reads per 30 seconds');
     expect($text)->not->toContain('120 reads');
     expect($text)->not->toContain('uploads');
+});
+
+it('nämner taket för en serie ur config/fields.php', function () {
+    [, $token] = mcpAgentMedToken();
+
+    config(['fields.max_points_per_series' => 500]);
+
+    expect(gransInitialize($token))->toContain('A series holds at most 500 values per item and field.');
 });
 
 it('lägger agentreglerna efter gränsstycket, allra sist', function () {
