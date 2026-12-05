@@ -4494,6 +4494,7 @@ return [
             'delete_heading' => 'Delete this value?',
             'delete_body' => 'The value is removed from the series. It stays in the history.',
             'replace_warning' => 'A value already exists at that time. Saving replaces it.',
+            'limit_reached' => 'The series has reached its limit of :limit values.',
             'list_heading' => 'Values',
             'loading' => 'Loading values…',
             'load_failed' => 'The values could not be loaded.',

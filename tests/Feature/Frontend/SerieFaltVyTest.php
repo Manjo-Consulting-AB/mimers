@@ -327,7 +327,7 @@ it('har alla sina ord i ui.php', function () {
         'heading', 'open_label', 'add', 'add_heading', 'edit_heading', 'at',
         'value', 'note', 'save', 'cancel', 'edit', 'delete', 'delete_heading',
         'delete_body', 'replace_warning', 'list_heading', 'loading',
-        'load_failed', 'empty', 'close',
+        'load_failed', 'empty', 'close', 'limit_reached',
     ] as $nyckel) {
         expect($ui['item']['series'][$nyckel] ?? null)->not->toBeNull("ui.item.series.{$nyckel} saknas");
     }

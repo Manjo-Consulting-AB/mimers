@@ -118,7 +118,7 @@ class ItemFieldPointController extends Controller
             );
         } catch (ApiException $e) {
             throw ValidationException::withMessages([
-                $this->errorField($e) => $translator->message($e),
+                $this->errorField($e) => $this->recordMessage($e, $translator),
             ]);
         }
 
@@ -208,6 +208,20 @@ class ItemFieldPointController extends Controller
     private function errorField(ApiException $exception): string
     {
         return $exception->errorCode() === 'field.point_time_taken' ? 'at' : 'value';
+    }
+
+    /**
+     * Meningen för ett fel vid värdeskrivning. `field.limit_reached` delas
+     * med fältgränsen, vars mening handlar om antalet fält — serien har
+     * därför en egen.
+     */
+    private function recordMessage(ApiException $exception, ApiErrorTranslator $translator): string
+    {
+        if ($exception->errorCode() === 'field.limit_reached') {
+            return (string) trans('ui.item.series.limit_reached', $exception->data());
+        }
+
+        return $translator->message($exception);
     }
 
     /**

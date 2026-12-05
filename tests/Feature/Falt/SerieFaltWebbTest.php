@@ -297,7 +297,7 @@ it('lägger seriens gräns på fältet value', function () {
     serieWebbSkriv($container, $item, $field, ['at' => '2026-09-30T08:00:00Z', 'value' => 1301]);
 
     post(serieWebbUrl($container, $item, $field), ['at' => '2026-09-30T09:00:00Z', 'value' => 1302])
-        ->assertSessionHasErrors('value');
+        ->assertSessionHasErrors(['value' => 'The series has reached its limit of 1 values.']);
 
     expect(ItemFieldPoint::query()->count())->toBe(1);
 });
