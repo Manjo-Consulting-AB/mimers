@@ -258,7 +258,9 @@ class RecordItemVersion
             ->orderBy('item_field_id')
             ->get(['item_field_id', 'value_text', 'value_number', 'value_date', 'value_boolean']);
 
-        $types = ItemField::query()
+        // Även fält i papperskorgen: deras rader finns kvar, och utan typen
+        // faller en serie tillbaka på `text` och följer med.
+        $types = ItemField::withTrashed()
             ->whereIn('id', $rows->pluck('item_field_id')->all())
             ->pluck('type', 'id');
 
@@ -302,7 +304,7 @@ class RecordItemVersion
     {
         $desired = $current;
 
-        $types = ItemField::query()
+        $types = ItemField::withTrashed()
             ->whereIn('id', array_map('intval', array_keys($fieldValues)))
             ->pluck('type', 'id');
 
@@ -413,7 +415,7 @@ class RecordItemVersion
             ->orderBy('item_field_id')
             ->get(['item_field_id', 'value_text', 'value_number', 'value_date', 'value_boolean']);
 
-        $types = ItemField::query()
+        $types = ItemField::withTrashed()
             ->whereIn('id', $rows->pluck('item_field_id')->all())
             ->pluck('type', 'id');
 

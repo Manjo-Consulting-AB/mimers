@@ -816,6 +816,28 @@ it('skapar ingen version vid en skrivning och lämnar speglingen orörd vid en �
         ->and(ItemFieldPoint::query()->count())->toBe(2);
 });
 
+it('tar inte med ett seriefält i papperskorgen i versionen', function () {
+    [$account, , $headers, $container] = serieFaltKontext();
+
+    $itemSvar = postJson("/api/containers/{$container->ulid}/items", [
+        'name' => 'Motorn',
+        'account' => $account->ulid,
+    ], $headers)->assertCreated();
+
+    $item = Item::query()->where('ulid', $itemSvar->json('data.ulid'))->firstOrFail();
+    $field = serieFaltFalt($container);
+
+    serieFaltSkriv($container, $item, $field, ['at' => '2026-09-30T08:00', 'value' => 1301], $headers)->assertCreated();
+
+    $field->delete();
+
+    patchJson("/api/containers/{$container->ulid}/items/{$item->ulid}", ['name' => 'Nytt namn'], $headers)->assertOk();
+
+    $version = ItemVersion::query()->where('item_id', $item->id)->firstOrFail();
+
+    expect($version->field_values ?? [])->not->toHaveKey((string) $field->id);
+});
+
 it('loggar recorded, updated och deleted med tidpunkt, värde och tidigare värde', function () {
     [, , $headers, $container] = serieFaltKontext();
     $item = serieFaltItem($container);
