@@ -39,6 +39,11 @@ final class RateLimitInstructions
             $sentences[] = "All of the user's agents together share ".$this->enumerate($account).'.';
         }
 
+        $seriesLimit = (int) config('fields.max_points_per_series', 0);
+        if ($seriesLimit > 0) {
+            $sentences[] = 'A series holds at most '.$seriesLimit.' values per item and field.';
+        }
+
         $sentences[] = 'Pace yourself and split large jobs into smaller batches.';
         $sentences[] = 'If you get agent.rate_limited, wait retry_after_seconds and continue.';
         $sentences[] = 'If you get agent.delete_limit, stop deleting and tell the user: it lifts only when they have read the deletion notice in Mimers, not after a set time.';

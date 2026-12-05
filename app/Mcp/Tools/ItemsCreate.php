@@ -59,7 +59,7 @@ class ItemsCreate extends McpTool
             'fields' => $schema->array()->items($schema->object([
                 'field' => $schema->string()->description('The ULID of a field in the container.'),
                 'value' => $schema->anyOf([$schema->string(), $schema->number(), $schema->boolean()])->nullable()->description('The value, or null/empty to clear. Text, a number, YYYY-MM-DD or true/false according to the field type (false clears a checkbox).'),
-            ]))->description('Custom field values for the item. Omit to leave every field empty.'),
+            ]))->description('Custom field values for the item. Omit to leave every field empty. A series field is written with series_record, not here.'),
         ];
     }
 
