@@ -53,7 +53,7 @@ it('ritar varje ifyllt fält i rutnätet och inget tomt fält', function () {
     // Sedan issue 420 ritas alla fält — även de sex före detta fasta — genom
     // customFieldRows() ([[ADR-0089 Egna fält på items]] § Riktning 5).
     expect($rutnat)->toContain("import { customFieldRows } from './fields/fieldPresentation.js'")
-        ->toContain('customFieldRows(props.item, props.locale, t)')
+        ->toContain('customFieldRows(props.item, props.locale, t, {')
         ->toContain("key: 'category'")
         ->toContain('v-for="field in fields"')
         ->toContain('{{ field.value }}')

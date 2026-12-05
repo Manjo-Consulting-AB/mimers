@@ -1555,6 +1555,11 @@ it('har ingen rutt som beviljar en åtkomst i webben', function () {
         // läggs till.
         'containers/{container}/fields',
         'containers/{container}/items/{item}/fields',
+        // Issue 620: seriens värden. Att lägga till ett värde skriver en
+        // `item_field_point`-rad och rör inga `container_access`-rader alls —
+        // grinden är itemets `update`, samma pinne som att ändra itemet. Ingen
+        // ny läsare och ingen ny mottagare läggs till.
+        'containers/{container}/items/{item}/fields/{field}/points',
         'containers/{container}/trash/restore',
     ]);
 

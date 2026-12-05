@@ -515,7 +515,10 @@ const { formatLocale } = useFormat();
  * fält är skrivet. Rutnätet ritar fälten (ItemFieldGrid), så den här listan
  * är bara underlaget för `overviewEmpty` nedan.
  */
-const fields = computed(() => customFieldRows(props.item, formatLocale.value, t));
+const fields = computed(() => customFieldRows(props.item, formatLocale.value, t, {
+    timezone: page.props.timezone,
+    canEdit: props.can.update,
+}));
 
 /*
  * Ett klick på en ja/nej-ruta ([[ADR-0099 Kryssrutefält]]): ett val sparas
@@ -1330,7 +1333,7 @@ function toggleFavorite() {
                         class="md:w-64 md:shrink-0"
                     />
                     <div class="flex min-w-0 flex-col gap-6 md:flex-1">
-                        <ItemFieldGrid :item="item" :locale="formatLocale" :category-name="categoryName" :editable="can.update" :pending-field="fieldPending" :error="fieldError" @toggle="saveBooleanField" />
+                        <ItemFieldGrid :item="item" :locale="formatLocale" :category-name="categoryName" :container-ulid="container.ulid" :timezone="page.props.timezone" :editable="can.update" :pending-field="fieldPending" :error="fieldError" @toggle="saveBooleanField" />
                         <p v-if="item.description" class="whitespace-pre-line text-ink">{{ item.description }}</p>
                     </div>
                 </div>

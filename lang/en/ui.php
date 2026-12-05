@@ -910,6 +910,16 @@ return [
     ],
 
     'flash' => [
+        /*
+         * Issue 620 · [[ADR-0115 Seriefält]] § 11. A value written in a
+         * series answers `back()` with one of these; `field-point-updated`
+         * is also what a NEW value at an existing time gets, because that
+         * write replaces the value rather than adding a row.
+         */
+        'field-point-saved' => 'The value has been saved.',
+        'field-point-updated' => 'The value has been updated.',
+        'field-point-deleted' => 'The value has been deleted.',
+
         'trash-emptied' => 'The trash has been emptied.',
         'verification-link-sent' => 'A new verification email has been sent.',
         'registration-pending' => 'We have sent an email to the address you gave. You can log in once you have read it.',
@@ -4456,6 +4466,40 @@ return [
                 'tags' => 'tags',
                 'cover' => 'cover image',
             ],
+        ],
+
+        /*
+         * Serien på itemets vy, se [[ADR-0115 Seriefält]] § 11 och issue 620:
+         * radens *Add value*, panelen med diagrammet och listan, och
+         * dialogen som lägger till eller ändrar ett värde.
+         *
+         * `open_label` är radens tillgängliga namn — knappen visar det
+         * senaste värdet, och skärmläsaren ska höra vilket fält panelen hör
+         * till. `replace_warning` säger att en tidpunkt som redan finns
+         * ersätts, och visas AV DIALOGEN innan den sparar.
+         */
+        'series' => [
+            'heading' => 'Values',
+            'open_label' => 'Open values for :label',
+            'add' => 'Add value',
+            'add_heading' => 'Add value',
+            'edit_heading' => 'Edit value',
+            'at' => 'Date and time',
+            'value' => 'Value',
+            'note' => 'Note',
+            'save' => 'Save',
+            'cancel' => 'Cancel',
+            'edit' => 'Edit',
+            'delete' => 'Delete',
+            'delete_heading' => 'Delete this value?',
+            'delete_body' => 'The value is removed from the series. It stays in the history.',
+            'replace_warning' => 'A value already exists at that time. Saving replaces it.',
+            'limit_reached' => 'The series has reached its limit of :limit values.',
+            'list_heading' => 'Values',
+            'loading' => 'Loading values…',
+            'load_failed' => 'The values could not be loaded.',
+            'empty' => 'No values yet.',
+            'close' => 'Close',
         ],
 
         // The filter bar lives in resources/js/components/ItemFilterBar.vue

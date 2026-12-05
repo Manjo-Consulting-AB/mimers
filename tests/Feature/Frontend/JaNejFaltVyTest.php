@@ -122,7 +122,8 @@ it('har orden för typen och filtret i lang och typen i hjälpartikeln', functio
     expect($ui['field']['type']['boolean'])->toBe('Checkbox')
         ->and($ui['item']['index']['filter_field_boolean_any'])->toBe('Any')
         ->and($artikel)->toContain('**Checkbox** – a checkbox for things like "insured" or "serviced".')
-        ->toContain('updated: "2026-11-26"');
+        // Datumet flyttades i issue 620, när serietypen lades till.
+        ->toContain('updated: "2026-12-05"');
 });
 
 it('låter versionshistoriken visa Yes och No i stället för true', function () {
