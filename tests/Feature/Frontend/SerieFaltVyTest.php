@@ -44,6 +44,21 @@ function serieVyKalla(string $sokvag): string
 }
 
 /**
+ * Kroppen av en `function namn(...)` i en källfil, utan rubriken och den
+ * stängande klammern.
+ */
+function serieVyFunktion(string $kod, string $namn): string
+{
+    preg_match(
+        '/^function '.preg_quote($namn, '/').'\([^\n]*\{(.*?)^\}/ms',
+        $kod,
+        $traff,
+    );
+
+    return $traff[1] ?? '';
+}
+
+/**
  * Ett item med ett seriefält och värdet `{at, value}`.
  */
 function serieVyItem(string $at = '2026-09-30T15:30:00Z', string $value = '1301.000000'): string
@@ -133,10 +148,13 @@ it('förvalar nu och jämför en hel minut i användarens tidszon', function () 
 it('säger att värdet ersätts när exakt den tidpunkten redan finns', function () {
     $dialog = serieVyKalla('components/fields/FieldSeriesValueDialog.vue');
 
+    // Den förra seriens värden får inte ligga kvar medan den nya listan
+    // hämtas: då kan varningen jämföras mot fel serie.
     expect($dialog)->toContain("import { useForm } from '@inertiajs/vue3'")
         ->toContain('replacesExistingPoint(')
         ->toContain('v-if="willReplace"')
-        ->toContain("t('item.series.replace_warning')");
+        ->toContain("t('item.series.replace_warning')")
+        ->toContain('existing.value = [];');
 });
 
 it('varnar för ersättning bara när ett nytt värde läggs till', function () {
@@ -186,6 +204,20 @@ it('ritar seriens rad med Add value för en tom serie och ett klick som öppnar 
         ->toContain('<FieldSeriesValueDialog')
         ->toContain(':container-ulid="containerUlid"')
         ->toContain(':timezone="timezone"');
+});
+
+it('ger dialogen panelens fält när ett värde läggs till eller ändras därifrån', function () {
+    $rutnat = serieVyKalla('components/ItemFieldGrid.vue');
+
+    // Panelen anropar `openAddFromPanel()`/`openEdit()` utan att passera
+    // `openPanel()`, så dialogens fält måste sättas i båda. Annars postar
+    // dialogen mot `/fields/undefined/points` — eller mot den serie som
+    // senast öppnades från en tom rad.
+    foreach (['openAddFromPanel', 'openEdit'] as $funktion) {
+        expect(serieVyFunktion($rutnat, $funktion))
+            ->toContain('dialogField.value = panelField.value')
+            ->toContain('dialogTrigger.value = null');
+    }
 });
 
 it('ritar panelen med diagram, lista nyast först och knapparna bara för den som får ändra', function () {

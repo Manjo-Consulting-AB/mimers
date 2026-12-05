@@ -127,14 +127,22 @@ function openAdd(row, event) {
     dialogOpen.value = true;
 }
 
-/* Från panelen: fältet är redan satt av `openPanel()`. */
+/*
+ * Från panelen: panelen vet vilket fält den visar, men dialogen får sitt eget
+ * `dialogField`. Öppnaren ligger inne i panelen och stängs med den, så fokus
+ * återställs inte till en knapp som inte längre finns.
+ */
 function openAddFromPanel() {
+    dialogField.value = panelField.value;
     editingPoint.value = null;
+    dialogTrigger.value = null;
     dialogOpen.value = true;
 }
 
 function openEdit(point) {
+    dialogField.value = panelField.value;
     editingPoint.value = point;
+    dialogTrigger.value = null;
     dialogOpen.value = true;
 }
 

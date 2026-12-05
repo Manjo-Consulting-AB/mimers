@@ -112,6 +112,10 @@ watch(
     async (open) => {
         if (open) {
             form.clearErrors();
+
+            // Varningen hör till serien som öppnas, inte den förra: tills
+            // listan har svarat ska inget gammalt värde jämföras.
+            existing.value = [];
             form.at = props.point === null
                 ? dateTimeInputValue(new Date(), props.timezone)
                 : dateTimeInputValue(props.point.at, props.timezone);
