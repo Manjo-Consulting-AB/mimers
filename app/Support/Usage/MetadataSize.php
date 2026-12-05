@@ -59,6 +59,9 @@ final class MetadataSize
         // fritext ([[ADR-0081 All lagrad data räknas mot kvoten]] § 2).
         'item_field' => ['label'],
         'item_field_value' => ['value_text'],
+        // Seriens värden (issue 618 · [[ADR-0115 Seriefält]] § 9): raden väger
+        // som annan itemdata, och bara `note` är fritext — talet är ett tal.
+        'item_field_point' => ['note'],
         'schedule' => ['title', 'notes'],
         'schedule_occurrence' => ['completion_note'],
         'item_transaction' => ['description', 'counterparty'],

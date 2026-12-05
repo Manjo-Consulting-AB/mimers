@@ -4,6 +4,7 @@ namespace App\Support\Field;
 
 use App\Models\Item;
 use App\Models\ItemField;
+use App\Models\ItemFieldPoint;
 use App\Models\ItemFieldValue;
 
 /**
@@ -24,8 +25,9 @@ use App\Models\ItemFieldValue;
  * `ownFields` bär SoftDeletes' globala scope, och värdet kommer tillbaka
  * när fältet återställs.
  *
- * Relationerna (`container.fields`, `ownFields`, `fieldValues`) måste vara
- * laddade av anroparen; annars kostar varje fält en fråga.
+ * Relationerna (`container.fields`, `ownFields`, `fieldValues` och
+ * `latestFieldPoints`) måste vara laddade av anroparen; annars kostar varje
+ * fält en fråga.
  */
 final class ItemFieldValues
 {
@@ -33,13 +35,15 @@ final class ItemFieldValues
      * Itemets fält i fältordningen.
      *
      * `id` är fältets ULID, aldrig löpnumret. `scope` säger om fältet hör
-     * till containern eller bara itemet.
+     * till containern eller bara itemet. Ett seriefält bär sitt senaste värde
+     * som `{at, value}` ([[ADR-0115 Seriefält]] § 10).
      *
-     * @return list<array{id: string, label: string, type: string, scope: string, value: string|bool|null}>
+     * @return list<array{id: string, label: string, type: string, scope: string, value: string|bool|array{at: string, value: string}|null}>
      */
     public function forItem(Item $item): array
     {
         $values = $item->fieldValues->keyBy('item_field_id');
+        $latestPoints = $item->latestFieldPoints->keyBy('item_field_id');
 
         return $item->container->fields
             ->concat($item->ownFields)
@@ -48,7 +52,7 @@ final class ItemFieldValues
                 'label' => $field->label,
                 'type' => $field->type,
                 'scope' => $field->item_id === null ? 'container' : 'item',
-                'value' => $this->value($field, $values->get($field->id)),
+                'value' => $this->value($field, $values->get($field->id), $latestPoints->get($field->id)),
             ])
             ->values()
             ->all();
@@ -63,9 +67,20 @@ final class ItemFieldValues
      * JSON-flyttal utan att decimalerna tappas, så klienten får samma
      * decimalsträng servern lagrade ([[ADR-0089 Egna fält på items]]
      * § Riktning 9). Ett datum är `Y-m-d`, en dag har ingen tidszon.
+     *
+     * **En serie ger `{at, value}`** från värdet med den senaste tidpunkten,
+     * eller `null` utan värden ([[ADR-0115 Seriefält]] § 10). Det läses ur
+     * itemets `latestFieldPoints` — EN rad per fält — så att en lista över
+     * items inte drar in hela serien per fält.
+     *
+     * @return string|bool|array{at: string, value: string}|null
      */
-    public function value(ItemField $field, ?ItemFieldValue $row): string|bool|null
+    public function value(ItemField $field, ?ItemFieldValue $row, ?ItemFieldPoint $latestPoint = null): string|bool|array|null
     {
+        if ($field->type === 'series') {
+            return $latestPoint?->apiValue();
+        }
+
         if ($field->type === 'boolean') {
             return $row !== null && $row->value_boolean === true;
         }

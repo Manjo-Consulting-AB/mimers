@@ -218,7 +218,15 @@ const showCover = computed(() => props.item !== null && props.images.length > 0)
  * Att bara skicka de ifyllda hade gjort indexet till en funktion av vad hon
  * råkade skriva.
  */
-const incomingFields = computed(() => normalizeFields(props.fields));
+/*
+ * **Seriefältet tas bort redan här** (issue 618 · [[ADR-0115 Seriefält]]
+ * § 11): formuläret tar aldrig emot seriens värden — de skrivs genom seriens
+ * egen ändpunkt. Servern avvisar dem med `field.series_points_only`, så ett
+ * item i en container med ett seriefält hade inte gått att spara om raden
+ * följde med. Fältet syns därför heller inte som rad här; att lägga till och
+ * ta bort ett eget fält görs med fältrutterna.
+ */
+const incomingFields = computed(() => normalizeFields(props.fields).filter((field) => field.type !== 'series'));
 
 const initialFieldRows = () => incomingFields.value.map((field) => ({
     field: field.id,

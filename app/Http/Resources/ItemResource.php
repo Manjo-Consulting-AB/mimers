@@ -88,7 +88,15 @@ class ItemResource extends JsonResource
     public static function collection($resource)
     {
         if ($resource instanceof EloquentCollection) {
-            $resource->loadMissing(['container.fields', 'ownFields', 'fieldValues']);
+            $resource->loadMissing([
+                'container.fields',
+                // Ett seriefält visar sitt senaste värde ([[ADR-0115
+                // Seriefält]] § 10): `latestFieldPoints` ger EN rad per fält
+                // i EN fråga för hela listan, aldrig en fråga per item.
+                'latestFieldPoints',
+                'ownFields',
+                'fieldValues',
+            ]);
         }
 
         return parent::collection($resource);
@@ -132,7 +140,7 @@ class ItemResource extends JsonResource
      * formuleringar av samma rad hade glidit isär ([[ADR-0110 Kartans
      * förhandsvisning]] § 4).
      *
-     * @return list<array{id: string, label: string, type: string, scope: string, value: string|bool|null}>
+     * @return list<array{id: string, label: string, type: string, scope: string, value: string|bool|array{at: string, value: string}|null}>
      */
     private function fields(): array
     {

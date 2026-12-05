@@ -85,7 +85,7 @@ final class ResolveItemPreview
      */
     public function handle(User $user, Container $container, Item $item): array
     {
-        $item->loadMissing(['category', 'container.fields', 'ownFields', 'fieldValues']);
+        $item->loadMissing(['category', 'container.fields', 'latestFieldPoints', 'ownFields', 'fieldValues']);
 
         return [
             'item' => [

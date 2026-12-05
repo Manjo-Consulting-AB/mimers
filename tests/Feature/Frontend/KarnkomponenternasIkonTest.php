@@ -172,6 +172,9 @@ it('ger varje domän rollen och tonen ur tabellen', function () {
         'schedule_dependency' => ['task', 'success'],
         'occurrence_dependency' => ['task', 'success'],
         'item' => ['item', 'neutral'],
+        // Ett värde i en serie hör till itemet (issue 618 ·
+        // [[ADR-0115 Seriefält]] § 8).
+        'field_point' => ['item', 'neutral'],
         'item_link' => ['link', 'neutral'],
         'loan' => ['loan', 'neutral'],
         'tag' => ['tag', 'neutral'],
@@ -182,7 +185,7 @@ it('ger varje domän rollen och tonen ur tabellen', function () {
         'ownership_transfer' => ['share', 'neutral'],
     ];
 
-    // Femton domäner, räknade: glider mappningen och provet isär blir loopen
+    // Sexton domäner, räknade: glider mappningen och provet isär blir loopen
     // nedan tyst om en rad, och ett tyst prov är värre än inget.
     expect($mappning)->toHaveCount(count($tabell));
 

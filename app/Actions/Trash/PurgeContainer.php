@@ -122,7 +122,14 @@ class PurgeContainer
                 'item_field',
                 fn ($query) => $query->where('container.id', $container->id),
             );
+            MetadataLedger::releaseWhere(
+                'item_field_point',
+                fn ($query) => $query->where('container.id', $container->id),
+            );
 
+            DB::table('item_field_point')
+                ->whereIn('item_field_id', DB::table('item_field')->where('container_id', $container->id)->select('id'))
+                ->delete();
             DB::table('item_field_value')
                 ->whereIn('item_field_id', DB::table('item_field')->where('container_id', $container->id)->select('id'))
                 ->delete();

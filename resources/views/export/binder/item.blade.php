@@ -5,6 +5,7 @@
     {{-- Pärmen skickar in beställarens datumformat; en direkt rendering av
          vyn utan det står kvar på ISO-formen, som förut. --}}
     @php($formatDate ??= fn (string $iso): string => $iso)
+    @php($timezone ??= config('app.timezone'))
 
     <h{{ $level }}>{{ $item->name }}</h{{ $level }}>
 
@@ -16,7 +17,18 @@
             <tr><th>{{ __('export.tags') }}</th><td>{{ $item->tags->pluck('name')->implode(', ') }}</td></tr>
         @endif
         @foreach ($fields as $field)
-            @if (is_bool($field['value']))
+            @if ($field['type'] === 'series')
+                {{-- Serien visar sitt senaste värde med datum och klockslag i
+                     ägarens tidszon (issue 618 · [[ADR-0115 Seriefält]]
+                     § 15). --}}
+                @if ($field['value'] !== null)
+                    {{-- Datumdelen går genom beställarens format som alla
+                         andra datum (ADR-0114 § 9); klockslaget läggs till
+                         efter, i ägarens tidszon. --}}
+                    @php($punkt = \Illuminate\Support\Carbon::parse($field['value']['at'])->setTimezone($timezone))
+                    <tr><th>{{ $field['label'] }}</th><td>{{ $formatDate($punkt->toDateString()) }} {{ $punkt->format('H:i') }}: {{ $field['value']['value'] }}</td></tr>
+                @endif
+            @elseif (is_bool($field['value']))
                 <tr><th>{{ $field['label'] }}</th><td>{{ __($field['value'] ? 'ui.field.value.yes' : 'ui.field.value.no') }}</td></tr>
             @elseif ($field['value'] !== null)
                 <tr><th>{{ $field['label'] }}</th><td>{{ $field['value'] }}</td></tr>

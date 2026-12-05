@@ -23,6 +23,9 @@ const PRESENTATION = {
     occurrence_dependency: { role: 'task', tone: 'success' },
 
     item: { role: 'item', tone: 'neutral' },
+    // Ett värde i en serie hör till itemet och ritas som itemets rad
+    // (issue 618 · [[ADR-0115 Seriefält]] § 8).
+    field_point: { role: 'item', tone: 'neutral' },
     item_link: { role: 'link', tone: 'neutral' },
     loan: { role: 'loan', tone: 'neutral' },
     tag: { role: 'tag', tone: 'neutral' },

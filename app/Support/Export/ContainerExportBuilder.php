@@ -13,6 +13,7 @@ use App\Models\Container;
 use App\Models\Export;
 use App\Models\Item;
 use App\Models\ItemField;
+use App\Models\ItemFieldPoint;
 use App\Models\ItemFieldValue;
 use App\Models\ItemLink;
 use App\Models\ItemTransaction;
@@ -178,6 +179,10 @@ class ContainerExportBuilder
         $versionLimit = VersionLimit::for($container);
 
         $with = ['category', 'tags', 'attachments.storedFile', 'schedules.occurrences', 'loans', 'ownFields', 'fieldValues',
+            // Seriens alla värden, i tidsordning, för container.json (issue
+            // 618 · [[ADR-0115 Seriefält]] § 10 och 15). En fråga för alla
+            // seriefält på itemet.
+            'fieldPoints' => fn ($query) => $query->orderBy('recorded_at')->orderBy('id'),
             'transactions' => fn ($query) => $query->orderBy('incurred_on')->orderBy('id'),
             // Transaktionernas bilagor (issue 571 · ADR-0109 § Riktning 11):
             // `attachment_ulids` pekar på bilagorna i samma items
@@ -672,18 +677,45 @@ class ContainerExportBuilder
      * följer med SoftDeletes-scopet och syns därför inte — samma regel som i
      * App\Http\Resources\ItemResource::fields().
      *
-     * `container` har redan sina `fields` eager-laddade; itemets `ownFields`
-     * och `fieldValues` laddades i build().
+     * **Ett seriefält bär hela serien**, i tidsordning och med tidpunkten i
+     * UTC och med varje värdes `note` (null utan), under `points`; `value`
+     * är det senaste värdet som `{at, value}`
+     * ([[ADR-0115 Seriefält]] § 10 och 15). Det gör container.json
+     * maskinläsbar utan en andra fråga per fält.
      *
-     * @return list<array{label: string, type: string, value: string|bool|null}>
+     * `container` har redan sina `fields` eager-laddade; itemets `ownFields`,
+     * `fieldValues` och `fieldPoints` laddades i build(). Serien läses ur
+     * itemets redan laddade `fieldPoints` — en fråga per item, aldrig en per
+     * fält.
+     *
+     * @return list<array{label: string, type: string, value: string|bool|array{at: string, value: string}|null, points?: list<array{at: string, value: string, note: string|null}>}>
      */
     public function fieldEntries(Item $item, Container $container): array
     {
         $values = $item->fieldValues->keyBy('item_field_id');
+        $points = $item->fieldPoints->groupBy('item_field_id');
 
         return $container->fields
             ->concat($item->ownFields)
-            ->map(function (ItemField $field) use ($values): array {
+            ->map(function (ItemField $field) use ($values, $points): array {
+                if ($field->type === 'series') {
+                    $series = $points->get($field->id, collect())->values();
+                    $latest = $series->last();
+
+                    return [
+                        'label' => $field->label,
+                        'type' => 'series',
+                        'value' => $this->fieldValue($field, null, $latest),
+                        'points' => $series
+                            ->map(fn (ItemFieldPoint $point): array => [
+                                ...$point->apiValue(),
+                                'note' => $point->note,
+                            ])
+                            ->values()
+                            ->all(),
+                    ];
+                }
+
                 $row = $values->get($field->id);
 
                 return [
@@ -701,9 +733,18 @@ class ContainerExportBuilder
      * en decimalsträng, ett datum `Y-m-d` — samma form som
      * App\Http\Resources\ItemResource::fieldValue() ger
      * ([[ADR-0089 Egna fält på items]] § Riktning 9).
+     *
+     * Ett seriefält ger `{at, value}` från den senaste punkten, eller `null`
+     * utan värden ([[ADR-0115 Seriefält]] § 10).
+     *
+     * @return string|bool|array{at: string, value: string}|null
      */
-    private function fieldValue(ItemField $field, ?ItemFieldValue $row): string|bool|null
+    private function fieldValue(ItemField $field, ?ItemFieldValue $row, ?ItemFieldPoint $latestPoint = null): string|bool|array|null
     {
+        if ($field->type === 'series') {
+            return $latestPoint?->apiValue();
+        }
+
         // Ett ja/nej-fält är aldrig null: en saknad rad är `false`.
         if ($field->type === 'boolean') {
             return $row !== null && $row->value_boolean === true;

@@ -178,6 +178,14 @@ class RestoreItemVersion
         $entries = [];
 
         foreach (FieldRules::applicableFields($item->container, $item)->get() as $field) {
+            // Seriefält hoppas över, även när versionen bär ett värde för
+            // fältet från när det hade en annan typ ([[ADR-0115 Seriefält]]
+            // § 7). En återställning ska aldrig skriva i serien eller dess
+            // speglade rad.
+            if ($field->type === 'series') {
+                continue;
+            }
+
             $entries[] = [
                 'field' => $field->ulid,
                 'value' => $values[$field->id] ?? null,

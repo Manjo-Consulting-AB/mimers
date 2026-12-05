@@ -603,6 +603,9 @@ class BinderBuilder
             'costs' => $costs,
             'attachments' => $attachments,
             'formatDate' => $format['date'],
+            // Seriens senaste värde visas med datum och klockslag i ägarens
+            // tidszon (issue 618 · [[ADR-0115 Seriefält]] § 15).
+            'timezone' => $requester?->preferredTimezone() ?? config('app.timezone'),
         ]);
     }
 

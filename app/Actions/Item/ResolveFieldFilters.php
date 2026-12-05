@@ -74,6 +74,10 @@ class ResolveFieldFilters
     public const OPERATORS = [
         'text' => ['eq'],
         'number' => ['min', 'max'],
+        // En serie filtreras som ett tal: det speglade värdet i
+        // `item_field_value.value_number` är seriens senaste
+        // ([[ADR-0115 Seriefält]] § 6 och 11).
+        'series' => ['min', 'max'],
         'date' => ['min', 'max'],
         'boolean' => ['eq'],
     ];
@@ -355,6 +359,9 @@ class ResolveFieldFilters
     {
         return match ($field->type) {
             'number' => ['sometimes', 'nullable', 'numeric', 'regex:/^[+-]?\d{1,14}(\.\d{1,6})?$/'],
+            // Serien jämförs mot det speglade senaste värdet, med talfältets
+            // operatorer och samma talformat.
+            'series' => ['sometimes', 'nullable', 'numeric', 'regex:/^[+-]?\d{1,14}(\.\d{1,6})?$/'],
             'boolean' => ['sometimes', 'nullable', 'in:0,1'],
             'date' => is_string($raw) && preg_match(self::RELATIVE_PATTERN, $raw) === 1
                 ? ['sometimes', 'nullable', 'string', 'regex:'.self::RELATIVE_PATTERN]
@@ -370,7 +377,7 @@ class ResolveFieldFilters
     private function value(ItemField $field, mixed $raw, User $user): ?string
     {
         return match ($field->type) {
-            'number' => $this->number($raw),
+            'number', 'series' => $this->number($raw),
             'date' => $this->date($raw, $user),
             'boolean' => $this->boolean($raw),
             default => $this->text($raw),
@@ -454,7 +461,7 @@ class ResolveFieldFilters
     private function column(string $type): string
     {
         return match ($type) {
-            'number' => 'value_number',
+            'number', 'series' => 'value_number',
             'date' => 'value_date',
             'boolean' => 'value_boolean',
             default => 'value_text',

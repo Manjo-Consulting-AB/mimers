@@ -833,6 +833,8 @@ return [
             'number' => 'Number',
             'date' => 'Date',
             'boolean' => 'Checkbox',
+            // Issue 618 · [[ADR-0115 Seriefält]] § 4: a series of measurements.
+            'series' => 'Series',
         ],
         // A yes/no field is always shown; no row means No (ADR-0099).
         'value' => [
@@ -1375,6 +1377,14 @@ return [
             'limit_reached' => 'No more fields can be added: the limit is :limit.',
             'label_taken' => 'A field called “:label” already exists.',
             'type_locked' => 'The type cannot be changed: the field already has values.',
+
+            // Issue 618 · [[ADR-0115 Seriefält]] § 11. The item form never
+            // writes a series; the values go through the series' own
+            // endpoint. The code is reachable from /api and from a tab that
+            // still has the old form open.
+            'series_points_only' => 'A series is filled in through its own values, not in this form.',
+            // Moving a value onto a time that already has one.
+            'point_time_taken' => 'There is already a value at that time.',
         ],
 
         'category' => [
@@ -4244,6 +4254,16 @@ return [
                 'deleted' => ':user deleted a field',
             ],
 
+            // Issue 618 · [[ADR-0115 Seriefält]] § 8. A series value has no
+            // trash: the log carries the value and its time, and the row says
+            // what happened. The field's label and the measurement live in
+            // `meta`, never in the sentence.
+            'field_point' => [
+                'recorded' => ':user recorded a value in a series on :item',
+                'updated' => ':user changed a value in a series on :item',
+                'deleted' => ':user deleted a value in a series on :item',
+            ],
+
             'invitation' => [
                 'created' => ':user sent an invitation',
                 // Issue 430: the level (and agent ceiling) of a waiting
@@ -4388,6 +4408,7 @@ return [
             'recurrence_type' => 'the repetition',
             'returned_at' => 'the return date',
             'serial_number' => 'the serial number',
+            'series_value' => 'the series value',
             'status' => 'the status',
             'supplier' => 'the supplier',
             'tags' => 'the tags',

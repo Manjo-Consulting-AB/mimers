@@ -343,6 +343,45 @@ class Item extends Model
     }
 
     /**
+     * Itemets serievärden — alla rader i `item_field_point`, oavsett fält, se
+     * [[ADR-0115 Seriefält]] § 5.
+     *
+     * Relationen finns för containerexporten, som behöver hela serien per
+     * fält, och läses annars genom App\Models\ItemField::points(). Det senaste
+     * värdet per fält hämtas med Item::latestFieldPoints() i stället, så att
+     * en lista över items inte drar in tiotusen rader per fält.
+     *
+     * @return HasMany<ItemFieldPoint, $this>
+     */
+    public function fieldPoints(): HasMany
+    {
+        return $this->hasMany(ItemFieldPoint::class)->orderBy('recorded_at')->orderBy('id');
+    }
+
+    /**
+     * Det senaste värdet per seriefält på itemet, se [[ADR-0115 Seriefält]]
+     * § 6 och 10.
+     *
+     * En `latestOfMany('recorded_at')` på FÄLTET hade bara gett ett värde
+     * totalt: ett containerfält delas av alla items, och det senaste värdet
+     * ska vara seriens för just det här itemet. Relationen ligger därför på
+     * itemet, med en korrelerad `max(recorded_at)` per `item_field_id`, och
+     * ger EN rad per fält i EN fråga för hela listan.
+     *
+     * @return HasMany<ItemFieldPoint, $this>
+     */
+    public function latestFieldPoints(): HasMany
+    {
+        return $this->hasMany(ItemFieldPoint::class)
+            ->whereIn('recorded_at', function ($query): void {
+                $query->selectRaw('max(latest.recorded_at)')
+                    ->from('item_field_point as latest')
+                    ->whereColumn('latest.item_id', 'item_field_point.item_id')
+                    ->whereColumn('latest.item_field_id', 'item_field_point.item_field_id');
+            });
+    }
+
+    /**
      * Ett items egna fält följer itemet till papperskorgen och tillbaka, se
      * [[ADR-0089 Egna fält på items]] § Riktning 2 och 3 och
      * [[ADR-0008 Soft delete och papperskorg]] § Uppföljning 2026-09-26:

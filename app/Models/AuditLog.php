@@ -298,6 +298,25 @@ class AuditLog extends Model
     public const ACTION_FIELD_DELETED = 'field.deleted';
 
     /**
+     * Ett värde skrevs i en serie ([[ADR-0115 Seriefält]] § 8 och issue 618).
+     * `meta` bär fältets ULID och rubrik, tidpunkten, värdet och det tidigare
+     * värdet och den tidigare tidpunkten — så ett borttaget eller överskrivet
+     * värde går att läsa och skriva in igen. Serien har ingen papperskorg.
+     */
+    public const ACTION_FIELD_POINT_RECORDED = 'field_point.recorded';
+
+    /**
+     * Ett värde i en serie ändrades, eller en befintlig tidpunkt skrevs över
+     * med ett nytt värde ([[ADR-0115 Seriefält]] § 6 och 8).
+     */
+    public const ACTION_FIELD_POINT_UPDATED = 'field_point.updated';
+
+    /**
+     * Ett värde i en serie togs bort ([[ADR-0115 Seriefält]] § 8).
+     */
+    public const ACTION_FIELD_POINT_DELETED = 'field_point.deleted';
+
+    /**
      * En aktiv export raderades från exportsidan, och filen togs bort från
      * disken — issue 1564. Bara en export som gick att hämta loggas: en
      * utgången eller misslyckad rad hade ingen fil, och att plocka bort den ur

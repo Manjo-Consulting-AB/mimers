@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\InvitationResponseController;
 use App\Http\Controllers\Api\ItemController;
 use App\Http\Controllers\Api\ItemFieldController;
+use App\Http\Controllers\Api\ItemFieldPointController;
 use App\Http\Controllers\Api\ItemLinkController;
 use App\Http\Controllers\Api\ItemMoveController;
 use App\Http\Controllers\Api\ItemSearchController;
@@ -375,6 +376,19 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::patch('/containers/{container}/items/{item}/fields/order', [ItemFieldController::class, 'reorderForItem']);
     Route::patch('/containers/{container}/items/{item}/fields/{ownField}', [ItemFieldController::class, 'updateForItem']);
     Route::delete('/containers/{container}/items/{item}/fields/{ownField}', [ItemFieldController::class, 'destroyForItem']);
+
+    // Issue 618 · Seriens värden, se App\Http\Controllers\Api\
+    // ItemFieldPointController och [[ADR-0115 Seriefält]] § 9. `{field}` är
+    // containerns fält ELLER itemets eget — till skillnad från `{ownField}`
+    // ovan binds den därför INTE av scopeBindings(), utan slås upp i
+    // kontrollern med samma mängd som App\Actions\Field\FieldRules::
+    // applicableFields ger. `{point}` binds genom fältet och itemet, så ett
+    // värde i en annan serie blir 404. Grindarna är itemets `view` (GET) och
+    // `update` (POST/PATCH/DELETE), som för itemets egna fält.
+    Route::get('/containers/{container}/items/{item}/fields/{field}/points', [ItemFieldPointController::class, 'index']);
+    Route::post('/containers/{container}/items/{item}/fields/{field}/points', [ItemFieldPointController::class, 'store']);
+    Route::patch('/containers/{container}/items/{item}/fields/{field}/points/{point}', [ItemFieldPointController::class, 'update']);
+    Route::delete('/containers/{container}/items/{item}/fields/{field}/points/{point}', [ItemFieldPointController::class, 'destroy']);
 
     // Issue 16a · Uppladdning av bilagor — bara POST här; listning och
     // radering är 16b, nedladdning 19a. `{item}` nästlas under `{container}`
