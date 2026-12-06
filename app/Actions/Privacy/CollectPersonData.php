@@ -29,9 +29,9 @@ class CollectPersonData
     private const LEGAL_HOLD_ACTION_PREFIX = 'legal_hold.';
 
     /**
-     * Kolumnerna på `user` som aldrig lämnar servern. `remember_token`
-     * finns inte i tabellen — den står med för att regeln ska vara densamma
-     * om kolumnen en dag läggs till.
+     * Kolumnerna på `user` som aldrig lämnar servern. `remember_token` är
+     * Laravels remember-kaka (M126 · 623) och hör till inloggningen, inte till
+     * registerutdraget.
      */
     private const EXCLUDED_USER_COLUMNS = [
         'password_hash',

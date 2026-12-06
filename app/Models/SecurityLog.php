@@ -355,8 +355,9 @@ class SecurityLog extends Model
      *
      * `meta` bär antalet raderade rader per tabell — `sessions`,
      * `personal_access_tokens`, `oauth_access_tokens`, `oauth_refresh_tokens` —
-     * och aldrig ett id eller ett token. Ingen `user_id` och inget
-     * `account_id`: händelsen rör alla konton.
+     * plus `remember_tokens` (antalet användare vars remember-token
+     * nollställdes, M126 · 623) — och aldrig ett id eller ett token. Ingen
+     * `user_id` och inget `account_id`: händelsen rör alla konton.
      */
     public const ACTION_REVOKE_ALL = 'system.revoke_all';
 

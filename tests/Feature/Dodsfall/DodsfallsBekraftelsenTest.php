@@ -188,6 +188,9 @@ it('estate:confirm-death bekräftar, låser och återkallar i samma transaktion'
     $person->createToken('api');
     Passkey::factory()->create(['user_id' => $person->id]);
 
+    // M126 · 623 · en ihågkommen webbläsare: dödsfallet ska glömma den.
+    $person->forceFill(['remember_token' => 'gammal-remember-token'])->save();
+
     // En ansluten agent med behörigheter.
     $agentId = DB::table('agent')->insertGetId([
         'ulid' => (string) Str::ulid(),
@@ -253,6 +256,8 @@ it('estate:confirm-death bekräftar, låser och återkallar i samma transaktion'
     expect(DB::table(config('session.table'))->where('user_id', $person->id)->count())->toBe(0)
         ->and($person->tokens()->count())->toBe(0)
         ->and(Passkey::query()->where('user_id', $person->id)->count())->toBe(0)
+        // M126 · 623 · ADR-0116 § 7: remember-token nollställd.
+        ->and($person->fresh()->remember_token)->toBeNull()
         ->and(DB::table('agent_account_grant')->where('agent_id', $agentId)->count())->toBe(0)
         ->and(DB::table('agent_container_grant')->where('agent_id', $agentId)->count())->toBe(0);
 

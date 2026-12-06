@@ -95,7 +95,7 @@ class AuthenticatedSessionController extends Controller
         // gissningsförsök — se App\Support\Auth\LoginRateLimiter.
         LoginRateLimiter::clear($request, $request->string('email')->toString());
 
-        Auth::guard('web')->login($user);
+        Auth::guard('web')->login($user, $request->boolean('remember'));
 
         // Issue 113: den lyckade inloggningen i säkerhetsloggen. Raden skrivs
         // efter att sessionen faktiskt är upprättad — en rad som beskriver en

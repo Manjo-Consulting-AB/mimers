@@ -112,7 +112,7 @@ class PasskeyLoginController extends Controller
         // LoginRateLimiter::clear().
         RateLimiter::decrement($limiterKey);
 
-        Auth::guard('web')->login($user);
+        Auth::guard('web')->login($user, $request->boolean('remember'));
 
         $deviceValue = $deviceCookie->ensure($request);
 

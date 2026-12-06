@@ -423,6 +423,9 @@ it('loggar ut övriga sessioner, ger den egna ett nytt id och tar bort alla toke
     $user->createToken('integration');
     $annan->createToken('annans');
 
+    // M126 · 623 · en ihågkommen webbläsare: bytet ska glömma den också.
+    $user->forceFill(['remember_token' => 'gammal-remember-token'])->save();
+
     // Sessionsid:n är fyrtio alfanumeriska tecken och ingenting annat:
     // `Store::setId()` förkastar allt annat och drar ett eget, och då hade
     // kakan nedan varit utan verkan (se Store::isValidId()).
@@ -457,7 +460,12 @@ it('loggar ut övriga sessioner, ger den egna ett nytt id och tar bort alla toke
 
         // Och den egna sessionen har bytt id: requesten kom in med
         // `$egenGammal` och lämnar med ett annat.
-        ->and(session()->getId())->not->toBe($egenGammal);
+        ->and(session()->getId())->not->toBe($egenGammal)
+
+        // Remember-token är bytt, så en gammal remember-kaka inte längre
+        // öppnar en session (M126 · 623 · ADR-0116 § 7).
+        ->and($user->fresh()->remember_token)->not->toBe('gammal-remember-token')
+        ->and($user->fresh()->remember_token)->not->toBeNull();
 });
 
 // --- Mejlen och loggen ---------------------------------------------------

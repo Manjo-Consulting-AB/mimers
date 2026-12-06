@@ -159,5 +159,27 @@ it('skriver system.revoke_all med antalen och inget mer', function () {
         'personal_access_tokens' => 2,
         'oauth_access_tokens' => 0,
         'oauth_refresh_tokens' => 0,
+        'remember_tokens' => 0,
     ])->and($rad->user_id)->toBeNull();
+});
+
+/*
+ * M126 · 623 · [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 7: kommandot
+ * glömmer också varje ihågkommen webbläsare, och utdata räknar dem.
+ */
+it('nollställer remember-token för alla och räknar dem i utdata', function () {
+    $kryssad = User::factory()->create();
+    $kryssad->forceFill(['remember_token' => 'gammal-token'])->save();
+    $utan = User::factory()->create();
+
+    artisan('security:revoke-all', ['--force' => true])
+        ->expectsOutputToContain('remember_tokens: 1')
+        ->assertExitCode(0);
+
+    expect($kryssad->fresh()->remember_token)->toBeNull()
+        ->and($utan->fresh()->remember_token)->toBeNull();
+
+    $rad = SecurityLog::query()->where('action', 'system.revoke_all')->sole();
+
+    expect($rad->meta['remember_tokens'])->toBe(1);
 });

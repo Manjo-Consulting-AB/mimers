@@ -185,6 +185,22 @@ function sessionSubtitle(session) {
         : null;
 }
 
+// M126 · 623 · *Sign out everywhere else*: alla andra rader och alla
+// remember-kakor. Knappen syns alltid — en ihågkommen webbläsare utan aktiv
+// session står inte i listan, och det är just den vägen knappen stänger.
+const revokingOthers = ref(false);
+
+function revokeOtherSessions() {
+    revokingOthers.value = true;
+
+    router.delete('/settings/security/sessions', {
+        preserveScroll: true,
+        onFinish: () => {
+            revokingOthers.value = false;
+        },
+    });
+}
+
 function outcomeLabel(login) {
     return login.succeeded
         ? t('settings.security.logins.succeeded')
@@ -459,6 +475,22 @@ function outcomeLabel(login) {
                 </template>
             </UiListRow>
         </ul>
+
+        <!--
+            M126 · 623 · *Sign out everywhere else*, se [[ADR-0116 Känd
+            webbläsare och Kom ihåg mig]] § 7. Den syns alltid: en webbläsare
+            med *Remember me* men utan aktiv session står inte i listan ovan,
+            och dess kaka ska ändå sluta gälla.
+        -->
+        <p class="text-sm text-slate-700">{{ t('settings.security.sessions.sign_out_others_note') }}</p>
+
+        <UiButton
+            variant="secondary"
+            :pending="revokingOthers"
+            @click="revokeOtherSessions"
+        >
+            {{ t('settings.security.sessions.sign_out_others') }}
+        </UiButton>
     </section>
 
     <!--

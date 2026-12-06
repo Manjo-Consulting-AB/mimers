@@ -41,6 +41,16 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+
+            /*
+             * M126 · 623. Livslängden på remember-kakan, i minuter, se
+             * [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 5. 43 200
+             * minuter är 30 dygn — praxis enligt NIST SP 800-63B (AAL1).
+             * AuthManager läser nyckeln och ger den till
+             * SessionGuard::setRememberDuration(), så den går att korta utan
+             * en migrering.
+             */
+            'remember' => env('AUTH_REMEMBER_MINUTES', 43200),
         ],
 
         /*

@@ -6,6 +6,7 @@ use App\Models\SecurityLog;
 use App\Models\User;
 use App\Notifications\NewSignInNotification;
 use App\Support\Security\DeviceCookie;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use PragmaRX\Google2FA\Google2FA;
@@ -181,6 +182,41 @@ it('regenererar sessionen vid inloggningen', function () {
     inloggPasskeyLogga(inloggPasskeySvar($enhet, $options))->assertOk();
 
     expect(session()->getId())->not->toBe($före);
+});
+
+/*
+ * M126 · 623 · [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 4–§ 5:
+ * *Remember me* gäller också passkey-vägen, och kakan lever i 30 dygn.
+ */
+it('sätter en remember-kaka i 30 dagar när remember skickas med', function () {
+    $enhet = inloggPasskeyEnhet();
+    $user = User::query()->findOrFail($enhet['passkey']->user_id);
+    $options = inloggPasskeyAlternativ();
+
+    $response = postJson('/login/passkey', [
+        'credential' => inloggPasskeySvar($enhet, $options),
+        'remember' => true,
+    ])->assertOk();
+
+    $namn = 'remember_web_'.sha1(SessionGuard::class);
+    $kaka = $response->getCookie($namn);
+
+    expect($response->getCookie($namn, false))->not->toBeNull()
+        ->and($kaka)->not->toBeNull()
+        ->and(config('auth.guards.web.remember'))->toBe(43200)
+        ->and($user->fresh()->remember_token)->not->toBeNull();
+
+    $förväntad = now()->addMinutes(43200)->getTimestamp();
+    expect(abs($kaka->getExpiresTime() - $förväntad))->toBeLessThan(120);
+});
+
+it('sätter ingen remember-kaka utan remember', function () {
+    $enhet = inloggPasskeyEnhet();
+    $options = inloggPasskeyAlternativ();
+
+    $response = postJson('/login/passkey', ['credential' => inloggPasskeySvar($enhet, $options)])->assertOk();
+
+    expect($response->getCookie('remember_web_'.sha1(SessionGuard::class), false))->toBeNull();
 });
 
 it('skriver auth.login med sättet passkey och anropar NotifyNewSignIn', function () {

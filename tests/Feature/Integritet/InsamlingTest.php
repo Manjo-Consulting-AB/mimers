@@ -250,6 +250,7 @@ it('lämnar aldrig hemligheterna eller andras innehåll i filen', function () {
 
     DB::table('user')->where('id', $person->id)->update([
         'totp_secret' => 'TOTP-HEMLIGHET-MARKOR',
+        'remember_token' => 'REMEMBER-TOKEN-MARKOR',
     ]);
 
     $epostToken = hash('sha256', 'E-POST-TOKEN-MARKOR');
@@ -332,6 +333,7 @@ it('lämnar aldrig hemligheterna eller andras innehåll i filen', function () {
     foreach ([
         $lösenordshash,
         'TOTP-HEMLIGHET-MARKOR',
+        'REMEMBER-TOKEN-MARKOR',
         $epostToken,
         $lösenordToken,
         $raderingToken,
@@ -349,7 +351,8 @@ it('lämnar aldrig hemligheterna eller andras innehåll i filen', function () {
     // spärr är inte i filen.
     expect(insamlingData($arende)['legal_hold'])->toBe([]);
 
-    // `remember_token` finns inte som kolumn, men nyckeln får aldrig dyka upp.
+    // `remember_token` är Laravels remember-kaka (M126 · 623) och hör till
+    // inloggningen, inte till registerutdraget.
     expect($data['user'])->not->toHaveKey('password_hash');
     expect($data['user'])->not->toHaveKey('totp_secret');
     expect($data['user'])->not->toHaveKey('remember_token');

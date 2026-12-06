@@ -685,6 +685,11 @@ return [
             'passkey' => 'Sign in with passkey',
             'passkey_failed' => 'That passkey could not be used.',
 
+            // M126 · 623 · rutan *Remember me*, se [[ADR-0116 Känd
+            // webbläsare och Kom ihåg mig]] § 4. Samma text på /login, på
+            // bekräftelsesidan och på kodsidan.
+            'remember' => 'Remember me',
+
             // Issue 263 · den privata betan, se [[ADR-0055 Inbjudningskoder
             // och stängd registrering]] § 1. Rubriken ritas bara i läget
             // `invite_only`; i läget `open` finns ingen grind att förklara.
@@ -2101,6 +2106,14 @@ return [
                 'network' => 'IP group :group ·',
                 'agents_note' => 'Connected agents are not listed here; they have their own page.',
                 'agents_link' => 'Manage agents',
+
+                // M126 · 623 · *Sign out everywhere else*, se [[ADR-0116
+                // Känd webbläsare och Kom ihåg mig]] § 7. Knappen tar bort
+                // alla andra rader och gör remember-kakorna ogiltiga; raden
+                // säger det, eftersom en ihågkommen webbläsare inte syns i
+                // listan.
+                'sign_out_others' => 'Sign out everywhere else',
+                'sign_out_others_note' => 'Browsers that have ticked Remember me are signed out too. This browser stays signed in until its session expires.',
             ],
 
             /*

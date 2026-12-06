@@ -94,7 +94,7 @@ use Laravel\Sanctum\HasApiTokens;
  * `App\Actions\Agent\RevokeAgentTokens` — aldrig genom `$user->tokens()`.
  */
 #[Fillable(['name', 'email', 'password_hash', 'locale', 'timezone', 'unit_system', 'format_locale', 'quiet_hours_start', 'quiet_hours_end', 'show_upcoming_tasks'])]
-#[Hidden(['password_hash', 'totp_secret'])]
+#[Hidden(['password_hash', 'totp_secret', 'remember_token'])]
 #[RouteKey('ulid')]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
@@ -106,16 +106,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      * senare droppas i samma issue, se drop_users_table-migrationen.
      */
     protected $table = 'user';
-
-    /**
-     * Tabellen `user` har ingen `remember_token`-kolumn och datamodellen
-     * beskriver ingen — se issue #17 § Beslut som redan är fattade:
-     * "Ingen 'kom ihåg mig'." En tom sträng gör att Laravel hoppar över
-     * remember-token helt i stället för att krascha mot en kolumn som inte
-     * finns. Ihållande inloggning över lång tid är ett produktbeslut som
-     * hör hemma i en ADR, inte här.
-     */
-    protected $rememberTokenName = '';
 
     /**
      * Modellens standardvärden, speglar kolumnernas DEFAULT i migrationen.

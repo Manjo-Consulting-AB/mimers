@@ -756,6 +756,12 @@ Route::middleware('auth')->group(function () {
     Route::delete('/settings/security/sessions/{hash}', [SessionController::class, 'destroy'])
         ->name('settings.security.sessions.destroy');
 
+    // M126 · 623 · *Sign out everywhere else*, se [[ADR-0116 Känd webbläsare
+    // och Kom ihåg mig]] § 7. Samma grupp och samma skydd som raden ovan; den
+    // tar bort alla andra sessioner och gör remember-kakorna ogiltiga.
+    Route::delete('/settings/security/sessions', [SessionController::class, 'destroyOthers'])
+        ->name('settings.security.sessions.destroy-others');
+
     // Issue 450 · tvåfaktorkravet på kontot, sparat direkt (ADR-0092).
     Route::patch('/settings/security/require-two-factor', [SecurityController::class, 'updateRequireTwoFactor'])
         ->name('settings.security.require-two-factor');
