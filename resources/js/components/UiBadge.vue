@@ -7,8 +7,10 @@ import { computed } from 'vue';
  *
  * **Fyra tillstånd: `ok`, `warning`, `danger` och `neutral`.** De är ADR:ens
  * egna färgroller — `--color-success`, `--color-warning`, `--color-danger`
- * och den tysta metarollen. Ett femte tillstånd är en nyans någon hittade på,
- * inte en bricka.
+ * och brickans vanliga text. Neutral bär `text-ink` och inte `text-ink-muted`:
+ * mot brickans ljusa yta (`bg-surface-sunken`) är den dämpade grå för svag,
+ * och en bricka ska gå att läsa. Ett femte tillstånd är en nyans någon hittade
+ * på, inte en bricka.
  *
  * **Brickan är ett ORD med en färg, aldrig en färg med ett ord i.** Den som
  * inte ser nyansen ska kunna läsa raden (issue 68b § Beslut 7), och texten
@@ -28,7 +30,7 @@ const STATES = {
     ok: 'text-success',
     warning: 'text-warning',
     danger: 'text-danger',
-    neutral: 'text-ink-muted',
+    neutral: 'text-ink',
 };
 
 const classes = computed(() => STATES[props.state]);
