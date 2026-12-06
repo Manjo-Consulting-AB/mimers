@@ -701,7 +701,7 @@ it('ger varje sida exakt en h1', function () {
     //
     // Dashboarden flyttade sin `<h1>` till hjälten i issue 435
     // ([[ADR-0090 Dashboardens hjälte]] § 1), och sedan issue 437 ritar
-    // `AppHero` rubriken åt dashboarden och de elva toppnivåsidorna. Sidorna
+    // `AppHero` rubriken åt dashboarden och de tolv toppnivåsidorna. Sidorna
     // ritar den inte själva. Sedan issue 438 ritar `SettingsLayout` hjälten
     // åt de nio inställningssidorna, och där bor `<h1>` i sin tur i `AppHero`
     // — att layouten verkligen ritar den prövas i InstallningshjalteTest.
@@ -716,6 +716,7 @@ it('ger varje sida exakt en h1', function () {
         'pages/Tasks/Index.vue' => 'components/AppHero.vue',
         'pages/Tasks/Create.vue' => 'components/AppHero.vue',
         'pages/Documents/Index.vue' => 'components/AppHero.vue',
+        'pages/Finances/Index.vue' => 'components/AppHero.vue',
         'pages/History/Index.vue' => 'components/AppHero.vue',
         'pages/Search.vue' => 'components/AppHero.vue',
         'pages/Trash/Index.vue' => 'components/AppHero.vue',

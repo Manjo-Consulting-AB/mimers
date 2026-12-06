@@ -51,6 +51,7 @@ return [
             'tasks' => 'Everything you need to do, across your containers.',
             'tasks_create' => 'Add a task to one of your containers.',
             'documents' => 'Every file, across your containers.',
+            'finances' => 'Costs and income, across your containers.',
             'history' => 'What has happened, across your containers.',
             'search' => 'Find anything across your containers.',
             'trash' => 'Deleted things, waiting to be restored or removed for good.',

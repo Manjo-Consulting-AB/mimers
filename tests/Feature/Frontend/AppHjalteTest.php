@@ -21,7 +21,7 @@ use function Pest\Laravel\withoutVite;
  *
  * Filen bevisar de sju punkterna i *Klart när*:
  *
- * 1. Alla elva sidor ritar `AppHero` med sin egen rubriknyckel och sin egen
+ * 1. Alla tolv sidor ritar `AppHero` med sin egen rubriknyckel och sin egen
  *    undertitel — ingen av dem ritar en `<h1>` själv.
  * 2. Rubriken står på samma plats: hjälten ritar ramen, textspalten och
  *    sifferraden som dashboarden, och den tomma hälsningsraden håller `<h1>`
@@ -54,6 +54,7 @@ function apphjalteSidor(): array
         'js/pages/Tasks/Index.vue' => ['todo.heading', 'hero.subtitle.tasks'],
         'js/pages/Tasks/Create.vue' => ['todo.new', 'hero.subtitle.tasks_create'],
         'js/pages/Documents/Index.vue' => ['documents.heading', 'hero.subtitle.documents'],
+        'js/pages/Finances/Index.vue' => ['finances.heading', 'hero.subtitle.finances'],
         'js/pages/History/Index.vue' => ['history.heading', 'hero.subtitle.history'],
         'js/pages/Search.vue' => ['search.heading', 'hero.subtitle.search'],
         'js/pages/Trash/Index.vue' => ['trash.heading', 'hero.subtitle.trash'],
@@ -126,7 +127,7 @@ function apphjalteKontext(): array
  * rubriknyckel och sin egen undertitel, och ingen av dem ritar en `<h1>` själv
  * — den bor i hjälten, på samma plats på varje sida.
  */
-it('låter alla elva toppnivåsidor rita AppHero med sin egen rubrik och undertitel', function () {
+it('låter alla tolv toppnivåsidor rita AppHero med sin egen rubrik och undertitel', function () {
     foreach (apphjalteSidor() as $fil => [$rubrik, $undertitel]) {
         $kod = apphjalteUtanKommentarer(File::get(resource_path($fil)));
 
@@ -142,7 +143,7 @@ it('låter alla elva toppnivåsidor rita AppHero med sin egen rubrik och underti
 });
 
 /*
- * Klart när: undertitlarna står ordagrant i `lang/en/ui.php` — de elva nya
+ * Klart när: undertitlarna står ordagrant i `lang/en/ui.php` — de tolv nya
  * nycklarna under `hero.subtitle.*`.
  */
 it('har undertitlarna ordagrant i ui.php', function () {
@@ -153,6 +154,7 @@ it('har undertitlarna ordagrant i ui.php', function () {
         'tasks' => 'Everything you need to do, across your containers.',
         'tasks_create' => 'Add a task to one of your containers.',
         'documents' => 'Every file, across your containers.',
+        'finances' => 'Costs and income, across your containers.',
         'history' => 'What has happened, across your containers.',
         'search' => 'Find anything across your containers.',
         'trash' => 'Deleted things, waiting to be restored or removed for good.',
@@ -270,7 +272,7 @@ it('låter hälsningen stå bara på dashboarden', function () {
  * Klart när: "`heroFigures` räknas bara när den efterfrågas, inte vid varje
  * sidvisning."
  *
- * En vanlig sidladdning — på dashboarden och på en av de elva sidorna — bär
+ * En vanlig sidladdning — på dashboarden och på en av de tolv sidorna — bär
  * aldrig nyckeln. Den kommer först med den partiella omladdningen, som är vad
  * `AppHero` gör när den monteras utan tal.
  */
@@ -290,7 +292,7 @@ it('räknar heroFigures bara när den efterfrågas', function () {
         ->where('costs.totals.0.amount', 12345)
     );
 
-    // En av de elva sidorna bär den inte heller på en vanlig sidladdning.
+    // En av de tolv sidorna bär den inte heller på en vanlig sidladdning.
     actingAs($anvandare)->get('/containers')->assertOk()->assertInertia(
         fn (AssertableInertia $page) => $page->missing('heroFigures'),
     );
@@ -335,7 +337,7 @@ it('låter dashboarden behålla sina proppar ur samma action', function () {
  *
  * Sifferraden är `hidden … md:flex`, alltså osynlig under bandet. Bara
  * `Dashboard.vue` ritar en andra kopia under det, i ett block som är
- * `md:hidden` — de elva sidorna lämnar telefonens listor i fred.
+ * `md:hidden` — de tolv sidorna lämnar telefonens listor i fred.
  */
 it('ritar siffrorna under bandet bara på dashboarden', function () {
     $dashboard = apphjalteUtanKommentarer(File::get(resource_path('js/pages/Dashboard.vue')));
