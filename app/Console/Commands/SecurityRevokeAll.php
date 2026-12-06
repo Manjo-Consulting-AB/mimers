@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  * [[Incidentplan]] steg 2 och [[ADR-0104 Säkerhetslöften]] § 5. Issue 548.
  *
  * Raderar alla rader i `sessions`, alla `personal_access_tokens` (Sanctum) och
- * alla Passports `oauth_access_tokens` och `oauth_refresh_tokens`. Raderna i
+ * alla Passports `oauth_access_tokens` och `oauth_refresh_tokens`, och
+ * nollställer varje `user.remember_token` (M126 · 623). Raderna i
  * `agent` och deras rättigheter står kvar, som vid lösenordsbytet
  * ([[ADR-0087 MCP-server för agenter]] § Konsekvenser): agenten ansluter igen
  * med ett nytt godkännande.
@@ -38,6 +39,10 @@ class SecurityRevokeAll extends Command
             'personal_access_tokens' => DB::table('personal_access_tokens')->count(),
             'oauth_access_tokens' => DB::table('oauth_access_tokens')->count(),
             'oauth_refresh_tokens' => DB::table('oauth_refresh_tokens')->count(),
+            // M126 · 623 · [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 7:
+            // också de ihågkomna webbläsarna. Räknat som antalet användare
+            // med en token, inte antalet kakor — Laravel har en per användare.
+            'remember_tokens' => DB::table('user')->whereNotNull('remember_token')->count(),
         ];
 
         if (! $this->option('force')) {
@@ -60,6 +65,11 @@ class SecurityRevokeAll extends Command
             DB::table('oauth_access_tokens')->delete();
             DB::table('personal_access_tokens')->delete();
             DB::table($sessions)->delete();
+
+            // M126 · 623. Remember-kakan är en väg in som inte syns i
+            // `sessions`: den öppnar en ny session först vid nästa begäran.
+            // Nollställningen ligger i samma transaktion som raderingarna.
+            DB::table('user')->update(['remember_token' => null]);
 
             $record->handle(
                 action: SecurityLog::ACTION_REVOKE_ALL,

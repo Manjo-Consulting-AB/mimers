@@ -11,6 +11,7 @@ use App\Notifications\PasswordChangedNotification;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Genomför ett begärt lösenordsbyte, se [[M20 Kontot]] § 140 och
@@ -188,6 +189,15 @@ class ConfirmPasswordChange
             ->where('user_id', $user->id)
             ->where('id', '!=', $session->getId())
             ->delete();
+
+        // M126 · 623 · [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 7:
+        // lösenordsbytet glömmer också varje ihågkommen webbläsare. Utan
+        // bytet hade en session som just raderats återuppstått ur en
+        // remember-kaka vid nästa begäran. Den aktuella sessionen lever
+        // vidare; det är först när den går ut som även den måste logga in
+        // igen med det nya lösenordet.
+        $user->setRememberToken(Str::random(60));
+        $user->save();
     }
 
     /**

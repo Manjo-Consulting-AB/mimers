@@ -6,6 +6,7 @@ use App\Models\SecurityLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Loggar ut en av användarens andra webbsessioner, se [[ADR-0104 Säkerhetslöften]]
@@ -85,6 +86,15 @@ class RevokeSession
             if ($deleted === 0) {
                 return;
             }
+
+            // M126 · 623 · [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 7:
+            // Laravel har EN remember-token per användare. Utan ett byte hade
+            // webbläsaren kommit tillbaka med nästa begäran, ur en
+            // remember-kaka vars session just raderats. Bytet ligger i samma
+            // transaktion som raderingen: antingen är båda ogiltiga eller
+            // ingen av dem.
+            $user->setRememberToken(Str::random(60));
+            $user->save();
 
             $this->recordSecurityEvent->handle(
                 action: SecurityLog::ACTION_SESSION_REVOKED,

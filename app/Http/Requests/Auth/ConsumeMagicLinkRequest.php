@@ -49,6 +49,10 @@ class ConsumeMagicLinkRequest extends FormRequest
             // uppslag på kontot) — samma form och samma skäl som
             // App\Http\Requests\Auth\LoginRequest::rules().
             'code' => ['sometimes', 'string'],
+            // M126 · 623: *Remember me* på bekräftelsesidan, se
+            // [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 4. Valfritt, som
+            // i LoginRequest — API-klienten skickar det inte.
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 

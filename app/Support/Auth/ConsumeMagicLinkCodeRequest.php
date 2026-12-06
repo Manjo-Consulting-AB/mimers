@@ -47,6 +47,9 @@ class ConsumeMagicLinkCodeRequest extends FormRequest
             // vad TwoFactorChallenge översätter till `auth.totp_required`
             // — ett tomt fält ska ge samma svar här som där.
             'code' => ['sometimes', 'string'],
+            // M126 · 623: *Remember me* på kodsidan, se [[ADR-0116 Känd
+            // webbläsare och Kom ihåg mig]] § 4.
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 

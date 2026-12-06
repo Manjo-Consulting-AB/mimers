@@ -13,6 +13,11 @@ import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/br
  * ritar Login.vue ingen knapp. `startConditional()` startar webbläsarens autofyll
  * (`mediation: conditional`) i e-postfältet när den stöds; en avbruten väntan är inget
  * fel.
+ *
+ * **`remember` är en getter och inte ett värde** (M126 · 623). Rutan *Remember me*
+ * kan kryssas i medan webbläsarens autofyll väntar, och det som ska gälla är
+ * värdet när svaret skickas — inte det som stod där när väntan startade. Därför
+ * läses gettern först i `post()`-anropet, efter ceremonin.
  */
 function xsrfToken() {
     const cookie = document.cookie
@@ -48,14 +53,14 @@ async function post(url, body) {
     return data;
 }
 
-export function usePasskey() {
+export function usePasskey({ remember = () => false } = {}) {
     const supported = typeof window !== 'undefined' && Boolean(window.PublicKeyCredential) && browserSupportsWebAuthn();
     const pending = ref(false);
     const error = ref('');
 
     async function finish(optionsJSON, useBrowserAutofill) {
         const credential = await startAuthentication({ optionsJSON, useBrowserAutofill });
-        const result = await post('/login/passkey', { credential });
+        const result = await post('/login/passkey', { credential, remember: Boolean(remember()) });
 
         window.location.assign(result.redirect);
     }

@@ -215,6 +215,13 @@ class ConfirmDeath
                 DB::table(config('session.table'))->whereIn('user_id', $userIds)->delete();
                 DB::table('passkey')->whereIn('user_id', $userIds)->delete();
 
+                // M126 · 623 · [[ADR-0116 Känd webbläsare och Kom ihåg mig]]
+                // § 7: också de ihågkomna webbläsarna glöms. En remember-kaka
+                // hade annars öppnat en ny session åt ett konto som just
+                // låsts — sessioner raderas, så token måste nollställas i
+                // samma transaktion.
+                DB::table('user')->whereIn('id', $userIds)->update(['remember_token' => null]);
+
                 foreach ($users as $member) {
                     $member->tokens()->delete();
                     $this->revokeAgentTokens->forUser($member);

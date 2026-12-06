@@ -211,7 +211,7 @@ class MagicLinkLoginController extends Controller
 
         LoginRateLimiter::clear($request, $user->email);
 
-        Auth::guard('web')->login($user);
+        Auth::guard('web')->login($user, $request->boolean('remember'));
 
         $deviceValue = $deviceCookie->ensure($request);
 

@@ -187,3 +187,94 @@ it('ger Delete-knappen en träffyta på 44 px och ingen på den aktuella raden',
     // UiButton bär `min-h-11` själv (UiButton.vue).
     expect(File::get(resource_path('js/components/UiButton.vue')))->toMatch('/\bmin-h-11\b/');
 });
+
+// --- M126 · 623 · remember-token och *Sign out everywhere else* -----------
+
+/*
+ * [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 7: varje väg som tar bort
+ * en session byter också remember-token, annars kommer sessionen tillbaka ur
+ * en remember-kaka.
+ */
+it('byter remember-token när en annan session raderas', function () {
+    $user = User::factory()->create();
+    $user->forceFill(['remember_token' => 'gammal-remember-token'])->save();
+
+    $egen = aktivaSessionerRad($user, 'e');
+    $annan = aktivaSessionerRad($user, 'f');
+
+    withCookie(config('session.cookie'), $egen);
+    actingAs($user)->delete('/settings/security/sessions/'.hash('sha256', $annan))->assertRedirect();
+
+    expect($user->fresh()->remember_token)->not->toBe('gammal-remember-token')
+        ->and($user->fresh()->remember_token)->not->toBeNull();
+});
+
+it('lämnar remember-token orörd när hashen inte träffar någon session', function () {
+    $user = User::factory()->create();
+    $user->forceFill(['remember_token' => 'orord-remember-token'])->save();
+
+    $egen = aktivaSessionerRad($user, 'e');
+
+    withCookie(config('session.cookie'), $egen);
+    actingAs($user)->delete('/settings/security/sessions/'.hash('sha256', 'okänd'))->assertNotFound();
+
+    expect($user->fresh()->remember_token)->toBe('orord-remember-token');
+});
+
+it('Sign out everywhere else tar bort andra sessioner, behåller den aktuella och byter remember-token', function () {
+    $user = User::factory()->create();
+    $user->forceFill(['remember_token' => 'gammal-remember-token'])->save();
+
+    $egen = aktivaSessionerRad($user, 'e');
+    $annan = aktivaSessionerRad($user, 'f');
+    $tredje = aktivaSessionerRad($user, 'g');
+
+    withCookie(config('session.cookie'), $egen);
+    actingAs($user)->delete('/settings/security/sessions')->assertRedirect();
+
+    expect(DB::table('sessions')->where('id', $egen)->exists())->toBeTrue()
+        ->and(DB::table('sessions')->where('id', $annan)->exists())->toBeFalse()
+        ->and(DB::table('sessions')->where('id', $tredje)->exists())->toBeFalse()
+        ->and($user->fresh()->remember_token)->not->toBe('gammal-remember-token')
+        ->and($user->fresh()->remember_token)->not->toBeNull();
+
+    $logg = SecurityLog::query()->where('action', 'auth.session_revoked')->sole();
+
+    expect($logg->user_id)->toBe($user->id)
+        ->and($logg->meta)->toBe(['scope' => 'others']);
+
+    // Aldrig ett sessions-id eller en hash i raden.
+    $rad = json_encode($logg->getAttributes());
+    expect(str_contains($rad, $annan))->toBeFalse()
+        ->and(str_contains($rad, hash('sha256', $annan)))->toBeFalse();
+});
+
+it('Sign out everywhere else gör remember-kakorna ogiltiga även utan andra sessioner', function () {
+    $user = User::factory()->create();
+    $user->forceFill(['remember_token' => 'gammal-remember-token'])->save();
+
+    $egen = aktivaSessionerRad($user, 'e');
+
+    withCookie(config('session.cookie'), $egen);
+    actingAs($user)->delete('/settings/security/sessions')->assertRedirect();
+
+    expect(DB::table('sessions')->where('id', $egen)->exists())->toBeTrue()
+        ->and($user->fresh()->remember_token)->not->toBe('gammal-remember-token');
+
+    // Raden skrivs ändå: det som hände var att remember-kakorna slutar gälla.
+    expect(SecurityLog::query()->where('action', 'auth.session_revoked')->sole()->meta)
+        ->toBe(['scope' => 'others']);
+});
+
+it('visar Sign out everywhere else alltid, med förklaringen om Remember me', function () {
+    $vy = File::get(resource_path('js/pages/Settings/Security.vue'));
+
+    // Knappen står utanför sessionernas v-if — en ihågkommen webbläsare utan
+    // aktiv session syns inte i listan.
+    expect($vy)->toContain('settings.security.sessions.sign_out_others')
+        ->and($vy)->toContain('settings.security.sessions.sign_out_others_note')
+        ->and($vy)->toContain("router.delete('/settings/security/sessions'");
+
+    expect(trans('ui.settings.security.sessions.sign_out_others', [], 'en'))
+        ->toBe('Sign out everywhere else');
+});

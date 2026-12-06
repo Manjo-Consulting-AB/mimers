@@ -32,7 +32,7 @@ You can see your own sign-ins and active sessions on `/settings/security`, and y
 - You sign in with a password, with an email link or with a passkey. A passkey replaces both the password and the TOTP code, because it is already two factors (your device plus biometrics or a PIN) and cannot be phished. When two-factor is turned on, a TOTP code is required for the password and for the email link.
 - The owner of an account can require two-factor from the people they share with. A passkey meets the requirement, but only in a web session that was signed in with a passkey. Agents and API tokens count as two-factor only when the person has TOTP.
 - You add and remove passkeys on `/settings/security`, and we send an email when a passkey is added. Passkeys apply to the web, not to the API.
-- Web sessions expire after 2 hours of inactivity.
+- Web sessions expire after 2 hours of inactivity, unless you tick Remember me when you sign in. Then that browser stays signed in for 30 days. Deleting a session, signing out everywhere else or changing your password signs out every remembered browser.
 - API tokens are valid for 90 days.
 - An agent's OAuth token is valid for 1 hour. The agent stays connected as long as it is used at least every 30 days, until you disconnect it or change your password.
 - You disconnect agents on `/settings/agents`. Changing your password signs out all your other sessions and agents.

@@ -1,6 +1,7 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
+import UiCheckbox from '../../components/UiCheckbox.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from './useErrorFocus.js';
 
@@ -29,6 +30,9 @@ const { focusFirstError } = useErrorFocus();
 const form = useForm({
     email: props.email,
     token: props.token,
+    // M126 · 623 · *Remember me*. Kryssrutan står ovanför knappen, se
+    // [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 4.
+    remember: false,
 });
 
 function submit() {
@@ -46,6 +50,10 @@ function submit() {
 
     <form class="mt-6 flex max-w-sm flex-col gap-4" @submit.prevent="submit">
         <p v-if="form.errors.email" class="text-sm text-red-700" role="alert">{{ form.errors.email }}</p>
+
+        <UiCheckbox id="remember" v-model="form.remember">
+            {{ t('auth.login.remember') }}
+        </UiCheckbox>
 
         <button
             type="submit"

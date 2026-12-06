@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\MagicLinkNotification;
 use App\Support\Auth\MagicLinkBroker;
 use App\Support\Security\DeviceCookie;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -432,4 +433,58 @@ it('takbegränsar POST /login/magic-link/confirm: det sjätte försöket inom en
 
     $blockerad->assertRedirect('/login/magic-link/consume');
     $blockerad->assertSessionHasErrors('email');
+});
+
+// --- M126 · 623 · Remember me -------------------------------------------
+
+/*
+ * [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 4: rutan finns på
+ * bekräftelsesidan och på kodsidan, och värdet följer med inloggningen.
+ */
+it('sätter en remember-kaka när bekräftelsesidan skickar remember', function () {
+    withoutVite();
+    Notification::fake();
+
+    $user = User::factory()->create(['password_hash' => null]);
+    $parametrar = länkParametrar(begärLänkOchFångaUrl($user->email));
+    $namn = 'remember_web_'.sha1(SessionGuard::class);
+
+    $response = post('/login/magic-link/confirm', $parametrar + ['remember' => true])
+        ->assertRedirect('/dashboard');
+
+    expect($response->getCookie($namn, false))->not->toBeNull()
+        ->and($user->fresh()->remember_token)->not->toBeNull();
+});
+
+it('sätter ingen remember-kaka när bekräftelsesidan inte skickar remember', function () {
+    withoutVite();
+    Notification::fake();
+
+    $user = User::factory()->create(['password_hash' => null]);
+    $parametrar = länkParametrar(begärLänkOchFångaUrl($user->email));
+    $namn = 'remember_web_'.sha1(SessionGuard::class);
+
+    $response = post('/login/magic-link/confirm', $parametrar)->assertRedirect('/dashboard');
+
+    expect($response->getCookie($namn, false))->toBeNull()
+        ->and($user->fresh()->remember_token)->toBeNull();
+});
+
+it('sätter en remember-kaka när kodsidan skickar remember', function () {
+    withoutVite();
+    Notification::fake();
+
+    [$user, $secret] = användareMedBekräftadTotp();
+    $parametrar = länkParametrar(begärLänkOchFångaUrl($user->email));
+    $namn = 'remember_web_'.sha1(SessionGuard::class);
+
+    post('/login/magic-link/confirm', $parametrar)->assertRedirect('/login/magic-link/code');
+
+    $response = post('/login/magic-link/consume', [
+        'code' => totpKodFör($secret),
+        'remember' => true,
+    ])->assertRedirect('/dashboard');
+
+    expect($response->getCookie($namn, false))->not->toBeNull()
+        ->and($user->fresh()->remember_token)->not->toBeNull();
 });

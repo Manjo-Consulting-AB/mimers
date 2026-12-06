@@ -55,6 +55,11 @@ class LoginRequest extends FormRequest
             // kunna vara tomt: det är frånvaron av en kod, inte en ogiltig
             // sådan, och authenticate() nedan avgör om en kod alls krävs.
             'code' => ['sometimes', 'nullable', 'string'],
+            // M126 · 623: *Remember me* ur inloggningsformuläret, se
+            // [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 4. Fältet är
+            // valfritt — API:et skickar det inte och ska inte heller göra det.
+            // `boolean` tar emot både en JSON-boolesk och formulärets "1"/"0".
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 

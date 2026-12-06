@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthSplitLayout from '../../components/AuthSplitLayout.vue';
 import FormField from '../../components/FormField.vue';
+import UiCheckbox from '../../components/UiCheckbox.vue';
 import { usePasskey } from '../../composables/usePasskey.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from './useErrorFocus.js';
@@ -110,16 +111,22 @@ const { focusFirstError } = useErrorFocus();
  * `window.PublicKeyCredential`; lösenordet och mail-länken står kvar. Felet
  * är ett enda, vad som än gick snett. E-postfältet bär `webauthn` i
  * `autocomplete` så att webbläsarens autofyll kan erbjuda passkeys där.
+ *
+ * M126 · 623: rutan *Remember me* ligger i samma formulär och gäller båda
+ * vägarna. `usePasskey` får en getter, inte ett värde — den villkorade
+ * inloggningen kan svara efter att rutan kryssats i, och det är värdet vid
+ * svaret som ska skickas.
  */
-const passkey = usePasskey();
-
-onMounted(() => passkey.startConditional());
-
 const form = useForm({
     email: '',
     password: '',
     code: '',
+    remember: false,
 });
+
+const passkey = usePasskey({ remember: () => form.remember });
+
+onMounted(() => passkey.startConditional());
 
 const codeRequested = computed(() => Boolean(form.errors.code));
 
@@ -191,6 +198,15 @@ function submit() {
                     class="w-full rounded-control border border-border px-3 py-2"
                 >
             </FormField>
+
+            <!--
+                M126 · 623 · *Remember me*, urkryssad från början, se
+                [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 4. Värdet
+                följer med lösenordsformuläret och passkey-anropet.
+            -->
+            <UiCheckbox id="remember" v-model="form.remember">
+                {{ t('auth.login.remember') }}
+            </UiCheckbox>
 
             <!--
                 *Glömt lösenordet?* ersätter den separata magic
