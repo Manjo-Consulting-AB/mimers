@@ -59,3 +59,7 @@ Ritningen bor i en Action, `App\Actions\Item\RenderItemNotes`, och används båd
 **Optimistisk låsning med `updated_at`.** Valdes bort av Tony. Den som sparar sist vinner.
 
 **Spara med Inertias `router.patch`.** Valdes bort: ett sidbesök laddar om sidans props för varje paus i skrivandet, och utan `preserveState` hade fältet ritats om medan man skriver.
+
+## Tillägg 2026-12-06: länkar mellan items
+
+En länk till ett item i anteckningen sparas som `item:<ULID>` och ritas för den som läser, så `RenderItemNotes` tar läsaren som parameter; se [[ADR-0117 Länkar mellan items i anteckningen]].
