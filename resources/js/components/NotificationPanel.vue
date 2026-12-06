@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import NotificationRow from './NotificationRow.vue';
+import PendingInvitationRow from './PendingInvitationRow.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -106,21 +107,18 @@ onMounted(async () => {
         <template v-else>
             <!--
                 Inbjudningarna först (issue 131): de väntar på ett svar,
-                notiserna är kvitton på något som redan hänt. Raden bär ingen
-                tid — det som betyder något för en inbjudan är att den väntar.
+                notiserna är kvitton på något som redan hänt. Båda slagen av
+                rad står i samma lista, så de får samma indrag och samma
+                punktkolumn (issue 2105). Raden bär ingen tid — det som betyder
+                något för en inbjudan är att den väntar.
             -->
-            <ul v-if="pendingInvitations.length > 0" class="flex flex-col divide-y divide-slate-200">
-                <li v-for="invitation in pendingInvitations" :key="invitation.ulid">
-                    <Link
-                        :href="invitation.url"
-                        class="flex min-h-11 items-center gap-3 text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                    >
-                        {{ t('inbox.invitation.received', { inviter: invitation.inviter, container: invitation.container }) }}
-                    </Link>
-                </li>
-            </ul>
+            <ul class="flex flex-col divide-y divide-slate-200">
+                <PendingInvitationRow
+                    v-for="invitation in pendingInvitations"
+                    :key="invitation.ulid"
+                    :invitation="invitation"
+                />
 
-            <ul v-if="rows.length > 0" class="flex flex-col divide-y divide-slate-200">
                 <NotificationRow v-for="row in rows" :key="row.ulid" :notification="row" />
             </ul>
         </template>
