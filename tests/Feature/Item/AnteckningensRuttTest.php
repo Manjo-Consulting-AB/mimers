@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -332,4 +333,86 @@ it('skriver ingen rad när texten inte ändras och bär aldrig texten i meta', f
     expect($loggar->first()->meta)->toBe(['changed' => ['notes']]);
 
     Carbon::setTestNow();
+});
+
+/*
+ * M127 · issue 2111 — länken mellan items ritas för den som LÄSER, se
+ * [[ADR-0117 Länkar mellan items i anteckningen]] § 2 och 6.
+ *
+ * Sidan skickar `$request->user()` till ritningen. Att ägaren ser en riktig
+ * länk är beviset: hade controllern glömt läsaren hade samma anteckning ritat
+ * länken struken.
+ */
+it('ritar en itemlänk på itemets sida för den som läser', function () {
+    withoutVite();
+
+    [, $anvandare, $container] = anteckningKontext();
+
+    $motorn = anteckningItem($container, $anvandare, ['name' => 'Motorn']);
+    $kallan = anteckningItem($container, $anvandare, [
+        'name' => 'Källan',
+        'notes' => "[Motorn](item:{$motorn->ulid})",
+    ]);
+
+    actingAs($anvandare)
+        ->get("/containers/{$container->ulid}/items/{$kallan->ulid}")
+        ->assertOk()
+        ->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->component('Containers/Items/Show')
+                ->where('notesHtml', "<p><a href=\"/containers/{$container->ulid}/items/{$motorn->ulid}\">Motorn</a></p>\n")
+        );
+});
+
+/*
+ * Samma anteckning, en läsare som når källan men inte målet: länktexten ritas
+ * struken och HTML:en bär ingenting om målet. Läsaren är en gäst i källans
+ * container, målet ligger i ett annat konto.
+ */
+it('ritar itemlänken struken på sidan för en läsare utan åtkomst till målet', function () {
+    withoutVite();
+
+    [, $agare, $container] = anteckningKontext();
+    [$annatKonto] = kontoMedMedlem();
+    $annanContainer = Container::factory()->for($annatKonto, 'account')->create();
+
+    $motorn = anteckningItem($annanContainer, null, ['name' => 'Motorn']);
+    $kallan = anteckningItem($container, $agare, [
+        'name' => 'Källan',
+        'notes' => "[Motorn](item:{$motorn->ulid})",
+    ]);
+
+    $lasare = anteckningMottagare($container, 'read');
+
+    actingAs($lasare)
+        ->get("/containers/{$container->ulid}/items/{$kallan->ulid}")
+        ->assertOk()
+        ->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->component('Containers/Items/Show')
+                ->where('notesHtml', "<p><del>Motorn</del></p>\n")
+        );
+});
+
+/*
+ * Klart när: svaret när anteckningen sparas ritar länken för den som sparar,
+ * med `$request->user()` — en tillgänglig länk blir en länk och en okänd ULID
+ * blir struken.
+ */
+it('ritar itemlänken i svaret när anteckningen sparas', function () {
+    [, $anvandare, $container] = anteckningKontext();
+
+    $motorn = anteckningItem($container, $anvandare, ['name' => 'Motorn']);
+    $kallan = anteckningItem($container, $anvandare);
+
+    $okand = (string) Str::ulid();
+
+    actingAs($anvandare)
+        ->patchJson(anteckningUrl($container, $kallan), [
+            'notes' => "[Motorn](item:{$motorn->ulid}) [okänd](item:{$okand})",
+        ])
+        ->assertOk()
+        ->assertJson([
+            'notes_html' => "<p><a href=\"/containers/{$container->ulid}/items/{$motorn->ulid}\">Motorn</a> <del>okänd</del></p>\n",
+        ]);
 });
