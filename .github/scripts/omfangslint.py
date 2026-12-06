@@ -58,9 +58,12 @@ Därtill läslistan (`lasfynd`, M21-retron): det `Läs` pekar på slås upp i
 trädet kön grenar ur. En ADR som ligger på en omergad gren, eller en rubrik
 som aldrig fanns, syns då före sessionen och inte i dess frågeavsnitt.
 
-Linten blockerar aldrig kön. Ett falskt positivt utfall som stoppar arbetet är
-dyrare än det den ska spara, och rutan är fortfarande bindande — den som skriver
-issuen bestämmer, linten upplyser.
+Linten upplyser, men i läget `fast` stoppar den kön när rutan bevisligen säger
+emot issuen (`stoppar`, M124): en Out of scope-motsägelse, en ny notistyp vars
+kedja saknas i rutan, eller `cross-module`. I läget `spårad` går det att
+deklarera sig till en fil, så där är linten fortfarande bara en upplysning.
+Modellfynden, som är en bedömning, stoppar aldrig — en felaktig bedömning får
+inte kosta en byggares tid.
 
 Ruttfilerna skriver sina URI:er i full längd (inga `Route::prefix`-grupper i
 det här repot per 2026-09-18, bara `middleware()->group`), så parsningen kan
@@ -149,15 +152,21 @@ FILANDEL = frozenset((
 # kolumn eller migration. En enda förekomst utan sammanhang håller typen kvar.
 # Undantagen (arkitektsvar på #1796) bygger alla på att issuen själv visar att
 # `x.y` är något annat än en notistyp, och gäller bara raden de står på:
-#   - felkod:   `"code"`, felkod, error code, code - en felkod är ingen händelse.
+#   - felkod:   `"code"`, felkod, error code, code, `nekas med`, `denied with`
+#               eller en 4xx-status på raden - en felkod är ingen händelse.
 #   - ruttnamn: route(..), rutt, route, eller namn i ruttabellen.
 #   - `_at`:    `y` slutar på `_at` - en tidsstämpel, aldrig ett particip.
 #   - kolumn:   kolumn, column, migration, tabell, table på raden (ordgräns).
 #   - nekande:  "inte en notistyp", "not a notification", "ingen ny notis".
 #   - sökväg:   `/` direkt före eller efter namnet, eller en filändelse efter.
+#   - säkerhetslogg: säkerhetslogg, security_log, audit_log eller händelselogg -
+#               en händelse i loggen, inte en notistyp.
 # Regel 3 gäller över alla: `agent.deleted` (#1422) och `versioning.skipped`
 # (#1448) ger fortfarande rader (fixtures/issue-1393.md, issue-1405.md).
-FELKODSRAD = re.compile(r"\"code\"|felkod|error code|\bcode\b", re.IGNORECASE)
+FELKODSRAD = re.compile(
+    r"\"code\"|felkod|error code|\bcode\b|nekas med|denied with|\b4\d\d\b",
+    re.IGNORECASE,
+)
 RUTTNAMNSRAD = re.compile(r"route\(|\brutt|\broute", re.IGNORECASE)
 KOLUMNRAD = re.compile(r"\bkolumn|\bcolumn|\bmigration|\btabell|\btable\b", re.IGNORECASE)
 # Issuen säger själv att det inte är en notistyp (issue 1582), eller använder
@@ -165,6 +174,9 @@ KOLUMNRAD = re.compile(r"\bkolumn|\bcolumn|\bmigration|\btabell|\btable\b", re.I
 NEKARAD = re.compile(
     r"inte\s+(?:en\s+)?notistyp|not\s+(?:a\s+)?notification|ingen\s+ny\s+notis",
     re.IGNORECASE,
+)
+SAKERHETSLOGG_RAD = re.compile(
+    r"säkerhetslogg|security_log|audit_log|händelselogg", re.IGNORECASE
 )
 SOKVAGSFILANDELSER = "php|vue|md|js|json|yml|yaml"
 KALLKATALOGER = ("app", "routes", "database", "lang", "resources", "config")
@@ -353,7 +365,8 @@ def _forklarad_av_sammanhang(namn: str, kropp: str, ruttnamn: set[str]) -> bool:
     rader = [rad for rad in kropp.splitlines() if f"`{namn}`" in rad or f"'{namn}'" in rad]
     return bool(rader) and all(
         FELKODSRAD.search(rad) or RUTTNAMNSRAD.search(rad)
-        or KOLUMNRAD.search(rad) or NEKARAD.search(rad) or _sokvagsled(namn, rad)
+        or KOLUMNRAD.search(rad) or NEKARAD.search(rad)
+        or SAKERHETSLOGG_RAD.search(rad) or _sokvagsled(namn, rad)
         for rad in rader
     )
 
@@ -555,6 +568,38 @@ def fynd_ur_modellsvar(svar: str, innanfor: list[str], rot: str = REPO_ROOT,
     return fynd
 
 
+BLAST_RADIUS_ETIKETT = "blast_radius"
+CROSS_MODULE = "cross-module"
+
+
+def stoppar(kropp: str, mekaniska: list[str], lage: str) -> str | None:
+    """Skälet att kön inte ska bygga issuen i läget `fast`, annars None.
+
+    Bara `fast` stoppas: i `spårad` går det att deklarera sig till en fil. Tre
+    mekaniska villkor, alla lästa ur issuen innan någon börjat bygga:
+
+    - en rad i `mekaniska` bär `OUT_OF_SCOPE_MARKOR` — rutan säger emot issuen;
+    - en rad kommer från `notistypfynd` — en ny notistyp vars kedja saknas;
+    - `blast_radius` är `cross-module` — ändringen rör kod andra bygger på.
+
+    Modellfynden är en bedömning och når aldrig hit; de står kvar som en
+    upplysning. Ett fel i linten når heller aldrig hit — `flode.omfangsnotis`
+    fångar det och ger None, så en trasig lint inte stoppar kön.
+    """
+    if lage == o.OMFANGSLAGE_SPARAD:
+        return None
+    if any(OUT_OF_SCOPE_MARKOR in rad for rad in mekaniska):
+        return ("en fil som bär det issuen beskriver ligger i `Out of scope`, "
+                "alltså säger rutan emot issuen")
+    # `notistypfynd` är de enda raderna som talar om en notistyp utan kedja.
+    if any("notistyp" in rad.lower() for rad in mekaniska):
+        return "issuen nämner en ny notistyp, men filerna i dess kedja saknas i rutan"
+    if (o.avsnitt(kropp, BLAST_RADIUS_ETIKETT).strip().strip("`").strip().lower()
+            == CROSS_MODULE):
+        return "ändringen är `cross-module` och går inte att rymma i läget `fast`"
+    return None
+
+
 # Läslistans två former: en wikilänk, eller en sökväg från repots rot. Båda
 # kan följas av `§ Rubrik` och en parentes. Sökvägen får innehålla mellanslag
 # (`docs/ADR/ADR-0044 Användarens dag.md`), så den avgränsas av filändelsen.
@@ -687,10 +732,13 @@ def vaktprov(innanfor: list[str], rot: str = REPO_ROOT) -> list[str]:
     """Prov under tests/ som läser en hel katalog som rymmer en fil i `In scope`.
 
     Ett prov som redan står i rutan, eller som namnger en fil i rutan (då får
-    det raden från `foljande_prov`), ger ingen rad här. En rad per provfil.
+    det raden från `foljande_prov`), räknas inte. Sökvägarna returneras
+    sorterade; `rapport` skriver dem på en enda rad, med filnamnen utan sökväg.
+    M119 visade varför: tio till tjugo rader om vaktprov dränkte signalen som
+    spelade roll (Lärdomar § Observerat).
     """
     konkreta = [m for m in innanfor if not any(t in m for t in "*?[") and not m.endswith("/")]
-    rader = []
+    filer = []
     for katalog, _, namn in os.walk(os.path.join(rot, o.PROVKATALOG)):
         for n in namn:
             if not n.endswith(".php"):
@@ -704,9 +752,8 @@ def vaktprov(innanfor: list[str], rot: str = REPO_ROOT) -> list[str]:
                 continue
             traff = sorted({k for k in last_katalog(text) for m in konkreta if m.startswith(k + "/")})
             if traff:
-                rader.append((fil, f"- `{fil}` är ett vaktprov som läser hela `{'`, `'.join(traff)}` "
-                                   f"som text - kör det riktat före hela sviten"))
-    return [rad for _, rad in sorted(rader)]
+                filer.append(fil)
+    return sorted(filer)
 
 
 def foljande_prov(innanfor: list[str], rot: str = REPO_ROOT) -> list[str]:
@@ -741,29 +788,41 @@ def foljande_prov(innanfor: list[str], rot: str = REPO_ROOT) -> list[str]:
     for traff, antal in per_fil.items():
         if antal > PROV_PER_FIL:
             rader.append((traff, f"- `{traff}` namnges av {antal} prov"))
-    return [rad for _, rad in sorted(rader)] + vaktprov(innanfor, rot)
+    return [rad for _, rad in sorted(rader)]
 
 
 RUBRIK = "### Omfångslinten"
 
 
+def vaktprovsrad(vakter: list[str]) -> str:
+    """Vaktproven på en rad: antalet och filnamnen utan sökväg."""
+    namn = ", ".join(os.path.basename(f) for f in vakter)
+    return (f"- {len(vakter)} vaktprov läser hela kataloger i rutan som text: {namn} "
+            "— kör dem riktat före hela sviten")
+
+
 def rapport(mekaniska: list[str], modellfynd: list[str], lage: str,
-            lasluckor: list[str] | None = None, prov: list[str] | None = None) -> str | None:
+            lasluckor: list[str] | None = None, prov: list[str] | None = None,
+            vakter: list[str] | None = None) -> str | None:
     """Kommentaren, eller None när det inte finns något att säga.
 
     Tyst när rutan ser hel ut. En lint som skriver en kommentar på varje issue
     slutar läsas, precis som en grind som är röd på allt slutar betyda något
-    (se ci.yml om ordbudgeten).
+    (se ci.yml om ordbudgeten). `vakter` skrivs som en enda rad — M119:s
+    kommentarer hade tio till tjugo rader vaktprov, och signalen drunknade.
     """
-    if not mekaniska and not modellfynd and not lasluckor and not prov:
+    if not mekaniska and not modellfynd and not lasluckor and not prov and not vakter:
         return None
     rader = [RUBRIK, ""]
     if lasluckor:
         rader += ["**Läslistan pekar på något som inte finns på `main`:**", ""] + lasluckor + [
             "", "Ligger dokumentet på en gren som ännu inte är mergad — merga den först, "
             "annars bygger sessionen mot en plan den inte kan läsa.", ""]
-    if prov:
-        rader += ["**Befintliga prov som namnger en fil i rutan:**", ""] + prov + [
+    if prov or vakter:
+        provrader = list(prov or [])
+        if vakter:
+            provrader.append(vaktprovsrad(vakter))
+        rader += ["**Befintliga prov som namnger en fil i rutan:**", ""] + provrader + [
             "", "De följer med rutan i grinden och bör köras riktat innan hela sviten.", ""]
     if not mekaniska and not modellfynd:
         return "\n".join(rader).rstrip()
@@ -825,7 +884,8 @@ def main() -> int:
         print(fraga or "(inga Klart när-punkter att fråga om)")
         return 0
 
-    text = rapport(mekaniska, [], lage, lasfynd(kropp), foljande_prov(innanfor))
+    text = rapport(mekaniska, [], lage, lasfynd(kropp), foljande_prov(innanfor),
+                   vaktprov(innanfor))
     print(text or "Rutan täcker varje rutt och notistyp issuen nämner. Den bedömande halvan körs av kön.")
     return 0
 

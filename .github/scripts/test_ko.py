@@ -11,7 +11,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import omfangsruta  # noqa: E402
 from ko import agent, ci, flode, kropp, lokalt, proc, prompter, steg, tillstand  # noqa: E402
-from ko.konfig import ARKITEKTSVAR_MARKOR, CI_STEG_OMFANG, CI_STEG_TESTER, SPARRADE_VERKTYG  # noqa: E402
+from ko.konfig import (ARKITEKTSVAR_MARKOR, CI_STEG_OMFANG, CI_STEG_TESTER, IN_PROGRESS,  # noqa: E402
+                       NEEDS_HUMAN, SPARRADE_VERKTYG)
+
+ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 FEL = []
 
@@ -156,6 +159,111 @@ fall("spärren står sist i kommandot", agent._kommando("sonnet", ["--output-for
      ["--disallowedTools", *SPARRADE_VERKTYG])
 fall("allow-radens prefix", agent._kommando("opus", [])[:6],
      ["claude", "-p", "--model", "opus", "--permission-mode", "bypassPermissions"])
+
+# --- omfångsstoppet före bygget (M124) ----------------------------------
+
+STOPPKROPP = """### In scope
+
+```shell
+docs/**
+```
+
+### Out of scope
+
+```shell
+app/Http/**
+```
+
+### Mål
+
+`/settings/security` nås från navigeringen.
+"""
+
+
+class _Byggdes(Exception):
+    pass
+
+
+def _stubba_gh(etiketter, bort, kommentarer):
+    """Fångar etikett- och kommentarsanropen, och tystar notisen."""
+    gamla = (flode.gh.satt_etikett, flode.gh.ta_bort_etikett, flode.gh.kommentera, flode.notis)
+    flode.gh.satt_etikett = lambda n, e: etiketter.append(e)
+    flode.gh.ta_bort_etikett = lambda n, e: bort.append(e)
+    flode.gh.kommentera = lambda n, t: kommentarer.append(t)
+    flode.notis = lambda *a, **k: None
+    return gamla
+
+
+def _aterstall_gh(gamla):
+    flode.gh.satt_etikett, flode.gh.ta_bort_etikett, flode.gh.kommentera, flode.notis = gamla
+
+
+def test_bygg_stoppar_utan_att_starta_byggaren():
+    kommentarer, etiketter, bort = [], [], []
+    gamla_gh = _stubba_gh(etiketter, bort, kommentarer)
+    gamla_usage, gamla_bygg = flode.agent.usage_ok, flode.agent.bygg
+    try:
+        flode.agent.usage_ok = lambda: True
+
+        def byggare(*a, **k):
+            raise AssertionError("byggaren anropades")
+
+        flode.agent.bygg = byggare
+        try:
+            resultat = flode.bygg({"nummer": 14, "kropp": STOPPKROPP, "titel": "X"},
+                                  ROT, "sonnet", "gren")
+        except AssertionError as e:
+            resultat = f"fel: {e}"
+    finally:
+        flode.agent.usage_ok, flode.agent.bygg = gamla_usage, gamla_bygg
+        _aterstall_gh(gamla_gh)
+    fall("stoppet startar ingen byggare", resultat, None)
+    fall("stoppet sätter needs-human", NEEDS_HUMAN in etiketter, True)
+    fall("stoppet tar bort in-progress", bort, [IN_PROGRESS])
+    fall("kommentaren bär lintkommentaren",
+         bool(kommentarer) and "Nämnda rutter" in kommentarer[0], True)
+    fall("kommentaren bär skälet",
+         bool(kommentarer) and "Kön stoppar" in kommentarer[0]
+         and "Out of scope" in kommentarer[0], True)
+    fall("kommentaren säger vad som löser det",
+         bool(kommentarer) and "spårad" in kommentarer[0]
+         and "needs-human" in kommentarer[0], True)
+
+
+def test_lintfel_stoppar_inte_bygget():
+    kommentarer, etiketter, bort = [], [], []
+    gamla_gh = _stubba_gh(etiketter, bort, kommentarer)
+    gamla_usage, gamla_bygg = flode.agent.usage_ok, flode.agent.bygg
+    gamla_analysera = flode.omfangslint.analysera
+    gamla_bas = flode.git.bas
+    try:
+        flode.agent.usage_ok = lambda: True
+        flode.git.bas = lambda wt: "bas-sha"
+
+        def byggare(*a, **k):
+            raise _Byggdes()
+
+        flode.agent.bygg = byggare
+
+        def spranger(*a, **k):
+            raise RuntimeError("trasig lint")
+
+        flode.omfangslint.analysera = spranger
+        try:
+            flode.bygg({"nummer": 15, "kropp": "", "titel": "X"}, ROT, "sonnet", "gren")
+        except _Byggdes:
+            anropad = True
+        else:
+            anropad = False
+    finally:
+        flode.agent.usage_ok, flode.agent.bygg = gamla_usage, gamla_bygg
+        flode.omfangslint.analysera = gamla_analysera
+        flode.git.bas = gamla_bas
+        _aterstall_gh(gamla_gh)
+    fall("lintfel stoppar inte bygget", anropad, True)
+    fall("lintfel sätter ingen needs-human", NEEDS_HUMAN in etiketter, False)
+    fall("lintfel tar inte bort in-progress", bort, [])
+
 
 if FEL:
     print("\n".join(FEL))
