@@ -86,8 +86,45 @@ export function isChecked(value) {
 }
 
 /**
+ * Ett tals värde som det ska stå i `<input type="number">`: nollorna i slutet
+ * av decimaldelen borta, och decimalpunkten med dem när inget blir kvar.
+ * `"763.000000"` blir `"763"` och `"763.500000"` blir `"763.5"`.
+ *
+ * Servern skickar DECIMAL(20,6) som en sträng med sex decimaler
+ * ([[ADR-0089 Egna fält på items]] § Riktning 9), och formuläret ska visa
+ * talet användaren skrev. Decimaltecknet är alltid punkt — inmatningen kräver
+ * det och tar inte emot språkets format eller någon avgränsare. Heltalsdelen
+ * lämnas orörd, och värdet går aldrig via `Number`: 20 värdesiffror ryms inte
+ * i en `Number`. Ett värde som inte är en decimalsträng skrivs ut som det kom.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function numberInputValue(value) {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+
+    const text = String(value).trim();
+    const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(text);
+
+    // Servern har redan prövat formatet (App\Actions\Field\ItemFieldInput);
+    // ett värde som inte är en decimalsträng lämnas orört.
+    if (match === null) {
+        return value;
+    }
+
+    const [, sign, whole, fraction = ''] = match;
+    const decimals = fraction.replace(/0+$/, '');
+
+    return decimals === '' ? `${sign}${whole}` : `${sign}${whole}.${decimals}`;
+}
+
+/**
  * Formulärets startvärde för ett fält: en boolean för ja/nej, annars värdet
- * eller en tom sträng.
+ * eller en tom sträng. Ett talfält går genom `numberInputValue()` så att
+ * `"763.000000"` står som `"763"` i talfältet och inte som serverns sex
+ * decimaler.
  *
  * @param {{type: string, value: unknown}} field
  * @returns {string|boolean}
@@ -95,6 +132,10 @@ export function isChecked(value) {
 export function initialFieldValue(field) {
     if (field.type === 'boolean') {
         return isChecked(field.value);
+    }
+
+    if (field.type === 'number') {
+        return numberInputValue(field.value);
     }
 
     return field.value ?? '';
