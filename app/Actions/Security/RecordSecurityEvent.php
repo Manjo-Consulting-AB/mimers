@@ -30,6 +30,13 @@ use App\Support\Security\IpGroup;
  * App\Actions\Invitation\CreateInvitation sin rad inuti transaktionen, och
  * App\Actions\LegalHold\PlaceLegalHold sin utanför (den har ingen).
  *
+ * **Ett undantag: `$deviceKey`.** Kakan `mimers_device` måste ligga kvar i
+ * klartext i requesten för att kunna skickas tillbaka, så webbläsarens
+ * pseudonym räknas fram av App\Support\Security\DeviceCookie::key() och
+ * skickas hit färdig. Actionen ser aldrig kakans värde. Rader utan kaka —
+ * API-inloggningar, misslyckade inloggningar — lämnar parametern tom och
+ * kolumnen `NULL`.
+ *
  * **Aldrig ett lösenord, en kod eller ett token, inte ens hashad**, och
  * aldrig en e-postadress. `$meta` är anroparens ansvar; actionen kan inte
  * kontrollera det, och därför står regeln i varje anropares docblock.
@@ -53,6 +60,7 @@ class RecordSecurityEvent
         ?string $ip = null,
         ?string $userAgent = null,
         array $meta = [],
+        ?string $deviceKey = null,
     ): SecurityLog {
         $log = new SecurityLog;
         $log->action = $action;
@@ -60,6 +68,7 @@ class RecordSecurityEvent
         $log->user_id = $user?->id;
         $log->ip_group = $ip === null ? null : IpGroup::from($ip);
         $log->device_name = DeviceName::from($userAgent);
+        $log->device_key = $deviceKey;
         $log->meta = $meta;
         $log->save();
 

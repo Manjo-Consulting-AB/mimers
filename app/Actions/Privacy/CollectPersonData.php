@@ -426,7 +426,11 @@ class CollectPersonData
                 // Löpnumren stannar hos oss; kontot identifieras av sin
                 // `ulid` (AGENTS.md § Databaskonventioner). Tabellen har
                 // ingen egen `ulid`.
-                unset($data['id'], $data['account_id'], $data['user_id'], $data['ip_group']);
+                // `device_key` är pseudonymen för webbläsarens kaka och hör
+                // till utredningen, inte till registerutdraget — samma
+                // avvägning som för `ip_group` ([[ADR-0116 Känd webbläsare
+                // och Kom ihåg mig]] § 7).
+                unset($data['id'], $data['account_id'], $data['user_id'], $data['ip_group'], $data['device_key']);
 
                 $data['account'] = $this->referencedUlid('account', $accountId);
 

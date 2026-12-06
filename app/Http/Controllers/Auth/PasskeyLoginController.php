@@ -12,6 +12,7 @@ use App\Models\Account;
 use App\Models\SecurityLog;
 use App\Support\Api\ApiError;
 use App\Support\Auth\LoginRateLimiter;
+use App\Support\Security\DeviceCookie;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -51,6 +52,7 @@ class PasskeyLoginController extends Controller
         FinishPasskeyLogin $action,
         RecordSecurityEvent $recordSecurityEvent,
         NotifyNewSignIn $notifyNewSignIn,
+        DeviceCookie $deviceCookie,
     ): JsonResponse {
         $limiterKey = md5(LoginRateLimiter::NAME.LoginRateLimiter::ipKey($request));
 
@@ -112,12 +114,15 @@ class PasskeyLoginController extends Controller
 
         Auth::guard('web')->login($user);
 
+        $deviceValue = $deviceCookie->ensure($request);
+
         $signIn = $recordSecurityEvent->handle(
             action: SecurityLog::ACTION_LOGIN,
             user: $user,
             ip: $request->ip(),
             userAgent: $request->userAgent(),
             meta: ['method' => self::METHOD],
+            deviceKey: DeviceCookie::key($deviceValue),
         );
 
         $notifyNewSignIn->handle($user, $signIn, self::METHOD);

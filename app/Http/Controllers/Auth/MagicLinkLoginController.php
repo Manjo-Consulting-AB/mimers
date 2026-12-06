@@ -17,6 +17,7 @@ use App\Support\Auth\PendingMagicLinkLogin;
 use App\Support\Auth\TotpInvalidException;
 use App\Support\Auth\TotpRequiredException;
 use App\Support\Auth\TwoFactorChallenge;
+use App\Support\Security\DeviceCookie;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -81,7 +82,7 @@ class MagicLinkLoginController extends Controller
      * loggar in direkt när kontot inte har någon bekräftad tvåfaktor; annars
      * läggs väntetillståndet och användaren omdirigeras till kodsidan.
      */
-    public function confirm(ConsumeMagicLinkRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn): RedirectResponse
+    public function confirm(ConsumeMagicLinkRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn, DeviceCookie $deviceCookie): RedirectResponse
     {
         try {
             $user = $request->consume();
@@ -101,7 +102,7 @@ class MagicLinkLoginController extends Controller
         }
 
         if (! TwoFactorChallenge::isRequired($user)) {
-            return $this->completeLogin($request, $user, $recordSecurityEvent, $notifyNewSignIn);
+            return $this->completeLogin($request, $user, $recordSecurityEvent, $notifyNewSignIn, $deviceCookie);
         }
 
         // Ett giltigt token är ett lyckat steg ett: begränsaren töms som vid ett
@@ -151,7 +152,7 @@ class MagicLinkLoginController extends Controller
      * den av App\Support\Auth\BindsMagicLinkCodeThrottleToPendingLogin innan
      * den här metoden körs, se det middlewarets docblock.
      */
-    public function store(ConsumeMagicLinkCodeRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn): RedirectResponse
+    public function store(ConsumeMagicLinkCodeRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn, DeviceCookie $deviceCookie): RedirectResponse
     {
         $user = PendingMagicLinkLogin::user($request);
 
@@ -175,7 +176,7 @@ class MagicLinkLoginController extends Controller
         // App\Support\Auth\PendingMagicLinkLogin::clear().
         PendingMagicLinkLogin::clear($request);
 
-        return $this->completeLogin($request, $user, $recordSecurityEvent, $notifyNewSignIn);
+        return $this->completeLogin($request, $user, $recordSecurityEvent, $notifyNewSignIn, $deviceCookie);
     }
 
     /**
@@ -195,6 +196,7 @@ class MagicLinkLoginController extends Controller
         User $user,
         RecordSecurityEvent $recordSecurityEvent,
         NotifyNewSignIn $notifyNewSignIn,
+        DeviceCookie $deviceCookie,
     ): RedirectResponse {
         // Issue 586 · [[ADR-0112 Konto efter dödsfall]] § 9: ett bekräftat
         // dödsfall nekar inloggning även när länken är riktig. Första spärren
@@ -211,11 +213,14 @@ class MagicLinkLoginController extends Controller
 
         Auth::guard('web')->login($user);
 
+        $deviceValue = $deviceCookie->ensure($request);
+
         $signIn = $recordSecurityEvent->handle(
             action: SecurityLog::ACTION_MAGIC_LINK,
             user: $user,
             ip: $request->ip(),
             userAgent: $request->userAgent(),
+            deviceKey: DeviceCookie::key($deviceValue),
         );
 
         $notifyNewSignIn->handle($user, $signIn, NotifyNewSignIn::METHOD_MAGIC_LINK);

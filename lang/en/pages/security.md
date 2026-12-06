@@ -25,7 +25,7 @@ At Inleed, the technicians who operate the system have access. Their access is g
 
 We read your content only when operations, security, support or the law requires it (see section 5 of our [Privacy Policy](/privacy)).
 
-You can see your own sign-ins and active sessions on `/settings/security`, and you get an email when someone signs in from a new device. Access made directly in the database cannot be shown to you.
+You can see your own sign-ins and active sessions on `/settings/security`, and you get an email when someone signs in from a browser you have not used before. Access made directly in the database cannot be shown to you.
 
 ## Your account
 

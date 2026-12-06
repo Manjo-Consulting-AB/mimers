@@ -15,11 +15,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * allt är UTESLUTET ur `#[Fillable]` och sätts explicit av actionen — samma
  * resonemang som App\Models\AuditLog.
  *
- * **Ingen rå IP-adress och ingen rå webbläsarsträng finns i den här
- * modellen.** `ip_group` är pseudonymen App\Support\Security\IpGroup räknar
- * fram ur `config('app.key')`, och `device_name` är webbläsarsträngen tolkad
- * till ett kort namn av App\Support\Security\DeviceName. Tolkningen sker i
- * actionen, innan raden skrivs; strängen och adressen kastas.
+ * **Ingen rå IP-adress, ingen rå webbläsarsträng och inget kakvärde finns i
+ * den här modellen.** `ip_group` är pseudonymen App\Support\Security\IpGroup
+ * räknar fram ur `config('app.key')`, `device_key` är pseudonymen för kakan
+ * `mimers_device` (App\Support\Security\DeviceCookie) och `device_name` är
+ * webbläsarsträngen tolkad till ett kort namn av
+ * App\Support\Security\DeviceName. Tolkningen sker i actionen, innan raden
+ * skrivs; strängen, adressen och kakans värde kastas.
+ *
+ * `device_key` är nullbar: API-inloggningar och misslyckade inloggningar har
+ * ingen kaka, och rader som skrivs från kommandoraden har ingen webbläsare.
  *
  * Ingen `updated_at` och ingen `deleted_at`: en logg som kan ändras är inget
  * bevis, och en rad tas bort hel eller inte alls — av gallringen i issue 115,

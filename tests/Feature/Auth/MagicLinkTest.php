@@ -5,6 +5,7 @@ use App\Models\SecurityLog;
 use App\Models\User;
 use App\Notifications\MagicLinkNotification;
 use App\Support\Auth\MagicLinkBroker;
+use App\Support\Security\DeviceCookie;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
+use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withoutVite;
 use function Pest\Laravel\withServerVariables;
 
@@ -76,6 +78,39 @@ it('loggar in en webbsession helt utan lösenord', function () {
     post('/login/magic-link/confirm', länkParametrar($url))->assertRedirect(route('dashboard'));
 
     assertAuthenticatedAs($user);
+});
+
+it('sätter enhetskakan när den magiska länken loggar in på webben', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['password_hash' => null]);
+
+    $url = begärLänkOchFångaUrl($user->email);
+
+    $response = post('/login/magic-link/confirm', länkParametrar($url))->assertRedirect(route('dashboard'));
+
+    $kaka = $response->getCookie(DeviceCookie::NAME);
+
+    expect($kaka)->not->toBeNull()
+        ->and($kaka->getValue())->toHaveLength(DeviceCookie::VALUE_LENGTH);
+
+    $rad = SecurityLog::query()->where('action', SecurityLog::ACTION_MAGIC_LINK)->sole();
+
+    expect($rad->device_key)->toBe(DeviceCookie::key($kaka->getValue()));
+});
+
+it('behåller ett befintligt kakvärde vid inloggning med magisk länk', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['password_hash' => null]);
+    $url = begärLänkOchFångaUrl($user->email);
+    $befintlig = 'befintligt-kakvarde-1234567890123456789012';
+
+    $response = withCookie(DeviceCookie::NAME, $befintlig)
+        ->post('/login/magic-link/confirm', länkParametrar($url))
+        ->assertRedirect(route('dashboard'));
+
+    expect($response->getCookie(DeviceCookie::NAME)->getValue())->toBe($befintlig);
 });
 
 it('utfärdar en personal access token via API:et helt utan lösenord', function () {
