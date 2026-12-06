@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
+import AppHero from '../../components/AppHero.vue';
 import TransactionCategoryBreakdown from '../../components/TransactionCategoryBreakdown.vue';
 import TransactionDonut from '../../components/TransactionDonut.vue';
 import TransactionFilterBar from '../../components/TransactionFilterBar.vue';
@@ -78,11 +79,17 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
 <template>
     <Head :title="t('finances.title')" />
 
-    <div>
-        <h1 class="text-2xl font-semibold">{{ t('finances.heading') }}</h1>
-    </div>
+    <!--
+        Hjälten (issue 437 och 438 · [[ADR-0090 Dashboardens hjälte]] § Tillägg
+        2026-11-22) bär rubriken och undertiteln, som på de andra toppsidorna.
+        Rubriknyckeln är sidans egen; avståndet under bandet är dokumentsidans.
+    -->
+    <AppHero
+        :heading="t('finances.heading')"
+        :subtitle="t('hero.subtitle.finances')"
+    />
 
-    <div class="mt-6 flex flex-wrap gap-4">
+    <div class="mt-4 flex flex-wrap gap-4">
         <template v-if="hasIncome">
             <template v-for="total in totals" :key="`total-${total.currency}`">
                 <UiStat
