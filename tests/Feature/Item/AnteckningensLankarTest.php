@@ -64,6 +64,25 @@ function lankItemFragor(Closure $anrop): int
     return $fragor;
 }
 
+/**
+ * Antalet frågor under $anrop, oavsett tabell. Till skillnad från
+ * lankItemFragor() syns då också en relation som laddas per item eller per
+ * container — containern, ägarkontot eller omfångsuppslaget — som ett tal
+ * som växer med antalet länkar.
+ */
+function lankFragor(Closure $anrop): int
+{
+    $fragor = 0;
+
+    DB::listen(function () use (&$fragor): void {
+        $fragor++;
+    });
+
+    $anrop();
+
+    return $fragor;
+}
+
 /*
  * Klart när: `[Motorn](item:<ULID>)` blir en länk till itemets sida för en
  * läsare med `view`, i samma flik.
@@ -241,29 +260,56 @@ it('ritar länken för en läsare med view och struken text för en utan', funct
  * Klart när: en anteckning med tio länkar till items slår upp dem med en
  * fråga.
  *
- * Räknat med DB::listen: itemtabellen läses EN gång, oavsett om anteckningen
- * bär två eller tio länkar. Containerraden hämtas av eager loaden och räknas
- * inte som ett itemuppslag.
+ * Räknat med DB::listen, och alla tabeller räknas: antalet frågor under
+ * ritningen är detsamma för två länkar i två containrar som för tio länkar i
+ * tre. Låg länkar i SAMMA container hade bara prövat itemuppslaget — ett
+ * `with('container')` utan ägarkonto, eller ett omfångsuppslag per container,
+ * hade gömt sig bakom ett tal som såg konstant ut. Nu växer containrarna med
+ * länkarna, så en relation som laddas per item eller per container fälls.
  */
-it('slår upp tio itemlänkar med en fråga', function () {
+it('slår upp länkar i flera containrar med ett konstant antal frågor', function () {
     Carbon::setTestNow('2026-12-06 12:00:00');
 
     [, $agare, $container] = lankKontext();
 
-    $lankar = [];
+    $containrar = [
+        $container,
+        Container::factory()->for($container->account, 'account')->create(),
+        Container::factory()->for($container->account, 'account')->create(),
+    ];
+
+    $items = [];
 
     for ($i = 1; $i <= 10; $i++) {
-        $item = lankItem($container, "Item {$i}");
-        $lankar[] = "[Item {$i}](item:{$item->ulid})";
+        $items[] = lankItem($containrar[($i - 1) % 3], "Item {$i}");
     }
 
-    $anteckning = implode(' ', $lankar);
+    $lankar = fn (int $antal): string => implode(' ', array_map(
+        fn (Item $item, int $i): string => "[Item {$i}](item:{$item->ulid})",
+        array_slice($items, 0, $antal),
+        range(1, $antal),
+    ));
 
-    // Första anropet värmer guarderna och policycachen; det andra mäts.
-    lankRita($anteckning, $agare);
-    app()->forgetScopedInstances();
+    // Första anropet värmer guarderna, policycachen och användarens konton;
+    // de två mätningarna följer. Memon töms före varje mätning, så båda
+    // ritningarna betalar för sitt eget omfångsuppslag i stället för att den
+    // ena ärver den andras.
+    lankRita($lankar(10), $agare);
 
-    expect(lankItemFragor(fn (): ?string => lankRita($anteckning, $agare)))->toBe(1);
+    $tva = lankFragor(function () use ($lankar, $agare): void {
+        app()->forgetScopedInstances();
+        lankRita($lankar(2), $agare);
+    });
+
+    $tio = lankFragor(function () use ($lankar, $agare): void {
+        app()->forgetScopedInstances();
+        lankRita($lankar(10), $agare);
+    });
+
+    expect($tio)->toBe($tva);
+
+    // Itemtabellen läses en gång, oavsett antalet länkar.
+    expect(lankItemFragor(fn (): ?string => lankRita($lankar(10), $agare)))->toBe(1);
 
     Carbon::setTestNow();
 });

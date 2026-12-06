@@ -2,6 +2,7 @@
 
 namespace App\Actions\Item;
 
+use App\Actions\Access\ResolveItemScope;
 use App\Models\Item;
 use App\Models\User;
 use League\CommonMark\Environment\EnvironmentBuilderInterface;
@@ -235,8 +236,16 @@ final class ItemLinkProcessor
      * för de övriga — ett item som är raderat, ligger i en container i
      * papperskorgen eller som läsaren saknar `view` på (ADR-0117 § 3).
      *
-     * Alla items hämtas i EN fråga, och containern i EN till (eager load), så
-     * att antalet länkar aldrig ändrar frågeantalet.
+     * Alla items hämtas i EN fråga, och containern med sitt ägarkonto i EN
+     * fråga var (eager load), så att antalet länkar aldrig ändrar
+     * frågeantalet — `ItemPolicy::view()` läser `$item->container->account`
+     * (se dess docblock).
+     *
+     * Omfånget förvärmas för alla containrar på en gång: `ItemPolicy::view()`
+     * frågar `ResolveItemScope` per item, men den memoiserar per
+     * `{användare, container}`. Ett `forContainers()` för hela mängden innan
+     * prövningen gör därför att varje container kostar noll frågor i
+     * policyn, också när länkarna pekar ut många olika containrar.
      *
      * @param  list<string>  $ulids
      * @return array<string, string> ULID → relativ adress
@@ -244,9 +253,14 @@ final class ItemLinkProcessor
     private function availableUlids(User $reader, array $ulids): array
     {
         $items = Item::query()
-            ->with('container')
+            ->with('container.account')
             ->whereIn('ulid', $ulids)
             ->get();
+
+        app(ResolveItemScope::class)->forContainers(
+            $reader,
+            $items->pluck('container_id')->unique()->values()->all(),
+        );
 
         $available = [];
 
