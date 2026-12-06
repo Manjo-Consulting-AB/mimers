@@ -588,7 +588,7 @@ class BinderBuilder
             'item' => $item,
             'level' => min($depth + 1, 6),
             'sections' => $sections,
-            'notesHtml' => preg_replace('/<img\b[^>]*>/i', '', (string) app(RenderItemNotes::class)->handle($item->notes)),
+            'notesHtml' => preg_replace('/<img\b[^>]*>/i', '', (string) app(RenderItemNotes::class)->handleForExport($item->notes, $requester)),
             // Ett eget datumfält lagras som `Y-m-d`; pärmen skriver det i
             // beställarens format, som alla andra datum (ADR-0114 § 9).
             'fields' => array_map(function (array $field) use ($format): array {

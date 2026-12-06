@@ -1193,7 +1193,7 @@ class ItemController extends Controller
             // användaren skrev. Ligger BREDVID resursen av samma skäl som
             // `paths` och `cover` — `ItemResource` är `/api`:s format och har
             // inte bett om fältet.
-            'notesHtml' => $renderItemNotes->handle($item->notes),
+            'notesHtml' => $renderItemNotes->handle($item->notes, $user),
 
             // Sant när containern är en inbox (ADR-0054 § 1). Flaggan döljer
             // *Back to Inbox* på bilageraden — bilagan är redan där. Ligger
@@ -2184,7 +2184,7 @@ class ItemController extends Controller
 
         return response()->json([
             'notes' => $item->notes,
-            'notes_html' => $renderItemNotes->handle($item->notes),
+            'notes_html' => $renderItemNotes->handle($item->notes, $request->user()),
         ]);
     }
 

@@ -266,6 +266,15 @@
     text-decoration: underline;
 }
 
+/*
+ * En itemlänk som läsaren inte får öppna ritas som `<del>` utan `href`
+ * ([[ADR-0117 Länkar mellan items i anteckningen]] § 3). Den dämpade färgen
+ * gör struken text till ett avsiktligt uttryck och inte ett trasigt typsnitt.
+ */
+.item-notes-content del {
+    color: var(--color-ink-muted);
+}
+
 .field-link {
     color: var(--color-accent);
     text-decoration: underline;

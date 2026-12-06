@@ -410,6 +410,34 @@ it('schemats genomförda förekomster och anteckningen kommer med', function () 
         ->and($data['occurrenceCount'])->toBe(1);
 });
 
+/*
+ * M127 · issue 2111 — pärmen läses utan session: en itemlänk som beställaren
+ * får öppna blir vanlig text, alltså innehållet utan `<a>`, och en som hon
+ * inte får öppna blir `<del>` som på sidan ([[ADR-0117 Länkar mellan items i
+ * anteckningen]] § 5).
+ */
+it('pärmen ritar en tillgänglig itemlänk som text och en otillgänglig som struken', function () {
+    [$account, $user, $container] = parmKontext();
+
+    $motorn = parmItem($container, $account, $user, 'Motorn');
+    $raderad = parmItem($container, $account, $user, 'Raderad motor');
+    $raderad->delete();
+
+    $kallan = parmItem($container, $account, $user, 'Källan', [
+        'notes' => "Se [Motorn](item:{$motorn->ulid}) och [borta](item:{$raderad->ulid}).",
+    ]);
+
+    $spion = parmSpion();
+    parmKör(parmRad($container, $user));
+
+    $data = collect($spion->rendered)
+        ->first(fn (array $r): bool => $r[0] === 'export.binder.item' && $r[1]['item']->id === $kallan->id)[1];
+
+    expect($data['notesHtml'])->toContain('Se Motorn och');
+    expect($data['notesHtml'])->toContain('<del>borta</del>');
+    expect($data['notesHtml'])->not->toContain('<a ');
+});
+
 it('ett item utanför beställarens omfång finns inte i pärmen', function () {
     [$account, $user, $container] = parmKontext();
     $synligt = parmItem($container, $account, $user, 'Synligt');
