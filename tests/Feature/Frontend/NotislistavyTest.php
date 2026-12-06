@@ -177,6 +177,42 @@ it('länkar en rad bara när den har ett mål', function () {
 });
 
 /*
+ * Klart när (punkt 1, issue 2105): PendingInvitationRow ritar en inbjudan med
+ * NotificationRow:s anatomi — samma `<li>`, samma punktkolumn och samma
+ * `Link` — med ikonen `mail` och utan `<time>`.
+ *
+ * Klassen jämförs mot notisraden i stället för att skrivas av här, så att de
+ * två raderna inte kan glida ifrån varandra i tysthet.
+ */
+it('ritar inbjudningsraden med notisradens anatomi, utan tid', function () {
+    $notis = notisvyKod('components/NotificationRow.vue');
+    $inbjudan = notisvyKod('components/PendingInvitationRow.vue');
+
+    foreach ([
+        // <li>: samma indrag och samma radavstånd.
+        'flex items-start gap-3 px-1 py-1',
+        // Punktkolumnen.
+        'mt-3.5 size-2 shrink-0 rounded-pill',
+        // Länken: samma träffyta och samma textkolumn.
+        'flex min-h-11 min-w-0 flex-1 items-center gap-3 text-ink',
+    ] as $klasser) {
+        expect($notis)->toContain($klasser)
+            ->and($inbjudan)->toContain($klasser);
+    }
+
+    // En väntande inbjudan räknas som oläst i märket: accentpunkten och den
+    // tyngre texten är alltid på. Ikonen är inbjudningens egen, och länken är
+    // `invitation.url` som förut.
+    expect($inbjudan)->toContain('font-medium')
+        ->and($inbjudan)->toContain('bg-accent')
+        ->and($inbjudan)->toContain('<UiIcon name="mail"')
+        ->and($inbjudan)->toContain(':href="invitation.url"');
+
+    // Ingen tid på raden — kolumnen lämnas tom, utan platshållare.
+    expect($inbjudan)->not->toContain('<time');
+});
+
+/*
  * Granskningen av #1315, fynd 1: inbjudningarna hör kvar i klockan.
  *
  * En inbjudan är ingen notis — den skrivs aldrig till `notification` och
@@ -187,11 +223,16 @@ it('länkar en rad bara när den har ett mål', function () {
  * `notifications.unread + pendingInvitations.length`, och inbjudningarna går
  * aldrig till `POST /notifications/read` — de försvinner först när de
  * besvarats eller gått ut.
+ *
+ * Sedan issue 2105 ritas själva raden av PendingInvitationRow, och båda
+ * ytorna ställer den i samma `<ul>` som notiserna: meningen och länken prövas
+ * i komponenten, och ytorna prövas för proppen, märket och tomt läget.
  */
 it('visar väntande inbjudningar och räknar dem i märket', function () {
     $klocka = notisvyKod('components/NotificationBell.vue');
     $panel = notisvyKod('components/NotificationPanel.vue');
     $sida = notisvyKod('pages/Notifications/Index.vue');
+    $inbjudan = notisvyKod('components/PendingInvitationRow.vue');
 
     // Märket: notiserna plus inbjudningarna, samma summa i namnet.
     expect($klocka)->toContain('page.props.pendingInvitations')
@@ -199,19 +240,32 @@ it('visar väntande inbjudningar och räknar dem i märket', function () {
         ->and($klocka)->toContain('page.props.notifications?.unread')
         ->and($klocka)->toContain(':pending-invitations="pendingInvitations"');
 
-    // Panelen: raden bär katalogens mening och länken dit svaret ges, och
-    // tomt läget kräver att båda listorna är tomma.
+    // Raden: komponenten bär katalogens mening och länken dit svaret ges.
+    expect($inbjudan)->toContain("t('inbox.invitation.received'")
+        ->and($inbjudan)->toContain(':href="invitation.url"');
+
+    // Panelen: raderna kommer ur den delade proppen, och tomt läget kräver
+    // att båda listorna är tomma.
     expect($panel)->toContain('pendingInvitations')
-        ->and($panel)->toContain("t('inbox.invitation.received'")
-        ->and($panel)->toContain(':href="invitation.url"')
+        ->and($panel)->toContain('<PendingInvitationRow')
         ->and($panel)->toContain('props.pendingInvitations.length === 0');
 
     // Sidan ritar samma rader överst: under `md:` är klockan bara en länk
     // hit, så utan dem hade en inbjudan inte synts alls på mobilen.
     expect($sida)->toContain('page.props.pendingInvitations')
-        ->and($sida)->toContain("t('inbox.invitation.received'")
-        ->and($sida)->toContain(':href="invitation.url"')
+        ->and($sida)->toContain('<PendingInvitationRow')
         ->and($sida)->toContain('pendingInvitations.value.length === 0');
+
+    // Ingen av ytorna har kvar sin inline-rad: meningen och länken bor i
+    // PendingInvitationRow. Inbjudningarna och notiserna står i EN lista, med
+    // inbjudningarna först.
+    expect($panel)->not->toContain("t('inbox.invitation.received'");
+    expect($sida)->not->toContain("t('inbox.invitation.received'");
+
+    expect(substr_count($panel, '<ul'))->toBe(1)
+        ->and(substr_count($sida, '<ul'))->toBe(1)
+        ->and(preg_match('/<PendingInvitationRow.*<NotificationRow/s', $panel))->toBe(1)
+        ->and(preg_match('/<PendingInvitationRow.*<NotificationRow/s', $sida))->toBe(1);
 
     // Läsningen rör bara notisraderna: panelen bygger `shown` ur fetch-svaret
     // och sidan postar sina `rows`, aldrig inbjudningarna.

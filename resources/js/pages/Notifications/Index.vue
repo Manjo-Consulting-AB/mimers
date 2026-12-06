@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import AppHero from '../../components/AppHero.vue';
 import NotificationRow from '../../components/NotificationRow.vue';
+import PendingInvitationRow from '../../components/PendingInvitationRow.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 defineOptions({ layout: AppLayout });
@@ -152,20 +153,17 @@ function markAll() {
         <!--
             Inbjudningarna först (issue 131): de väntar på ett svar, och
             under `md:` är den här sidan den enda ytan där de syns. Raden
-            länkar till `/invitations`, där svaret ges.
+            länkar till `/invitations`, där svaret ges. Båda slagen av rad står
+            i samma lista, så de får samma indrag och samma punktkolumn
+            (issue 2105).
         -->
-        <ul v-if="pendingInvitations.length > 0" class="flex flex-col divide-y divide-slate-200">
-            <li v-for="invitation in pendingInvitations" :key="invitation.ulid">
-                <Link
-                    :href="invitation.url"
-                    class="flex min-h-11 items-center gap-3 text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                >
-                    {{ t('inbox.invitation.received', { inviter: invitation.inviter, container: invitation.container }) }}
-                </Link>
-            </li>
-        </ul>
+        <ul v-if="pendingInvitations.length > 0 || rows.length > 0" class="flex flex-col divide-y divide-slate-200">
+            <PendingInvitationRow
+                v-for="invitation in pendingInvitations"
+                :key="invitation.ulid"
+                :invitation="invitation"
+            />
 
-        <ul v-if="rows.length > 0" class="flex flex-col divide-y divide-slate-200">
             <NotificationRow v-for="row in rows" :key="row.ulid" :notification="row" />
         </ul>
 
