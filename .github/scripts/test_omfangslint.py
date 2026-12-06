@@ -269,6 +269,28 @@ def test_falska_notislarm_ur_m69_m99_ger_inga_rader():
             assert _notisrader(f.read()) == [], nummer
 
 
+def _fixture(nummer):
+    sokvag = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", f"issue-{nummer}.md")
+    with open(sokvag, encoding="utf-8") as f:
+        return f.read()
+
+
+def test_sakerhetsloggens_handling_ar_ingen_notistyp():
+    """#2013:s Mål: `trusted_contact.added` skrivs i säkerhetsloggen, och
+    `trusted_contact.transfer_conflict` nekas med - två felkällor för linten."""
+    assert _notisrader(_fixture(2013)) == []
+
+
+def test_nekas_med_och_4xx_ar_felkoder_ingen_notistyp():
+    """#2011:s Mål: inloggning nekas med `auth.account_closed`, och
+    säkerhetsloggen får `account.deceased_confirmed`."""
+    assert _notisrader(_fixture(2011)) == []
+    for rad in ("inloggning nekas med `auth.account_closed`",
+                "the call is denied with `auth.account_closed`",
+                "svaret ger 403 `auth.account_closed`"):
+        assert l.FELKODSRAD.search(rad), rad
+
+
 def test_agent_example_utan_ratt_notisfil_ger_fortfarande_rad():
     rader = _notisrader(NOTISTYP_KROPP)
     assert any("NotificationTarget.php" in rad for rad in rader), rader
@@ -445,6 +467,41 @@ def test_rapporten_undantar_out_of_scope_vid_blandade_fynd():
 
 
 # =====================================================================
+# Stoppet i läget fast (M124)
+# =====================================================================
+
+def test_stoppar_pa_out_of_scope_i_fast_lage():
+    mekaniska = [f"- `x` {l.OUT_OF_SCOPE_MARKOR} (docs/**)"]
+    assert l.stoppar("### blast_radius\n\ncontained\n", mekaniska, "fast")
+
+
+def test_stoppar_pa_ny_notistyp_i_fast_lage():
+    mekaniska, _, _, lage = _analys(NOTISTYP_KROPP)
+    assert mekaniska and lage == "fast", (mekaniska, lage)
+    assert l.stoppar(NOTISTYP_KROPP, mekaniska, lage), mekaniska
+
+
+def test_stoppar_pa_cross_module_i_fast_lage():
+    assert l.stoppar("### blast_radius\n\ncross-module\n", [], "fast")
+
+
+def test_stoppar_inte_i_sparad_lage():
+    kropp = "### blast_radius\n\ncross-module\n"
+    mekaniska = [f"- `x` {l.OUT_OF_SCOPE_MARKOR} (docs/**)"]
+    assert l.stoppar(kropp, mekaniska, o.OMFANGSLAGE_SPARAD) is None
+
+
+def test_stoppar_inte_utan_fynd_i_fast_lage():
+    assert l.stoppar("### blast_radius\n\ncontained\n", [], "fast") is None
+
+
+def test_modellfynd_stoppar_aldrig():
+    rad = ("- `app/Http/Controllers/ItemController.php` verkar bära en `Klart när`-punkt "
+           "men matchar ingen glob i `In scope`")
+    assert l.stoppar("### blast_radius\n\ncontained\n", [rad], "fast") is None
+
+
+# =====================================================================
 # Läslistan
 # =====================================================================
 
@@ -560,15 +617,28 @@ def test_vaktprov_som_laser_hela_katalogen_pekas_ut():
     filer = {"tests/Feature/GTest.php": "foreach (File::allFiles(resource_path('js')) as $f) {}",
              "tests/Feature/ATest.php": "File::allFiles(app_path())"}
     with _prov_rot(filer) as rot:
-        rader = l.foljande_prov(["resources/js/components/CostTable.vue"], rot)
-    assert len(rader) == 1 and "tests/Feature/GTest.php" in rader[0] and "vaktprov" in rader[0], rader
+        vakter = l.vaktprov(["resources/js/components/CostTable.vue"], rot)
+    assert vakter == ["tests/Feature/GTest.php"], vakter
+
+
+def test_vaktproven_skrivs_pa_en_rad_med_antalet_och_filnamnen():
+    """M119: tio till tjugo rader vaktprov dränkte signalen. Filnamnen står
+    utan sökväg, antalet först."""
+    filer = {"tests/Feature/GTest.php": "File::allFiles(resource_path('js'))",
+             "tests/Feature/ATest.php": "File::allFiles(resource_path('js'))"}
+    with _prov_rot(filer) as rot:
+        vakter = l.vaktprov(["resources/js/components/X.vue"], rot)
+        text = l.rapport([], [], "fast", None, None, vakter)
+    assert "- 2 vaktprov läser hela kataloger i rutan som text: " \
+           "ATest.php, GTest.php — kör dem riktat före hela sviten" in text, text
+    assert "tests/Feature" not in text, text
 
 
 def test_vaktprov_i_rutan_eller_utan_traff_ger_ingen_rad():
     filer = {"tests/Feature/GTest.php": "File::allFiles(resource_path('js'))"}
     with _prov_rot(filer) as rot:
-        assert l.foljande_prov(["resources/js/X.vue", "tests/Feature/GTest.php"], rot) == []
-        assert l.foljande_prov(["app/Models/X.php", "lang/en/ui.php"], rot) == []
+        assert l.vaktprov(["resources/js/X.vue", "tests/Feature/GTest.php"], rot) == []
+        assert l.vaktprov(["app/Models/X.php", "lang/en/ui.php"], rot) == []
 
 
 def test_prov_som_namnger_filen_far_inte_ocksa_vaktrad():
@@ -576,12 +646,13 @@ def test_prov_som_namnger_filen_far_inte_ocksa_vaktrad():
              "File::get(resource_path('js/components/X.vue')); File::allFiles(resource_path('js'))"}
     with _prov_rot(filer) as rot:
         assert len(l.foljande_prov(["resources/js/components/X.vue"], rot)) == 1
+        assert l.vaktprov(["resources/js/components/X.vue"], rot) == []
 
 
 def test_costtable_ger_vaktrad_for_genomgang_och_ikoner():
-    rader = "\n".join(l.foljande_prov(["resources/js/components/CostTable.vue"], ROT))
-    assert "tests/Feature/Frontend/GenomgangTest.php" in rader, rader
-    assert "tests/Feature/Frontend/IkonerTest.php" in rader, rader
+    rader = "\n".join(l.vaktprov(["resources/js/components/CostTable.vue"], ROT))
+    assert "GenomgangTest.php" in rader, rader
+    assert "IkonerTest.php" in rader, rader
 
 
 def test_vaktprov_andrar_inte_avslutningskoden():

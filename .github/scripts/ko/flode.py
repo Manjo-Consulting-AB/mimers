@@ -77,8 +77,9 @@ def issue_for_pr(pr):
 # --- byggfasen -----------------------------------------------------------
 
 def omfangsnotis(issue, wt, byggare):
-    """Omfångslinten före bygget. Upplysning, aldrig ett stopp: allt fel här
-    ger tom notis."""
+    """Omfångslinten före bygget. Returnerar (text, skäl): kommentaren att
+    posta (eller "") och skälet som stoppar bygget i läget `fast` (eller None).
+    Ett fel här ger ("", None) — linten får aldrig stoppa kön av misstag."""
     try:
         mekaniska, fraga, innanfor, lage = omfangslint.analysera(issue["kropp"], wt)
         modellfynd = []
@@ -91,19 +92,18 @@ def omfangsnotis(issue, wt, byggare):
                 utanfor=omfangslint.o.globbar(omfangslint.o.avsnitt(issue["kropp"], "Out of scope")))
         text = omfangslint.rapport(mekaniska, modellfynd, lage,
                                    omfangslint.lasfynd(issue["kropp"], wt),
-                                   omfangslint.foljande_prov(innanfor, wt))
+                                   omfangslint.foljande_prov(innanfor, wt),
+                                   omfangslint.vaktprov(innanfor, wt))
+        skal = omfangslint.stoppar(issue["kropp"], mekaniska, lage)
     except Exception as e:
         print(f"  ⚠ omfångslinten föll: {e}")
-        return ""
-    if not text:
-        return ""
-    gh.kommentera(issue["nummer"], f"{NOTISMARKOR}\n{text}")
-    return f"\n\n=== OMFÅNGSLINTEN (upplysning; rutan är fortfarande bindande) ===\n{text}"
+        return "", None
+    return text or "", skal
 
 
 def bygg(issue, wt, byggare, gren):
     """Bygger issuen och öppnar PR:en. Returnerar PR-numret, eller None när
-    bygget stannade (Tony, röd main, issuen stängd)."""
+    bygget stannade (Tony, röd main, issuen stängd, omfångslinten i `fast`)."""
     n = issue["nummer"]
     if not agent.usage_ok():
         raise Paus("usage-fönstret")
@@ -112,7 +112,21 @@ def bygg(issue, wt, byggare, gren):
         raise Paus("peak hours")
     gh.satt_etikett(n, IN_PROGRESS)
     notis(f"🚀 Påbörjar #{n} '{issue['titel']}' med {NAMN[byggare]}.")
-    notisen = omfangsnotis(issue, wt, byggare)
+    text, skal = omfangsnotis(issue, wt, byggare)
+    notisen = ""
+    if skal:
+        text = (
+            (f"{text}\n\n" if text else f"{omfangslint.RUBRIK}\n\n")
+            + f"**Kön stoppar i läget `fast`:** {skal}.\n\n"
+            "Rätta rutan eller sätt läget till `spårad`, och ta sedan bort `needs-human`."
+        )
+    if text:
+        gh.kommentera(n, f"{NOTISMARKOR}\n{text}")
+        notisen = f"\n\n=== OMFÅNGSLINTEN (upplysning; rutan är fortfarande bindande) ===\n{text}"
+    if skal:
+        gh.satt_etikett(n, NEEDS_HUMAN)
+        gh.ta_bort_etikett(n, IN_PROGRESS)
+        return None
     bas = git.bas(wt)
     fel, bas_provad, text, modell = "", False, "", byggare
     fallna = []  # (nr, modell, led, felrad) till PR-kroppens ## Byggförsök
