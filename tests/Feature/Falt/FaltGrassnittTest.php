@@ -370,6 +370,55 @@ it('formaterar ett tal utan tusentalsavgränsare och utan att tappa decimaler', 
     expect(preg_match('/[0-9][\s\x{00A0}\x{202F}.][0-9]/u', $svar['sv']))->toBe(0);
 });
 
+it('skriver talfältets värde utan serverns nollor i slutet', function () {
+    $svar = json_decode(faltGrassnittNode(
+        'process.stdout.write(JSON.stringify({'
+        .'heltal: m.numberInputValue("763.000000"),'
+        .'decimal: m.numberInputValue("763.500000"),'
+        .'negativt: m.numberInputValue("-12.000000"),'
+        .'noll: m.numberInputValue("0.000000"),'
+        .'tomt: m.numberInputValue(null),'
+        .'stort: m.numberInputValue("12345678901234.000001"),'
+        .'orort: m.numberInputValue("inte-ett-tal")'
+        .'}));',
+    ), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($svar['heltal'])->toBe('763')
+        ->and($svar['decimal'])->toBe('763.5')
+        ->and($svar['negativt'])->toBe('-12')
+        ->and($svar['noll'])->toBe('0')
+        ->and($svar['tomt'])->toBe('')
+        // DECIMAL(20,6) ryms inte i en Number; siffrorna läses aldrig som ett
+        // flyttal, och de sex decimalerna överlever när de bär värde.
+        ->and($svar['stort'])->toBe('12345678901234.000001')
+        ->and($svar['orort'])->toBe('inte-ett-tal');
+});
+
+it('ger formuläret talfältets rättade värde och de andra typerna som förut', function () {
+    $svar = json_decode(faltGrassnittNode(
+        'process.stdout.write(JSON.stringify({'
+        .'number: m.initialFieldValue({ type: "number", value: "763.000000" }),'
+        .'text: m.initialFieldValue({ type: "text", value: "Red" }),'
+        .'date: m.initialFieldValue({ type: "date", value: "2024-05-17" }),'
+        .'boolean: m.initialFieldValue({ type: "boolean", value: true }),'
+        .'tomt: m.initialFieldValue({ type: "number", value: null })'
+        .'}));',
+    ), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($svar['number'])->toBe('763')
+        ->and($svar['text'])->toBe('Red')
+        ->and($svar['date'])->toBe('2024-05-17')
+        ->and($svar['boolean'])->toBeTrue()
+        ->and($svar['tomt'])->toBe('');
+
+    // Seriedialogens befintliga värde går genom samma funktion: `ItemFieldPoint`
+    // castar `value` som decimal:6, och formuläret ska visa talet utan nollorna.
+    $dialog = faltGrassnittKod('components/fields/FieldSeriesValueDialog.vue');
+
+    expect($dialog)->toContain('numberInputValue,')
+        ->toContain('form.value = numberInputValue(props.point?.value');
+});
+
 it('ger datumfältet en datumväljare och talfältet bara tal', function () {
     $svar = json_decode(faltGrassnittNode(
         'process.stdout.write(JSON.stringify({'

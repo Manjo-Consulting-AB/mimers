@@ -6,6 +6,7 @@ import UiButton from '../UiButton.vue';
 import UiInput from '../UiInput.vue';
 import {
     dateTimeInputValue,
+    numberInputValue,
     replacesExistingPoint,
     seriesSaveBody,
 } from './fieldPresentation.js';
@@ -120,7 +121,7 @@ watch(
                 ? dateTimeInputValue(new Date(), props.timezone)
                 : dateTimeInputValue(props.point.at, props.timezone);
             initialAt.value = form.at;
-            form.value = props.point?.value ?? '';
+            form.value = numberInputValue(props.point?.value ?? '');
             form.note = props.point?.note ?? '';
 
             await nextTick();
