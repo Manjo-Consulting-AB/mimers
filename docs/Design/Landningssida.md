@@ -1,0 +1,281 @@
+# Mimers – designbrief för landningssidan
+
+**Status:** Underlag för design och implementation  
+**Målgrupp:** Privatpersoner  
+**Primärt språk:** Engelska  
+**Primärt mål:** Få besökaren att förstå Mimers värde och starta ett konto  
+**CTA:** Get started for free  
+**Positionering:** A place for everything that matters.
+
+## 1. Strategisk riktning
+
+Mimers ska beskrivas som en plats där användaren samlar och organiserar information kopplad till sådant som är viktigt: saker man äger, använder, underhåller, planerar eller vill bevara.
+
+Mimers ska inte positioneras som molnlagring, en generell anteckningsapp eller en branschspecifik lösning för exempelvis båtägare.
+
+### Kärnbudskap
+
+**A place for everything that matters.**
+
+Det emotionella huvudbudskapet ska kompletteras med en konkret beskrivning av vad produkten gör. H1 och den konkreta H2:an ska båda ha tydlig visuell tyngd. H2 får inte behandlas som en diskret grå underrubrik.
+
+### Konkurrensfördelar som ska synas
+
+1. **Information connected to things, not just documents.** Strukturerade objekt, fält och information som kan användas i sammanhang.
+2. **Time and reminders.** Mimers hjälper användaren att komma ihåg vad som behöver göras och när.
+3. **Controlled sharing.** Användaren kan dela med andra med avgränsade behörigheter.
+4. **Records that go with an object.** Vid ägarbyte kan objekt, dokument, scheman och fält följa med. Versionshistorik och agentregler följer inte med.
+
+## 2. Sidstruktur och färdig engelsk copy
+
+Varje sektion ska hållas kort: en tydlig rubrik, högst två korta meningar och en relevant bild, skärmbild eller produktdemonstration. Undvik långa funktionslistor. Variera layouten så att sidan får rytm, särskilt i sektion 5 och 6.
+
+### 01 – Hero
+
+**Eyebrow:** A PLACE FOR EVERYTHING THAT MATTERS
+
+**H1:** A place for everything that matters.
+
+**H2:** Keep track of what you own, what it needs and everything that goes with it.
+
+**Body:** Bring together documents, costs, service records and tasks for your home, vehicles, equipment and more. Mimers keeps the details organised and reminds you before anything is due.
+
+**Primary CTA:** Get started for free  
+**Secondary CTA:** See how it works
+
+**Visuellt:** En bred, neutral och licensierad livsstilsbild eller en delad hero med verklig produktvy. Undvik att låta en viss kategori, särskilt båtar, dominera. H2 ska vara visuellt nästan lika stark som H1.
+
+**Skärmbild behövs:** En liten men tydlig verklig produktvy som visar flera typer av containrar/objekt, om layouten använder delad hero.
+
+### 02 – Use cases
+
+**H2:** What matters to you?  
+**Intro:** Explore how Mimers can fit into your world.
+
+**Valbara områden:**
+- Boat
+- Home
+- Vehicles
+- Summer house
+- Projects
+- Something else
+
+Korten ska vara sammanhang/användningsområden, inte funktionskategorier. Vid klick expanderar ett innehåll direkt under korten. Visa ett område åt gången; klick på valt kort stänger det. På mobil ska valen fungera som horisontellt scrollbara chips eller kort.
+
+**Expanderat innehåll – copy-mall:**
+- Rubrik: Everything about your [home/boat/vehicle/project]. In one place.
+- Text: Keep the documents, details, costs, schedules and records related to it together.
+- Länk: Discover Mimers for your [use case] →
+
+Varje användningsområde får en egen landningssida senare. På startsidan ska den expanderade panelen vara kort och visa ett konkret scenario.
+
+**Bildbehov:** En licensierad bild per användningsområde eller egna bilder. Inga bilder får hämtas från andra webbplatser utan verifierade rättigheter. Undvik identifierbara produkt-/båtmodeller om rättigheterna är oklara.
+
+### 03 – Reminders and time
+
+**H2:** Never lose track of what needs attention.
+
+**Body:** Mimers connects tasks and schedules to the things they belong to. Get reminders before maintenance, renewals and other important dates are due.
+
+**Visuellt:** En enkel, verklighetsnära tidslinje eller kalender-/uppgiftsvy med tydliga exempel, exempelvis kommande underhåll och förnyelser. Exempeldata i mockup ska tydligt vara demonstrationsdata, inte verkliga kunduppgifter.
+
+**Skärmbild behövs:** En riktig vy som visar uppgifter, scheman, förfallodatum och påminnelser. Visa bara beteenden som finns i produkten.
+
+### 04 – Product overview
+
+**H2:** Everything connected.
+
+**Body:** Organise the things you own with documents, structured details, costs, tasks and records in one place. Mimers gives each item its own context, so information is useful when you need it.
+
+**Visuellt:** En verklig produktbild med flera olika containrar, exempelvis home, boat, vehicle och project. Produktens bredd ska framgå utan att sidan ser ut som en funktionskatalog.
+
+**Skärmbild behövs:** Dashboard/containeröversikt med flera olika typer av containrar samt en detaljvy av ett item. Använd verkliga UI-komponenter, inte en påhittad dashboard.
+
+### 05 – Sharing and permissions
+
+**H2:** Share without losing control.
+
+**Body:** Give family members, service professionals or other people access to the information they need. You decide what each person can see and do.
+
+**Visuellt:** Visa två kolumner eller en delad komposition: text på ena sidan, verklig delnings-/behörighetsvy på den andra. Sektion 6 ska byta sida för att skapa visuell rytm.
+
+**Skärmbild behövs:** En verklig vy för inbjudningar och behörighetsnivåer. Påstå inte att en mottagare kan utföra handlingar som dennes roll inte tillåter.
+
+### 06 – Ownership transfer
+
+**H2:** When it changes hands, its records go with it.
+
+**Body:** When an item changes owner, its items, documents, schedules and structured details can go with it. The new owner can continue with the information that belongs to the item.
+
+**Visuellt:** Illustrera en överlämning mellan tidigare och ny ägare. Undvik att kalla detta “complete history” eller antyda att versionshistorik och agentregler överförs.
+
+**Viktig planbegränsning:** Ägarbyte är en Pro-funktion. Ange detta tydligt i anslutning till länken/CTA eller med en diskret Pro-markering.
+
+**Möjlig fördel att lyfta:** A new customer receiving an ownership transfer gets 12 months of Pro. Visa bara erbjudandet om villkoren och betalningsflödet är aktiva och verifierade vid publicering.
+
+**Skärmbild behövs:** Verkligt ägarbytesflöde och/eller vy för överförd container. Säkerställ att bilden inte antyder att versionshistorik eller agentregler följer med.
+
+### 07 – AI assistants and agents
+
+**H2:** Make your information work for you.
+
+**Body:** Connect AI assistants such as Claude to the Mimers information you choose to share. Access is off by default, is enabled per container and stays within the permissions you grant.
+
+**Supporting copy:** Agents can never have more access than you do. They cannot export your data or initiate an ownership transfer.
+
+**Visuellt:** En konkret demonstration av en agent som arbetar med information från en container och återrapporterar resultatet. AI ska vara en kompletterande möjlighet, inte sidans huvudbudskap eller största visuella sektion.
+
+**Planbegränsning:** Åtkomst till någon annans container via agent kräver Pro på båda sidor. Kommunicera inte agentåtkomst som obegränsat eller generellt gratis.
+
+**Skärmbild/video behövs:** Ett verkligt arbetsflöde som visar aktivering per container, behörighetskontroll och agentens resultat. Visa inte enbart en generisk AI-chatt. Nämn MCP om det hjälper en tekniskt kunnig målgrupp, men låt inte protokollnamnet bära huvudbudskapet.
+
+### 08 – Trust, privacy and control
+
+**H2:** Your information. Your control.
+
+**Body:** Your data is stored in the EU, and you can export your information. Your content is not used to train AI models or analysed for advertising or profiling.
+
+**Förtroendepunkter:**
+- Stored in Sweden and France.
+- Export your information, including on the Free plan.
+- Your content is not used for AI training.
+- No advertising or profiling based on your content.
+- Access is controlled through permissions.
+
+**Länkar:** Security (/security), Privacy (/privacy), Subprocessors (/subprocessors).
+
+**Visuellt:** En ren, saklig sektion med få ikoner eller kort. Undvik obestyrkta certifieringsmärken eller formuleringar som antyder certifiering som inte finns.
+
+### 09 – Pricing
+
+**H2:** Simple pricing.
+
+**Body:** Start with the essentials and choose more room and capabilities as your needs grow.
+
+Visa Free, Pro och Pro+ med aktuella priser och tydliga skillnader. Använd pris- och planinformation från den godkända pris-/checkout-konfigurationen; hårdkoda inte belopp i denna brief.
+
+**Free-planens innehåll ska framgå tydligt:**
+- 1 container
+- 1 GB storage
+- 10 MB maximum file size
+- 1 shared user
+- Reminders
+- ICS
+- Data export
+
+Pro och Pro+ ska visa relevanta gränser och funktioner, bland annat ägarbyte där det hör hemma. Visa grundarpriset enligt gällande kommersiella villkor och märk det tydligt så att det inte kan förväxlas med ordinarie pris.
+
+**CTA:** Get started for free
+
+### 10 – Final CTA
+
+**H2:** Keep what matters.
+
+**Body:** Bring your important information together and make it easier to keep track of what needs attention.
+
+**CTA:** Get started for free
+
+**Visuellt:** Lugn, neutral bild eller ren typografisk avslutning. Ingen särskild bransch ska dominera.
+
+## 3. Navigering
+
+Rekommenderad primärmeny:
+- Use cases
+- Product
+- AI
+- Pricing
+- Log in
+- Get started
+
+Håll navigeringen kort. Use cases kan öppna en meny eller leda till sektionen. Säkerhet och juridiska sidor placeras i sidfoten.
+
+## 4. Visuell riktning
+
+- Editorial & timeless med inslag av modern SaaS.
+- Varm, neutral bas med skogsgrönt som signalfärg.
+- Serif för stora rubriker; befintlig produkttypsnitt/komponenttypografi för UI och brödtext.
+- Generöst med luft och tydlig typografisk hierarki.
+- Riktiga produktbilder prioriteras i produktsektionerna.
+- Licensierade eller egna fotografier används för användningsområden och stämningsbilder.
+- Undvik att göra båtar, hem eller någon annan enskild kategori till sidans visuella huvudtema.
+- Sektion 5 och 6 ska ha ett gemensamt visuellt mönster med växlande bild-/textplacering.
+- AI-sektionen ska vara tydlig men visuellt mindre dominerande än produktens grundfunktioner.
+
+## 5. Video och rörelse
+
+Använd inte videoknappar eller tidsangivelser förrän motsvarande material finns producerat. Om film inte finns vid första publicering används en verklig skärmbild eller en kort, loopad MP4/GIF som visar ett verifierat arbetsflöde.
+
+Föreslaget material:
+- En kort produktöversikt för sektion 4.
+- En separat agentdemonstration för sektion 7.
+
+Det är bättre med en välgjord produktbild än en tom videoplatshållare.
+
+## 6. Bild- och skärmbildslista
+
+**Fotografier som systemägaren levererar:**
+- Neutral hero-bild.
+- Boat.
+- Home.
+- Vehicles.
+- Summer house.
+- Projects / Something else.
+- Eventuell bild för ägarbytessektionen.
+
+**Skärmbilder som behöver tas från faktisk Mimers-miljö:**
+- Containeröversikt med flera olika containertyper.
+- Item-detalj med strukturerade fält och dokument.
+- Uppgifter/scheman/påminnelser.
+- Delning och behörigheter.
+- Ägarbytesflöde.
+- Agentaktivering per container och agentresultat.
+- Eventuellt export-/säkerhetsrelaterad vy.
+
+Alla skärmbilder ska använda demonstrationsdata utan verkliga personuppgifter, privata dokument eller identifierande kundinformation.
+
+## 7. Sakpåståenden och publiceringskontroll
+
+Följande ska verifieras mot aktuell produkt och konfiguration före publicering:
+- Planbegränsningar och priser för Free, Pro och Pro+.
+- Ägarbyte är Pro och vilka data som överförs.
+- Erbjudandet om 12 månaders Pro till ny kund efter ägarbyte och dess villkor.
+- Påminnelser och schemabeteende.
+- Delningsbehörigheter.
+- Agentåtkomst, avstängd standardinställning, containeraktivering och begränsningar.
+- Pro-kravet för agentåtkomst till någon annans container på båda sidor.
+- EU-lagring i Sverige och Frankrike.
+- Export i Free-planen.
+- Att innehåll inte används för AI-träning eller reklam/profilering.
+- Att /security, /privacy och /subprocessors är publicerade och uppdaterade.
+
+Marknadsför inte funktioner eller säkerhetsnivåer utöver vad implementationen och godkända beslut stöder.
+
+## 8. UX, responsivitet och tillgänglighet
+
+- Högst två korta meningar per sektion, utöver rubrik och CTA.
+- Tydlig kontrast mellan text och bakgrund; följ WCAG-kontrastkrav.
+- H1 och hero-H2 ska båda ha tydlig visuell tyngd.
+- Mobil: användningsområden ska vara horisontellt scrollbara och tydligt visa att fler val finns.
+- Expanderat användningsområde ska fungera med tangentbord och skärmläsare, ha korrekt knappsemantik och synlig fokusmarkering.
+- Animationer ska vara diskreta och respektera reduced motion.
+- Undvik layoutskiften när bilder och expanderat innehåll laddas.
+- CTA ska vara tydlig och konsekvent genom sidan.
+
+## 9. Viktiga avgränsningar
+
+- Landningssidan riktar sig primärt till privatpersoner. Separata sidor för varv, mäklare och andra professionella målgrupper kan tillkomma senare.
+- Engelska är första språkversionen.
+- Inga externa bilder får användas utan verifierade användningsrättigheter.
+- Inga generiska AI-genererade produktgränssnitt får presenteras som riktiga skärmbilder.
+- Undvik att beskriva Mimers som en molnlagringstjänst.
+- Undvik att beskriva överförd information som fullständig versionshistorik.
+- AI är en kompletterande fördel, inte huvudpositioneringen.
+
+## 10. Föreslagen implementation
+
+1. Bekräfta aktuella plan-/prisdata och publicerade säkerhets-/juridiksidor.
+2. Ta fram riktiga skärmbilder enligt listan i avsnitt 6.
+3. Bygg sidan med befintliga designtokens och komponenter i Laravel-appen.
+4. Implementera expanderbara use-case-kort och mobilbeteendet.
+5. Lägg in fotografier när systemägaren levererat material med rättigheter.
+6. Granska alla produktpåståenden, planbegränsningar, CTA-länkar, kontrast och mobilflöden före publicering.
