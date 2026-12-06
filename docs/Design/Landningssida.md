@@ -53,9 +53,9 @@ Varje sektion ska hållas kort: en tydlig rubrik, högst två korta meningar och
 **Intro:** Explore how Mimers can fit into your world.
 
 **Valbara områden:**
-- Boat
 - Home
 - Vehicles
+- Boat
 - Summer house
 - Projects
 - Something else
@@ -109,7 +109,7 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 Det som byter ägare är hela containern (båten, bilen, huset), inte ett enskilt item. Säljaren kan välja att behålla vissa items, och versionshistorik och agentregler följer inte med ([[ADR-0088 Versionshistorik för items]], [[Konton och åtkomst]] § ownership_transfer).
 
-**Visuellt:** Illustrera en överlämning mellan tidigare och ny ägare. Undvik att kalla detta “complete history” eller antyda att versionshistorik och agentregler överförs.
+**Visuellt:** Illustrera en överlämning mellan tidigare och ny ägare. Undvik att kalla detta “complete history” eller antyda att versionshistorik och agentregler överförs. *Records* i rubriken betyder dokument, scheman, fält, kostnader och serviceposter; varken bild, brödtext eller fotnot får antyda att varje ändring eller tidigare version följer med.
 
 **Viktig planbegränsning:** Ägarbyte är en Pro-funktion. Ange detta tydligt i anslutning till länken/CTA eller med en diskret Pro-markering.
 
@@ -127,7 +127,7 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 
 **Body:** Connect AI assistants such as Claude to the Mimers information you choose to share. Access is off by default, is enabled per container and stays within the permissions you grant.
 
-**Supporting copy:** Agents can never have more access than you do. Everything an assistant does is logged as its own action, and can be undone. Assistants cannot export your data or transfer ownership.
+**Supporting copy:** Agents can never have more access than you do. Everything an assistant does is logged as its own action, and anything it deletes can be restored. Assistants cannot export your data or transfer ownership.
 
 **Mikrotext:** Included in Pro and Pro+.
 
@@ -135,7 +135,7 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 
 **Planbegränsning (Tony 2026-12-06):** Agentåtkomst ingår bara i Pro och Pro+, inte i Free. Åtkomst till någon annans container via agent kräver Pro på båda sidor ([[ADR-0087 MCP-server för agenter]]).
 
-**Skriv inte** att varje agenthandling syns i itemets historik. Den loggas som agentens egen handling och kan ångras, vilket är det som står i copyn.
+**Skriv inte** att varje agenthandling syns i itemets historik. Den loggas som agentens egen handling. Skriv inte heller att allt en agent gör kan ångras: det som garanteras är att det agenten raderat hamnar i papperskorgen, att agenten aldrig får tömma den och att allt från ett tillfälle kan återställas på en gång ([[ADR-0087 MCP-server för agenter]] Riktning 8).
 
 **Skärmbild/video behövs:** Ett verkligt arbetsflöde som visar aktivering per container, behörighetskontroll och agentens resultat. Visa inte enbart en generisk AI-chatt. Nämn MCP om det hjälper en tekniskt kunnig målgrupp, men låt inte protokollnamnet bära huvudbudskapet.
 
@@ -213,12 +213,12 @@ Paddle är merchant of record ([[ADR-0014 Prismodell]]) och granskar domänen in
 Rekommenderad primärmeny:
 - Use cases
 - Product
-- AI
+- Security
 - Pricing
 - Log in
 - Get started
 
-Håll navigeringen kort. Use cases kan öppna en meny eller leda till sektionen. Säkerhet och juridiska sidor placeras i sidfoten.
+Håll navigeringen kort. Use cases kan öppna en meny eller leda till sektionen. Security leder till `/security`; förtroende väger tyngre i köpbeslutet än AI, som har sin egen sektion på sidan men ingen menylänk. Juridiska sidor placeras i sidfoten.
 
 ## 4. Visuell riktning
 
@@ -246,9 +246,9 @@ Det är bättre med en välgjord produktbild än en tom videoplatshållare.
 
 **Fotografier som systemägaren levererar:**
 - Neutral hero-bild.
-- Boat.
 - Home.
 - Vehicles.
+- Boat.
 - Summer house.
 - Projects / Something else.
 - Eventuell bild för ägarbytessektionen.
