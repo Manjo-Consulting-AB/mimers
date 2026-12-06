@@ -61,8 +61,8 @@ it('renderar Help med nio kategorier och ankarkartan för en gäst och en inlogg
         // De gamla adresserna: en fråga och en kategori, ur kartan.
         ->where('anchors.how-do-i-share-a-container', '/help/sharing#how-do-i-share-a-container')
         ->where('anchors.sharing', '/help/sharing')
-        // En post för varje artikel (69) och varje kategori (9).
-        ->has('anchors', 78);
+        // En post för varje artikel (70) och varje kategori (9).
+        ->has('anchors', 79);
 
     get('/help')->assertOk()->assertInertia($kontroll);
     actingAs(User::factory()->create())->get('/help')->assertOk()->assertInertia($kontroll);
@@ -142,8 +142,8 @@ it('tar bort script och javascript-länkar ur markdown', function () {
     expect($html)->not->toContain('javascript:');
 });
 
-it('har 69 artikelfiler och inget kvar av de gamla kategorifilerna', function () {
-    expect(glob(lang_path('en/help/articles/*.md')))->toHaveCount(69);
+it('har 70 artikelfiler och inget kvar av de gamla kategorifilerna', function () {
+    expect(glob(lang_path('en/help/articles/*.md')))->toHaveCount(70);
     expect(glob(lang_path('en/help/*.md')))->toBe([]);
     expect(is_file(lang_path('en/help/categories.yaml')))->toBeTrue();
     expect(is_file(lang_path('en/help/synonyms.yaml')))->toBeTrue();
@@ -163,7 +163,7 @@ it('har 69 artikelfiler och inget kvar av de gamla kategorifilerna', function ()
 it('låter varje artikel-id vara Str::slug av titeln', function () {
     $artiklar = (new HelpLibrary)->catalog('en')->articles();
 
-    expect($artiklar)->toHaveCount(69);
+    expect($artiklar)->toHaveCount(70);
 
     // Undantag: titeln på kostnadsartikeln utvidgades (ADR-0102) men id:t
     // står kvar så att länkarna inte går sönder.
@@ -203,6 +203,7 @@ it('har exakt de gamla ankarna som artikel-id:n', function () {
         'can-i-keep-track-of-what-ive-lent-out',
         'can-i-record-what-things-cost',
         'i-deleted-something-by-mistake-can-i-get-it-back',
+        'what-image-works-best-as-a-container-cover',
         'what-is-the-inbox',
         'do-tasks-always-have-to-be-linked-to-an-item',
         'how-do-i-set-up-recurring-maintenance',

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, useId } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
+import HelpLink from './HelpLink.vue';
 import ImageCropEditor from './ImageCropEditor.vue';
 import UiSheet from './UiSheet.vue';
 import UiIcon from './UiIcon.vue';
@@ -54,6 +55,12 @@ import { useTranslations } from '../composables/useTranslations.js';
  * annars hennes eget första konto. Arket har fortfarande TRE rader — kontot är
  * inget val någon gör här, och raden syns därför inte. Servern prövar
  * medlemskapet och nekar ett konto användaren inte är medlem i.
+ *
+ * **Hjälplänken står mellan valen och utsnittet** (issue 2109). Frågan om
+ * vilken bild som passar som containerns bild besvaras i en artikel, och arket
+ * är platsen där valet görs. Det blir EN länk och inte paret för telefon och
+ * skrivbord som sidorna har: arket är redan smalt, och etiketten får plats.
+ * Inga nya nycklar i `lang/en/ui.php` — `HelpLink` bär sitt eget ord.
  *
  * **Redigeraren för utsnittet ligger i arket** (issue 683 § Beslut 3 och
  * issue 433 · [[ADR-0090 Dashboardens hjälte]] § 4–5), efter *Ta bort bilden*
@@ -287,6 +294,12 @@ function saveCrop(crop) {
 
             {{ t('container.cover.remove') }}
         </button>
+
+        <!--
+            Länken till artikeln om vilken bild som passar (issue 2109): mellan
+            valen och utsnittet, där frågan dyker upp.
+        -->
+        <HelpLink context="container.cover" class="mt-2" />
 
         <!--
             Utsnittet (issue 683 § Beslut 3 och issue 433 · [[ADR-0090
