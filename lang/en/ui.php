@@ -2235,7 +2235,7 @@ return [
     // § 10. Transaktionellt och går inte att stänga av.
     'new_sign_in' => [
         'subject' => 'New sign-in to Mimers',
-        'line' => 'Someone signed in to your Mimers account from a device we have not seen in the last 12 months.',
+        'line' => 'Someone signed in to your Mimers account from a browser we have not seen in the last 12 months.',
         'time' => 'Time (UTC): :time',
         'device' => 'Device: :device',
         'group' => 'IP group: :group',

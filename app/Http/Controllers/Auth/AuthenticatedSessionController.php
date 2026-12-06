@@ -11,6 +11,7 @@ use App\Models\SecurityLog;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Auth\TotpInvalidException;
 use App\Support\Auth\TotpRequiredException;
+use App\Support\Security\DeviceCookie;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -64,7 +65,7 @@ class AuthenticatedSessionController extends Controller
         ]);
     }
 
-    public function store(LoginRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn): RedirectResponse
+    public function store(LoginRequest $request, RecordSecurityEvent $recordSecurityEvent, NotifyNewSignIn $notifyNewSignIn, DeviceCookie $deviceCookie): RedirectResponse
     {
         try {
             $user = $request->authenticate();
@@ -100,12 +101,15 @@ class AuthenticatedSessionController extends Controller
         // efter att sessionen faktiskt är upprättad — en rad som beskriver en
         // inloggning som inte blev av vore sämre än ingen rad. Ingen
         // e-postadress och inget lösenord följer med, bara användaren och
-        // pseudonymen för IP-adressen.
+        // pseudonymerna för IP-adressen och webbläsarkakan (ADR-0116 § 1–2).
+        $deviceValue = $deviceCookie->ensure($request);
+
         $signIn = $recordSecurityEvent->handle(
             action: SecurityLog::ACTION_LOGIN,
             user: $user,
             ip: $request->ip(),
             userAgent: $request->userAgent(),
+            deviceKey: DeviceCookie::key($deviceValue),
         );
 
         $notifyNewSignIn->handle($user, $signIn, NotifyNewSignIn::METHOD_PASSWORD);

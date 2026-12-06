@@ -237,8 +237,9 @@ it('sammanställer en nyckel per källa, not_included och händelsen action', fu
 
 /*
  * Klart när: filen innehåller inte password_hash, totp_secret,
- * remember_token, någon token_hash, ip_group, audit-radernas meta eller
- * notisernas innehåll. Provet söker i den råa filen efter kända värden.
+ * remember_token, någon token_hash, ip_group, device_key, audit-radernas
+ * meta eller notisernas innehåll. Provet söker i den råa filen efter kända
+ * värden.
  */
 it('lämnar aldrig hemligheterna eller andras innehåll i filen', function () {
     $konto = insamlingKonto();
@@ -292,6 +293,7 @@ it('lämnar aldrig hemligheterna eller andras innehåll i filen', function () {
         'user_id' => $person->id,
         'action' => SecurityLog::ACTION_LOGIN,
         'ip_group' => $ipGrupp,
+        'device_key' => 'DEVICEKEY-MARKOR',
         'meta' => ['enhet' => 'Firefox'],
     ]);
 
@@ -335,6 +337,7 @@ it('lämnar aldrig hemligheterna eller andras innehåll i filen', function () {
         $raderingToken,
         $lösenordetsHash,
         $ipGrupp,
+        'DEVICEKEY-MARKOR',
         'AUDIT-META-MARKOR',
         'SUBJEKT-MARKOR-ABCDEFGHIJ',
         'NOTIS-INNEHALL-MARKOR',
@@ -357,8 +360,10 @@ it('lämnar aldrig hemligheterna eller andras innehåll i filen', function () {
 
     expect($hemligaNycklar)->toBeEmpty();
 
-    // Säkerhetsloggen har kvar `meta` men aldrig `ip_group`.
+    // Säkerhetsloggen har kvar `meta` men aldrig `ip_group` eller
+    // `device_key` (ADR-0116 § 7).
     expect($data['security_log'][0])->not->toHaveKey('ip_group');
+    expect($data['security_log'][0])->not->toHaveKey('device_key');
     expect($data['security_log'][0]['meta'])->toBe(['enhet' => 'Firefox']);
 
     // Händelseloggen bär bara handling, tid och agent — agenten som `ulid`

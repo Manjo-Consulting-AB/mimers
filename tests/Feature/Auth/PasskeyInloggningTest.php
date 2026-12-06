@@ -5,6 +5,7 @@ use App\Models\Passkey;
 use App\Models\SecurityLog;
 use App\Models\User;
 use App\Notifications\NewSignInNotification;
+use App\Support\Security\DeviceCookie;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use PragmaRX\Google2FA\Google2FA;
@@ -13,6 +14,7 @@ use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
+use function Pest\Laravel\withCredentials;
 
 /*
  * Issue 550 · Inloggning med passkey, se [[ADR-0105 Passkeys]] § 2,
@@ -196,6 +198,41 @@ it('skriver auth.login med sättet passkey och anropar NotifyNewSignIn', functio
     expect($rad->meta['method'])->toBe('passkey');
 
     Notification::assertSentTo($user, NewSignInNotification::class, fn ($n) => $n->method === 'passkey');
+});
+
+it('sätter enhetskakan vid inloggning med passkey', function () {
+    $enhet = inloggPasskeyEnhet();
+    $user = User::query()->findOrFail($enhet['passkey']->user_id);
+    $options = inloggPasskeyAlternativ();
+
+    $response = inloggPasskeyLogga(inloggPasskeySvar($enhet, $options))->assertOk();
+
+    $kaka = $response->getCookie(DeviceCookie::NAME);
+
+    expect($kaka)->not->toBeNull()
+        ->and($kaka->getValue())->toHaveLength(DeviceCookie::VALUE_LENGTH)
+        ->and($kaka->isHttpOnly())->toBeTrue();
+
+    $rad = SecurityLog::query()
+        ->where('user_id', $user->id)
+        ->where('action', SecurityLog::ACTION_LOGIN)
+        ->latest('id')
+        ->first();
+
+    expect($rad->device_key)->toBe(DeviceCookie::key($kaka->getValue()));
+});
+
+it('behåller ett befintligt kakvärde vid inloggning med passkey', function () {
+    $enhet = inloggPasskeyEnhet();
+    $befintlig = 'befintligt-kakvarde-1234567890123456789012';
+    $options = inloggPasskeyAlternativ();
+
+    $response = withCredentials()
+        ->withCookie(DeviceCookie::NAME, $befintlig)
+        ->postJson('/login/passkey', ['credential' => inloggPasskeySvar($enhet, $options)])
+        ->assertOk();
+
+    expect($response->getCookie(DeviceCookie::NAME)->getValue())->toBe($befintlig);
 });
 
 // --- Avvisade svar ---------------------------------------------------------

@@ -7,15 +7,25 @@ use App\Models\User;
 use App\Notifications\NewSignInNotification;
 
 /**
- * Mejlet vid inloggning från en ny enhet, se [[ADR-0104 Säkerhetslöften]]
- * § 10. Anropas EFTER att inloggningsraden skrivits (RecordSecurityEvent) och
+ * Mejlet vid inloggning från en okänd webbläsare, se [[ADR-0104
+ * Säkerhetslöften]] § 10 och [[ADR-0116 Känd webbläsare och Kom ihåg mig]]
+ * § 3. Anropas EFTER att inloggningsraden skrivits (RecordSecurityEvent) och
  * jämför mot raderna före den.
  *
- * **Ny enhet** = ingen tidigare lyckad inloggning (`auth.login` eller
- * `auth.magic_link`) för användaren med samma enhetsnamn OCH samma IP-grupp
- * de senaste tolv månaderna, säkerhetsloggens lagringstid. Finns ingen
- * tidigare inloggning alls — den första efter registreringen — skickas
- * inget.
+ * **Känd webbläsare** = en tidigare lyckad inloggning (`auth.login` eller
+ * `auth.magic_link`) för användaren de senaste tolv månaderna med samma
+ * `device_key`. `device_key` är pseudonymen för kakan `mimers_device`
+ * (App\Support\Security\DeviceCookie), så adressbyten — IPv6 med privacy
+ * extensions, mobilnät, wifi mot 4G — spelar ingen roll längre.
+ *
+ * **Reserven** gäller rader utan `device_key`, och en ny kaka som ingen
+ * tidigare rad bär: då är inloggningen känd om enhetsnamnet OCH IP-gruppen
+ * matchar en tidigare rad, som före ADR-0116. Det täcker API-token, en
+ * webbläsare som rensat sina kakor och den första inloggningen efter
+ * utrullningen.
+ *
+ * Finns ingen tidigare inloggning alls — den första efter registreringen —
+ * skickas inget.
  */
 class NotifyNewSignIn
 {
@@ -40,6 +50,13 @@ class NotifyNewSignIn
             return false;
         }
 
+        // Samma kaka räcker: webbläsaren är känd även om adressen bytts.
+        if ($current->device_key !== null
+            && (clone $previous)->where('device_key', $current->device_key)->exists()) {
+            return false;
+        }
+
+        // Reserven: rader utan kaka, och en kaka som ingen tidigare rad bär.
         $known = (clone $previous)
             ->where('device_name', $current->device_name)
             ->where('ip_group', $current->ip_group);
