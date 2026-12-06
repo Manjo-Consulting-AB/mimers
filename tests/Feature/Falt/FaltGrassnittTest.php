@@ -504,6 +504,35 @@ it('visar fälten men inte redigeringen för en läsare', function () {
         ->toContain('v-if="ordered.length > 0"');
 });
 
+/*
+ * M69 fynd 2026-11-21, fältsidan: formuläret för ett nytt fält står före
+ * listan, direkt efter antalsraden — samma flytt som kategori- och taggsidan
+ * fick (se KategorivyTest § ställer skapaformuläret före kategoriträdet). Den
+ * som kommer hit för att lägga till ett fält ska inte behöva skrolla förbi
+ * hela listan först.
+ *
+ * Jämförelsen görs på mallens egna taggar, efter `<template>`, så importrader
+ * och kommentarer inte kan peka ut något annat.
+ */
+it('ställer *Add field* före fältlistan', function () {
+    $sida = File::get(resource_path('js/pages/Containers/Fields.vue'));
+    $mall = substr($sida, (int) strpos($sida, '<template>'));
+
+    $antal = (int) strpos($mall, "t('container.fields.count'");
+    $formulär = (int) strpos($mall, '<section v-if="can.manage"');
+    $rubrik = (int) strpos($mall, "t('container.fields.create_heading')");
+    $lista = (int) strpos($mall, '<ul');
+    $tomt = (int) strpos($mall, "t('container.fields.empty')");
+
+    expect($formulär)->toBeGreaterThan(0)
+        // Direkt efter antalsraden, med *Add field* i sektionen, före både
+        // listan och tomtexten.
+        ->and($formulär)->toBeGreaterThan($antal)
+        ->and($rubrik)->toBeGreaterThan($formulär)
+        ->and($lista)->toBeGreaterThan($rubrik)
+        ->and($tomt)->toBeGreaterThan($rubrik);
+});
+
 it('byter ordningen på fälten med en PATCH', function () {
     withoutVite();
 

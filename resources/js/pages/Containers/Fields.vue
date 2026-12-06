@@ -215,27 +215,10 @@ const atLimitText = computed(() => t('container.fields.limit_reached', { limit: 
         {{ t('container.fields.count', { used: fields.length, limit }) }}
     </p>
 
-    <ul v-if="ordered.length > 0" class="mt-6 flex flex-col gap-3">
-        <FieldRow
-            v-for="field in ordered"
-            :key="field.ulid"
-            :container-ulid="container.ulid"
-            :field="field"
-            :types="types"
-            :has-values="(values[field.ulid] ?? 0) > 0"
-            :error="visibleError(field.ulid)"
-            :show-errors="errorTarget === field.ulid"
-            :pending="reordering"
-            @submit="errorTarget = field.ulid"
-            @move="step"
-            @dragstart="dragStart"
-            @drop="drop"
-        />
-    </ul>
-
-    <p v-else class="mt-6 text-sm text-ink-muted">{{ t('container.fields.empty') }}</p>
-
-    <section v-if="can.manage" class="mt-10">
+    <!-- Skapaformuläret står ovanför listan (M69 fynd 2026-11-21, samma flytt
+         som på kategori- och taggsidan): den som kommer hit för att lägga till
+         ett fält ska inte behöva skrolla förbi hela listan först. -->
+    <section v-if="can.manage" class="mt-6">
         <h2 class="text-lg font-semibold">{{ t('container.fields.create_heading') }}</h2>
 
         <p v-if="atLimit" class="mt-2 text-sm text-ink-muted">
@@ -294,4 +277,24 @@ const atLimitText = computed(() => t('container.fields.limit_reached', { limit: 
             {{ fieldError }}
         </p>
     </section>
+
+    <ul v-if="ordered.length > 0" class="mt-6 flex flex-col gap-3">
+        <FieldRow
+            v-for="field in ordered"
+            :key="field.ulid"
+            :container-ulid="container.ulid"
+            :field="field"
+            :types="types"
+            :has-values="(values[field.ulid] ?? 0) > 0"
+            :error="visibleError(field.ulid)"
+            :show-errors="errorTarget === field.ulid"
+            :pending="reordering"
+            @submit="errorTarget = field.ulid"
+            @move="step"
+            @dragstart="dragStart"
+            @drop="drop"
+        />
+    </ul>
+
+    <p v-else class="mt-6 text-sm text-ink-muted">{{ t('container.fields.empty') }}</p>
 </template>
