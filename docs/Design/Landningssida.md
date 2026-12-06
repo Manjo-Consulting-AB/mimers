@@ -105,13 +105,19 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 **H2:** When it changes hands, its records go with it.
 
-**Body:** When an item changes owner, its items, documents, schedules and structured details can go with it. The new owner can continue with the information that belongs to the item.
+**Body:** When something changes owner, its documents, schedules and structured details can go with it. The new owner continues where you left off.
+
+Det som byter ägare är hela containern (båten, bilen, huset), inte ett enskilt item. Säljaren kan välja att behålla vissa items, och versionshistorik och agentregler följer inte med ([[ADR-0088 Versionshistorik för items]], [[Konton och åtkomst]] § ownership_transfer).
 
 **Visuellt:** Illustrera en överlämning mellan tidigare och ny ägare. Undvik att kalla detta “complete history” eller antyda att versionshistorik och agentregler överförs.
 
 **Viktig planbegränsning:** Ägarbyte är en Pro-funktion. Ange detta tydligt i anslutning till länken/CTA eller med en diskret Pro-markering.
 
-**Möjlig fördel att lyfta:** A new customer receiving an ownership transfer gets 12 months of Pro. Visa bara erbjudandet om villkoren och betalningsflödet är aktiva och verifierade vid publicering.
+**Krok (beslutad, Tony 2026-12-06):** Selling? The buyer gets a year of Pro, on us.
+
+**Fotnot direkt under kroken:** For buyers new to Mimers, from a paid Pro account. Up to two per year. Ownership transfer is included in Pro.
+
+Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkoren i fotnoten är exakt de i [[ADR-0093 Ägarbytets bonus till nya kunder]] och får inte kortas bort.
 
 **Skärmbild behövs:** Verkligt ägarbytesflöde och/eller vy för överförd container. Säkerställ att bilden inte antyder att versionshistorik eller agentregler följer med.
 
@@ -121,11 +127,15 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 **Body:** Connect AI assistants such as Claude to the Mimers information you choose to share. Access is off by default, is enabled per container and stays within the permissions you grant.
 
-**Supporting copy:** Agents can never have more access than you do. They cannot export your data or initiate an ownership transfer.
+**Supporting copy:** Agents can never have more access than you do. Everything an assistant does is logged as its own action, and can be undone. Assistants cannot export your data or transfer ownership.
+
+**Mikrotext:** Included in Pro and Pro+.
 
 **Visuellt:** En konkret demonstration av en agent som arbetar med information från en container och återrapporterar resultatet. AI ska vara en kompletterande möjlighet, inte sidans huvudbudskap eller största visuella sektion.
 
-**Planbegränsning:** Åtkomst till någon annans container via agent kräver Pro på båda sidor. Kommunicera inte agentåtkomst som obegränsat eller generellt gratis.
+**Planbegränsning (Tony 2026-12-06):** Agentåtkomst ingår bara i Pro och Pro+, inte i Free. Åtkomst till någon annans container via agent kräver Pro på båda sidor ([[ADR-0087 MCP-server för agenter]]).
+
+**Skriv inte** att varje agenthandling syns i itemets historik. Den loggas som agentens egen handling och kan ångras, vilket är det som står i copyn.
 
 **Skärmbild/video behövs:** Ett verkligt arbetsflöde som visar aktivering per container, behörighetskontroll och agentens resultat. Visa inte enbart en generisk AI-chatt. Nämn MCP om det hjälper en tekniskt kunnig målgrupp, men låt inte protokollnamnet bära huvudbudskapet.
 
@@ -146,6 +156,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 **Visuellt:** En ren, saklig sektion med få ikoner eller kort. Undvik obestyrkta certifieringsmärken eller formuleringar som antyder certifiering som inte finns.
 
+**Skriv inte** "encrypted end-to-end", "zero-knowledge", "bank-grade security" eller något som antyder kryptering av innehållet. Innehållet är inte krypterat på applikationsnivå, och `/security` säger det rakt ut ([[ADR-0104 Säkerhetslöften]] § 11). Sektionen lovar bara det som står i § 7 där: ingen AI-träning, ingen reklam, profilering eller försäljning.
+
 ### 09 – Pricing
 
 **H2:** Simple pricing.
@@ -163,9 +175,28 @@ Visa Free, Pro och Pro+ med aktuella priser och tydliga skillnader. Använd pris
 - ICS
 - Data export
 
-Pro och Pro+ ska visa relevanta gränser och funktioner, bland annat ägarbyte där det hör hemma. Visa grundarpriset enligt gällande kommersiella villkor och märk det tydligt så att det inte kan förväxlas med ordinarie pris.
+Pro och Pro+ ska visa relevanta gränser och funktioner, bland annat ägarbyte och AI-assistenter (bara Pro och Pro+). Visa grundarpriset enligt gällande kommersiella villkor och märk det tydligt så att det inte kan förväxlas med ordinarie pris.
 
-**CTA:** Get started for free
+**Startsidan informerar, `/pricing` säljer (Tony 2026-12-06).** Sektionen visar en sammanfattning av planerna men har inga köpknappar per plan. Kunden väljer Free, Pro eller Pro+ på `/pricing`.
+
+**CTA:** See plans and pricing → (till `/pricing`)
+
+#### Sidan /pricing
+
+Paddle är merchant of record ([[ADR-0014 Prismodell]]) och granskar domänen innan betalningen öppnas. `/pricing` ska därför byggas före startsidan eller samtidigt, och innehålla:
+
+- Free, Pro och Pro+ med hela jämförelsen av gränser och funktioner.
+- En knapp per plan: Free leder till registreringen, Pro och Pro+ till Paddles checkout.
+- Priser i euro, med moms efter köparens land.
+- Länkar till villkoren, `/refund-policy` och `/privacy` i anslutning till knapparna.
+- En kort FAQ (byte av plan, uppsägning, vad som händer med innehållet vid nedgradering).
+
+### CTA:ernas mål
+
+| CTA | Leder till |
+|---|---|
+| Get started for free | Registreringen, med Free förvald |
+| See plans and pricing / Pricing i menyn | `/pricing` |
 
 ### 10 – Final CTA
 
