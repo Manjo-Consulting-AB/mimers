@@ -137,3 +137,9 @@ Passkeys beslutas i ADR-0105.
 - Issue 539–548.
 - Issue 558.
 - Texterna i issue 543 får inte rullas ut till produktion innan issue 541 är installerad på VPS:en.
+
+## Tillägg 2026-12-06: känd webbläsare och Kom ihåg mig
+
+Regeln i § 10 ersätts av [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 3: en inloggning är känd när webbläsaren bär kakan `mimers_device` och kontot loggat in från den de senaste 12 månaderna. Saknas kakan gäller den gamla regeln — samma enhetsnamn **och** samma IP-grupp — som reserv.
+
+§ 2 utökas med att en borttagen session också byter remember-token, så att en ihågkommen webbläsare inte kommer tillbaka med nästa begäran, och att `/settings/security` får knappen *Sign out everywhere else*. Se [[ADR-0116 Känd webbläsare och Kom ihåg mig]] § 7.

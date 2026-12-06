@@ -41,6 +41,7 @@ En person. Tillhör ett konto via `account_user` — modellerat som många-till-
 | email | VARCHAR(255) UNIQUE | |
 | email_verified_at | TIMESTAMP NULL | Krävs innan användaren kan ta emot delning |
 | password_hash | VARCHAR(255) NULL | NULL om användaren bara använder magic link |
+| remember_token | VARCHAR(100) NULL | Laravels remember-token för *Remember me*, en per användare. Byts när en session tas bort, när lösenordet byts, vid utloggning, när ett dödsfall bekräftas och av `security:revoke-all`. Lämnar aldrig servern. Se [[ADR-0116 Känd webbläsare och Kom ihåg mig]] |
 | totp_secret | VARBINARY(512) NULL | Krypterad. Bredden är inte godtycklig: Laravels `encrypted`-cast lägger IV, MAC, JSON och base64 runt klartexten, så en hemlighet på 32 tecken blir 256 byte. 255 räckte inte. Se [[ADR-0023 TOTP-bibliotek]] |
 | totp_confirmed_at | TIMESTAMP NULL | |
 | locale, timezone, unit_system | | Åsidosätter kontots värden för den här personen |
@@ -626,6 +627,7 @@ Säkerhetsloggen: systemets anteckning om missbruk, intrång och olagligt inneh�
 | action | VARCHAR(60) | Öppet namnrum, inget CHECK — fler händelser följer med loggen utan en migrering |
 | ip_group | CHAR(16) NULL | Pseudonymen: de sexton första hexatecknen av `hash_hmac('sha256', $ip, config('app.key'))`. **Ingen rå IP-adress sparas**, och formeln delas med missbruksrapporten så att de två aldrig kan glida isär |
 | device_name | VARCHAR(60) NULL | Webbläsarsträngen tolkad till ett kort namn när raden skrivs; strängen själv kastas |
+| device_key | CHAR(16) NULL | Pseudonymen för kakan `mimers_device`: de sexton första hexatecknen av `hash_hmac('sha256', $värde, config('app.key'))`. Kakans värde sparas aldrig. `NULL` utan kaka, till exempel för API-token. Se [[ADR-0116 Känd webbläsare och Kom ihåg mig]] |
 | meta | JSON | Data om händelsen. **Aldrig ett lösenord, en kod eller ett token, inte ens hashad**, och aldrig en e-postadress |
 | created_at | | Raden tas bort hel eller inte alls — av gallringen tolv månader efter `created_at` |
 
