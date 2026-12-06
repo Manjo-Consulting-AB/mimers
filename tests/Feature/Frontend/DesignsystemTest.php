@@ -607,9 +607,12 @@ it('brickan har fyra tillstånd', function () {
 
     // Fyra och inte fler. Ett femte tillstånd är en nyans någon hittade på,
     // och raden nedan fäller både en femte roll och en roll som bytts bort.
-    preg_match_all('/text-(success|warning|danger|ink-muted)/', $kod, $träffar);
+    // `\b(?!-)` gör matchningen exakt: `text-ink` träffas, men inte det
+    // `text-ink-muted` som neutral bar före issue 2106 — annars hade ett
+    // återinfört grått tillstånd passerat som `ink`.
+    preg_match_all('/text-(success|warning|danger|ink)\b(?!-)/', $kod, $träffar);
 
-    expect($träffar[1])->toBe(['success', 'warning', 'danger', 'ink-muted']);
+    expect($träffar[1])->toBe(['success', 'warning', 'danger', 'ink']);
 });
 
 it('tom-tillståndet skiljer inget alls från inget som matchar', function () {
