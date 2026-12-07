@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\GettingStarted\EvaluateProgress;
+use App\Actions\Usage\CountFeatureUse;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\Item;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Support\GettingStarted\Steps;
 use App\Support\Help\HelpCatalog;
 use App\Support\Help\HelpLibrary;
+use App\Support\Usage\Features;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +32,11 @@ use LogicException;
  * egen rendering — `HelpLibrary` och `HelpCatalog::rendered()` — precis som
  * `HelpController::article` gör; klienten skriver dem med `v-html` ur
  * `article.html`, samma undantag som hjälpsidorna.
+ *
+ * **Mätningen bor här och i `go` (§ 10).** Varje visning räknar trappsteget
+ * för antalet klara steg, och varje knapptryck räknar sin knapp — också en
+ * teaser, som skickas till planen. Namnen kommer ur `Features`, och
+ * `CountFeatureUse` skriver bara dag, namn och plan; ingenting per person.
  *
  * **Ett avsnitt med ett `incomplete`-steg öppnas, Advanced stängs.** Sidan får
  * `open` per avsnitt, räknat ur lägena, så att startläget är serverbestämt och
@@ -66,6 +73,9 @@ class GettingStartedController extends Controller
     ): Response {
         $user = $request->user();
         $progress = $evaluateProgress->handle($user);
+
+        // Framsteget räknas en gång per visning, som en trappa 0–8 (§ 10).
+        app(CountFeatureUse::class)->handle(Features::forProgress($progress['completed']), $user);
 
         // Ett avsnitt med ett `incomplete`-steg öppnas från början (§ 8). Ett
         // `learn`-steg har inget läge och är därför aldrig `incomplete`; ett
@@ -143,6 +153,11 @@ class GettingStartedController extends Controller
         }
 
         $user = $request->user();
+
+        // Knappen räknas innan omdirigeringen — också en teaser, som går
+        // till planen i stället för till funktionen (§ 10).
+        app(CountFeatureUse::class)->handle(Features::forCta($key), $user);
+
         $state = $evaluateProgress->handle($user)['steps'][$key] ?? null;
 
         // En teaser leder till planen, inte till en funktion personen inte har.

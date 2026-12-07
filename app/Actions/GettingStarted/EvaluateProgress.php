@@ -2,6 +2,7 @@
 
 namespace App\Actions\GettingStarted;
 
+use App\Actions\Usage\CountFeatureUse;
 use App\Models\Account;
 use App\Models\Agent;
 use App\Models\Attachment;
@@ -12,6 +13,7 @@ use App\Models\Schedule;
 use App\Models\User;
 use App\Support\Agent\AgentLevels;
 use App\Support\GettingStarted\Steps;
+use App\Support\Usage\Features;
 use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 use Throwable;
@@ -32,7 +34,8 @@ use Throwable;
  *
  * **Ett steg i taget.** Varje steg prövas i ett eget `try`, så ett fel i en
  * fråga gör bara det steget `unverified`; de andra prövas ändå. Undantaget
- * rapporteras med `report()` till Sentry. `unverified` tolkas aldrig som
+ * rapporteras med `report()` till Sentry och räknas anonymt som
+ * `getting_started.verify_failed` (§ 10). `unverified` tolkas aldrig som
  * klart.
  *
  * **Rekommendationen räknas i samma anrop** (§ 6): det första `do`-steget i
@@ -71,6 +74,10 @@ final class EvaluateProgress
                 $states[$step['key']] = $this->evaluate($step['key'], $user, $account, $accountIds);
             } catch (Throwable $exception) {
                 report($exception);
+
+                // Ett steg som kastar räknas anonymt, en gång per steg
+                // ([[ADR-0118 Kom igång-centret]] § 10).
+                app(CountFeatureUse::class)->handle(Features::GETTING_STARTED_VERIFY_FAILED, $user);
 
                 $states[$step['key']] = 'unverified';
             }
