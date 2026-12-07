@@ -234,6 +234,38 @@ it('visar connect_agent som teaser på Free och som vanligt steg på Pro+', func
 });
 
 /*
+ * Klart när: *Show on dashboard* visar kortet igen.
+ *
+ * Beslut 4:s andra halva (§ 9): sidan bär kortets läge i `dashboardCard`, och
+ * de två knapparna byter läget. `hidden` speglar raden i `dismissed_tip`, och
+ * vyn knyter *Show on the dashboard* till det dolda läget (`DELETE`, raden
+ * bort) och *Hide* till det synliga (`POST`, raden till).
+ */
+it('visar och döljer kortet från sidan', function () {
+    withoutVite();
+
+    [, $person] = sidaKonto();
+
+    expect(sidaProppar($person)['dashboardCard'])->toBe(['hidden' => false]);
+
+    actingAs($person)->post('/tips/getting_started/dismiss')->assertRedirect();
+
+    expect(sidaProppar($person)['dashboardCard'])->toBe(['hidden' => true]);
+
+    actingAs($person)->delete('/tips/getting_started/dismiss')->assertRedirect();
+
+    expect(sidaProppar($person)['dashboardCard'])->toBe(['hidden' => false]);
+
+    $vy = File::get(resource_path('js/pages/GettingStarted.vue'));
+
+    expect($vy)
+        ->toMatch('/v-if="props\.dashboardCard\.hidden"[^>]*@click="showCard"\s*>\s*\{\{ t\(\'getting_started\.show_on_dashboard\'\) \}\}/s')
+        ->toMatch('/v-else[^>]*@click="hideCard"\s*>\s*\{\{ t\(\'getting_started\.hide\'\) \}\}/s')
+        ->toMatch('/function showCard\(\)\s*\{\s*router\.delete\(\'\/tips\/getting_started\/dismiss\'/s')
+        ->toMatch('/function hideCard\(\)\s*\{\s*router\.post\(/s');
+});
+
+/*
  * Klart när: sidan ritar artiklarna som hjälpcentret gör.
  *
  * Servern skickar HTML; vyn skriver den med `v-html`, samma undantag som

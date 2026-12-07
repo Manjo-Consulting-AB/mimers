@@ -120,7 +120,7 @@ it('skickar upload_document till det räknade itemet', function () {
     $item = knappItem($container, $person);
 
     knappGa($person, 'upload_document')
-        ->assertRedirect(route('containers.items.show', [$container, $item]));
+        ->assertRedirect(route('containers.items.show', [$container, $item, 'tab' => 'attachments']));
 });
 
 it('skickar connect_agent till agentinställningarna på Pro+', function () {
@@ -164,7 +164,7 @@ it('väljer det räknade item som skapades först', function () {
     knappItem($container, $person);
 
     knappGa($person, 'upload_document')
-        ->assertRedirect(route('containers.items.show', [$container, $forsta]));
+        ->assertRedirect(route('containers.items.show', [$container, $forsta, 'tab' => 'attachments']));
 });
 
 /*

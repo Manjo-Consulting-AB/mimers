@@ -219,6 +219,9 @@ class GettingStartedController extends Controller
      *
      * `items.show` kräver både containern och itemet; containern nås genom
      * itemets relation, så svaret blir samma container som itemet ligger i.
+     * `?tab=attachments` öppnar filfliken — utan den faller vyn tillbaka på
+     * översikten, och knappen *Upload a document* hade inte hamnat där man
+     * laddar upp (§ 3).
      */
     private function itemFiles(User $user): RedirectResponse
     {
@@ -226,7 +229,7 @@ class GettingStartedController extends Controller
 
         return $item === null
             ? redirect()->route('inbox')
-            : redirect()->route('containers.items.show', [$item->container, $item]);
+            : redirect()->route('containers.items.show', [$item->container, $item, 'tab' => 'attachments']);
     }
 
     /**
