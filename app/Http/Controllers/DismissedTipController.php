@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Usage\CountFeatureUse;
 use App\Models\DismissedTip;
 use App\Support\Tips;
+use App\Support\Usage\Features;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,6 +39,10 @@ use Illuminate\Http\Request;
  * explicit, aldrig via massildelning (`DismissedTip` har dem utanför
  * `#[Fillable]`).
  *
+ * **Kortets två riktningar räknas anonymt** ([[ADR-0118 Kom
+ * igång-centret]] § 10): döljningen och återvisningen, bara för
+ * `getting_started`. Mätningen är en bisak som aldrig får fälla skrivningen.
+ *
  * **Ingen flash-kod.** Kortet är sitt eget kvitto: det försvinner, eller
  * kommer tillbaka, och en ruta som sade *kortet är dolt* hade varit en andra
  * bekräftelse på samma sak. Rutterna ligger bakom `auth`, som resten av
@@ -66,6 +72,12 @@ class DismissedTipController extends Controller
             // Redan dold — ingen andra rad, och inget fel att visa.
         }
 
+        // Bara kom igång-kortet har en mätpunkt (§ 10 i [[ADR-0118
+        // Kom igång-centret]]); en annan nyckel räknar ingenting.
+        if ($key === 'getting_started') {
+            app(CountFeatureUse::class)->handle(Features::GETTING_STARTED_DISMISS, $request->user());
+        }
+
         return back();
     }
 
@@ -80,6 +92,10 @@ class DismissedTipController extends Controller
         abort_unless(app(Tips::class)->knows($key), 404);
 
         $request->user()->dismissedTips()->where('tip_key', $key)->delete();
+
+        if ($key === 'getting_started') {
+            app(CountFeatureUse::class)->handle(Features::GETTING_STARTED_REOPEN, $request->user());
+        }
 
         return back();
     }
