@@ -4701,11 +4701,19 @@ return [
          */
         'notes' => [
             'placeholder' => 'Write a note…',
-            'markdown_supported' => 'Markdown supported',
+            'markdown_supported' => 'Markdown supported. Type [[ to link to another item.',
             'saving' => 'Saving…',
             'saved' => 'Saved',
             'not_saved' => 'Not saved',
             'try_again' => 'Try again',
+            // The list that opens on `[[` in the note field — M127 · issue 627
+            // · [[ADR-0117 Länkar mellan items i anteckningen]] § 7. `empty`
+            // is the answer when the query matches nothing; `list` is the
+            // listbox's accessible name, since the rows carry no heading.
+            'link' => [
+                'list' => 'Link to an item',
+                'empty' => 'No items found',
+            ],
         ],
 
         // The left-hand panel of the three-panel layout, see issue 103 and

@@ -238,8 +238,9 @@ it('låter en läsare se anteckningen utan fält', function () {
         ->and($komponent)->toContain('v-html="rendered"');
 
     // Textfältet finns bara i redigeringsläget, som bara en `canEdit`-anropare
-    // kan nå.
-    expect($komponent)->toMatch('/<textarea\s+v-if="editing"/');
+    // kan nå. Sedan issue 627 ligger fältet i en `relative`-förälder, så att
+    // `[[`-listan kan lägga sig under det utan att flytta raden under fältet.
+    expect($komponent)->toMatch('/<div\s+v-if="editing"[^>]*>[\s\S]*?<textarea/');
 });
 
 /*
