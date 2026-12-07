@@ -68,6 +68,14 @@
     --color-ink-on-accent: #ffffff;
     --color-ink-on-danger: #ffffff;
 
+    /*
+     * Text på brickans ljusa yta. `--color-surface-sunken` binds inte om i
+     * `.shell-tone` — ytan är ljus också i den mörka sidopanelen — så texten
+     * får inte följa `--color-ink`, som skalet gör vit. Se issue 2154 och
+     * [[ADR-0042 Designsystemet]] § Beslut.
+     */
+    --color-ink-on-sunken: #0f172a;
+
     /* Handling och tillstånd */
     --color-accent: #2563eb;
     --color-accent-soft: #eff6ff;

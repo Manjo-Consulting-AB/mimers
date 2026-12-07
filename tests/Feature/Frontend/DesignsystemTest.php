@@ -633,13 +633,35 @@ it('brickan har fyra tillstånd', function () {
     }
 
     // Fyra och inte fler. Ett femte tillstånd är en nyans någon hittade på,
-    // och raden nedan fäller både en femte roll och en roll som bytts bort.
-    // `\b(?!-)` gör matchningen exakt: `text-ink` träffas, men inte det
-    // `text-ink-muted` som neutral bar före issue 2106 — annars hade ett
-    // återinfört grått tillstånd passerat som `ink`.
-    preg_match_all('/text-(success|warning|danger|ink)\b(?!-)/', $kod, $träffar);
+    // och raderna nedan fäller både en femte roll och en roll som bytts bort
+    // — även en femte roll vars färgklass inte står i listan här.
+    preg_match('/const STATES = \{([^}]*)\};/s', $kod, $states);
+    preg_match_all('/^\s*(\w+):/m', $states[1] ?? '', $nycklar);
 
-    expect($träffar[1])->toBe(['success', 'warning', 'danger', 'ink']);
+    expect($nycklar[1])->toBe(['ok', 'warning', 'danger', 'neutral']);
+
+    // Neutral bär `text-ink-on-sunken` och inte `text-ink`: `.shell-tone`
+    // binder om `--color-ink` till vitt, och brickans yta är ljus också där
+    // (issue 2154). `(?!-)` gör matchningen exakt, så ett återinfört
+    // `text-ink` eller `text-ink-muted` inte kan passera som rätt roll.
+    preg_match_all('/text-(success|warning|danger|ink-on-sunken)\b(?!-)/', $kod, $träffar);
+
+    expect($träffar[1])->toBe(['success', 'warning', 'danger', 'ink-on-sunken']);
+});
+
+it('den neutrala brickans textroll är oberoende av skalet', function () {
+    $css = File::get(resource_path('css/app.css'));
+
+    // Rollen finns i `@theme` med brickans mörka textvärde.
+    preg_match('/@theme\s*\{([^}]*)\}/s', $css, $tema);
+    expect($tema[1] ?? '')->toMatch('/--color-ink-on-sunken:\s*#0f172a;/');
+
+    // Och `.shell-tone` binder INTE om den: brickans yta är ljus också inuti
+    // den mörka sidopanelen, så texten får inte följa skalets omkopplade
+    // textroller. Utan den här raden hade ett `text-ink` kunnat smyga tillbaka
+    // utan att något prov sade ifrån (issue 2154).
+    preg_match('/\.shell-tone\s*\{([^}]*)\}/s', $css, $skal);
+    expect($skal[1] ?? '')->not->toMatch('/--color-ink-on-sunken/');
 });
 
 it('tom-tillståndet skiljer inget alls från inget som matchar', function () {
