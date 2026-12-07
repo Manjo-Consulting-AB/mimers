@@ -151,7 +151,7 @@ class RestoreContent
             // Relationen prövas mot läget NU, under radlåset och bara när
             // raden låg i papperskorgen: samma regler och felkoder som
             // LinkItems (ADR-0097 § 7). Ett fel ändrar ingenting.
-            if ($varMjukraderad && $model instanceof ItemLink && $linkEnds !== null) {
+            if ($varMjukraderad && $model instanceof ItemLink) {
                 $this->linkItems->assertRestorable($model, $linkEnds[0], $linkEnds[1]);
             }
 
