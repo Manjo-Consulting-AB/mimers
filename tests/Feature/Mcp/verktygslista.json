@@ -537,10 +537,28 @@
     {
         "name": "inbox_tasks_process",
         "parameters": {
+            "anchor_date": {
+                "type": "string"
+            },
             "due_at": {
                 "type": "string"
             },
             "gtd_list": {
+                "type": "string"
+            },
+            "interval_count": {
+                "minimum": 1,
+                "type": "integer"
+            },
+            "interval_unit": {
+                "type": "string"
+            },
+            "lead_days": {
+                "minimum": 0,
+                "maximum": 365,
+                "type": "integer"
+            },
+            "recurrence_type": {
                 "type": "string"
             },
             "schedule": {
