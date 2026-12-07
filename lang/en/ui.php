@@ -5988,6 +5988,111 @@ return [
         ],
     ],
 
+    // The getting started centre, see M130 · issue #2123 and
+    // [[ADR-0118 Kom igång-centret]] § 7 and § 9.
+    //
+    // A top-level section and not `dashboard.*`: the centre is its own page,
+    // `/getting-started`, and the dashboard only carries its card (§ 8). The
+    // keys under `steps` follow `App\Support\GettingStarted\Steps::STEPS`
+    // exactly — `title` and `intro` for all eleven, `cta` for the eight `do`
+    // steps — and a key without a string here is a visible gap on the page.
+    // TexternaTest looks every step up.
+    //
+    // The texts follow [[ADR-0033 Produktens omfång]] § Beslut: the examples
+    // span the breadth (a home, a garage, a wardrobe, a set of tools) and no
+    // text asks the user to add a boat. No page draws them yet — #2124 does.
+    //
+    // The three tips in `tips.*` stay in this issue: #2124 removes the panel
+    // and the strings with it (§ 9). Their words have already moved into the
+    // Learn articles the steps point at.
+    'getting_started' => [
+        'title' => 'Getting started',
+        'subtitle' => 'Learn Mimers step by step and see what you have already done.',
+        'recommended' => [
+            'heading' => 'Recommended next step',
+        ],
+        'progress' => ':done of :total steps done',
+        'all_done' => 'Every step is done.',
+
+        // The card on the dashboard has a cross, and the row it writes is the
+        // same `dismissed_tip` the tips used (§ 9). `hide` is the cross's own
+        // word; `show_on_dashboard` is the way back.
+        'show_on_dashboard' => 'Show on the dashboard',
+        'hide' => 'Hide from the dashboard',
+
+        // The four states in § 4. `unverified` is shown with the same weight
+        // as `incomplete` and is never read as done.
+        'unverified' => "We couldn't check this right now.",
+        'requires_pro' => 'Included in Pro and Pro+.',
+        'upgrade' => 'See plans',
+        'status' => [
+            'complete' => 'Done',
+            'incomplete' => 'Not done yet',
+        ],
+
+        'sections' => [
+            'basics' => 'The basics',
+            'first_workspace' => 'Your first workspace',
+            'make_it_yours' => 'Make it yours',
+            'advanced' => 'Advanced',
+        ],
+
+        'steps' => [
+            'containers_and_items' => [
+                'title' => 'What Mimers is built from',
+                'intro' => 'A container gathers everything that belongs to one thing, and the items inside it are the things themselves. Together they give every document, note and task a place to live.',
+            ],
+            'structure' => [
+                'title' => 'How to organise your items',
+                'intro' => 'Place items inside other items to mirror how they belong together, and use categories, tags and relations to group them your own way. Mimers has no predefined structure, so the shape is yours.',
+            ],
+            'create_container' => [
+                'title' => 'Create your first container',
+                'intro' => 'A container is the place for everything that belongs to one thing you keep track of — your home, the garage, a wardrobe or a project. Create one, and everything else in Mimers has somewhere to live.',
+                'cta' => 'Create a container',
+            ],
+            'add_item' => [
+                'title' => 'Add your first item',
+                'intro' => 'An item is a single thing inside a container: the boiler, the paint can, the contract or the spare key. Give it a name, and you can hang documents, notes, costs and tasks on it.',
+                'cta' => 'Add an item',
+            ],
+            'upload_document' => [
+                'title' => 'Upload a document',
+                'intro' => 'Keep the manual, the receipt or the warranty with the item it belongs to, so you never have to search for it again. Documents are found from the item and count toward your storage.',
+                'cta' => 'Upload a document',
+            ],
+            'create_task' => [
+                'title' => 'Create a task',
+                'intro' => 'A task reminds you before something needs doing: change the filter, renew the insurance or check the smoke detector. Set it on an item, and it turns up under Tasks in time for you to act on it.',
+                'cta' => 'Create a task',
+            ],
+            'add_field' => [
+                'title' => 'Add your own fields',
+                'intro' => 'Every kind of thing keeps different details, so add the fields you need — a serial number, a purchase date or a service interval. Your own fields sit beside the built-in ones.',
+                'cta' => 'Add a field',
+            ],
+            'costs' => [
+                'title' => 'Track what things cost',
+                'intro' => 'Record what you paid and what you spend over time, and every amount rolls up under Finances. The receipt and the running total stay in the same place.',
+            ],
+            'secure_account' => [
+                'title' => 'Secure your account',
+                'intro' => 'Turn on two-factor authentication so that a stolen password is not enough to get in. You can also add a passkey, which lets you sign in with your device in a way that cannot be phished.',
+                'cta' => 'Open security settings',
+            ],
+            'share_container' => [
+                'title' => 'Share a container',
+                'intro' => 'Invite someone to a container when they need to see or change what is in it — a partner, a colleague or a supplier. You decide what each person may do.',
+                'cta' => 'Share a container',
+            ],
+            'connect_agent' => [
+                'title' => 'Connect an AI assistant',
+                'intro' => 'Let an assistant such as Claude work with your containers through MCP, with the access you grant. It can read, write and search for you, and you can pause it at any time.',
+                'cta' => 'Open agent settings',
+            ],
+        ],
+    ],
+
     // The dashboard, see issue 122. The landing page after sign-in since 122:
     // the two pages were one until then, and `/dashboard` was the to-do view.
     //
