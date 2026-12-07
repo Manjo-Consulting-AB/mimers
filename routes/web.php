@@ -52,6 +52,7 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemFieldController;
 use App\Http\Controllers\ItemFieldPointController;
 use App\Http\Controllers\ItemLinkController;
+use App\Http\Controllers\ItemLookupController;
 use App\Http\Controllers\ItemMoveController;
 use App\Http\Controllers\ItemPreviewController;
 use App\Http\Controllers\ItemTransactionController;
@@ -639,6 +640,24 @@ Route::middleware('auth')->group(function () {
      */
     Route::get('/search', [SearchController::class, 'index'])
         ->name('search');
+
+    /*
+     * M127 · issue 627 · Itemuppslaget bakom `[[` i anteckningen, se
+     * App\Http\Controllers\ItemLookupController och [[ADR-0117 Länkar mellan
+     * items i anteckningen]] § 7.
+     *
+     * **Samma urval som `/search`, ett annat svar.** Rutten frågar
+     * App\Actions\Item\SearchAccessibleItems och svarar med högst åtta
+     * träffar som JSON — listan under fältet behöver itemets namn och
+     * containerns namn, inte hela ItemResource.
+     *
+     * **`throttle:60,1`** står i § 7: listan frågar medan man skriver, och
+     * taket hindrar en klient från att hamra sökningen. `fetch` ber om JSON
+     * med `Accept: application/json`, så ett 429 får API-höljet.
+     */
+    Route::get('/items/lookup', ItemLookupController::class)
+        ->middleware('throttle:60,1')
+        ->name('items.lookup');
 
     /*
      * M60 · issue 384 · Notislistan i appen på webben — sidan, panelens
