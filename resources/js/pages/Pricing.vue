@@ -1,0 +1,218 @@
+<script setup>
+import { computed } from 'vue';
+import { Head, Link } from '@inertiajs/vue3';
+import AppLayout from '../layouts/AppLayout.vue';
+import { formatByteSize } from '../components/attachmentPresentation.js';
+import { useFormat } from '../composables/useFormat.js';
+import { useTranslations } from '../composables/useTranslations.js';
+
+defineOptions({ layout: AppLayout });
+
+/*
+ * Prissidan, `/pricing` — M131 · issue #2134, [[ADR-0119 Startsidan och
+ * prissidan]] § 2–8.
+ *
+ * **Ingen siffra och ingen gräns bor här.** Planerna, priserna,
+ * grundarpriserna och gränserna kommer ur `App\Support\Plan\PlanSummary`, som
+ * läser tabellen `plan`; knapparnas mål och de juridiska adresserna kommer ur
+ * `PricingController`. Vyn formaterar beloppen med `formatAmount` ur
+ * [[ADR-0114 Format för tal och datum]] och bytena med `formatByteSize`, samma
+ * funktion som plansidan använder — den speglar serverns `Number::fileSize()`.
+ *
+ * **Jämförelsens radordning är sidans** (§ 3), därför står nycklarna i
+ * `COMPARISON_ROWS` och inte i klassen: startsidan visar en sammanfattning och
+ * behöver inte samma rader. Grundarprisraden ritas bara när någon plan bär ett
+ * grundarpris, så `PRICING_SHOW_FOUNDER=false` tar bort både beloppet och
+ * raden.
+ *
+ * **En knapp per plan** (§ 6). Free går till registreringen, Pro och Pro+
+ * till samma registrering med planen som parameter: `/register`,
+ * `/register?plan=pro` och `/register?plan=pro_plus`. De juridiska länkarna
+ * står direkt under knapparna, och *Prices include VAT* under planerna (§ 4
+ * och § 7). Pro märks *Most popular*.
+ */
+const props = defineProps({
+    /*
+     * Planerna i visningsordning: `{code, name, price, founder_price, limits,
+     * register_url}`. `price` och `founder_price` är `{amount, currency}`, där
+     * `amount` är i minsta valutaenhet. `founder_price` är null för Free och
+     * när grundarraden saknas eller är avstängd. `limits` bär gränserna och
+     * funktionerna; `null` är obegränsat.
+     */
+    plans: { type: Array, required: true },
+
+    /* De juridiska adresserna: `{terms, refund, privacy}`. */
+    links: { type: Object, required: true },
+});
+
+const { t } = useTranslations();
+const { formatAmount } = useFormat();
+
+/* Gränserna och funktionerna i jämförelsens ordning (§ 3). */
+const COMPARISON_ROWS = [
+    'containers',
+    'storage_bytes',
+    'max_file_bytes',
+    'shared_users_per_container',
+    'reminders_ics',
+    'export',
+    'cost_registration',
+    'cost_reports',
+    'pdf_binder',
+    'ownership_transfer',
+    'loan_reminders',
+    'webhooks',
+    'ai_assistants',
+];
+
+/* Grundarpriset ritas bara när det finns något att visa. */
+const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
+
+/*
+ * Prisraden står först, grundarprisraden därefter — och bara när den har ett
+ * belopp att visa.
+ */
+const comparisonRows = computed(() => (
+    hasFounderPrice.value
+        ? ['price_per_year', 'founder_price', ...COMPARISON_ROWS]
+        : ['price_per_year', ...COMPARISON_ROWS]
+));
+
+/* Ett belopp i användarens format; gratisplanen säger Free, inte 0. */
+function priceLabel(price) {
+    return price.amount === 0 ? t('pricing.free_price') : formatAmount(price.amount, price.currency);
+}
+
+/* En cell i jämförelsen. `null` är obegränsat och skrivs som ett ord. */
+function cell(plan, row) {
+    if (row === 'price_per_year') {
+        return priceLabel(plan.price);
+    }
+
+    if (row === 'founder_price') {
+        return plan.founder_price === null ? '—' : priceLabel(plan.founder_price);
+    }
+
+    const value = plan.limits[row];
+
+    if (row === 'storage_bytes' || row === 'max_file_bytes') {
+        return value === null ? t('pricing.unlimited') : formatByteSize(value);
+    }
+
+    if (row === 'containers' || row === 'shared_users_per_container') {
+        return value === null ? t('pricing.unlimited') : String(value);
+    }
+
+    return value ? t('pricing.included') : t('pricing.not_included');
+}
+</script>
+
+<template>
+    <Head :title="t('pricing.title')" />
+
+    <div class="py-12">
+        <header class="mx-auto max-w-3xl text-center">
+            <h1 class="text-3xl font-semibold text-ink">{{ t('pricing.heading') }}</h1>
+            <p class="mt-3 text-ink-muted">{{ t('pricing.intro') }}</p>
+        </header>
+
+        <section class="mt-10 grid gap-6 md:grid-cols-3">
+            <article
+                v-for="plan in props.plans"
+                :key="plan.code"
+                class="flex flex-col rounded-card border bg-surface p-6"
+                :class="plan.code === 'pro' ? 'border-accent' : 'border-border'"
+            >
+                <p
+                    v-if="plan.code === 'pro'"
+                    class="mb-2 inline-flex w-fit rounded-pill bg-accent-soft px-3 py-1 text-meta font-medium text-accent"
+                >
+                    {{ t('pricing.most_popular') }}
+                </p>
+
+                <h2 class="text-xl font-semibold text-ink">{{ plan.name }}</h2>
+
+                <p class="mt-2">
+                    <span class="text-3xl font-semibold text-ink">{{ priceLabel(plan.price) }}</span>
+                    <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
+                </p>
+
+                <p v-if="plan.founder_price" class="mt-1 text-body text-ink-muted">
+                    {{ t('pricing.rows.founder_price') }}: {{ priceLabel(plan.founder_price) }}
+                </p>
+
+                <Link
+                    :href="plan.register_url"
+                    class="mt-6 inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-4 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                >
+                    {{ t(`pricing.cta.${plan.code}`) }}
+                </Link>
+            </article>
+        </section>
+
+        <p class="mt-4 text-center text-sm">
+            <Link :href="props.links.terms" class="text-accent hover:underline">{{ t('pricing.links.terms') }}</Link>
+            ·
+            <Link :href="props.links.refund" class="text-accent hover:underline">{{ t('pricing.links.refund') }}</Link>
+            ·
+            <Link :href="props.links.privacy" class="text-accent hover:underline">{{ t('pricing.links.privacy') }}</Link>
+        </p>
+
+        <p v-if="hasFounderPrice" class="mx-auto mt-4 max-w-2xl text-center text-sm text-ink-muted">
+            {{ t('pricing.founder_explanation') }}
+        </p>
+
+        <p class="mt-2 text-center text-sm text-ink-muted">{{ t('pricing.vat') }}</p>
+
+        <section class="mt-12">
+            <h2 class="text-2xl font-semibold text-ink">{{ t('pricing.compare_heading') }}</h2>
+
+            <table class="mt-4 w-full table-fixed border-collapse text-left text-xs md:text-sm">
+                <thead>
+                    <tr class="border-b border-border">
+                        <th scope="col" class="w-2/5 p-1.5 font-medium text-ink-muted md:p-2">
+                            {{ t('pricing.feature_column') }}
+                        </th>
+                        <th
+                            v-for="plan in props.plans"
+                            :key="plan.code"
+                            scope="col"
+                            class="p-1.5 text-center font-medium text-ink md:p-2"
+                        >
+                            {{ plan.name }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="row in comparisonRows"
+                        :key="row"
+                        class="border-b border-border last:border-0"
+                    >
+                        <th scope="row" class="p-1.5 font-normal text-ink-muted md:p-2">
+                            {{ t(`pricing.rows.${row}`) }}
+                        </th>
+                        <td
+                            v-for="plan in props.plans"
+                            :key="plan.code"
+                            class="break-words p-1.5 text-center text-ink md:p-2"
+                        >
+                            {{ cell(plan, row) }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="mt-12">
+            <h2 class="text-2xl font-semibold text-ink">{{ t('pricing.faq.heading') }}</h2>
+
+            <dl class="mt-4 flex flex-col gap-4">
+                <div v-for="key in ['switch', 'cancel', 'downgrade', 'refund']" :key="key">
+                    <dt class="font-medium text-ink">{{ t(`pricing.faq.${key}.question`) }}</dt>
+                    <dd class="mt-1 text-ink-muted">{{ t(`pricing.faq.${key}.answer`) }}</dd>
+                </div>
+            </dl>
+        </section>
+    </div>
+</template>
