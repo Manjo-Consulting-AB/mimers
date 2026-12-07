@@ -30,6 +30,13 @@
  * **Rubrikraden är `inline-flex`** sedan issue 283, så att en `UiIcon` i
  * `heading`-slotten står centrerad mot texten i stället för på baslinjen.
  *
+ * **Bara ett kort med bild klipper sitt innehåll** (#2155). `overflow-hidden`
+ * finns för att skära bildens hörn, och på ett kort utan bild skar den i
+ * stället bort det som med flit ritas utanför ramen — listan `[[` öppnar under
+ * anteckningsfältet. Z-värdet hjälper inte mot klippning. `min-w-0` står kvar
+ * på varje kort: klippningen gav också ramen minsta bredden noll i ett rutnät,
+ * och utan den vidgar en lång `truncate`-rad kolumnen och därmed sidan.
+ *
  * Rubriken är en `<h2>`. Sidan äger sin `<h1>` (GenomgangTest), och korten
  * ligger under den — därför ingen rubriknivå som propp.
  *
@@ -39,7 +46,10 @@
 </script>
 
 <template>
-    <section class="overflow-hidden rounded-card border border-border bg-surface shadow-card">
+    <section
+        class="min-w-0 rounded-card border border-border bg-surface shadow-card"
+        :class="{ 'overflow-hidden': $slots.media }"
+    >
         <!--
             Kortets bild. `overflow-hidden` på ramen skär hörnen, så bilden
             följer kortets radie utan att klippas i en egen ruta.

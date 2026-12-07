@@ -583,6 +583,10 @@ onBeforeUnmount(() => {
                     Listan som `[[` öppnar (ADR-0117 § 7). Den ligger i en
                     `relative`-förälder och lägger sig under fältet, så raden
                     under fältet inte flyttas när listan kommer och går.
+
+                    Den får sträcka sig nedanför kortets ram för att `UiCard`
+                    bara klipper kort med bild (#2155). Kortet här får därför
+                    ingen `media`-slot: då skärs listan av igen.
                 -->
                 <ItemLinkSuggestions
                     v-if="suggestionOpen"

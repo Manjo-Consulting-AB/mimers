@@ -594,6 +594,33 @@ it('kortet tar rubrik och åtgärd som slots', function () {
     expect($kod)->not->toContain('defineProps');
 });
 
+/*
+ * #2155: `overflow-hidden` finns för bildens hörn. Ovillkorlig skär den bort
+ * allt som med flit ritas utanför ramen, som listan efter `[[`.
+ */
+it('kortet klipper sitt innehåll bara när det har en bild', function () {
+    $kod = designYtorna()['components/UiCard.vue'];
+
+    preg_match('/<section\b[^>]*>/', $kod, $träffar);
+    $ram = $träffar[0] ?? '';
+
+    // Villkoret är `media`-slotten, så kortet med bild skär fortfarande
+    // bildens hörn mot sin radie.
+    expect($ram)->toContain(':class="{ \'overflow-hidden\': $slots.media }"')
+        ->and($ram)->toContain('rounded-card');
+
+    // Den fasta klasslistan klipper inte, men behåller minsta bredden noll
+    // som klippningen gav kortet i ett rutnät.
+    preg_match('/\sclass="([^"]*)"/', $ram, $fast);
+    $klasser = explode(' ', $fast[1] ?? '');
+
+    expect($klasser)->not->toContain('overflow-hidden')
+        ->and($klasser)->toContain('min-w-0');
+
+    // Och klippningen står ingen annanstans i filen.
+    expect(substr_count($kod, 'overflow-hidden'))->toBe(1);
+});
+
 it('brickan har fyra tillstånd', function () {
     $kod = designYtorna()['components/UiBadge.vue'];
 
