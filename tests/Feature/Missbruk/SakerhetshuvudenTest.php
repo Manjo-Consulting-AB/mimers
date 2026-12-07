@@ -136,7 +136,7 @@ it('ett webbformulär utan giltig CSRF-token ger 419 med huvudena', function () 
     // CSRF-kontrollen hoppar över sig själv i testmiljön; låtsas att vi inte är i test.
     app()->detectEnvironment(fn () => 'production');
 
-    bärTreHuvuden(post('/tips/dismiss')->assertStatus(419));
+    bärTreHuvuden(post('/login')->assertStatus(419));
 });
 
 it('ett 429 från anropsbegränsningen bär huvudena', function () {

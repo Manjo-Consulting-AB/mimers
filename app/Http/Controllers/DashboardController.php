@@ -6,9 +6,10 @@ use App\Actions\Audit\ListAuditEvents;
 use App\Actions\Audit\PresentAuditEvents;
 use App\Actions\Container\ListContainerSummaries;
 use App\Actions\Dashboard\HeroFigures;
+use App\Actions\GettingStarted\EvaluateProgress;
 use App\Actions\Schedule\ListTodo;
+use App\Models\User;
 use App\Support\Frontend\CreateTarget;
-use App\Support\Tips;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -84,13 +85,15 @@ use Inertia\Response;
  * en rad på den här sidan står utanför sin container och måste säga vilken
  * den gäller.
  *
- * **Informationsytan kom med issue 128**, som sin egen propp: `tips` bär
- * nycklarna på de tips användaren inte kryssat bort, i App\Support\Tips
- * ordning — det första är det ytan visar, och resten är det hon kan bläddra
- * till. Kontrollern formulerar ingen egen lista och ingen egen fråga, precis
- * som den inte formulerar någon annan panels urval. Texten bor i
- * `lang/en/ui.php` och slås upp i klienten: servern skickar nycklar och
- * aldrig färdiga meningar ([[ADR-0021 Frontendteknik]] § Beslut).
+ * **Informationsytan kom med issue 128 och ersattes av kom igång-kortet i
+ * M130 · issue #2124.** `gettingStarted` bär rekommenderat steg och räknarna
+ * ur App\Actions\GettingStarted\EvaluateProgress, eller `null` när kortet är
+ * bortkryssat eller när det inte finns något att rekommendera
+ * ([[ADR-0118 Kom igång-centret]] § 8 och § 9). Kontrollern formulerar ingen
+ * egen lista och ingen egen fråga, precis som den inte formulerar någon annan
+ * panels urval. Texten bor i `lang/en/ui.php` och slås upp i klienten:
+ * servern skickar nycklar och aldrig färdiga meningar ([[ADR-0021
+ * Frontendteknik]] § Beslut).
  */
 class DashboardController extends Controller
 {
@@ -161,14 +164,56 @@ class DashboardController extends Controller
             'events' => $presentAuditEvents->handle(
                 $listAuditEvents->forUser($user, self::ACTIVITY_LIMIT),
             ),
-            // Tipsen användaren inte dolt, i Tips ordning — samma propp och
-            // samma lista som containerns översikt bär (issue 128).
-            'tips' => app(Tips::class)->visibleFor($user),
+            // Kom igång-kortet (M130 · issue #2124 · [[ADR-0118
+            // Kom igång-centret]] § 8 och § 9). Det ersätter informationsytan
+            // och ritas ur samma App\Actions\GettingStarted\EvaluateProgress
+            // som sidan `/getting-started` läser. Är kortet bortkryssat räknas
+            // ingenting: frågan är onödig när ytan inte ritas, och svaret är
+            // `null`. Utan en rekommendation — allt klart, eller ett konto i
+            // `read_only` — finns heller inget kort.
+            'gettingStarted' => $this->gettingStarted($user),
             // Plusknappens mål (issue 152): här skapar den en container.
             // Grinden — `ContainerPolicy::create()` på ett av användarens
             // konton — bor i App\Support\Frontend\CreateTarget, och
             // kontrollern vidarebefordrar bara svaret.
             'create' => $createTarget->forContainers($user),
         ]);
+    }
+
+    /**
+     * Kortets innehåll, eller `null` när det inte ska ritas.
+     *
+     * Räknas bara när kortet inte är bortkryssat (§ 8): en dold yta ska inte
+     * kosta de åtta `exists()`-frågor `EvaluateProgress` ställer. Utan en
+     * rekommendation — allt är klart, eller kontot är `read_only` — finns
+     * inget kort, och då behöver sidan inte heller veta talen.
+     *
+     * @return array{recommended: string, completed: int, total: int}|null
+     */
+    private function gettingStarted(User $user): ?array
+    {
+        if ($user->dismissedTips()->where('tip_key', 'getting_started')->exists()) {
+            return null;
+        }
+
+        // En mottagare som nås via en delning men inte är medlem i något konto
+        // har ingen egen data att pröva stegen mot; EvaluateProgress utgår
+        // från personens konto (ADR-0118 § 3), så utan ett konto finns inget
+        // kort. Dashboarden ska inte falla för henne.
+        if ($user->accounts()->first() === null) {
+            return null;
+        }
+
+        $progress = app(EvaluateProgress::class)->handle($user);
+
+        if ($progress['recommended'] === null) {
+            return null;
+        }
+
+        return [
+            'recommended' => $progress['recommended'],
+            'completed' => $progress['completed'],
+            'total' => $progress['total'],
+        ];
     }
 }

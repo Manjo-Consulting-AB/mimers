@@ -558,7 +558,7 @@ it('har samma proppar som före rutnätet', function () {
         'containerGroups',
         'costs',
         'events',
-        'tips',
+        'gettingStarted',
         'create',
     ]);
 });

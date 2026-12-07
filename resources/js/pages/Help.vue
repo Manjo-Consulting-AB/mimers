@@ -116,6 +116,20 @@ function questionsLabel(count) {
     <Head :title="q ? t('help.search.title', { query: q }) : t('info.help.title')" />
 
     <div class="mx-auto max-w-5xl py-12">
+        <!--
+            Vägen till kom igång-centret — M130 · issue #2124,
+            [[ADR-0118 Kom igång-centret]] § 8. Länken står överst och döljs
+            aldrig: den är hjälpens enda väg till stegen, eftersom centret
+            inte har någon post i huvudnavigeringen.
+        -->
+        <Link
+            href="/getting-started"
+            class="mb-8 flex min-h-11 flex-col rounded-card border border-border bg-surface p-4 outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+        >
+            <span class="text-title font-semibold text-ink">{{ t('getting_started.title') }}</span>
+            <span class="mt-1 text-ink-muted">{{ t('getting_started.subtitle') }}</span>
+        </Link>
+
         <h1 class="text-display font-semibold">{{ t('help.home.title') }}</h1>
         <p class="mt-3 text-ink-muted">{{ t('help.home.subtitle') }}</p>
 
