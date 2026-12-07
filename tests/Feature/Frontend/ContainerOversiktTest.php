@@ -1018,9 +1018,6 @@ it('monterar panelerna i rutnätet över lg', function () {
         ->toContain('v-for="event in props.events"')
         ->toContain('v-for="item in props.items"');
 
-    // Informationsytan står kvar — samma komponent och samma propp som förut.
-    expect($vy)->toContain('<InfoPanel :tips="props.tips"');
-
     // Uppgiftspanelen ritar samma rad som `/tasks` och länkar dit till dess
     // att containerns uppgiftsflik finns (issue 174).
     $uppgifter = oversiktUtanKommentarer(File::get(resource_path('js/components/ContainerTasksPanel.vue')));

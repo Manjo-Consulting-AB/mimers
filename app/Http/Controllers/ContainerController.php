@@ -35,7 +35,6 @@ use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Frontend\CreateTarget;
 use App\Support\Template\MimersTemplate;
 use App\Support\Template\MimersTemplates;
-use App\Support\Tips;
 use App\Support\Transaction\CostReport;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -244,12 +243,10 @@ class ContainerController extends Controller
      * den låg här, så en `read`-mottagare når översikten precis som förut, och
      * en främling får 403.
      *
-     * **Informationsytan kom med issue 128 · [[ADR-0039 Containerns
-     * översikt]] § Konsekvenser**, som sin egen propp: `tips` bär samma lista
-     * som dashboarden bär, ur samma App\Support\Tips — komponenten är den
-     * samma (`InfoPanel.vue`), och två sidor som byggde var sin lista hade
-     * kunnat visa olika första tips. Den enda skillnaden mellan sidorna är
-     * vilken adress krysset postar tillbaka till, och det äger `back()`.
+     * **Informationsytan togs bort i M130 · issue #2124**
+     * ([[ADR-0118 Kom igång-centret]] § 9): översikten bär inte längre någon
+     * `tips`-propp. Kom igång-kortet hör till dashboarden och ritas inte här;
+     * texterna flyttade in i Learn-modulerna.
      *
      * **Panelerna kom med issue 172 · [[ADR-0050 Desktopdesignen]] § 7**, som
      * egna proppar — en per panel, samma form som M19 gav dashboarden
@@ -416,9 +413,6 @@ class ContainerController extends Controller
                 'storage' => $this->storageFor($container),
                 'created_at' => $container->created_at->toIso8601String(),
             ],
-            // Tipsen användaren inte dolt, i Tips ordning — samma propp och
-            // samma lista som dashboarden bär (issue 128).
-            'tips' => app(Tips::class)->visibleFor($user),
             // Personens panelordning (issue 1113 · ADR-0073 § 2): översikten
             // ritar de fem panelerna i den här ordningen och bredden.
             'panels' => app(ReadOverviewPanels::class)->handle($user),

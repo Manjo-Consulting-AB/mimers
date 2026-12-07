@@ -97,7 +97,7 @@ it('räknar inte en partiell omladdning', function () {
         'X-Inertia' => 'true',
         'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create('/')),
         'X-Inertia-Partial-Component' => 'Dashboard',
-        'X-Inertia-Partial-Data' => 'tips',
+        'X-Inertia-Partial-Data' => 'events',
     ]);
 
     expect(mattRader('route'))->toBe([]);

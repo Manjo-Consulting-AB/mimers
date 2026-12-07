@@ -200,7 +200,8 @@ it('ritar ingen kostnadssummering utan kostnader', function () {
 
 /*
  * Klart när (Beslut 3): under `lg:` är ordningen brickorna, kostnaden,
- * uppgifterna, containrarna, händelserna och sist informationsytan.
+ * uppgifterna, containrarna, händelserna och sist kom igång-kortet, där
+ * informationsytan stod (M130 · issue #2124).
  *
  * Beslut 2 binder uppgifterna och containrarna till var sin kolumn, och en
  * kolumn är en enhet i källordningen — utan ett grepp om saken hade den ena
@@ -227,15 +228,15 @@ it('ordnar mobilen som Beslut 3: uppgifterna före containrarna', function () {
     $uppgifter = dashboardlayoutKlasser($sida, 'DashboardTasksPanel');
     $containrar = dashboardlayoutKlasser($sida, 'section v-for="group in props.containerGroups"');
     $handelser = dashboardlayoutRamKlasser($sida, 'DashboardActivityPanel');
-    $information = dashboardlayoutRamKlasser($sida, 'InfoPanel');
+    $information = dashboardlayoutRamKlasser($sida, 'GettingStartedCard');
 
     expect($uppgifter)->not->toBeNull('uppgiftspanelen saknar klasser')
         ->and($containrar)->not->toBeNull('containergrupperna saknar klasser')
         ->and($handelser)->not->toBeNull('händelsepanelen saknar klasser')
-        ->and($information)->not->toBeNull('informationsytan saknar klasser');
+        ->and($information)->not->toBeNull('kom igång-kortet saknar klasser');
 
     // Uppgifterna (1) före containrarna (2), händelserna (3) efter dem och
-    // informationsytan (4) sist.
+    // kom igång-kortet (4) sist.
     expect((string) $uppgifter)->toContain('order-1')
         ->and((string) $containrar)->toContain('order-2')
         ->and((string) $handelser)->toContain('order-3')

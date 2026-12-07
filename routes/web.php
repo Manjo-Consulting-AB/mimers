@@ -41,6 +41,7 @@ use App\Http\Controllers\ExportDownloadController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\FileDeliveryController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\GettingStartedController;
 use App\Http\Controllers\HeartbeatController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HelpFeedbackController;
@@ -130,6 +131,28 @@ use Inertia\Inertia;
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware('auth')
     ->name('dashboard');
+
+/*
+ * M130 · issue #2124 · kom igång-centret, se
+ * App\Http\Controllers\GettingStartedController och [[ADR-0118
+ * Kom igång-centret]] § 5 och § 8.
+ *
+ * **Sidan kräver inloggning**, som dashboarden: stegen prövas mot personens
+ * egen data och kortets kryss hör till henne. Ingen post i huvudnavigeringen —
+ * vägen dit är dashboardens kort och länken överst i `/help` (§ 8).
+ *
+ * **`go` är en GET som bara skickar vidare.** Stegens `target` är ett namn i
+ * appen och inte en adress (App\Support\GettingStarted\Steps), och
+ * översättningen till en rutt bor i kontrollern. De två adresserna kan inte
+ * kollidera — `/getting-started` är ett segment och `go/{key}` är tre.
+ */
+Route::get('/getting-started/go/{key}', [GettingStartedController::class, 'go'])
+    ->middleware('auth')
+    ->name('getting-started.go');
+
+Route::get('/getting-started', [GettingStartedController::class, 'show'])
+    ->middleware('auth')
+    ->name('getting-started.show');
 
 Route::get('/tasks', [TodoController::class, 'index'])
     ->middleware('auth')
@@ -301,37 +324,34 @@ Route::get('/history', HistoryController::class)
     ->name('history');
 
 /*
- * Issue 128 · Informationsytan, se App\Http\Controllers\
- * DismissedTipController och [[M19 Dashboarden]] § 128.
+ * M130 · issue #2124 · kom igång-kortet, se
+ * App\Http\Controllers\DismissedTipController och [[ADR-0118
+ * Kom igång-centret]] § 9.
  *
- * **Två skrivningar och ingen sida.** Informationsytan står på dashboarden
- * och på containerns översikt, och ytan är densamma på båda — den ritas av
- * resources/js/components/InfoPanel.vue ur `tips`-proppen som båda sidorna
- * bär. Krysset stänger hela ytan och postar därför till `/tips/dismiss`, som
- * döljer varje nyckel i App\Support\Tips; `store` nedan döljer ett enskilt
- * tips och behålls oförändrad. Båda ligger utanför containerfamiljen, för
- * `back()` ska svara på frågan *var kryssade hon* och ytan finns på två
- * adresser.
+ * **Två skrivningar och ingen sida.** Kortet på dashboarden kryssas bort med
+ * `POST /tips/{key}/dismiss` och visas igen med `DELETE /tips/{key}/dismiss`.
+ * Knappen som visar det igen står på `/getting-started` och går samma väg.
+ * Båda ligger utanför containerfamiljen, för `back()` ska svara på frågan
+ * *var kryssade hon*.
  *
- * **Rutterna kolliderar inte.** `/tips/dismiss` är två segment och
- * `/tips/{key}/dismiss` är tre, så den senare kan aldrig fånga det förra —
- * ordningen här är läsordning och inte en grind.
+ * **Samma adress, olika metod.** DELETE-rutten har samma mönster som POST:en;
+ * metoden skiljer dem, så ordningen här är läsordning och inte en grind.
  *
- * **Nyckeln binds inte till en modell.** Det finns ingen tipsrad att hämta —
- * listan bor i App\Support\Tips (issuens krav 3) — så en okänd nyckel är
- * ingenting routen kan lösa upp, och 404:an kommer ur kontrollern efter
- * `Tips::knows()`. Ingen ruttmodellbindning, ingen FormRequest.
+ * **Nyckeln binds inte till en modell.** Det finns ingen rad att hämta —
+ * listan bor i App\Support\Tips — så en okänd nyckel är ingenting routen kan
+ * lösa upp, och 404:an kommer ur kontrollern efter `Tips::knows()`. Ingen
+ * ruttmodellbindning, ingen FormRequest.
  *
  * Bakom `auth` som resten av webben: en utloggad besökare skickas till
  * /login och når aldrig skrivningen.
  */
-Route::post('/tips/dismiss', [DismissedTipController::class, 'dismissAll'])
-    ->middleware('auth')
-    ->name('tips.dismiss.all');
-
 Route::post('/tips/{key}/dismiss', [DismissedTipController::class, 'store'])
     ->middleware('auth')
     ->name('tips.dismiss');
+
+Route::delete('/tips/{key}/dismiss', [DismissedTipController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('tips.restore');
 
 /*
  * Personens ordning för översiktens paneler, se

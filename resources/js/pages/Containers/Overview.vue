@@ -7,7 +7,6 @@ import ContainerDetailsPanel from '../../components/ContainerDetailsPanel.vue';
 import ContainerTasksPanel from '../../components/ContainerTasksPanel.vue';
 import TransactionDonut from '../../components/TransactionDonut.vue';
 import HistoryRow from '../../components/HistoryRow.vue';
-import InfoPanel from '../../components/InfoPanel.vue';
 import OverviewPanelFrame from '../../components/OverviewPanelFrame.vue';
 import UiButton from '../../components/UiButton.vue';
 import ItemRow from '../../components/ItemRow.vue';
@@ -67,18 +66,13 @@ defineOptions({
  * Talen ritas av `UiStat` (issue 99), som är en form och ingen räknare — den
  * får `counts` rakt igenom och ställer ingen fråga själv.
  *
- * **Informationsytan kom med issue 128**, som sin egen propp: `tips` bär
- * samma lista som dashboarden bär, ur samma App\Support\Tips. Komponenten är
- * den samma — `InfoPanel.vue` ser identisk ut på båda ytorna, och det är
- * avsiktligt: [[ADR-0039 Containerns översikt]] § Konsekvenser säger att
- * informationsrutan är EN ruta, och en andra upplaga här hade kunnat visa
- * ett annat första tips. Texten kommer ur `tips.*` i `lang/`, alltså samma
- * nycklar som på dashboarden och inte `container.overview.*`: tipsen handlar
- * inte om containern man står i.
+ * **Informationsytan togs bort i M130 · issue #2124**
+ * ([[ADR-0118 Kom igång-centret]] § 9): översikten bär ingen `tips`-propp
+ * längre. Kom igång-kortet hör till dashboarden och ritas inte här; texterna
+ * flyttade in i Learn-modulerna.
  *
  * Ingen sträng i JavaScript (issue 52 · [[ADR-0013 Språk och i18n]]): varje
- * text kommer ur `t()` med en nyckel under `container.overview.*` eller
- * `tips.*`.
+ * text kommer ur `t()` med en nyckel under `container.overview.*`.
  *
  * **Hjälten kom med issue 170 · [[ADR-0050 Desktopdesignen]] § 2–3**, och
  * översikten är den sida som skickar `hero="large"`: bilden, arten, namnet och
@@ -187,8 +181,6 @@ const props = defineProps({
      * `wide`, ur ReadOverviewPanels (issue 350 · ADR-0073 § 2–3).
      */
     panels: { type: Array, required: true },
-    /* Nycklarna på de tips användaren inte dolt, i serverns ordning. */
-    tips: { type: Array, required: true },
     /*
      * Plusknappens mål, ur App\Support\Frontend\CreateTarget (issue 152 ·
      * [[ADR-0048 Mobilen och plusknappen]] § 2), eller null. Här skapar
@@ -473,11 +465,5 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                 </ul>
             </UiCard>
         </OverviewPanelFrame>
-
-        <!-- Informationsytan står sist, efter loopen. Den äger sin egen
-             marginal (se InfoPanel.vue) och ritas aldrig utan tips. -->
-        <div>
-            <InfoPanel :tips="props.tips" icon="tip" />
-        </div>
     </div>
 </template>

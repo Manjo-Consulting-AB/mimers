@@ -6,9 +6,9 @@ import DashboardActivityPanel from '../components/DashboardActivityPanel.vue';
 import DashboardHero from '../components/DashboardHero.vue';
 import DashboardStats from '../components/DashboardStats.vue';
 import DashboardTasksPanel from '../components/DashboardTasksPanel.vue';
+import GettingStartedCard from '../components/GettingStartedCard.vue';
 import HeroCosts from '../components/HeroCosts.vue';
 import HeroStorage from '../components/HeroStorage.vue';
-import InfoPanel from '../components/InfoPanel.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 defineOptions({ layout: (props) => [AppLayout, { create: props.create }] });
@@ -56,14 +56,13 @@ defineOptions({ layout: (props) => [AppLayout, { create: props.create }] });
  * App\Actions\Audit\PresentAuditEvents. Panelen filtrerar ingenting själv och
  * ritar heller ingen *Visa alla* — sidan med alla händelser finns inte.
  *
- * **Informationsytan kom med issue 128**, som sin egen propp: `tips` bär
- * nycklarna på de tips användaren inte kryssat bort, i App\Support\Tips
- * ordning. Panelen är resources/js/components/InfoPanel.vue, och den står
- * också på containerns översikt — samma komponent, samma propp, samma lista
- * ([[ADR-0039 Containerns översikt]] § Konsekvenser). Servern skickar
- * nycklar och aldrig färdiga meningar; texten slås upp ur `lang/` i
- * komponenten. Den ritas överst, där mockupens exempelbanner stod, och bara
- * när listan har något kvar.
+ * **Kom igång-kortet kom med M130 · issue #2124** och ersatte
+ * informationsytan (issue 128): `gettingStarted` bär rekommenderat steg och
+ * räknarna ur App\Actions\GettingStarted\EvaluateProgress, eller `null` när
+ * kortet är bortkryssat eller inget steg återstår att rekommendera. Kortet är
+ * resources/js/components/GettingStartedCard.vue och ritas bara när proppen
+ * finns. Servern skickar nycklar och aldrig färdiga meningar; texten slås upp
+ * ur `lang/` i komponenten.
  *
  * **Rutnätet kom med issue 171** ([[ADR-0050 Desktopdesignen]] § 6) och
  * **ställdes om i issue 252**: över `lg:` ligger en översta rad med brickorna
@@ -78,7 +77,7 @@ defineOptions({ layout: (props) => [AppLayout, { create: props.create }] });
  * **Under `lg:` är behållaren en flexkolumn och de två kolumnerna ritar ingen
  * egen box** (`contents`): deras barn blir syskon i flexkolumnen och ordnas
  * med `order-*` till Beslut 3:s ordning — brickorna, kostnaden, uppgifterna,
- * containrarna, händelserna och sist informationsytan. Utan `contents` hade
+ * containrarna, händelserna och sist kom igång-kortet. Utan `contents` hade
  * uppgifterna och containrarna följts åt i källordningen, och Beslut 3 hade
  * inte gått att uppfylla utan att bryta Beslut 2.
  *
@@ -109,8 +108,8 @@ const props = defineProps({
     costs: { type: Object, required: true },
     /* Högst fem rader ur händelseloggen, nyast först. */
     events: { type: Array, required: true },
-    /* Nycklarna på de tips användaren inte dolt, i serverns ordning. */
-    tips: { type: Array, required: true },
+    /* Rekommenderat steg och räknarna, eller null när kortet inte ska ritas. */
+    gettingStarted: { type: Object, default: null },
     /*
      * Plusknappens mål, ur App\Support\Frontend\CreateTarget (issue 152 ·
      * [[ADR-0048 Mobilen och plusknappen]] § 2), eller null. På den här sidan
@@ -191,8 +190,8 @@ const { t } = useTranslations();
 
         <!--
             Höger kolumn (Beslut 2): uppgifterna och därunder händelserna —
-            och informationsytan sist, som förut. Marginalen sitter på
-            panelerna (informationsytan äger sin egen), så kolumnen bär
+            och kom igång-kortet sist, där informationsytan stod. Marginalen
+            sitter på panelerna (kortet äger sin egen), så kolumnen bär
             ingen `gap`: en ram runt panelen hade gjort ramen, och inte
             kolumnen, till panelens förälder. Under `lg:` ritar kolumnen
             ingen box (`contents`), och barnen bär sin ordning (Beslut 3).
@@ -210,13 +209,15 @@ const { t } = useTranslations();
             </div>
 
             <!--
-                Informationsytan äger sin egen marginal — den ritas bara när
-                det finns tips — så den får bara sin ordning här, och
-                därför en egen ram: en klass utifrån kan inte ärvas av en
-                rot som är villkorad.
+                Kom igång-kortet står där informationsytan stod och äger sin
+                egen marginal. Det ritas bara när servern skickade en
+                rekommendation — dolt kort och allt-klart ger `null`
+                ([[ADR-0118 Kom igång-centret]] § 8). Ramen bär bara
+                mobilordningen: en klass utifrån kan inte ärvas av en rot som
+                är villkorad.
             -->
             <div class="order-4 lg:order-none">
-                <InfoPanel :tips="props.tips" />
+                <GettingStartedCard v-if="props.gettingStarted" :getting-started="props.gettingStarted" />
             </div>
         </div>
     </div>

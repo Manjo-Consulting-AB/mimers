@@ -186,34 +186,10 @@ it('ritar Recent images under Items och bara när bilder finns', function () {
 });
 
 /*
- * Klart när: informationsytan står sist, efter loopen, och ingen annan
- * markör står efter den. Under `lg:` är källordningen panelordningen.
- */
-it('ställer informationsytan sist, efter loopen', function () {
-    $vy = rutnatVy();
-
-    $loop = (int) strpos($vy, 'v-for="(panel, index) in shownPanels"');
-    $info = strpos($vy, '<InfoPanel');
-
-    expect($info)->not->toBeFalse()
-        ->and($info)->toBeGreaterThan($loop)
-        ->and(substr_count($vy, '<InfoPanel'))->toBe(1);
-
-    // Efter informationsytan följer bara stängande taggar.
-    expect(trim((string) preg_replace('~<InfoPanel[^>]*/>~', '', substr($vy, (int) $info))))
-        ->toMatch('~^</div>\s*</div>\s*</template>$~');
-
-    // Huvudets definitionslista för mobilen står kvar före loopen.
-    expect(strpos($vy, 'md:hidden'))->toBeLessThan($loop);
-});
-
-/*
  * Klart när: varje panelrubrik på översikten bär en `UiIcon` ur listan.
  *
  * Översiktens egna paneler — kostnader, items och aktiviteter — ritar ikonen
  * i `heading`-slotten; de tre egna panelkomponenterna gör det samma.
- * Informationsytan får sin roll av anroparen: den ritas också på dashboarden,
- * som inte har fått sina ikoner än ([[M32 Formspråket]]).
  */
 it('ger varje panelrubrik en ikon ur listan', function () {
     $vy = rutnatVy();
@@ -234,13 +210,6 @@ it('ger varje panelrubrik en ikon ur listan', function () {
             "{$fil} saknar {$roll} i rubriken",
         );
     }
-
-    // Informationsytan tar rollen som propp och ritar ingenting utan den.
-    expect($vy)->toMatch('~<InfoPanel\b[^>]*\bicon="tip"~s')
-        ->and(rutnatKod('components/InfoPanel.vue'))
-        ->toMatch('~<UiIcon v-if="props\.icon" :name="props\.icon" />~')
-        ->and(rutnatKod('components/InfoPanel.vue'))
-        ->toContain('icon: { type: String, default: null }');
 });
 
 /*
