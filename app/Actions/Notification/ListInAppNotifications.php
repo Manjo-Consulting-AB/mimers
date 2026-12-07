@@ -11,7 +11,6 @@ use App\Support\Notification\NotificationTarget;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * Personens `in_app`-rader, nyast först — listan i appen
@@ -79,13 +78,11 @@ final class ListInAppNotifications
                 // Samma inläsning som HandleInertiaRequests gör för klockans
                 // lista: adressen till ett item byggs ur subjectet, och
                 // morphWith ger hela sidan i ett konstant antal frågor.
-                'subject' => function (Relation $relation): void {
-                    if ($relation instanceof MorphTo) {
-                        $relation->morphWith([
-                            ScheduleOccurrence::class => ['schedule.item'],
-                            Loan::class => ['item'],
-                        ]);
-                    }
+                'subject' => function (MorphTo $relation): void {
+                    $relation->morphWith([
+                        ScheduleOccurrence::class => ['schedule.item'],
+                        Loan::class => ['item'],
+                    ]);
                 },
                 'deliveries' => function ($query): void {
                     $query->where('channel', NotificationDelivery::CHANNEL_IN_APP);

@@ -1118,14 +1118,17 @@ final class CostReport
     }
 
     /**
-     * @param  array{currencies: array<array{expense: int, income: int, expense_count: int, income_count: int}>}  $bucket
+     * @param  array{key: mixed, name: ?string, ulid: ?string, currencies: array<string, array{expense: int, income: int, expense_count: int, income_count: int}>}  $bucket
      */
     private function addToBucket(array &$bucket, object $row): void
     {
-        $sums = $bucket['currencies'][$row->currency]
+        // Valutan är en ISO 4217-kod (char(3)); raden är ett otypat objekt.
+        $currency = (string) $row->currency;
+
+        $sums = $bucket['currencies'][$currency]
             ?? ['expense' => 0, 'income' => 0, 'expense_count' => 0, 'income_count' => 0];
 
-        $bucket['currencies'][$row->currency] = [
+        $bucket['currencies'][$currency] = [
             'expense' => $sums['expense'] + (int) $row->expense,
             'income' => $sums['income'] + (int) $row->income,
             'expense_count' => $sums['expense_count'] + (int) $row->expense_count,
