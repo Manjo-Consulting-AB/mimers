@@ -2978,6 +2978,114 @@ return [
     ],
 
     /*
+     * M131 · issue #2134: prissidan, `/pricing` — [[ADR-0119 Startsidan och
+     * prissidan]] § 2–8 och resources/js/pages/Pricing.vue.
+     *
+     * **Inget belopp, ingen gräns och ingen planlista här** (§ 7). Priserna,
+     * gränserna och planernas namn kommer ur tabellen `plan` genom
+     * App\Support\Plan\PlanSummary, så en ändring i planerna syns på sidan
+     * utan att en sträng rörs. Det som står här är sidans egna ord: rubriken,
+     * radnamnen och FAQ:n.
+     *
+     * **`rows` är jämförelsens radordning** (§ 3). Nycklarna är de nycklar
+     * PlanSummary svarar med, plus de två prisraderna; vyn slår upp dem med
+     * `pricing.rows.<nyckel>`.
+     *
+     * FAQ:n får inte säga något som valvet inte säger: byte av plan ur
+     * [[ADR-0086 Pro, Pro+ och grundarpris]] § 1, uppsägning ur
+     * återbetalningspolicyn § 4, nedgraderingen ur [[Planer och kvoter]]
+     * § Nedgradering och återbetalningen ur [[ADR-0014 Prismodell]]
+     * § Tillägg 2026-11-24.
+     */
+    'pricing' => [
+        'title' => 'Pricing',
+        'heading' => 'Simple pricing.',
+        'intro' => 'Start with the essentials and choose more room and capabilities as your needs grow.',
+
+        'per_year' => 'per year',
+        'free_price' => 'Free',
+        'most_popular' => 'Most popular',
+        'vat' => 'Prices include VAT.',
+
+        // Förklaringen ur [[ADR-0086 Pro, Pro+ och grundarpris]] § 2, ordagrant
+        // i sak: priset gäller den som startar en prenumeration under de
+        // första tolv månaderna efter att betalningen öppnat, så länge
+        // prenumerationen löper.
+        'founder_explanation' => 'For subscriptions started in the first 12 months after launch. Keeps its price while the subscription runs.',
+
+        // `null` är obegränsat och skrivs som ett ord, aldrig som noll (§ 3).
+        'unlimited' => 'Unlimited',
+        'included' => 'Included',
+        'not_included' => 'Not included',
+
+        'compare_heading' => 'Compare plans',
+        'feature_column' => 'Feature',
+
+        'cta' => [
+            'free' => 'Get started for free',
+            'pro' => 'Choose Pro',
+            'pro_plus' => 'Choose Pro+',
+        ],
+
+        // Direkt under knapparna (§ 7).
+        'links' => [
+            'terms' => 'Terms',
+            'refund' => 'Refund policy',
+            'privacy' => 'Privacy',
+        ],
+
+        'rows' => [
+            'price_per_year' => 'Price per year',
+            'founder_price' => 'Founder price',
+            'containers' => 'Containers',
+            'storage_bytes' => 'Storage',
+            'max_file_bytes' => 'Largest file',
+            'shared_users_per_container' => 'Shared users per container',
+            'reminders_ics' => 'Reminders and calendar (ICS)',
+            'export' => 'Export',
+            'cost_registration' => 'Register costs',
+            'cost_reports' => 'Cost reports',
+            'pdf_binder' => 'PDF binder',
+            'ownership_transfer' => 'Ownership transfer',
+            'loan_reminders' => 'Loan reminders',
+            'webhooks' => 'Webhooks',
+            'ai_assistants' => 'AI assistants',
+        ],
+
+        'faq' => [
+            'heading' => 'Frequently asked questions',
+
+            // [[ADR-0086 Pro, Pro+ och grundarpris]] § 1: samma funktioner,
+            // bara utrymmet skiljer. Inga tal — utrymmet står i planraden.
+            'switch' => [
+                'question' => 'What is the difference between Pro and Pro+?',
+                'answer' => 'They include the same features. The only difference is the storage space.',
+            ],
+
+            // Återbetalningspolicyn § 4: uppsägningen stoppar förnyelsen,
+            // planen gäller perioden ut.
+            'cancel' => [
+                'question' => 'How do I cancel my subscription?',
+                'answer' => 'You can cancel at any time. Pro or Pro+ stays available until the end of the period you have paid for.',
+            ],
+
+            // [[Planer och kvoter]] § Nedgradering: read_only, tre månaders
+            // frist, bilagorna först och items sist.
+            'downgrade' => [
+                'question' => 'What happens to my content if I downgrade?',
+                'answer' => 'If your account uses more than the Free plan allows, it becomes read-only and you have three months to remove files, export your data or subscribe again. After that, anything above the Free limits is removed for good — attachments before items.',
+            ],
+
+            // [[ADR-0014 Prismodell]] § Tillägg 2026-11-24 och
+            // återbetalningspolicyn § 1.
+            'refund' => [
+                'question' => 'Can I get my money back?',
+                'answer' => 'Yes. Every payment for Pro or Pro+ can be refunded in full within 30 days, no questions asked.',
+            ],
+        ],
+    ],
+
+    /*
      * Issue 400 · MCP-anslutningen, se [[ADR-0087 MCP-server för agenter]]
      * Riktning 5, 12 och 19 och resources/js/pages/Mcp/Authorize.vue.
      *

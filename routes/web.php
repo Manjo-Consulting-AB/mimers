@@ -65,6 +65,7 @@ use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\OccurrenceDependencyController;
 use App\Http\Controllers\OverviewPanelController;
 use App\Http\Controllers\OwnershipTransferController;
+use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\ScheduleDependencyController;
 use App\Http\Controllers\ScheduleOccurrenceController;
@@ -415,6 +416,17 @@ foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refu
         'body' => $pages->html($infoPage),
     ]))->name('info.'.$infoPage);
 }
+
+/*
+ * M131 · issue #2134: prissidan, `/pricing` — [[ADR-0119 Startsidan och
+ * prissidan]] § 2–8.
+ *
+ * **Utanför `auth` och `guest`**, som informationssidorna ovan: en gäst och
+ * en inloggad ska båda nå den, och en plats i någon av grupperna hade skickat
+ * den ena parten vidare. Planinformationen byggs av
+ * App\Support\Plan\PlanSummary, samma klass som startsidan använder.
+ */
+Route::get('/pricing', [PricingController::class, 'index'])->name('pricing');
 
 /*
  * M89 · Kontaktformuläret, se App\Http\Controllers\ContactController och
