@@ -508,13 +508,12 @@ return [
             'added' => 'Added :date',
 
             // The task row: *Process…* opens the item picker (issue 242) and
-            // then the small step with the list and an optional date
-            // (ADR-0054 § 6).
+            // then the schedule form in its *process* mode (M128 · issue
+            // 2117, ADR-0054 § 6). The form's own words live under
+            // `item.schedule.form`; only the heading and the confirming label
+            // belong to this page.
             'process' => 'Process…',
             'process_heading' => 'Where does it belong?',
-            'list_label' => 'List',
-            'due_label' => 'Date',
-            'due_none' => 'No date',
             'process_confirm' => 'Process',
 
             // The file rows: a checkbox each, and *Move selected…* opens the

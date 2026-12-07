@@ -21,6 +21,12 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * fält, och den enda skillnaden är startvärdena, metoden och knappens ord.
  * Två avskrifter hade glidit isär vid första ändringen.
  *
+ * **Tre lägen sedan M128 · issue 2117**: skapande (ingen `schedule`),
+ * redigering (`schedule` satt) och *process* (`processUrl` satt), där
+ * inboxens bearbetning postar till sin egen rutt med `target`. Processläget
+ * förifylls som redigeringen och visar *List* som skapandet, så att de tre
+ * ytorna inte kan glida isär ([[ADR-0054 Inboxen]] tillägget 2026-12-06).
+ *
  * Komponenten ligger i components/ och inte i pages/: Inertia löser upp
  * sidnamn mot `./pages/**\/*.vue` (resources/js/app.js), så en .vue-fil bland
  * vyerna blir en sida som går att rendera utan att någon rutt pekar på den.
@@ -152,9 +158,31 @@ const props = defineProps({
      * formuläret och alla andra anropare orörda.
      */
     containerIsInbox: { type: Boolean, default: false },
+    /*
+     * Det TREDJE läget, *process* (M128 · issue 2117, [[ADR-0054 Inboxen]]
+     * tillägget 2026-12-06): adressen bearbetningen postas till, eller `null`
+     * — förvalet — för skapande och redigering. Läget förifylls som en
+     * redigering, visar *List* som ett skapande och skickar `target` bredvid
+     * schemats fält. Formuläret vet inte vad som händer på servern; det vet
+     * bara vart det postar.
+     */
+    processUrl: { type: String, default: null },
+    /*
+     * Målitemets ULID i läget *process* — postas som `target`, samma fält som
+     * målväljaren fyllde i förut. `null` utanför processläget.
+     */
+    processTarget: { type: String, default: null },
 });
 
-const emit = defineEmits(['dirty']);
+const emit = defineEmits(['dirty', 'processed', 'failed']);
+
+/*
+ * Läget *process*: ett formulär som postar till `processUrl` i stället för
+ * att skapa eller redigera. Det avgörs av adressen och inte av `schedule`,
+ * som i processläget är satt (med uppgiftens nuvarande värden) just för att
+ * fälten ska förifyllas som vid redigering.
+ */
+const isProcess = props.processUrl !== null;
 
 const { t } = useTranslations();
 const { formatLocale } = useFormat();
@@ -196,14 +224,22 @@ const fields = {
      * `default_gtd_list` när fältet är dolt: ett dolt fält ska inte skickas,
      * och servern behåller radens värde.
      */
-    ...(props.schedule === null
+    ...(props.schedule === null || isProcess
         ? (props.showList ? { gtd_list: 'next' } : {})
         : { default_gtd_list: props.schedule.default_gtd_list ?? 'next' }),
+    /*
+     * Målet för bearbetningen (M128 · issue 2117). Bara läget *process* bär
+     * det: serverns rutt kräver `target`, och målväljarens val är det enda
+     * som vet vilket item uppgiften ska till. Skapande och redigering tar
+     * aldrig emot nyckeln.
+     */
+    ...(isProcess && props.processTarget !== null ? { target: props.processTarget } : {}),
     /*
      * Vägen tillbaka (issue 246 § Beslut 3). Nyckeln finns bara i ett
      * SKAPANDE formulär som fått en adress: en PATCH bär den aldrig, och det
      * gamla skapandeformuläret på itemet (issue 63a) skickar ingen `return`
-     * och får därför itemets detaljvy som förut.
+     * och får därför itemets detaljvy som förut. Processläget är ingen
+     * redigering och bär ingen returadress.
      */
     ...(props.schedule === null && props.returnUrl !== null ? { return: props.returnUrl } : {}),
     ...(props.schedule !== null && props.returnTo !== null ? { return: props.returnTo } : {}),
@@ -231,8 +267,17 @@ const initialRecurrence = {
  * `showList` är sann.
  */
 const showEditList = computed(() => props.schedule !== null
+    && !isProcess
     && !props.containerIsInbox
     && form.recurrence_type !== 'none');
+
+/*
+ * *List* i läget *process* (M128 · issue 2117): samma fält som vid skapandet
+ * — `gtd_list`, förvalt *Next* — eftersom bearbetningen ger uppgiften dess
+ * lista. `showList` är sann om inget annat sägs, och processläget ritar
+ * fältet bara när sidan vill det.
+ */
+const showProcessList = computed(() => isProcess && props.showList);
 
 form.transform((data) => {
     if (props.schedule === null || showEditList.value) {
@@ -390,9 +435,30 @@ const summaryDue = computed(() => {
  */
 const submitLabel = computed(() => (form.processing
     ? t('common.pending.default')
-    : (props.schedule === null ? t('item.schedule.create.submit') : t('item.schedule.update.submit'))));
+    : (isProcess
+        ? t('inbox.page.process_confirm')
+        : (props.schedule === null ? t('item.schedule.create.submit') : t('item.schedule.update.submit')))));
 
 function submit() {
+    /*
+     * Läget *process* (M128 · issue 2117): POST till inboxens
+     * bearbetningsrutt med `target` och schemats fält. Sidan som ritade
+     * formuläret får veta att det gick vägen så att steget kan stängas, och
+     * får felen så att domänfelet (`schedule.*`) kan ritas över listan.
+     */
+    if (isProcess) {
+        form.post(props.processUrl, {
+            preserveScroll: true,
+            onError: (errors) => {
+                emit('failed', errors ?? {});
+                focusFirstError(errors);
+            },
+            onSuccess: () => emit('processed'),
+        });
+
+        return;
+    }
+
     if (props.schedule === null) {
         form.post(
             props.createUrl ?? `/containers/${props.containerUlid}/items/${props.itemUlid}/schedules`,
@@ -659,7 +725,7 @@ function submit() {
                 utom `inbox`, som är en plats och inte en lista (ADR-0054 § 5).
             -->
             <fieldset
-                v-if="(schedule === null && showList) || showEditList"
+                v-if="(schedule === null && showList) || showProcessList || showEditList"
                 class="flex flex-col gap-4 border-t border-border p-4"
             >
                 <legend class="float-left w-full text-body font-medium text-ink">
@@ -667,7 +733,7 @@ function submit() {
                 </legend>
 
                 <FormField
-                    v-if="schedule === null && showList"
+                    v-if="(schedule === null && showList) || showProcessList"
                     v-slot="{ describedBy }"
                     :label="t('item.schedule.form.gtd_list')"
                     id="gtd_list"
