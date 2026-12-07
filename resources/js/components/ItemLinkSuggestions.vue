@@ -16,6 +16,10 @@ import { useTranslations } from '../composables/useTranslations.js';
  * minst 44 px hög (GenomgangTest), och listan rullar bara i höjdled — en rad
  * som skrollar i sidled är en rad som inte går att läsa på en telefon.
  *
+ * **`z-30`, ett steg över mobilens bottenrad** (#2155). Raden är `z-20` och
+ * står senare i dokumentet, så på samma värde ritas den över listans sista
+ * träffar när anteckningen ligger nära sidans slut.
+ *
  * **Ett klick väljer.** `mousedown.prevent` hindrar fältet från att tappa
  * fokus innan klicket hinner fram, annars stänger `blur` listan först.
  */
@@ -33,7 +37,7 @@ const { t } = useTranslations();
 
 <template>
     <ul
-        class="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-control border border-border bg-surface py-1 shadow-lg"
+        class="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-control border border-border bg-surface py-1 shadow-lg"
         role="listbox"
         :aria-label="t('item.notes.link.list')"
     >

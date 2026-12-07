@@ -163,6 +163,29 @@ it('ritar rader med itemets namn och containerns namn på minst 44 px', function
 });
 
 /*
+ * #2155: hela listan syns, också nedanför anteckningskortet.
+ *
+ * Listan ligger kvar under fältet och följer det när sidan rullar — varken
+ * `Teleport` eller fast positionering. Då får kortet inte klippa: ramen är fri
+ * från `overflow-hidden` så länge anteckningskortet saknar `media`-slot.
+ */
+it('låter listan sträcka sig nedanför anteckningskortet', function () {
+    $lista = anteckningslankKod('components/ItemLinkSuggestions.vue');
+    $anteckning = anteckningslankKod('components/ItemNotes.vue');
+
+    // Ett steg över mobilens bottenrad, som annars täcker sista träffen.
+    expect(anteckningslankKod('components/MobileTabBar.vue'))->toContain('bottom-0 z-20');
+
+    expect($lista)->toContain('absolute inset-x-0 top-full z-30')
+        ->and($lista)->not->toMatch('/\bfixed\b/')
+        ->and($lista.$anteckning)->not->toContain('<Teleport')
+        ->and($anteckning)->not->toContain('#media');
+
+    expect(anteckningslankKod('components/UiCard.vue'))
+        ->not->toMatch('/\sclass="[^"]*\boverflow-hidden\b/');
+});
+
+/*
  * Klart när: raden under fältet nämner `[[`, och orden kommer ur
  * `lang/en/ui.php`.
  */
