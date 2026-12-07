@@ -75,3 +75,18 @@ Pro och Pro+ har samma funktioner. Det enda som skiljer dem är utrymmet. Funkti
 ## Tillägg 2026-11-25
 
 *Tony 2026-11-25:* **§ 6 upphävs.** Sidan om vart pengarna går byggs inte. Pengarna går till att driva tjänsten. Löftet i § 5 och att export och påminnelser är fria på alla nivåer står kvar, och det finns i övrigt i produktens texter. Frågan i [[Tankar]] om vad sidan skulle innehålla är därmed avgjord.
+
+## Tillägg 2026-12-06: Pro får 5 GB
+
+Tonys beslut 2026-12-06. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
+
+**Pro får 5 GB utrymme i stället för 10 GB** (Tony 2026-12-06). 5 GB räcker mer än väl för Pro, och Pro+ med 50 GB ger då tio gånger så mycket utrymme för en liten ökning i pris. Priserna ändras inte. Tabellen i § 1 gäller med 5 GB för Pro, och gränsen i § 7 är 5 GB.
+
+Det ersätter stycket i § Motivering om att 10 GB ger plats för år av ackumulering. Med 3–5 MB per mobilbild rymmer 5 GB ungefär 1 000–1 500 bilder och dokument.
+
+*Utformat av Claude:*
+
+- **`pro` och `pro_founder` ändras på plats.** § 4 gäller priser, och här ändras bara `storage_bytes`. Betalflödet är inte kopplat till Paddle än, så ingen betalande kund får mindre utrymme än hon köpt. Grundarraden har samma `limits` som `pro` enligt § 4.
+- **Inget konto flyttas och inget raderas.** Ett Pro-konto som redan använder mer än 5 GB behåller sina filer, men uppladdningar och ägarbyten som tar det över gränsen nekas med `quota.storage_exceeded`, som för varje konto över sin kvot. Det är ingen nedgradering enligt [[ADR-0009 Kvoter och livscykel]], så ingen bilaga tas bort.
+
+Se [[M129 Pro med 5 GB]].
