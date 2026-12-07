@@ -10,7 +10,7 @@ related: []
 ---
 Your Pro or Pro+ features are disabled immediately when your subscription is downgraded.
 
-If your data fits within the limits of your new plan, nothing else happens. For example, moving from Pro+ to Pro is straightforward if you're using less than 10 GB.
+If your data fits within the limits of your new plan, nothing else happens. For example, moving from Pro+ to Pro is straightforward if you're using less than 5 GB.
 
 If your account exceeds the new plan's limits, it enters read-only mode for up to three months.
 

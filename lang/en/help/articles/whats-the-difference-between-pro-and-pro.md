@@ -10,7 +10,9 @@ related: []
 ---
 Pro and Pro+ include exactly the same features. The only difference is storage capacity:
 
-- **Pro:** 10 GB.
+- **Pro:** 5 GB.
 - **Pro+:** 50 GB.
+
+Pro+ gives you ten times as much storage as Pro.
 
 Both plans include unlimited containers, unlimited sharing, webhooks, MCP access and priority support.
