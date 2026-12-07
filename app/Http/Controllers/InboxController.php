@@ -282,12 +282,12 @@ class InboxController extends Controller
     /**
      * POST /inbox/tasks/{schedule}/process — 302 tillbaka.
      *
-     * Bearbetningen av en uppgift: välj item, lista och datum. Grindarna är
-     * flyttens — `delete` på KÄLLAN och `create` på MÅLET. Källan är schemats
-     * item, och `{schedule}` binds globalt på ULID (ingen container i
-     * adressen): ett schema i någon annans inbox finns, men `delete` på dess
-     * item svarar 403, och ett schema utanför användarens egen inbox nekas av
-     * actionen med 422 `schedule.not_in_inbox`.
+     * Bearbetningen av en uppgift: välj item, lista, datum och schemats
+     * fält. Grindarna är flyttens — `delete` på KÄLLAN och `create` på
+     * MÅLET. Källan är schemats item, och `{schedule}` binds globalt på ULID
+     * (ingen container i adressen): ett schema i någon annans inbox finns,
+     * men `delete` på dess item svarar 403, och ett schema utanför
+     * användarens egen inbox nekas av actionen med 422 `schedule.not_in_inbox`.
      *
      * **Källitemet läses null-säkert.** Ett schema vars item är mjukraderat
      * har ingen `$schedule->item` att pröva grinden på; en rå
@@ -317,6 +317,7 @@ class InboxController extends Controller
                 $request->user(),
                 $request->validated('gtd_list'),
                 $request->validated('due_at'),
+                $request->scheduleFields(),
             );
         } catch (ApiException $e) {
             throw ValidationException::withMessages(['schedule' => $translator->message($e)]);

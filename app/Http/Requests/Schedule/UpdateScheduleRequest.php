@@ -33,9 +33,8 @@ class UpdateScheduleRequest extends FormRequest
 
     /**
      * Den data valideringen ser: radens nuvarande värden sammanslagna med
-     * klientens. Intervallkolumnerna plockas ur de nuvarande värdena när
-     * typen är `none`, eftersom de är på väg att nollställas — klientens
-     * egna värden (om några) behålls så att de kan avvisas.
+     * klientens — samma sammanslagning som bearbetningen av en inbox-uppgift
+     * använder, se App\Http\Requests\Schedule\ScheduleFieldRules.
      *
      * @return array<string, mixed>
      */
@@ -43,33 +42,9 @@ class UpdateScheduleRequest extends FormRequest
     {
         $schedule = $this->route('schedule');
 
-        // Raddens nuvarande värden läses genom attributen (inte getAttributes)
-        // så `anchor_date` serialiseras som "2027-05-05" och `is_active`/
-        // `lead_days`/`interval_count` som bool/int — databasens råa format
-        // (sqlite kan ge "2027-05-05 00:00:00") skulle annars fälla
-        // `date_format:Y-m-d` på oförändrade fält.
-        $current = $schedule instanceof Schedule
-            ? [
-                'title' => $schedule->title,
-                'notes' => $schedule->notes,
-                'recurrence_type' => $schedule->recurrence_type,
-                'interval_unit' => $schedule->interval_unit,
-                'interval_count' => $schedule->interval_count,
-                'anchor_date' => $schedule->anchor_date?->toDateString(),
-                'lead_days' => $schedule->lead_days,
-                'is_active' => $schedule->is_active,
-            ]
-            : [];
-
-        $data = array_merge($current, $this->all());
-
-        if (($data['recurrence_type'] ?? null) === 'none') {
-            $input = $this->all();
-            $data['interval_unit'] = array_key_exists('interval_unit', $input) ? $input['interval_unit'] : null;
-            $data['interval_count'] = array_key_exists('interval_count', $input) ? $input['interval_count'] : null;
-        }
-
-        return $data;
+        return $schedule instanceof Schedule
+            ? ScheduleFieldRules::validationData($schedule, $this->all())
+            : $this->all();
     }
 
     /**
@@ -78,38 +53,7 @@ class UpdateScheduleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['sometimes', 'string', 'max:255'],
-            'notes' => ['sometimes', 'nullable', 'string'],
-            'recurrence_type' => ['sometimes', Rule::in(Schedule::RECURRENCE_TYPES)],
-            'interval_unit' => [
-                'sometimes',
-                'nullable',
-                'prohibited_if:recurrence_type,none',
-                'required_if:recurrence_type,fixed',
-                'required_if:recurrence_type,interval',
-                Rule::in(Schedule::INTERVAL_UNITS),
-            ],
-            'interval_count' => [
-                'sometimes',
-                'nullable',
-                'prohibited_if:recurrence_type,none',
-                'required_if:recurrence_type,fixed',
-                'required_if:recurrence_type,interval',
-                'integer',
-                'min:1',
-            ],
-            // Frivillig för `none`, obligatorisk för de återkommande typerna
-            // (ADR-0052 § 3, M26 · issue 236 § Beslut 1). `sometimes` plus
-            // `nullable`: ett PATCH som tömmer datumet på ett `none`-schema är
-            // lagligt, och regeln delas med `/api`.
-            'anchor_date' => [
-                'sometimes',
-                'nullable',
-                'required_if:recurrence_type,fixed',
-                'required_if:recurrence_type,interval',
-                'date_format:Y-m-d',
-            ],
-            'lead_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
+            ...ScheduleFieldRules::rules(),
             'is_active' => ['sometimes', 'boolean'],
             // Vägen tillbaka från webben (issue 1158). Prövas med safeReturn()
             // i kontrollern; ingen schemakolumn.
