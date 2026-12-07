@@ -31,10 +31,11 @@ use LogicException;
  * `HelpController::article` gör; klienten skriver dem med `v-html` ur
  * `article.html`, samma undantag som hjälpsidorna.
  *
- * **Ett avsnitt med ett ofärdigt steg öppnas, Advanced stängs.** Sidan får
- * `open` per steg, räknat ur lägena, så att utfällt läge är serverbestämt och
+ * **Ett avsnitt med ett `incomplete`-steg öppnas, Advanced stängs.** Sidan får
+ * `open` per avsnitt, räknat ur lägena, så att startläget är serverbestämt och
  * går att pröva — men det sparas inte: nästa besök räknar samma sak igen
- * (§ 8). Varje steg är en egen modul, och flera kan vara öppna samtidigt.
+ * (§ 8). Modulerna inne i avsnittet är stängda från början, och varje steg
+ * fälls ut för sig.
  *
  * **`go` skickar vidare och äger ingen egen sanning om målen.** Stegets
  * `target` är namnet på ett mål i appen, inte en adress (App\Support\
@@ -66,18 +67,31 @@ class GettingStartedController extends Controller
         $user = $request->user();
         $progress = $evaluateProgress->handle($user);
 
-        // Ett avsnitt med ett ofärdigt steg öppnas från början (§ 8). Ett
-        // `learn`-steg har inget klart-läge — ingenting markerar det som gjort
-        // — och räknas därför som ofärdigt, så *The basics* går att läsa utan
-        // ett klick. `complete` och `not_applicable` öppnar ingenting.
-        $sectionsWithIncomplete = [];
+        // Ett avsnitt med ett `incomplete`-steg öppnas från början (§ 8). Ett
+        // `learn`-steg har inget läge och är därför aldrig `incomplete`; ett
+        // `not_applicable`-steg är fullt så klart som det kan bli. *Advanced*
+        // är stängt även när ett steg där är ofärdigt. Modulerna inne i ett
+        // öppet avsnitt är stängda från början — varje steg fälls ut för sig.
+        $sections = [];
 
         foreach ($steps->all() as $step) {
+            $sections[$step['section']] ??= false;
+
+            if ($step['section'] === 'advanced') {
+                continue;
+            }
+
             $state = $step['type'] === 'do' ? ($progress['steps'][$step['key']] ?? null) : null;
 
-            if ($state !== 'complete' && $state !== 'not_applicable') {
-                $sectionsWithIncomplete[$step['section']] = true;
+            if ($state === 'incomplete') {
+                $sections[$step['section']] = true;
             }
+        }
+
+        $renderedSections = [];
+
+        foreach ($sections as $key => $open) {
+            $renderedSections[] = ['key' => $key, 'open' => $open];
         }
 
         $catalog = $library->catalog();
@@ -90,9 +104,6 @@ class GettingStartedController extends Controller
                 'type' => $step['type'],
                 // Ett `learn`-steg prövas inte och har inget läge (§ 4).
                 'state' => $step['type'] === 'do' ? ($progress['steps'][$step['key']] ?? null) : null,
-                // *Advanced* är stängt även när ett steg där är ofärdigt (§ 8).
-                'open' => $step['section'] !== 'advanced'
-                    && isset($sectionsWithIncomplete[$step['section']]),
                 'articles' => $this->articles($catalog, $step['articles']),
             ];
         }
@@ -103,6 +114,9 @@ class GettingStartedController extends Controller
                 'completed' => $progress['completed'],
                 'total' => $progress['total'],
             ],
+            // Avsnittens öppet-läge, i visningsordning. Klienten äger sedan
+            // läget; servern räknar bara startläget (§ 8).
+            'sections' => $renderedSections,
             'steps' => $rendered,
             // Kortets läge på dashboarden. Sidan visar *Show on the dashboard*
             // när det är dolt och *Hide from the dashboard* annars (§ 9).

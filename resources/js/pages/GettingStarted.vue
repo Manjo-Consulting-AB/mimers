@@ -20,10 +20,11 @@ defineOptions({ layout: AppLayout });
  * `v-html` — samma undantag som hjälpsidorna ([[ADR-0021 Frontendteknik]]
  * § Beslut).
  *
- * **Ett avsnitt med ett ofärdigt steg är öppet, Advanced är stängt.** `open`
- * per steg kommer ur servern och räknas ur lägena; det sparas inte, så nästa
- * besök räknar samma sak igen (§ 8). Varje steg är en egen `<details>`, och
- * flera kan vara öppna samtidigt — webbläsaren äger läget.
+ * **Ett avsnitt med ett `incomplete`-steg är öppet, Advanced är stängt.**
+ * Avsnittens `open` kommer ur servern och räknas ur lägena; det sparas inte, så
+ * nästa besök räknar samma sak igen (§ 8). Modulerna inne i ett avsnitt är
+ * stängda från början — varje steg är en egen `<details>` och fälls ut för sig,
+ * och flera kan vara öppna samtidigt. Webbläsaren äger läget efteråt.
  *
  * **Ett `not_applicable`-steg är en teaser, inte en dold rad** (§ 5): det
  * visar sin inledning och sina artiklar, raden om att funktionen kräver Pro
@@ -39,29 +40,23 @@ const props = defineProps({
     /* `{ recommended, completed, total }` ur EvaluateProgress. */
     progress: { type: Object, required: true },
     /*
-     * Stegen i visningsordning: `{ key, section, type, state, open, articles }`
-     * där `articles` är `{ id, title, html }`.
+     * Stegen i visningsordning: `{ key, section, type, state, articles }` där
+     * `articles` är `{ id, title, html }`. Modulernas `open` kommer inte härifrån
+     * — de är alltid stängda från början.
      */
     steps: { type: Array, required: true },
+    /*
+     * Avsnitten i visningsordning: `{ key, open }`. `open` är serverns
+     * startläge: sant när avsnittet har ett `incomplete`-steg.
+     */
+    sections: { type: Array, required: true },
     /* `{ hidden }` — är kortet på dashboarden bortkryssat? */
     dashboardCard: { type: Object, required: true },
 });
 
 const { t } = useTranslations();
 
-/* Avsnitten i den ordning stegen kommer — serverns ordning, ingen avskrift. */
-const sections = computed(() => {
-    const ordning = [];
-
-    for (const step of props.steps) {
-        if (!ordning.includes(step.section)) {
-            ordning.push(step.section);
-        }
-    }
-
-    return ordning;
-});
-
+/* Stegen i ett avsnitt — serverns ordning, ingen avskrift. */
 function stepsIn(section) {
     return props.steps.filter((step) => step.section === section);
 }
@@ -179,33 +174,54 @@ function showCard() {
             </UiButton>
         </div>
 
-        <section v-for="section in sections" :key="section" class="mt-10">
-            <h2 class="text-title font-semibold text-ink">
-                {{ t(`getting_started.sections.${section}`) }}
-            </h2>
+        <details
+            v-for="section in props.sections"
+            :key="section.key"
+            :open="section.open"
+            class="group/section mt-10"
+        >
+            <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2">
+                <h2 class="text-title font-semibold text-ink">
+                    {{ t(`getting_started.sections.${section.key}`) }}
+                </h2>
+
+                <!-- Flexraden tar bort webbläsarens triangel; pilen ritas själv. -->
+                <UiIcon
+                    name="chevron-down"
+                    :size="16"
+                    class="shrink-0 text-ink-muted transition-transform group-open/section:rotate-180"
+                />
+            </summary>
 
             <div class="mt-4 flex flex-col gap-3">
                 <details
-                    v-for="step in stepsIn(section)"
+                    v-for="step in stepsIn(section.key)"
                     :key="step.key"
-                    :open="step.open"
-                    class="rounded-card border border-border bg-surface"
+                    class="group/step rounded-card border border-border bg-surface"
                 >
                     <summary
                         class="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 text-title text-ink"
                     >
                         <span>{{ stepTitle(step) }}</span>
 
-                        <!-- Klart får en bock; `incomplete` och `unverified` bär samma vikt (§ 4). -->
-                        <span v-if="step.state === 'complete'" class="inline-flex items-center gap-1 text-ink-muted">
-                            <UiIcon name="check" :size="16" />
-                            {{ t('getting_started.status.complete') }}
-                        </span>
-                        <span
-                            v-else-if="step.state === 'incomplete' || step.state === 'unverified'"
-                            class="text-ink-muted"
-                        >
-                            {{ t('getting_started.status.incomplete') }}
+                        <span class="inline-flex items-center gap-2">
+                            <!-- Klart får en bock; `incomplete` och `unverified` bär samma vikt (§ 4). -->
+                            <span v-if="step.state === 'complete'" class="inline-flex items-center gap-1 text-ink-muted">
+                                <UiIcon name="check" :size="16" />
+                                {{ t('getting_started.status.complete') }}
+                            </span>
+                            <span
+                                v-else-if="step.state === 'incomplete' || step.state === 'unverified'"
+                                class="text-ink-muted"
+                            >
+                                {{ t('getting_started.status.incomplete') }}
+                            </span>
+
+                            <UiIcon
+                                name="chevron-down"
+                                :size="16"
+                                class="shrink-0 text-ink-muted transition-transform group-open/step:rotate-180"
+                            />
                         </span>
                     </summary>
 
@@ -239,6 +255,6 @@ function showCard() {
                     </div>
                 </details>
             </div>
-        </section>
+        </details>
     </div>
 </template>

@@ -85,7 +85,7 @@ function sidaProppar(User $person): array
  * Steget med nyckeln `$nyckel` ur sidans `steps`-propp.
  *
  * @param  array<string, mixed>  $proppar
- * @return array{key: string, section: string, type: string, state: ?string, open: bool, articles: list<array{id: string, title: string, html: string}>}
+ * @return array{key: string, section: string, type: string, state: ?string, articles: list<array{id: string, title: string, html: string}>}
  */
 function sidaSteg(array $proppar, string $nyckel): array
 {
@@ -96,6 +96,23 @@ function sidaSteg(array $proppar, string $nyckel): array
     }
 
     throw new RuntimeException("Steget {$nyckel} saknas i propparna.");
+}
+
+/**
+ * Avsnittet med nyckeln `$nyckel` ur sidans `sections`-propp.
+ *
+ * @param  array<string, mixed>  $proppar
+ * @return array{key: string, open: bool}
+ */
+function sidaAvsnitt(array $proppar, string $nyckel): array
+{
+    foreach ($proppar['sections'] as $avsnitt) {
+        if ($avsnitt['key'] === $nyckel) {
+            return $avsnitt;
+        }
+    }
+
+    throw new RuntimeException("Avsnittet {$nyckel} saknas i propparna.");
 }
 
 it('kräver inloggning', function () {
@@ -145,31 +162,31 @@ it('visar rekommendationen, framstegen och de fyra avsnitten med artiklar', func
 });
 
 /*
- * Klart när: avsnitt med ett ofärdigt steg är öppna från början och *Advanced*
- * är stängt.
+ * Klart när: avsnitt med ett `incomplete`-steg är öppna från början och
+ * *Advanced* är stängt.
  *
- * `open` räknas på servern ur lägena. Ett `learn`-steg räknas som ofärdigt —
- * ingenting markerar det klart — så *The basics* är öppet. *Advanced* är
- * stängt även när dess steg är ofärdiga (§ 8).
+ * `open` räknas på servern ur lägena, per avsnitt. Ett `learn`-steg har inget
+ * läge och är aldrig `incomplete`, så *The basics* — bara `learn`-steg — är
+ * stängt. *Advanced* är stängt även när dess steg är ofärdiga (§ 8).
  */
-it('öppnar avsnitt med ofärdiga steg och stänger Advanced', function () {
+it('öppnar avsnitt med incomplete-steg och stänger övriga', function () {
     withoutVite();
 
     [, $person] = sidaKonto();
 
     $proppar = sidaProppar($person);
 
-    expect(sidaSteg($proppar, 'containers_and_items')['open'])->toBeTrue()
-        ->and(sidaSteg($proppar, 'create_container')['open'])->toBeTrue()
-        ->and(sidaSteg($proppar, 'share_container')['open'])->toBeFalse()
-        ->and(sidaSteg($proppar, 'connect_agent')['open'])->toBeFalse();
+    expect(sidaAvsnitt($proppar, 'basics')['open'])->toBeFalse()
+        ->and(sidaAvsnitt($proppar, 'first_workspace')['open'])->toBeTrue()
+        ->and(sidaAvsnitt($proppar, 'make_it_yours')['open'])->toBeTrue()
+        ->and(sidaAvsnitt($proppar, 'advanced')['open'])->toBeFalse();
 });
 
 /*
  * Klart när: avsnittet stänger när dess `do`-steg är klara.
  *
  * `first_workspace` har tre `do`-steg och inget `learn`-steg; när alla tre är
- * klara finns inget ofärdigt kvar och modulerna är stängda.
+ * klara finns inget `incomplete` kvar och avsnittet är stängt.
  */
 it('stänger avsnittet när dess do-steg är klara', function () {
     withoutVite();
@@ -184,7 +201,7 @@ it('stänger avsnittet när dess do-steg är klara', function () {
     expect(sidaSteg($proppar, 'create_container')['state'])->toBe('complete')
         ->and(sidaSteg($proppar, 'add_item')['state'])->toBe('complete')
         ->and(sidaSteg($proppar, 'upload_document')['state'])->toBe('complete')
-        ->and(sidaSteg($proppar, 'create_container')['open'])->toBeFalse();
+        ->and(sidaAvsnitt($proppar, 'first_workspace')['open'])->toBeFalse();
 });
 
 /*
@@ -227,9 +244,14 @@ it('ritar artiklarnas HTML med v-html', function () {
 
     expect($vy)->toContain('v-if="article.html"')
         ->toContain('v-html="article.html"')
-        // Stegen är moduler som fälls ut var för sig.
+        // Avsnitten fälls ut med serverns startläge; stegen fälls ut för sig
+        // och är stängda från början.
         ->toContain('<details')
-        ->toContain(':open="step.open"');
+        ->toContain(':open="section.open"')
+        // Flexraden tar bort webbläsarens markör, så pilen ritas själv i båda
+        // nivåerna och roterar när raden är öppen.
+        ->toContain('group-open/section:rotate-180')
+        ->toContain('group-open/step:rotate-180');
 });
 
 /*
