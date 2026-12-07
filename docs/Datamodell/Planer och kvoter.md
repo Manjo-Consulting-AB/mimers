@@ -34,7 +34,7 @@ Ett nytt B2B-erbjudande ska vara en ny rad i den här tabellen, inte ny kod. Det
 | Listpris per år | 0 | 39 € | 69 € |
 | Grundarpris per år | — | 19 € | 39 € |
 | Containers | 1 | obegränsat | obegränsat |
-| Utrymme | 1 GB | 10 GB | 50 GB |
+| Utrymme | 1 GB | 5 GB | 50 GB |
 | Max filstorlek | 10 MB | 64 MB | 64 MB |
 | Delade användare per container | 1 | obegränsat | obegränsat |
 | Påminnelser och ICS | ja | ja | ja |
@@ -45,6 +45,8 @@ Ett nytt B2B-erbjudande ska vara en ny rad i den här tabellen, inte ny kod. Det
 | PDF-pärm | nej | ja | ja |
 | Ägarbyte | nej | ja | ja |
 | Utlåningspåminnelser | nej | ja | ja |
+
+Pro sänktes från 10 GB till 5 GB 2026-12-06, se [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-06.
 
 Pro-taket på 64 MB är satt av servern, inte av prismodellen: `upload_max_filesize` hos inleed står på 64M, se [[Pipeline]] § Uppladdningsgränser. Det tekniska taket i `config/files.php` är samma tal, och `max_file_bytes` ska aldrig ligga över det — en plangräns som aldrig hinner slå i blir ett HTTP-fel istället för ett förklarat kvotmeddelande. Byter vi hostingplattform kan talet justeras om kunderna efterfrågar det.
 
