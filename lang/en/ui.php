@@ -6077,7 +6077,7 @@ return [
             ],
             'secure_account' => [
                 'title' => 'Secure your account',
-                'intro' => 'Turn on two-factor authentication or add a passkey, so a stolen password is not enough to get in. It takes a minute and protects everything you have gathered.',
+                'intro' => 'Turn on two-factor authentication, so a stolen password is not enough to get in. Or add a passkey — a way of signing in that cannot be phished. Either takes a minute and protects everything you have gathered.',
                 'cta' => 'Open security settings',
             ],
             'share_container' => [

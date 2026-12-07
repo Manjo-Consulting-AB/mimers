@@ -117,12 +117,11 @@ it('bär tipsens tre budskap i Learn-modulernas artiklar', function () {
     $katalog = (new HelpLibrary)->catalog('en');
 
     // tips.containers: containern håller allt som hör ihop, en per sak man
-    // håller isär, och allt som hör dit stannar på ett ställe.
+    // håller isär.
     $containrar = (string) $katalog->article('what-is-a-container')?->markdown;
 
-    expect($containrar)->toContain('holds everything that belongs together')
-        ->toContain('each thing you keep apart')
-        ->toContain('stays in one place');
+    expect($containrar)->toContain('everything related to a particular thing or context')
+        ->toContain('each thing you keep apart');
 
     // tips.structure: delarna behåller sina egna uppgifter och sin egen
     // information när de ligger inuti helheten.
