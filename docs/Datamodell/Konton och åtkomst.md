@@ -230,6 +230,8 @@ Uniknyckeln `(user_id, tip_key)` är det som gör doldmarkeringen till ett par: 
 
 Ingen `deleted_at`: ett dolt tips är inget användarskapat innehåll att återställa, ingen papperskorg listar typen, och en mjukraderad rad hade legat kvar i det unika indexet och blockerat en ny rad för samma nyckel.
 
+Nyckeln `getting_started` är kortet på dashboarden, inte ett tips ([[ADR-0118 Kom igång-centret]] § 9). Raden skrivs av kortets kryss och tas bort när personen visar kortet igen. Sedan ADR-0118 är det den enda nyckeln i `Tips::KEYS`.
+
 ## overview_panel
 
 En panel på containerns översikt, i den ordning och med den bredd personen valt. En rad per panel och person. Se [[ADR-0073 Översiktens ordning]].

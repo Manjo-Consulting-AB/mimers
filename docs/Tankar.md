@@ -33,6 +33,8 @@ Frågor **utan svar**. Så fort en punkt här är besvarad flyttar den till rät
   - *På containerns översikt*, med samma fält summerat över flera items. Summan behöver bära varje items senaste kända värde framåt, eftersom avstämningarna sällan görs samma dag.
   - *Gränsen mot affärssystem* i [[ADR-0033 Produktens omfång]], särskilt för lagersaldon.
 
+- **Ska tiden till första skapandet mätas?** Kom igång-centret ([[ADR-0118 Kom igång-centret]] § 10) sparar ingen tidsstämpel. Tiden kan räknas ur `audit_log` (första `container.created` eller `item.created` per `user_id` minus `user.created_at`), och ett nattjobb kan skriva bara en fördelning (samma dag, 1–7 dagar, senare, aldrig) till `usage_metric` med tröskeln fem. Frågan är om siffran behövs innan det finns användare att mäta. Restes 2026-12-06.
+
 ### Hur skyddar vi användarens information när vi blir hackade?
 
 Det saknas en hotmodell, alltså ett beslut om vad vi skyddar, mot vem och vad vi medvetet inte skyddar mot. Läget i dag: lösenord är bcrypt, länkar och koder lagras som SHA-256, `user.totp_secret` och `webhook_endpoint.secret` är krypterade med `APP_KEY` och backuperna med restic ([[ADR-0015 Backup]]). Items, anteckningar, namn, mejladresser och bilagor ligger däremot i klartext. Kryptering med `APP_KEY` skyddar bara mot en läcka av databasen, eftersom nyckeln ligger i `.env` på samma server och följer med vid ett intrång där. För Mimers väger det tungt: en inventarielista med platser, serienummer och kvitton är ett bra underlag för ett inbrott. Restes av Tony 2026-11-26. Frågan har fyra delar:
