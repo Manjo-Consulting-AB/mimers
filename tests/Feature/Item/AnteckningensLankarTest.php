@@ -54,7 +54,7 @@ function lankItemFragor(Closure $anrop): int
     $fragor = 0;
 
     DB::listen(function ($query) use (&$fragor): void {
-        if (preg_match('/\bfrom\s+"item"/i', $query->sql) === 1) {
+        if (preg_match('/\bfrom\s+["`]item["`]/i', $query->sql) === 1) {
             $fragor++;
         }
     });
