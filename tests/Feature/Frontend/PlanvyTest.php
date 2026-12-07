@@ -296,10 +296,10 @@ it('visar en obegränsad gräns som obegränsat och aldrig som en stapel', funct
 
     $props = planvyProps($anvandare, $konto);
 
-    // Pro:s utrymme är 10 GB och förbrukningen 2 GB: stapeln finns och är
-    // 20 procent, inte full.
-    expect($props['usage']['storage']['percent'])->toBe(20)
-        ->and($props['usage']['storage']['limitLabel'])->toBe('10 GB')
+    // Pro:s utrymme är 5 GB och förbrukningen 2 GB: stapeln finns och är
+    // 40 procent, inte full.
+    expect($props['usage']['storage']['percent'])->toBe(40)
+        ->and($props['usage']['storage']['limitLabel'])->toBe('5 GB')
         ->and($props['usage']['storage']['usedLabel'])->toBe('2 GB');
 
     // Ett plan utan tak på utrymmet: ingen andel, ingen etikett att rita en

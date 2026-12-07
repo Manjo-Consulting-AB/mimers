@@ -17,7 +17,7 @@ Mimers offers three plans. Pro and Pro+ include the same features. The only diff
 | **Price per year** | €0 | €39 | €69 |
 | **Founder price per year** | — | €19 | €39 |
 | Containers | 1 | Unlimited | Unlimited |
-| Storage | 1 GB | 10 GB | 50 GB |
+| Storage | 1 GB | 5 GB | 50 GB |
 | Maximum file size | 10 MB | 64 MB | 64 MB |
 | People to share with per container | 1 | Unlimited | Unlimited |
 | Webhooks | — | Unlimited | Unlimited |

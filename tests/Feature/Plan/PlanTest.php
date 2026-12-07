@@ -72,8 +72,64 @@ it('gränserna är exakt dokumentets tal', function () {
     expect($free->planLimit('max_file_bytes'))->toBe(10 * 1024 * 1024);
     expect($free->planLimit('shared_users_per_container'))->toBe(1);
 
-    expect($pro->planLimit('storage_bytes'))->toBe(10 * 1024 * 1024 * 1024);
+    expect($pro->planLimit('storage_bytes'))->toBe(5 * 1024 * 1024 * 1024);
     expect($pro->planLimit('max_file_bytes'))->toBe(64 * 1024 * 1024);
+});
+
+/*
+ * Issue #2120: migrationen skriver bara om `storage_bytes` på `pro` och
+ * `pro_founder`. `down()` körs först för att få läget före, med en extra nyckel
+ * i `limits` som visar att övriga nycklar överlever båda riktningarna.
+ */
+it('sänker Pro till 5 GB utan att röra övriga gränser eller priser, och backar till 10 GB', function () {
+    $gb = 1024 * 1024 * 1024;
+    $migration = require database_path('migrations/2026_12_06_000000_lower_pro_storage_to_5_gb.php');
+    $planer = fn () => Plan::whereIn('code', ['pro', 'pro_founder', 'pro_plus', 'pro_plus_founder'])
+        ->get()
+        ->mapWithKeys(fn (Plan $plan) => [$plan->code => [
+            'price' => $plan->price_amount,
+            'limits' => $plan->limits,
+        ]])
+        ->all();
+
+    foreach (Plan::whereIn('code', ['pro', 'pro_founder'])->get() as $plan) {
+        $plan->update(['limits' => [...$plan->limits, 'framtida_nyckel' => 7]]);
+    }
+
+    $migration->down();
+    $fore = $planer();
+
+    expect($fore['pro']['limits']['storage_bytes'])->toBe(10 * $gb)
+        ->and($fore['pro_founder']['limits']['storage_bytes'])->toBe(10 * $gb);
+
+    $migration->up();
+    $efter = $planer();
+
+    $vantat = $fore;
+    $vantat['pro']['limits']['storage_bytes'] = 5 * $gb;
+    $vantat['pro_founder']['limits']['storage_bytes'] = 5 * $gb;
+
+    expect($efter)->toEqual($vantat)
+        ->and($efter['pro']['limits']['framtida_nyckel'])->toBe(7)
+        ->and($efter['pro_plus']['limits']['storage_bytes'])->toBe(50 * $gb)
+        ->and($efter['pro_plus_founder']['limits']['storage_bytes'])->toBe(50 * $gb)
+        ->and(array_map(fn (array $plan) => $plan['price'], $efter))->toEqual([
+            'pro' => 3900,
+            'pro_founder' => 1900,
+            'pro_plus' => 6900,
+            'pro_plus_founder' => 3900,
+        ]);
+});
+
+it('hoppar över en planrad som saknas när utrymmet ändras', function () {
+    $migration = require database_path('migrations/2026_12_06_000000_lower_pro_storage_to_5_gb.php');
+    Plan::where('code', 'pro_founder')->delete();
+
+    $migration->down();
+    $migration->up();
+
+    expect(Plan::where('code', 'pro_founder')->exists())->toBeFalse()
+        ->and(Plan::where('code', 'pro')->firstOrFail()->planLimit('storage_bytes'))->toBe(5 * 1024 * 1024 * 1024);
 });
 
 it('priset är minsta valutaenhet plus valutakod', function () {
@@ -171,7 +227,7 @@ it('subscription bär en ulid och aldrig ett löpnummer utåt', function () {
 
 const PRO_PLUS_KODER = [
     'pro_plus' => ['Pro+', 50, 6900, true],
-    'pro_founder' => ['Pro', 10, 1900, false],
+    'pro_founder' => ['Pro', 5, 1900, false],
     'pro_plus_founder' => ['Pro+', 50, 3900, false],
 ];
 
@@ -214,6 +270,8 @@ it('down återställer pro och tar bort de tre raderna, och up ger samma resulta
         ->and(DB::table('plan')->count())->toBe(2);
 
     $migration->up();
+    // Den gamla migrationen ger 10 GB; M129:s migration kommer efter den.
+    (require database_path('migrations/2026_12_06_000000_lower_pro_storage_to_5_gb.php'))->up();
 
     expect(DB::table('plan')->orderBy('code')->get(['code', 'price_amount', 'limits'])->toArray())->toEqual($fore);
 });

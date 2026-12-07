@@ -443,8 +443,8 @@ it('en befintlig Free-användare som redan har en container nekas med kvotfelet'
     expect($svar->json('error.code'))->toBe('quota.containers_exceeded');
 });
 
-it('ett konto över 10 GB nekas på Pro men tar emot samma container på Pro+', function (string $kod, int $status) {
-    $tio = 10 * 1024 * 1024 * 1024;
+it('ett konto över 5 GB nekas på Pro men tar emot samma container på Pro+', function (string $kod, int $status) {
+    $fem = 5 * 1024 * 1024 * 1024;
 
     [$säljare, $säljarAnvändare, $container] = bonusSäljare();
     bonusBilaga($container, $säljare, $säljarAnvändare, 5000);
@@ -454,7 +454,7 @@ it('ett konto över 10 GB nekas på Pro men tar emot samma container på Pro+', 
         'status' => 'active',
         'current_period_end' => now()->addMonths(3),
     ]);
-    UsageCounter::factory()->create(['account_id' => $köparkonto->id, 'container_count' => 0, 'storage_bytes' => $tio - 1000]);
+    UsageCounter::factory()->create(['account_id' => $köparkonto->id, 'container_count' => 0, 'storage_bytes' => $fem - 1000]);
 
     $överföring = skapaÄgarbyteRad($container, ['grants_bonus' => true, 'to_account_id' => $köparkonto->id, 'to_email' => null]);
     $svar = postJson("/api/transfers/{$överföring->ulid}/accept", [], $köparHeaders);

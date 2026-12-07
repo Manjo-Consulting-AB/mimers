@@ -13,7 +13,7 @@ related: []
 Your storage allowance depends on your plan:
 
 - **Free:** 1 GB.
-- **Pro:** 10 GB.
+- **Pro:** 5 GB.
 - **Pro+:** 50 GB.
 
 Everything stored in your account counts towards your storage allowance, including both attachments and the information you enter in Mimers.
