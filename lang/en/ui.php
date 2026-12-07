@@ -3058,8 +3058,8 @@ return [
             // [[ADR-0086 Pro, Pro+ och grundarpris]] § 1: samma funktioner,
             // bara utrymmet skiljer. Inga tal — utrymmet står i planraden.
             'switch' => [
-                'question' => 'What is the difference between Pro and Pro+?',
-                'answer' => 'They include the same features. The only difference is the storage space.',
+                'question' => 'Can I switch between Pro and Pro+?',
+                'answer' => 'Yes. They include the same features, and the only difference is the storage space.',
             ],
 
             // Återbetalningspolicyn § 4: uppsägningen stoppar förnyelsen,
@@ -3070,10 +3070,12 @@ return [
             ],
 
             // [[Planer och kvoter]] § Nedgradering: read_only, tre månaders
-            // frist, bilagorna först och items sist.
+            // frist, bilagorna först och items sist — bara i kontots egna
+            // containrar. Innehåll kontot betalar för i andras containrar
+            // flyttas till ägaren, det raderas inte.
             'downgrade' => [
                 'question' => 'What happens to my content if I downgrade?',
-                'answer' => 'If your account uses more than the Free plan allows, it becomes read-only and you have three months to remove files, export your data or subscribe again. After that, anything above the Free limits is removed for good — attachments before items.',
+                'answer' => 'If your account uses more storage than the Free plan allows, it becomes read-only and you have three months to remove files, export your data or subscribe again. After that, content in your own containers is removed for good until you are within the Free storage limit — attachments first, items only if that is not enough.',
             ],
 
             // [[ADR-0014 Prismodell]] § Tillägg 2026-11-24 och
