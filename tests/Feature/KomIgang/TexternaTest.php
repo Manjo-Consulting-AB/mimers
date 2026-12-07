@@ -142,7 +142,7 @@ it('nämner varken båt, varv eller segling under getting_started', function () 
     $fel = [];
 
     foreach (texternaGettingStarted() as $nyckel => $varde) {
-        if (preg_match('/\b(?:boat|boatyard|shipyard|sail|sailing|båt|varv|segla|segling)\b/iu', $varde) === 1) {
+        if (preg_match('/\b(?:boats?|boatyards?|shipyards?|sails?|sailing|båt(?:ar|en)?|varv(?:et|en)?|segla|segling)\b/iu', $varde) === 1) {
             $fel[] = "ui.{$nyckel}: {$varde}";
         }
     }
