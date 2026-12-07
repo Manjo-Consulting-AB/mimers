@@ -309,6 +309,33 @@ it('räknar inte en raderad rad och räknar den igen när den återställs', fun
 
     $container->restore();
     expect(provLagen($person)['steps']['create_container'])->toBe('complete');
+
+    $bilaga = provBilaga($item);
+    expect(provLagen($person)['steps']['upload_document'])->toBe('complete');
+
+    $bilaga->delete();
+    expect(provLagen($person)['steps']['upload_document'])->toBe('incomplete');
+
+    $bilaga->restore();
+    expect(provLagen($person)['steps']['upload_document'])->toBe('complete');
+
+    $uppgift = provUppgift($item);
+    expect(provLagen($person)['steps']['create_task'])->toBe('complete');
+
+    $uppgift->delete();
+    expect(provLagen($person)['steps']['create_task'])->toBe('incomplete');
+
+    $uppgift->restore();
+    expect(provLagen($person)['steps']['create_task'])->toBe('complete');
+
+    $falt = ItemField::factory()->create(['container_id' => $container->id]);
+    expect(provLagen($person)['steps']['add_field'])->toBe('complete');
+
+    $falt->delete();
+    expect(provLagen($person)['steps']['add_field'])->toBe('incomplete');
+
+    $falt->restore();
+    expect(provLagen($person)['steps']['add_field'])->toBe('complete');
 });
 
 it('räknar inte inboxens container och item för create_container och add_item', function () {
@@ -414,9 +441,29 @@ it('räknar inte ett item som någon annan skapat i den delade containern', func
         'granted_by_user_id' => $agare->id,
     ]);
 
-    provItem($delad, $agare);
+    $agarensItem = provItem($delad, $agare);
+    provBilaga($agarensItem);
+    provUppgift($agarensItem);
 
-    expect(provLagen($person)['steps']['add_item'])->toBe('incomplete');
+    $steg = provLagen($person)['steps'];
+
+    expect($steg['add_item'])->toBe('incomplete')
+        ->and($steg['upload_document'])->toBe('incomplete')
+        ->and($steg['create_task'])->toBe('incomplete');
+});
+
+it('räknar inte en annan persons inbox-item med bilaga och schema', function () {
+    [$konto, $person] = provKonto();
+    [$annansKonto, $agare] = provKonto();
+    $inbox = provContainer($annansKonto, ['inbox_user_id' => $agare->id]);
+    $item = provItem($inbox, $agare);
+    provBilaga($item, ['uploaded_by_user_id' => $agare->id]);
+    provUppgift($item);
+
+    $steg = provLagen($person)['steps'];
+
+    expect($steg['upload_document'])->toBe('incomplete')
+        ->and($steg['create_task'])->toBe('incomplete');
 });
 
 it('räknar inte en container hon inte längre når', function () {
