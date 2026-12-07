@@ -4,6 +4,7 @@ namespace App\Actions\Inbox;
 
 use App\Actions\Schedule\MoveSchedule;
 use App\Actions\Schedule\OpenNextOccurrence;
+use App\Actions\Schedule\UpdateSchedule;
 use App\Exceptions\Api\ApiException;
 use App\Models\Item;
 use App\Models\Schedule;
@@ -16,20 +17,30 @@ use Illuminate\Support\Facades\DB;
  * Bearbetar en uppgift som ligger i användarens inbox — M27 · issue 244, se
  * [[ADR-0054 Inboxen]] § 6.
  *
- * **Att bearbeta är att ge uppgiften en plats, en lista och kanske ett
- * datum.** Användaren väljer ett item, en lista (förvalt *Next*) och, om hon
- * vill, ett förfall. I EN transaktion:
+ * **Att bearbeta är att ge uppgiften en plats, en lista och schemats fält.**
+ * Användaren väljer ett item, en lista (förvalt *Next*) och, om hon vill,
+ * typ, intervall, datum och påminnelsedagar — sedan M128 · issue 2116 samma
+ * val som när uppgiften skapas på ett item ([[ADR-0054 Inboxen]] tillägget
+ * 2026-12-06). I EN transaktion:
  *
  * 1. schemat flyttas till itemet genom App\Actions\Schedule\MoveSchedule
  *    ([[ADR-0053 Flytt och kopiering]] § 6) — historiken följer med, och en
  *    uppgift med beroenden nekas av flytten, eftersom den lämnar containern;
- * 2. den öppna förekomsten får `gtd_list`;
- * 3. schemat får `default_gtd_list`, eller `next` när listan är `waiting` —
+ * 2. de skickade schemalfälten skrivs genom
+ *    App\Actions\Schedule\UpdateSchedule — den loggar `schedule.updated` och
+ *    flyttar den öppna förekomsten efter sin egen regel, så bearbetningen
+ *    skriver ingen egen loggrad och ingen egen `moveOpen()`;
+ * 3. den öppna förekomsten får `gtd_list`;
+ * 4. schemat får `default_gtd_list`, eller `next` när listan är `waiting` —
  *    `waiting` blir aldrig ett förval (ADR-0054 § 5);
- * 4. är ett datum satt får ett `none`-schema `anchor_date`, och förfallet
+ * 5. är ett `due_at` satt får ett `none`-schema `anchor_date`, och förfallet
  *    flyttas med `OpenNextOccurrence::moveOpen()`.
  *
- * **Steg 4:s två delar hör ihop.** Ett `none`-schema har inget förfall att
+ * **Fälten kommer som en array, tom när inget skickades.** Då är
+ * bearbetningen exakt som förut, och `due_at` har kvar sin gamla betydelse
+ * för befintliga anropare i `/api` och `inbox_tasks_process`.
+ *
+ * **Steg 5:s två delar hör ihop.** Ett `none`-schema har inget förfall att
  * räkna ur — dess `due_at` ÄR `anchor_date` (ADR-0052 § 3) — så datumet måste
  * in i kolumnen innan `moveOpen()` kan flytta den öppna förekomsten dit. För
  * `fixed` och `interval` räknar `moveOpen()` förfallet ur sin egen regel, och
@@ -62,6 +73,7 @@ class ProcessInboxTask
     public function __construct(
         private readonly MoveSchedule $moveSchedule,
         private readonly OpenNextOccurrence $openNextOccurrence,
+        private readonly UpdateSchedule $updateSchedule,
     ) {}
 
     /**
@@ -70,10 +82,14 @@ class ProcessInboxTask
      *                           anroparens FormRequest.
      * @param  string|null  $dueAt  Det valda förfallet, eller null för att
      *                              lämna datumet orört.
+     * @param  array<string, mixed>  $fields  Schemats egna fält som ska
+     *                                        ändras — validerade av anroparens
+     *                                        FormRequest. Tom array lämnar
+     *                                        dem orörda.
      */
-    public function handle(Schedule $schedule, Item $target, User $actor, string $gtdList, ?string $dueAt): Schedule
+    public function handle(Schedule $schedule, Item $target, User $actor, string $gtdList, ?string $dueAt, array $fields = []): Schedule
     {
-        return DB::transaction(function () use ($schedule, $target, $actor, $gtdList, $dueAt): Schedule {
+        return DB::transaction(function () use ($schedule, $target, $actor, $gtdList, $dueAt, $fields): Schedule {
             $rad = Schedule::query()
                 ->whereKey($schedule->getKey())
                 ->lockForUpdate()
@@ -88,6 +104,17 @@ class ProcessInboxTask
             }
 
             $moved = $this->moveSchedule->handle($rad, $target, $actor);
+
+            // Efter flytten: UpdateSchedule läser skillnaden mot databasen och
+            // loggar `schedule.updated`. Den öppna förekomsten flyttas av
+            // samma action, så de nya fälten får varken egen logg eller egen
+            // `moveOpen()` här. Schemat ligger inte längre i inboxen, så
+            // actionens inbox-spärr för förvalet rör inte den här vägen.
+            if ($fields !== []) {
+                $moved->fill($fields);
+
+                $this->updateSchedule->handle($moved, $actor);
+            }
 
             $open = $moved->openOccurrence()->first();
 

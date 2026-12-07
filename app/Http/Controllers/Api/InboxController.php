@@ -189,7 +189,7 @@ class InboxController extends Controller
 
     /**
      * POST /api/inbox/tasks/{schedule}/process — 200, ScheduleResource.
-     * Bearbetar en uppgift: välj item, lista och datum, genom
+     * Bearbetar en uppgift: välj item, lista, datum och schemats fält, genom
      * App\Actions\Inbox\ProcessInboxTask (ADR-0054 § 6).
      *
      * **Grindarna är flyttens** — `delete` på KÄLLAN och `create` på MÅLET.
@@ -223,6 +223,7 @@ class InboxController extends Controller
             $request->user(),
             $request->validated('gtd_list'),
             $request->validated('due_at'),
+            $request->scheduleFields(),
         ));
     }
 
