@@ -44,7 +44,14 @@ function bearbRader(Agent $agent, array $nivaer): Item
 
 function bearbSchema(Item $item, string $typ = 'none'): Schedule
 {
-    $schema = Schedule::factory()->create(['item_id' => $item->id, 'recurrence_type' => $typ, 'title' => 'Ring']);
+    $schema = Schedule::factory()->create([
+        'item_id' => $item->id,
+        'recurrence_type' => $typ,
+        'title' => 'Ring',
+        // Ett `none`-schema har inget intervall och inget ankardatum; utan
+        // nollningen hade fabrikens förval gömt om bearbetningen skrev dem.
+        ...($typ === 'none' ? ['interval_unit' => null, 'interval_count' => null, 'anchor_date' => null] : []),
+    ]);
     app(OpenNextOccurrence::class)->handle($schema, now());
 
     return $schema;
@@ -97,6 +104,66 @@ it('ger förekomsten vald lista och datum på ett none-schema', function () {
 
     expect($schema->anchor_date->toDateString())->toBe('2027-03-01')
         ->and(ScheduleOccurrence::query()->where('schedule_id', $schema->id)->first()->gtd_list)->toBe('someday');
+});
+
+it('gör uppgiften återkommande när bearbetningen skickar schemats fält', function () {
+    [$agent, $token] = mcpAgentMedToken();
+    $inbox = bearbRader($agent, ['schedules' => 'delete']);
+    $schema = bearbSchema($inbox);
+    $mal = bearbMal($agent);
+
+    mcpResultat(mcpVerktyg($token, 'inbox_tasks_process', [
+        'schedule' => $schema->ulid,
+        'target' => $mal->ulid,
+        'recurrence_type' => 'interval',
+        'interval_unit' => 'month',
+        'interval_count' => 12,
+        'anchor_date' => '2027-01-15',
+        'lead_days' => 3,
+    ]));
+
+    $schema->refresh();
+
+    expect($schema->item_id)->toBe($mal->id)
+        ->and($schema->recurrence_type)->toBe('interval')
+        ->and($schema->interval_unit)->toBe('month')
+        ->and($schema->interval_count)->toBe(12)
+        ->and($schema->anchor_date->toDateString())->toBe('2027-01-15')
+        ->and($schema->lead_days)->toBe(3);
+});
+
+it('nekar interval utan intervallvärden och flyttar inte uppgiften', function () {
+    [$agent, $token] = mcpAgentMedToken();
+    $inbox = bearbRader($agent, ['schedules' => 'delete']);
+    $schema = bearbSchema($inbox);
+    $mal = bearbMal($agent);
+
+    $fel = mcpFel(mcpVerktyg($token, 'inbox_tasks_process', [
+        'schedule' => $schema->ulid,
+        'target' => $mal->ulid,
+        'recurrence_type' => 'interval',
+    ]));
+
+    expect($fel['code'])->toBe('validation.failed')
+        ->and($schema->fresh()->item_id)->toBe($inbox->id)
+        ->and($schema->fresh()->recurrence_type)->toBe('none');
+});
+
+it('nekar due_at tillsammans med anchor_date och flyttar inte uppgiften', function () {
+    [$agent, $token] = mcpAgentMedToken();
+    $inbox = bearbRader($agent, ['schedules' => 'delete']);
+    $schema = bearbSchema($inbox);
+    $mal = bearbMal($agent);
+
+    $fel = mcpFel(mcpVerktyg($token, 'inbox_tasks_process', [
+        'schedule' => $schema->ulid,
+        'target' => $mal->ulid,
+        'due_at' => '2027-01-15',
+        'anchor_date' => '2027-01-15',
+    ]));
+
+    expect($fel['code'])->toBe('validation.failed')
+        ->and($schema->fresh()->item_id)->toBe($inbox->id);
 });
 
 it('nekar uppgiften med bara write i inboxen eller utan create på målet, och inget flyttas', function () {
