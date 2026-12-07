@@ -127,3 +127,18 @@ En uppgift eller en fil som skapas utan sammanhang hamnar i inboxen: knappen *Ne
 **Inbox som GTD-lista, skild från platsen.** Det var ADR-0052. Valdes bort, eftersom användaren då har två begrepp för samma upplevelse.
 
 **`kind = 'inbox'`.** Valdes bort, eftersom `kind` är ett fritt fält som aldrig får styra beteende ([[ADR-0036 Containerns art]]).
+
+## Tillägg 2026-12-06: bearbetningen bär schemats alla fält
+
+Tonys fix 2026-12-06. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
+
+**Att bearbeta en uppgift ger samma val som att skapa den på ett item** (Tony 2026-12-06). Utöver item och lista väljer användaren typ (`none`, `fixed`, `interval`), intervall, datum och påminnelsedagar (`lead_days`), med samma regler som när ett schema skapas eller ändras. En uppgift som fångats som en rad i inboxen kan alltså bli återkommande när den bearbetas. § 6 ändras från *ett item, en lista och, om hon vill, ett datum* till *ett item, en lista och schemats fält*.
+
+*Utformat av Claude:*
+
+- **Ett formulär.** Webbens bearbetning ritar `ScheduleForm` i ett tredje läge, förifyllt med uppgiftens nuvarande värden, så skapande, ändring och bearbetning inte kan glida isär. Titel och anteckning går att ändra där, som när uppgiften skapas.
+- **Ändringarna skrivs genom `UpdateSchedule`** i samma transaktion som flytten, efter den. Händelseloggen får alltså en rad `schedule.updated` med de fält som ändrades, och den öppna förekomsten flyttas efter den nya regeln.
+- **Samma fält i `/api`.** `POST /api/v1/inbox/tasks/{schedule}/process` tar fälten som frivilliga, med reglerna ur `UpdateScheduleRequest`. `due_at` står kvar med sin gamla betydelse och får inte skickas tillsammans med `anchor_date`.
+- **Agenten får typ, intervall, datum och påminnelsedagar men inte titel och anteckning.** `inbox_tasks_process` tar bara ULID:er, ett listnamn och värden ur fasta listor, så kopieringsspärren behöver inte prövas. Titeln ändras med `schedules_update` som förut.
+
+Se [[M128 Bearbeta hela uppgiften]].
