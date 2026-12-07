@@ -1,0 +1,75 @@
+# ADR-0119 Startsidan och prissidan
+
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · [[ADR-index]]
+
+Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
+
+## Kontext
+
+- `/` skickar i dag en gäst till `/login` och en inloggad till dashboarden. Mimers har ingen startsida och ingen prissida. `resources/js/pages/Welcome.vue` står kvar som förlaga.
+- Paddle granskar domänen innan skarp checkout öppnas. Granskningen vill se en publik sajt över HTTPS med produktbeskrivning, synliga priser och lätt åtkomliga villkor, återbetalningspolicy och integritetspolicy. Sandbox kräver inget domängodkännande.
+- [[ADR-0014 Prismodell]] § Tillägg 2026-11-25 säger att allt som gäller billing väntar tills avtalet med Paddle är signerat. Avtalet är inte signerat.
+- Designbriefen [[Landningssida]] är granskad och mergad (#2130, #2131).
+
+## Beslut
+
+### 1. Sidan byggs som om tjänsten är igång (Tony 2026-12-06)
+
+Startsidan och prissidan skrivs som om registreringen är öppen och betalningen aktiv. Kroken om ett års Pro vid ägarbyte visas från start, med villkoren ur [[ADR-0093 Ägarbytets bonus till nya kunder]].
+
+### 2. Startsidan informerar, `/pricing` säljer (Tony 2026-12-06)
+
+Startsidan visar en sammanfattning av Free, Pro och Pro+ men har inga köpknappar per plan. Dess CTA:er är *Get started for free*, till registreringen, och *See plans and pricing*, till `/pricing`. Planen väljs på `/pricing`, som har en knapp per plan.
+
+### 3. AI-assistenter ingår bara i Pro och Pro+ (Tony 2026-12-06)
+
+Båda sidorna säger att AI-assistenter ingår i Pro och Pro+, inte i Free. Det är vad [[ADR-0087 MCP-server för agenter]] redan gäller.
+
+### 4. Priserna är inklusive moms (Tony 2026-12-06)
+
+39 € och 69 €, och grundarpriserna 19 € och 39 €, är slutpriser för konsumenten. Paddle räknar momsen ur beloppet, så kassan visar samma pris som prissidan. Sidan säger *Prices include VAT*.
+
+### 5. Paddle är en egen milstolpe (Tony 2026-12-06)
+
+Checkout, prenumerationer, webhooks och synken mellan Paddle och `subscription` byggs i en senare milstolpe, när avtalet är signerat. Den här milstolpen rör inte `subscription` och innehåller ingen Paddle-kod. Publika knappar i produktion leder aldrig till en sandbox-checkout. Sandbox prövas i staging.
+
+### 6. Knapparna för Pro och Pro+ före Paddle (Tony 2026-12-06)
+
+Till dess Paddle är kopplat leder knapparna för Pro och Pro+ till registreringen med planen som parameter, `/register?plan=pro` och `/register?plan=pro_plus`. Kontot startar som Free, och registreringen ignorerar parametern än. Paddle-milstolpen använder den för att skicka den nya användaren vidare till checkouten.
+
+### 7. Priser och gränser har en källa (utformat av Claude)
+
+Båda sidorna läser priser och gränser ur tabellen `plan` ([[Planer och kvoter]]): `free`, `pro` och `pro_plus` för listpriserna och gränserna, `pro_founder` och `pro_plus_founder` för grundarpriserna. Raden om AI-assistenter följer `App\Support\Agent\AgentLevels::PLAN_CODES`. Inget belopp, ingen gräns och ingen planlista skrivs i en vy eller i en språkfil, så att en ändring i planerna, som Pro med 5 GB i M129, syns på båda sidorna utan ny kod.
+
+Planinformationen byggs av en klass i `app/Support`, som både startsidan och `/pricing` använder.
+
+### 8. Grundarpriset går att stänga av (utformat av Claude)
+
+`config/pricing.php` får `show_founder_price`, från `PRICING_SHOW_FOUNDER` med `true` som förval. Med `false` visar båda sidorna bara listpriserna. Grundarpriset märks *Founder price* och står bredvid listpriset, aldrig i stället för det, med förklaringen ur [[ADR-0086 Pro, Pro+ och grundarpris]] § 2: priset gäller den som startar en prenumeration under de första tolv månaderna efter att betalningen öppnat, så länge prenumerationen löper.
+
+### 9. `/` blir startsidan för en gäst (utformat av Claude)
+
+En gäst på `/` får startsidan. En inloggad skickas till dashboarden som förut. Ruttnamnet `welcome` står kvar. `/pricing` ligger utanför `auth` och `guest`, som informationssidorna, och nås av både en gäst och en inloggad.
+
+### 10. Paddles domängranskning är en kontrollpunkt, inte en issue (Tony 2026-12-06)
+
+Domänen skickas in när `/pricing` och startsidan är i produktion med villkoren, `/refund-policy` och `/privacy` länkade från sidfoten. Skarp checkout aktiveras först när domänen är godkänd, i Paddle-milstolpen. Tony skickar in domänen.
+
+## Motivering
+
+Paddles granskning kräver en sajt som visar vad som säljs och till vilket pris, men inte en färdig integration. Att dela upp milstolparna låter designen och sidorna bli klara medan avtalet förhandlas, och [[ADR-0014 Prismodell]] gäller som den står. En källa för priser och gränser gör att sidorna inte kan säga något annat än det kontot faktiskt får.
+
+## Alternativ
+
+- **Allt i en milstolpe med Paddle.** Valdes bort: ADR-0014 tillåter ingen billing-issue före avtalet, och prissidan behövs före granskningen.
+- **Knapparna till sandbox-checkouten i produktion.** Valdes bort: sandbox är för test, inte för kundernas köpflöde.
+- **Avstängda knappar med *Available soon*.** Valdes bort: sidan ska se ut som om betalningen är igång (§ 1).
+- **Priser exklusive moms.** Valdes bort: ett konsumentpris i EU ska visas som totalpris, och kassan ska inte visa ett annat belopp än prissidan.
+- **Priserna i språkfilen.** Valdes bort: två källor glider isär.
+
+## Konsekvenser
+
+- Registreringen är `invite_only` ([[ADR-0055 Inbjudningskoder och stängd registrering]]). Tills den öppnas möter *Get started for free* formuläret med inbjudningskoden. Det ändras inte här.
+- `tests/Feature/SkeletonTest.php` slutar vänta sig att en gäst på `/` skickas till `/login`.
+- Paddle-milstolpen skrivs när avtalet är signerat. Den tar `?plan=` från registreringen, Pro-knapparnas mål, *Manage billing* och synken till `subscription`.
+- Bilderna levereras av Tony. Tills de finns står en neutral platshållare i samma format, så att layouten inte flyttar sig.
