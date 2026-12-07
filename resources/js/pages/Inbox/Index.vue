@@ -5,12 +5,12 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import AppHero from '../../components/AppHero.vue';
 import FormField from '../../components/FormField.vue';
 import ItemTargetPicker from '../../components/ItemTargetPicker.vue';
+import ScheduleForm from '../../components/ScheduleForm.vue';
 import UiButton from '../../components/UiButton.vue';
 import UiCard from '../../components/UiCard.vue';
 import UiCheckbox from '../../components/UiCheckbox.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import UiInput from '../../components/UiInput.vue';
-import UiSelect from '../../components/UiSelect.vue';
 import UiStat from '../../components/UiStat.vue';
 import { attachmentPreview, formatByteSize } from '../../components/attachmentPresentation.js';
 import { occurrenceActionUrl } from '../../components/occurrencePresentation.js';
@@ -56,11 +56,12 @@ defineOptions({ layout: AppLayout });
  *
  * **Att bearbeta är två steg för en uppgift och ett för bilagorna.** En
  * uppgiftsrad bär *Process…*: den öppnar målväljaren (issue 242) och därefter
- * ett litet steg med listan (förvalt *Next*) och ett frivilligt datum, som
- * postas till `POST /inbox/tasks/{schedule}/process` (issue 244). Bilagorna
- * har en kryssruta var, och *Move selected…* öppnar samma väljare och postar
- * direkt till `POST /inbox/attachments/process` — summan prövas på servern,
- * och antingen flyttas alla eller ingen.
+ * `ScheduleForm` i läget *process* (M128 · issue 2117) — titel, anteckning,
+ * typ, intervall, datum, påminnelse och lista, som när uppgiften skapas på
+ * ett item — som postas till `POST /inbox/tasks/{schedule}/process`.
+ * Bilagorna har en kryssruta var, och *Move selected…* öppnar samma väljare
+ * och postar direkt till `POST /inbox/attachments/process` — summan prövas på
+ * servern, och antingen flyttas alla eller ingen.
  *
  * **Felet ritas över listan** (ADR-0054 § 6): `attachment.not_in_inbox` och
  * kvotfelet kommer som ett fältfel på `attachments` och står ovanför raderna,
@@ -73,6 +74,14 @@ defineOptions({ layout: AppLayout });
 const props = defineProps({
     /* De obearbetade uppgifterna, som ListTodo-rader (samma form som `/tasks`). */
     tasks: { type: Array, required: true },
+    /*
+     * Schemats fält per schemats ULID (M128 · issue 2117), ur
+     * InboxController::index: titel, anteckning, typ, intervall, datum,
+     * påminnelsedagar och den öppna förekomstens förfall. Formuläret i
+     * bearbetningssteget förifylls ur dem, och `TodoEntryResource` behövde
+     * inte ändras för det.
+     */
+    scheduleFields: { type: Object, required: true },
     /* Bilagorna, nyast först, ur AttachmentResource. */
     attachments: { type: Array, required: true },
     /* Bilagans ULID → de derivatvarianter som finns. */
@@ -197,26 +206,31 @@ function startProcessFile(attachment, event) {
 const processingTask = ref(null);
 const processTarget = ref(null);
 
-const processForm = useForm({ target: '', gtd_list: 'next', due_at: '' });
+/*
+ * Domänfelet ur bearbetningen (ADR-0054 § 6): formuläret i steget äger sin
+ * egen POST och sina fältfel, men `schedule.*` och `target` hör till rutten
+ * och inte till ett fält — de ritas över listan, ovanför steget. Formuläret
+ * sänder dem vidare genom `@failed`.
+ */
+const processErrors = ref({});
 
 function startProcess(task, event) {
     processingTask.value = task;
     processTarget.value = null;
-    processForm.reset();
-    processForm.clearErrors();
+    processErrors.value = {};
 
     openPicker('task', event);
 }
 
-function submitProcess() {
-    processForm.post(`/inbox/tasks/${processingTask.value.schedule.ulid}/process`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            processingTask.value = null;
-            processTarget.value = null;
-            processForm.reset();
-        },
-    });
+/* Lyckad bearbetning stänger steget, som förut. */
+function finishProcess() {
+    processingTask.value = null;
+    processTarget.value = null;
+    processErrors.value = {};
+}
+
+function processFailed(errors) {
+    processErrors.value = errors ?? {};
 }
 
 /* --- att bocka av en uppgift ----------------------------------------------- */
@@ -338,7 +352,6 @@ function onTargetChosen(item) {
 
     if (pickerMode.value === 'task') {
         processTarget.value = item;
-        processForm.target = item.ulid;
 
         return;
     }
@@ -683,74 +696,48 @@ function destroySelected() {
              vyn inte läste. Raderingen av en uppgift ritar sin nekande
              mening här, av samma skäl. -->
         <p
-            v-if="processForm.errors.schedule || processForm.errors.target || taskDeleteError"
+            v-if="processErrors.schedule || processErrors.target || taskDeleteError"
             class="mt-4 flex flex-col"
             role="alert"
         >
-            <span v-if="processForm.errors.schedule" class="text-body text-danger">
-                {{ processForm.errors.schedule }}
+            <span v-if="processErrors.schedule" class="text-body text-danger">
+                {{ processErrors.schedule }}
             </span>
-            <span v-if="processForm.errors.target" class="text-body text-danger">
-                {{ processForm.errors.target }}
+            <span v-if="processErrors.target" class="text-body text-danger">
+                {{ processErrors.target }}
             </span>
             <span v-if="taskDeleteError" class="text-body text-danger">
                 {{ taskDeleteError }}
             </span>
         </p>
 
-        <!-- Steget efter målväljaren: listan (förvalt *Next*) och ett
-             frivilligt datum. -->
-        <form
-            v-if="processingTask && processTarget"
-            class="mt-4 flex flex-col gap-3 rounded-card border border-border bg-surface-sunken p-4 md:max-w-md"
-            @submit.prevent="submitProcess"
+        <!--
+            Steget efter målväljaren (M128 · issue 2117): samma formulär som
+            när uppgiften skapas på ett item — titel, anteckning, typ,
+            intervall, datum, påminnelse och lista — i läget *process*.
+            Rubriken *Where does it belong?* med målitemets namn står kvar
+            ovanför, och lyckas bearbetningen stängs steget.
+        -->
+        <div
+            v-if="processingTask && processTarget && scheduleFields[processingTask.schedule.ulid]"
+            class="mt-4 flex flex-col gap-3"
         >
             <p class="text-body text-ink">
                 {{ t('inbox.page.process_heading') }}
                 <strong class="font-semibold">{{ processTarget.name }}</strong>
             </p>
 
-            <FormField
-                v-slot="{ describedBy }"
-                :label="t('inbox.page.list_label')"
-                id="inbox-process-list"
-                :error="processForm.errors.gtd_list"
-            >
-                <UiSelect
-                    id="inbox-process-list"
-                    v-model="processForm.gtd_list"
-                    :described-by="describedBy"
-                >
-                    <option value="next">{{ t('todo.list.next') }}</option>
-                    <option value="waiting">{{ t('todo.list.waiting') }}</option>
-                    <option value="someday">{{ t('todo.list.someday') }}</option>
-                </UiSelect>
-            </FormField>
-
-            <FormField
-                v-slot="{ describedBy }"
-                :label="t('inbox.page.due_label')"
-                id="inbox-process-due"
-                :error="processForm.errors.due_at"
-            >
-                <UiInput
-                    id="inbox-process-due"
-                    v-model="processForm.due_at"
-                    type="date"
-                    :described-by="describedBy"
-                />
-            </FormField>
-
-            <!-- Bara när datumet är tomt: en permanent *No date* under ett
-                 valt datum är en motsägelse. -->
-            <p v-if="!processForm.due_at" class="text-meta text-ink-muted">
-                {{ t('inbox.page.due_none') }}
-            </p>
-
-            <UiButton type="submit" :pending="processForm.processing" class="self-start">
-                {{ processForm.processing ? t('common.pending.default') : t('inbox.page.process_confirm') }}
-            </UiButton>
-        </form>
+            <ScheduleForm
+                :container-ulid="processingTask.container.ulid"
+                :item-ulid="processingTask.item.ulid"
+                :schedule="scheduleFields[processingTask.schedule.ulid]"
+                :open-due-at="scheduleFields[processingTask.schedule.ulid]?.open_due_at"
+                :process-url="`/inbox/tasks/${processingTask.schedule.ulid}/process`"
+                :process-target="processTarget.ulid"
+                @processed="finishProcess"
+                @failed="processFailed"
+            />
+        </div>
     </UiCard>
 
     <!-- Bilagorna: en kryssruta var, och *Move selected…* mot samma väljare. -->

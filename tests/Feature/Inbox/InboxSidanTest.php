@@ -214,6 +214,45 @@ it('bearbetar en uppgift till ett item med lista och datum', function () {
     expect($förekomst->due_at?->toDateString())->toBe('2026-11-01');
 });
 
+/*
+ * Klart när: formuläret i bearbetningssteget förifylls med uppgiftens
+ * värden. Fälten bor BREDVID raden (M128 · issue 2117) — `TodoEntryResource`
+ * och `ListTodo` är oförändrade — och den öppna förekomstens förfall följer
+ * med som `open_due_at`.
+ */
+it('skickar schemats fält bredvid raden för bearbetningssteget', function () {
+    withoutVite();
+
+    [$person] = inboxSidaKontext();
+
+    from('/inbox')->actingAs($person)->post('/inbox/tasks', [
+        'title' => 'Byt olja',
+        'notes' => 'efter säsongen',
+        'recurrence_type' => 'interval',
+        'interval_unit' => 'month',
+        'interval_count' => 6,
+        'anchor_date' => '2027-05-05',
+        'lead_days' => 7,
+    ]);
+
+    $inbox = app(ResolveInbox::class)->handle($person);
+    $schema = Schedule::query()->where('item_id', $inbox->id)->firstOrFail();
+
+    actingAs($person)->get('/inbox')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Inbox/Index')
+            ->has('tasks', 1)
+            ->where("scheduleFields.{$schema->ulid}.title", 'Byt olja')
+            ->where("scheduleFields.{$schema->ulid}.notes", 'efter säsongen')
+            ->where("scheduleFields.{$schema->ulid}.recurrence_type", 'interval')
+            ->where("scheduleFields.{$schema->ulid}.interval_unit", 'month')
+            ->where("scheduleFields.{$schema->ulid}.interval_count", 6)
+            ->where("scheduleFields.{$schema->ulid}.anchor_date", '2027-05-05')
+            ->where("scheduleFields.{$schema->ulid}.lead_days", 7)
+            ->where("scheduleFields.{$schema->ulid}.open_due_at", '2027-05-05'));
+});
+
 it('bearbetar flera bilagor på en gång', function () {
     withoutVite();
 

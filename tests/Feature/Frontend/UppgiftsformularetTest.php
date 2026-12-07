@@ -556,7 +556,7 @@ it('ritar Lists och dess legend bara när listfältet ritas', function () {
     $kod = uppgiftsformularetKod();
 
     expect($kod)->toMatch(
-        '/<fieldset\s+v-if="\(schedule === null && showList\) \|\| showEditList"[^>]*>\s*'
+        '/<fieldset\s+v-if="\(schedule === null && showList\) \|\| showProcessList \|\| showEditList"[^>]*>\s*'
         .'<legend[^>]*>\s*\{\{ t\(\'item\.schedule\.form\.groups\.lists\'\) \}\}/s',
     );
 });
@@ -619,4 +619,43 @@ it('behåller fältens id och namn', function () {
         expect($kod)->toContain("id=\"{$fält}\"");
         expect($kod)->toContain("name=\"{$fält}\"");
     }
+});
+
+// --- det tredje läget: process (M128 · issue 2117) --------------------------
+
+/*
+ * Klart när: formuläret har ett tredje läge som postar till bearbetningens
+ * rutt med `target`. Läget avgörs av `processUrl` och inte av `schedule`,
+ * som i processläget är satt för att fälten ska förifyllas som vid
+ * redigering. Skapandet och redigeringen nås bara när `processUrl` är null.
+ */
+it('har ett tredje läge som postar bearbetningen med target', function () {
+    $kod = uppgiftsformularetKod();
+
+    expect($kod)->toContain('processUrl: { type: String, default: null }')
+        ->toContain('processTarget: { type: String, default: null }')
+        ->toContain('const isProcess = props.processUrl !== null;')
+        ->toContain('form.post(props.processUrl')
+        ->toContain('target: props.processTarget')
+        ->toContain("emit('processed')")
+        ->toContain("emit('failed'");
+
+    // Knappen heter som i dag: *Process*.
+    expect($kod)->toContain("t('inbox.page.process_confirm')");
+    expect(Lang::get('ui.inbox.page.process_confirm', [], 'en'))->toBe('Process');
+
+    // Listan ritas som vid skapandet — `gtd_list`, förvalt *Next* — och
+    // redigeringens *List when it repeats* hålls borta ur läget.
+    expect($kod)->toContain('showProcessList');
+    expect($kod)->toContain('!isProcess');
+    expect(Lang::get('ui.item.schedule.form.gtd_list', [], 'en'))->toBe('List');
+});
+
+/*
+ * Klart när: bearbetningens kropp bär `anchor_date` och aldrig `due_at`.
+ * Servern avvisar de två tillsammans, och formuläret har bara det datum
+ * fältet — det valda förfallet är `anchor_date` i alla tre lägena.
+ */
+it('skickar aldrig due_at från formuläret', function () {
+    expect(uppgiftsformularetKod())->not->toContain('due_at');
 });

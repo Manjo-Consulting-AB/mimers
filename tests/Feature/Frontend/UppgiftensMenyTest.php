@@ -176,7 +176,7 @@ it('har nyckeln item.schedule.back_to_task', function () {
 it('låter ScheduleForm meddela dirty ur form.isDirty med en watch', function () {
     $formular = menyKod('resources/js/components/ScheduleForm.vue');
 
-    expect($formular)->toContain("defineEmits(['dirty'])")
+    expect($formular)->toContain("defineEmits(['dirty', 'processed', 'failed'])")
         ->toContain("watch(() => form.isDirty, (dirty) => emit('dirty', dirty), { immediate: true });");
 });
 

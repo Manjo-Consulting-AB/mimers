@@ -18,6 +18,7 @@ use App\Http\Requests\Inbox\ProcessInboxTaskRequest;
 use App\Http\Requests\Inbox\StoreInboxAttachmentsRequest;
 use App\Http\Requests\Inbox\StoreInboxTaskRequest;
 use App\Http\Resources\AttachmentResource;
+use App\Http\Resources\ScheduleResource;
 use App\Models\Attachment;
 use App\Models\Item;
 use App\Models\Schedule;
@@ -90,10 +91,19 @@ class InboxController extends Controller
                 ->orderByDesc('id')
                 ->get();
 
+        // `list: inbox` är samma fråga som fliken *Inbox* på `/tasks`
+        // (issue 244): aktiva förekomster på användarens inbox-item.
+        $tasks = $listTodo->handle($user, $request, list: ListTodo::LIST_INBOX)['rows'];
+
         return Inertia::render('Inbox/Index', [
-            // `list: inbox` är samma fråga som fliken *Inbox* på `/tasks`
-            // (issue 244): aktiva förekomster på användarens inbox-item.
-            'tasks' => $listTodo->handle($user, $request, list: ListTodo::LIST_INBOX)['rows'],
+            'tasks' => $tasks,
+            /*
+             * Schemats fält per ULID (M128 · issue 2117): formuläret i
+             * bearbetningssteget förifylls med uppgiftens nuvarande värden,
+             * och de bor BREDVID raden så att `TodoEntryResource` och
+             * `ListTodo` förblir orörda (ADR-0054 tillägget 2026-12-06).
+             */
+            'scheduleFields' => $this->scheduleFields($request, $tasks),
             'attachments' => AttachmentResource::collection($attachments)->resolve($request),
             // Bilagans ULID → de varianter som finns, och flaggan för inline
             // leverans — samma två proppar som dokumentfliken, så miniatyren
@@ -476,6 +486,54 @@ class InboxController extends Controller
         }
 
         return back()->with('status', 'inbox-attachments-deleted');
+    }
+
+    /**
+     * Schemats fält för bearbetningssteget, nycklade på schemats ULID
+     * (M128 · issue 2117, [[ADR-0054 Inboxen]] tillägget 2026-12-06).
+     *
+     * `TodoEntryResource` bär radens titel och förfall men inte typ,
+     * intervall, anteckning eller påminnelsedagar — de hör till schemat. I
+     * stället för att ändra resursen (som `/api` delar) läses radernas scheman
+     * i EN fråga och läggs BREDVID raden, samma mönster som `can` och
+     * `account`. `open_due_at` är den öppna förekomstens förfall, det datum
+     * redigeringsformuläret annars får ur `ScheduleController::edit()`.
+     *
+     * Formen är `ScheduleResource` plus `open_due_at`, så att
+     * `ScheduleForm` får samma nycklar som vid redigering och skapandet,
+     * redigeringen och bearbetningen inte kan glida isär.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, array<string, mixed>>
+     */
+    private function scheduleFields(Request $request, array $rows): array
+    {
+        $ulids = array_values(array_unique(array_map(
+            static fn (array $row): string => (string) $row['schedule']['ulid'],
+            $rows,
+        )));
+
+        if ($ulids === []) {
+            return [];
+        }
+
+        $schedules = Schedule::query()
+            ->whereIn('ulid', $ulids)
+            ->with('openOccurrence')
+            ->get();
+
+        $fields = [];
+
+        foreach ($schedules as $schedule) {
+            $fields[$schedule->ulid] = [
+                ...(new ScheduleResource($schedule))->resolve($request),
+                // Den öppna förekomstens förfall — samma datum som raden bär,
+                // men hämtat här så att formuläret får det bredvid fälten.
+                'open_due_at' => $schedule->openOccurrence?->due_at?->toDateString(),
+            ];
+        }
+
+        return $fields;
     }
 
     /**
