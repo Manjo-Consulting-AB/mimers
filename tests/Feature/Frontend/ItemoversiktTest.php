@@ -81,7 +81,10 @@ it('ställer beskrivningen under fälten', function () {
     $sektion = itemoversiktSektion();
 
     $rutnat = strpos($sektion, '<ItemFieldGrid');
-    $beskrivning = strpos($sektion, '{{ item.description }}');
+    // Sedan M134 · issue 649 ritas beskrivningen av LinkedText.vue med
+    // länkkartan i `item_links` ([[ADR-0120 Länkar mellan items i fler
+    // fält]] § 4), inte som rå text.
+    $beskrivning = strpos($sektion, ':text="item.description"');
 
     expect($rutnat)->not->toBeFalse()
         ->and($beskrivning)->not->toBeFalse()

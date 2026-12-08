@@ -43,7 +43,10 @@
     </table>
 
     @if (filled($item->description))
-        <p>{{ $item->description }}</p>
+        {{-- Beskrivningen kortas inte i pärmen och ritas utan segment: bara
+             länktexten syns, ingen uppslagning (M134 · issue 649 ·
+             [[ADR-0120 Länkar mellan items i fler fält]] § 5). --}}
+        <p>{{ \App\Support\ItemLinkText::plain($item->description) }}</p>
     @endif
 
     @if ($notesHtml !== null)

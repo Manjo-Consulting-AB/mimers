@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import ItemIcon from './ItemIcon.vue';
 import UiIcon from './UiIcon.vue';
+import { plainItemLinkText } from './itemLinks.js';
 
 /*
  * En rad i en itemlista, se issue 285 · [[M32 Formspråket]] och
@@ -77,6 +78,15 @@ const props = defineProps({
 const itemUrl = computed(
     () => `/containers/${props.containerUlid}/items/${props.item.ulid}`,
 );
+
+/*
+ * Beskrivningen kortas till bara länktexten: raden ritar den inte i sin
+ * helhet, så `[Motorn](item:…)` blir `Motorn` utan länk och utan struken
+ * stil (M134 · issue 649 · [[ADR-0120 Länkar mellan items i fler fält]] § 5).
+ */
+const description = computed(
+    () => plainItemLinkText(props.item.description),
+);
 </script>
 
 <template>
@@ -131,7 +141,12 @@ const itemUrl = computed(
 
             <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium text-ink">{{ props.item.name }}</span>
-                <span v-if="props.item.description" class="block truncate text-sm text-ink-muted">{{ props.item.description }}</span>
+                <!--
+                    Raden kortar beskrivningen, så bara länktexten visas —
+                    aldrig `[Motorn](item:…)` (M134 · issue 649 ·
+                    [[ADR-0120 Länkar mellan items i fler fält]] § 5).
+                -->
+                <span v-if="props.item.description" class="block truncate text-sm text-ink-muted">{{ description }}</span>
             </span>
 
             <UiIcon name="chevron-right" :size="16" class="shrink-0 text-ink-subtle" />
