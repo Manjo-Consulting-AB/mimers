@@ -256,6 +256,47 @@ it('ger en tom karta utan läsare och frågar ingenting', function () {
 });
 
 /*
+ * En lång svans av skiljetecken efter en absolut adress får inte göra
+ * trimningen kvadratisk. Fälten har ingen längdregel, och uppslaget körs för
+ * varje läsare av sidan. Med en loop som kortar strängen och räknar om
+ * parenteserna för varje tecken tog 65 000 tecken flera sekunder per text.
+ */
+it('trimmar en lång svans av skiljetecken i linjär tid', function () {
+    config(['app.url' => 'https://mimers.test']);
+
+    [, $agare, $container] = itemlankuppslagKontext();
+    $motorn = itemlankuppslagItem($container, 'Motorn');
+    $adress = "/containers/{$container->ulid}/items/{$motorn->ulid}";
+    $uppslag = app(ResolveItemLinks::class);
+
+    $start = microtime(true);
+    $karta = $uppslag->resolve($agare, 'Se https://mimers.test'.$adress.str_repeat('.)', 65_000));
+    $tid = microtime(true) - $start;
+
+    expect($karta)->toBe([$motorn->ulid => $adress])
+        ->and($uppslag->resolve($agare, 'https://a'.str_repeat('.', 65_000).' https://a'.str_repeat(')', 65_000)))->toBe([])
+        ->and($tid)->toBeLessThan(1.0);
+});
+
+/*
+ * Memon nycklas per läsare. Två läsare som löser samma text på samma instans
+ * får var sin karta — annars kunde den som saknar åtkomst få ägarens.
+ */
+it('ger en annan läsare på samma instans sin egen karta', function () {
+    [, $agare, $container] = itemlankuppslagKontext();
+    $motorn = itemlankuppslagItem($container, 'Motorn');
+    [, $frammande] = kontoMedMedlem();
+    $text = "Se [Motorn](item:{$motorn->ulid}).";
+
+    $uppslag = app(ResolveItemLinks::class);
+
+    expect($uppslag->resolve($agare, $text))
+        ->toBe([$motorn->ulid => "/containers/{$container->ulid}/items/{$motorn->ulid}"])
+        ->and(app(ResolveItemLinks::class))->toBe($uppslag)
+        ->and($uppslag->resolve($frammande, $text))->toBe([]);
+});
+
+/*
  * En osparad användare har inget id att nyckla memon på, och ett objekt-id
  * kan återanvändas av ett annat objekt. Uppslaget ger därför en tom karta i
  * stället för att minnas svaret på ett opålitligt id.

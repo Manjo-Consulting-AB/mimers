@@ -168,13 +168,25 @@ function pushAddresses(segments, chunk, links, origin) {
             // Skiljetecken i slutet hör inte till adressen. En `)` stannar
             // bara kvar om adressen har en `(` före den — samma regel som
             // förut.
-            while (/[.,;:!?)]$/.test(address)) {
-                if (address.endsWith(')') && address.split('(').length >= address.split(')').length) {
-                    break;
+            // Parenteserna räknas en gång och indexet stegas bakifrån, så att
+            // en lång svans av skiljetecken inte blir kvadratisk.
+            let open = address.split('(').length - 1;
+            let close = address.split(')').length - 1;
+            let end = address.length;
+
+            while (end > 0 && '.,;:!?)'.includes(address[end - 1])) {
+                if (address[end - 1] === ')') {
+                    if (open >= close) {
+                        break;
+                    }
+
+                    close--;
                 }
 
-                address = address.slice(0, -1);
+                end--;
             }
+
+            address = address.slice(0, end);
 
             if (/^(?:https?:\/\/|www\.)$/i.test(address)) {
                 continue;

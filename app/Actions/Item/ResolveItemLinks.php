@@ -291,15 +291,26 @@ class ResolveItemLinks
      */
     private static function trimAddress(string $address): string
     {
-        while (preg_match('/[.,;:!?)]$/', $address) === 1) {
-            if (str_ends_with($address, ')') && substr_count($address, '(') >= substr_count($address, ')')) {
-                break;
+        // Räkna parenteserna en gång och stega bakifrån: en loop som kortar
+        // strängen och räknar om för varje tecken blir kvadratisk på en lång
+        // svans av skiljetecken.
+        $open = substr_count($address, '(');
+        $close = substr_count($address, ')');
+        $end = strlen($address);
+
+        while ($end > 0 && str_contains('.,;:!?)', $address[$end - 1])) {
+            if ($address[$end - 1] === ')') {
+                if ($open >= $close) {
+                    break;
+                }
+
+                $close--;
             }
 
-            $address = substr($address, 0, -1);
+            $end--;
         }
 
-        return $address;
+        return substr($address, 0, $end);
     }
 
     /**
