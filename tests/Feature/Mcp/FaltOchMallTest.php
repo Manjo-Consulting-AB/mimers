@@ -655,3 +655,20 @@ it('visar agent_rules i mallens innehåll i templates_list och låter containers
     expect($ny->agent_rules)->toBe('Fråga först.')
         ->and(AgentRulesRevision::query()->where('container_id', $ny->id)->sole()->author_user_id)->toBe($anvandare->id);
 });
+
+/*
+ * M134 · issue 648 — beskrivningen av varje verktyg som skriver ett eget
+ * fält säger hur en länk till ett item skrivs
+ * ([[ADR-0120 Länkar mellan items i fler fält]] § 6), med samma mening som
+ * items_notes_update använder. API:et och agenten tar emot rå text.
+ */
+it('säger i items_create och items_update hur en länk till ett item skrivs', function () {
+    [, $token] = faltMiljo();
+
+    $verktyg = collect(mcpAnropa($token, 'tools/list', ['per_page' => 100])->json('result.tools'))->keyBy('name');
+
+    foreach (['items_create', 'items_update'] as $namn) {
+        expect($verktyg[$namn]['description'] ?? null)
+            ->toContain('A link to another item is written as [name](item:<ULID>).');
+    }
+});

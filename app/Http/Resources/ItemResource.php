@@ -2,8 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Item\ResolveItemLinks;
 use App\Models\Item;
 use App\Models\Tag;
+use App\Models\User;
 use App\Support\Field\ItemFieldValues;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
@@ -82,6 +84,11 @@ class ItemResource extends JsonResource
      * översiktens frågeantal växer då med antalet träffar, och de proven
      * mäter just att det inte gör det (issue 15b, issue 285).
      *
+     * Länkarna i fältens text förladdas också för hela samlingen (M134 ·
+     * issue 648 · [[ADR-0120 Länkar mellan items i fler fält]] § 4): en lista
+     * med många rader slår upp alla ULID:er i EN fråga, och varje rads
+     * `item_links` kostar sedan noll frågor (se `itemLinks()`).
+     *
      * @param  mixed  $resource
      * @return AnonymousResourceCollection
      */
@@ -97,6 +104,23 @@ class ItemResource extends JsonResource
                 'ownFields',
                 'fieldValues',
             ]);
+
+            $values = app(ItemFieldValues::class);
+            $texts = [];
+
+            foreach ($resource as $item) {
+                if (! $item instanceof Item) {
+                    continue;
+                }
+
+                foreach ($values->forItem($item) as $field) {
+                    if ($field['type'] === 'text' && is_string($field['value'])) {
+                        $texts[] = $field['value'];
+                    }
+                }
+            }
+
+            app(ResolveItemLinks::class)->preload(self::reader(), $texts);
         }
 
         return parent::collection($resource);
@@ -107,6 +131,8 @@ class ItemResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $fields = $this->fields();
+
         return [
             'ulid' => $this->ulid,
             'name' => $this->name,
@@ -126,8 +152,52 @@ class ItemResource extends JsonResource
                     'name' => $tag->name,
                     'color' => $tag->color,
                 ]),
-            'fields' => $this->fields(),
+            'fields' => $fields,
+            // Kartan hör till ITEMET, inte till varje fält (ADR-0120 § 4):
+            // textfälten delar en karta, ULID → relativ adress för de items
+            // läsaren får öppna. Värdet i `fields` är orörd text.
+            'item_links' => $this->itemLinks($request, $fields),
         ];
+    }
+
+    /**
+     * Länkkartan för fältens text (M134 · issue 648 · [[ADR-0120 Länkar mellan
+     * items i fler fält]] § 4).
+     *
+     * Bara typen `text` kan bära en länk; tal, datum, ja/nej och serier har
+     * aldrig en. Uppslaget är App\Actions\Item\ResolveItemLinks, samma
+     * åtkomstprövning som anteckningens ritning — klienten får aldrig en
+     * adress till ett item läsaren inte får öppna.
+     *
+     * @param  list<array{id: string, label: string, type: string, scope: string, value: string|bool|array{at: string, value: string}|null}>  $fields
+     * @return array<string, string> ULID → relativ adress
+     */
+    private function itemLinks(Request $request, array $fields): array
+    {
+        $texts = [];
+
+        foreach ($fields as $field) {
+            if ($field['type'] === 'text' && is_string($field['value'])) {
+                $texts[] = $field['value'];
+            }
+        }
+
+        return app(ResolveItemLinks::class)->resolve(
+            $request->user() instanceof User ? $request->user() : null,
+            ...$texts,
+        );
+    }
+
+    /**
+     * Läsaren som förladdningen i `collection()` gäller. Resursen kan köras
+     * utan en inloggad användare (API utan token, MCP), och då finns ingen
+     * karta att förladda.
+     */
+    private static function reader(): ?User
+    {
+        $user = request()->user();
+
+        return $user instanceof User ? $user : null;
     }
 
     /**

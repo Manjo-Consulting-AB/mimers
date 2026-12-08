@@ -166,11 +166,15 @@ export function hasStoredValue(field) {
  * avgör om en tom serie ritas. Båda har förval så att anropare utan serier
  * (och proven) slipper skicka dem.
  *
+ * En textrad vars värde innehåller en länk bär dessutom `segments` (delningen
+ * för `LinkedText.vue`) och `links` (itemets `item_links`). Fälten delar EN
+ * karta per item ([[ADR-0120 Länkar mellan items i fler fält]] § 4).
+ *
  * @param {object} item itemet ur `ItemResource`
  * @param {string} locale användarens format
  * @param {(key: string) => string} [t] översättaren, för *Yes* och *No*
  * @param {{timezone?: string|null, canEdit?: boolean}} [options]
- * @returns {Array<{key: string, label: string, value: string|null}>}
+ * @returns {Array<{key: string, label: string, value: string|null, segments?: Array<object>, links?: Record<string, string>}>}
  */
 export function customFieldRows(item, locale, t = (key) => key, options = {}) {
     const { timezone = null, canEdit = false } = options;
@@ -191,10 +195,16 @@ export function customFieldRows(item, locale, t = (key) => key, options = {}) {
             };
 
             if (field.type === 'text') {
-                const segments = linkSegments(row.value);
+                // Kartan hör till itemet och bär bara de items läsaren får
+                // öppna (ADR-0120 § 4). `segments` sätts när värdet innehåller
+                // en länk av något slag — också en itemlänk läsaren INTE får
+                // öppna, som ritas struken av LinkedText.vue.
+                const links = item.item_links ?? {};
+                const linked = splitLinkedText(row.value, links);
 
-                if (segments.some((segment) => segment.href !== undefined)) {
-                    row.segments = segments;
+                if (linked.some((segment) => segment.kind !== 'text')) {
+                    row.links = links;
+                    row.segments = linkSegments(row.value, links);
                 }
             }
 
@@ -300,25 +310,27 @@ export function formatFieldValue(field, locale, t = (key) => key, timezone = nul
  *
  * Sedan M134 (issue 2188) bygger regeln på `splitLinkedText()` i
  * resources/js/components/itemLinks.js, som också känner igen länkar till
- * items ([[ADR-0120 Länkar mellan items i fler fält]] § 2–4). Utan kartan
- * från servern ritas en itemlänk som sin länktext, så formen här är
- * oförändrad för text utan länkar till items.
+ * items ([[ADR-0120 Länkar mellan items i fler fält]] § 2–4). Kartan
+ * `links` är itemets `item_links`: ULID → relativ adress för de items
+ * läsaren får öppna (issue 648). Ett segment som saknas i kartan ritas som
+ * sin länktext; `LinkedText.vue` ritar det struket i stället.
  *
- * **En klistrad adress förblir en adress.** Ett eget textfält har ingen karta
- * än (issue 649), så en adress på appens egen värd som pekar på ett item blir
- * `missing` i delningen. Före M134 var den klickbar, och användaren ska inte
- * se någon ändring: en adress som börjar med ett protokoll eller `www.`
- * behåller därför sin `href` också när kartan saknas — men bara när segmentet
+ * **En klistrad adress förblir en adress.** En adress på appens egen värd
+ * som pekar på ett item blir `missing` i delningen när ULID:n inte finns i
+ * kartan. Före M134 var den klickbar, och användaren ska inte se någon
+ * ändring: en adress som börjar med ett protokoll eller `www.` behåller
+ * därför sin `href` också när kartan saknar posten — men bara när segmentet
  * kommer från en KLISTRAD adress (`pasted`). En itemlänk vars länktext råkar
  * börja med `www.` eller `http(s)://`, som `[www.exempel.se](item:…)`, är
  * fortfarande bara länktext och ska inte bli en extern länk.
  *
  * @param {string|null} text
+ * @param {Record<string, string>|null} [links] itemets `item_links`
  * @returns {Array<{text: string, href?: string}>}
  */
-export function linkSegments(text) {
-    return splitLinkedText(text).map((segment) => {
-        if (segment.kind === 'address') {
+export function linkSegments(text, links = {}) {
+    return splitLinkedText(text, links).map((segment) => {
+        if (segment.kind === 'address' || segment.kind === 'item') {
             return { text: segment.text, href: segment.href };
         }
 

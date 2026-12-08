@@ -2,6 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import ItemIcon from './ItemIcon.vue';
+import LinkedText from './LinkedText.vue';
+import { splitLinkedText } from './itemLinks.js';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 import { useRelativeDate } from '../composables/useRelativeDate.js';
@@ -37,7 +39,9 @@ import { formatFieldValue } from './fields/fieldPresentation.js';
  * **Länkarna är inte i tabbordningen utanför läget.** Rutan visas vid hovring
  * och fokus, men tar inte fokus och ska inte stjäla Tab från noderna (§ 13):
  * varje länk bär `tabindex="-1"` och går ändå att klicka med musen. I det
- * interaktiva läget är de tabbbara i stället.
+ * interaktiva läget är de tabbbara i stället. Ett textfälts länkar ritas av
+ * `LinkedText.vue`, som inte tar en `tabindex`-prop; de är därför tabbbara i
+ * båda lägena. Att ge komponenten en sådan prop låg utanför issue 648:s ruta.
  *
  * **Medan svaret är på väg står skelettrader**, och de är `aria-hidden`; rutan
  * bär `aria-busy`. Ett fel — också 429 — blir en kort rad i rutan och ingen
@@ -91,12 +95,29 @@ const iconColor = computed(() => item.value?.icon_color ?? props.node.icon_color
 const category = computed(() => item.value?.category ?? null);
 const overdue = computed(() => (item.value?.status ?? props.node.status) === 'overdue');
 
-/* Fälten: de fem värden servern valde, formaterade som på itemets sida. */
-const fieldRows = computed(() => (props.preview?.fields ?? []).map((field, index) => ({
-    key: `${index}-${field.label}`,
-    label: field.label,
-    value: formatFieldValue(field, formatLocale.value, t),
-})).filter((row) => row.value !== null));
+/*
+ * Fälten: de fem värden servern valde, formaterade som på itemets sida.
+ * Ett textvärde med en länk bär dessutom kartan `item_links` och ritas av
+ * `LinkedText.vue` — en itemlänk läsaren får öppna i samma flik, en adress i
+ * ny flik och en otillgänglig itemlänk struken, utan `v-html`
+ * ([[ADR-0120 Länkar mellan items i fler fält]] § 4). Kartan hör till itemet,
+ * inte till fältet, och servern har redan prövat läsarens åtkomst.
+ */
+const fieldRows = computed(() => (props.preview?.fields ?? []).map((field, index) => {
+    const value = formatFieldValue(field, formatLocale.value, t);
+    const row = { key: `${index}-${field.label}`, label: field.label, value };
+
+    if (field.type === 'text' && typeof value === 'string') {
+        const links = props.preview?.item_links ?? {};
+
+        if (splitLinkedText(value, links).some((segment) => segment.kind !== 'text')) {
+            row.links = links;
+            row.linked = true;
+        }
+    }
+
+    return row;
+}).filter((row) => row.value !== null));
 
 /* Uppgifterna: antalet per grupp som har rader, i `ListTodo`:s ordning. */
 const SUMMARY_GROUPS = ['overdue', 'today', 'this_week', 'upcoming', 'no_date'];
@@ -418,11 +439,13 @@ function onKeydown(event) {
                     <p v-else class="text-meta text-ink-muted">{{ t('item.preview.no_tasks') }}</p>
                 </section>
 
-                <!-- Fälten: etikett och värde, texten avkortad och aldrig en länk. -->
+                <!-- Fälten: etikett och värde, texten avkortad. Ett textvärde
+                     med en länk ritas av LinkedText.vue (ADR-0120 § 4). -->
                 <section v-if="fieldRows.length > 0" data-item-preview-fields class="flex flex-col gap-1">
                     <div v-for="row in fieldRows" :key="row.key" class="flex min-w-0 gap-2 text-meta">
                         <span class="shrink-0 text-ink-muted">{{ row.label }}</span>
-                        <span class="min-w-0 truncate text-ink">{{ row.value }}</span>
+                        <span v-if="row.linked" class="min-w-0 truncate text-ink"><LinkedText :text="row.value" :links="row.links" /></span>
+                        <span v-else class="min-w-0 truncate text-ink">{{ row.value }}</span>
                     </div>
                 </section>
 

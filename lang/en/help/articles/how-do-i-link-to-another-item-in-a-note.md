@@ -3,12 +3,14 @@ id: how-do-i-link-to-another-item-in-a-note
 title: "How do I link to another item in a note?"
 type: faq
 category: containers-and-items
-updated: "2026-12-07"
+updated: "2026-12-08"
 order: 85
 keywords: []
 related: []
 ---
 Type `[[` in a note to open a list of the items you can reach. Keep typing to narrow the list, then choose an item with the mouse or with Enter. Mimers inserts a link such as `[Motorn](item:01JABC…)` and you can keep writing around it.
+
+The same works in a custom field of type text: type `[[` there to link to another item, just as in a note. Number, date, yes/no and series fields never open the list.
 
 The link follows the item, not its name. If someone renames the item or moves it to another place, the link still opens the right item, because Mimers saves the item's id rather than its name.
 

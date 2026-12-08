@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Item\ResolveItemLinks;
 use App\Actions\Item\ResolveItemPreview;
 use App\Models\Container;
 use App\Models\Item;
+use App\Models\User;
 use App\Support\Api\ApiError;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,13 +42,30 @@ class ItemPreviewController extends Controller
         Container $container,
         Item $item,
         ResolveItemPreview $resolveItemPreview,
+        ResolveItemLinks $resolveItemLinks,
     ): JsonResponse {
         if (! Gate::forUser($request->user())->allows('view', $item)) {
             return ApiError::response('auth.forbidden', [], 403);
         }
 
-        return response()->json(
-            $resolveItemPreview->handle($request->user(), $container, $item),
-        );
+        $preview = $resolveItemPreview->handle($request->user(), $container, $item);
+
+        // Länkkartan för de visade fältens text (M134 · issue 648 ·
+        // [[ADR-0120 Länkar mellan items i fler fält]] § 4). EN karta per
+        // item, inte en per fält: fälten delar den, och uppslaget är samma
+        // åtkomstprövning som itemets sida använder. Värdet i `fields` är
+        // orörd text; bara typen `text` kan bära en länk.
+        $reader = $request->user() instanceof User ? $request->user() : null;
+        $texts = [];
+
+        foreach ($preview['fields'] as $field) {
+            if ($field['type'] === 'text' && is_string($field['value'])) {
+                $texts[] = $field['value'];
+            }
+        }
+
+        $preview['item_links'] = $resolveItemLinks->resolve($reader, ...$texts);
+
+        return response()->json($preview);
     }
 }

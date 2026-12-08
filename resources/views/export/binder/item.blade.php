@@ -30,6 +30,12 @@
                 @endif
             @elseif (is_bool($field['value']))
                 <tr><th>{{ $field['label'] }}</th><td>{{ __($field['value'] ? 'ui.field.value.yes' : 'ui.field.value.no') }}</td></tr>
+            @elseif ($field['type'] === 'text' && $field['value'] !== null)
+                {{-- Ett textfält med en länk till ett item visar bara
+                     länktexten i pärmen — ingen segmentritning och ingen
+                     uppslagning (M134 · issue 648 · [[ADR-0120 Länkar mellan
+                     items i fler fält]] § 5). --}}
+                <tr><th>{{ $field['label'] }}</th><td>{{ \App\Support\ItemLinkText::plain($field['value']) }}</td></tr>
             @elseif ($field['value'] !== null)
                 <tr><th>{{ $field['label'] }}</th><td>{{ $field['value'] }}</td></tr>
             @endif

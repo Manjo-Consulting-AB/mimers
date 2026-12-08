@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import FieldSeriesPanel from './FieldSeriesPanel.vue';
 import FieldSeriesValueDialog from './fields/FieldSeriesValueDialog.vue';
+import LinkedText from './LinkedText.vue';
 import UiButton from './UiButton.vue';
 import UiCheckbox from './UiCheckbox.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
@@ -31,6 +32,13 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * Etiketten är fältets egen rubrik, som är användarens text; bara kategorin
  * slås upp i `lang/`.
+ *
+ * **Ett textvärde med en länk ritas av `LinkedText.vue`** (M134 · issue 648 ·
+ * [[ADR-0120 Länkar mellan items i fler fält]] § 4). Kartan `item_links`
+ * kommer ur `ItemResource` och bär bara de items läsaren får öppna; en
+ * itemlänk som saknas i kartan ritas struken, utan `href`. Delningen bor i
+ * `customFieldRows()` och i resources/js/components/LinkedText.vue, aldrig i
+ * `v-html`. En text utan länkar ritas som förut.
  *
  * **En serie har sin egen yta** ([[ADR-0115 Seriefält]] § 11, issue 620).
  * Raden visar serverns senaste värde med datum och klockslag och öppnar
@@ -217,14 +225,15 @@ function confirmDelete() {
                     {{ field.value }}
                 </span>
             </dd>
-            <dd v-else-if="field.segments" class="text-ink">
-                <template v-for="(segment, index) in field.segments" :key="index"><a
-                    v-if="segment.href"
-                    :href="segment.href"
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    class="field-link"
-                >{{ segment.text }}</a><template v-else>{{ segment.text }}</template></template>
+            <dd v-else-if="field.segments" class="whitespace-pre-line break-words text-ink">
+                <!--
+                    Ett textvärde med en länk ritas av `LinkedText.vue`:
+                    adresser i ny flik, en itemlänk läsaren får öppna i samma
+                    flik, och en itemlänk hon inte får öppna struken — allt
+                    utan `v-html` (M134 · issue 648 · [[ADR-0120 Länkar
+                    mellan items i fler fält]] § 4).
+                -->
+                <LinkedText :text="field.value" :links="field.links" />
             </dd>
             <!--
                 En serie: det senaste värdet med datum och klockslag öppnar

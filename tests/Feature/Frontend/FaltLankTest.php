@@ -115,13 +115,26 @@ it('ger länkar bara för textfält', function () {
     expect(json_decode($ut, true))->toBe([true, false, false, false]);
 });
 
-it('ritar länken i rutnätet utan v-html och bryter långa adresser', function () {
-    $vy = (string) file_get_contents(resource_path('js/components/ItemFieldGrid.vue'));
-    $css = (string) file_get_contents(resource_path('css/app.css'));
+/*
+ * Rutnätet ritar länken med `LinkedText.vue` sedan issue 648: adresser i ny
+ * flik, itemlänkar i samma flik och en otillgänglig itemlänk struken — utan
+ * `v-html`. Komponenten äger formen; rutnätet säger bara till.
+ */
+it('ritar länken i rutnätet med LinkedText utan v-html', function () {
+    $koda = function (string $fil): string {
+        $kod = (string) file_get_contents(resource_path("js/components/{$fil}"));
+        $kod = (string) preg_replace('#/\*.*?\*/#s', '', $kod);
 
-    expect($vy)->toContain('target="_blank"')
-        ->and($vy)->toContain('rel="noopener noreferrer nofollow"')
+        return (string) preg_replace('#<!--.*?-->#s', '', $kod);
+    };
+
+    $vy = $koda('ItemFieldGrid.vue');
+    $lankad = $koda('LinkedText.vue');
+
+    expect($vy)->toContain("import LinkedText from './LinkedText.vue'")
+        ->and($vy)->toContain('<LinkedText :text="field.value" :links="field.links" />')
         ->and($vy)->not->toContain('v-html')
-        ->and($css)->toContain('.field-link')
-        ->and($css)->toContain('overflow-wrap: anywhere');
+        ->and($lankad)->toContain('target="_blank"')
+        ->and($lankad)->toContain('rel="noopener noreferrer nofollow"')
+        ->and($lankad)->not->toContain('v-html');
 });
