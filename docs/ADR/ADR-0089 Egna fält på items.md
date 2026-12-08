@@ -128,7 +128,7 @@ Fält ärvs inte från ett item till dess barn. `parent`/`child` bär redan beh�
 - *En egen fälttyp `url`:* kräver en typ, en migrering och ett typbyte för fält som redan finns. Ett textfält räcker.
 - *Rita fältet som Markdown på servern:* ger fältet hela Markdown och ännu ett `v-html`.
 
-**Konsekvenser.** Issue 518 i [[M96 Länkar i fälten]]. Anteckningen ändras inte, den får bara ett prov.
+**Konsekvenser.** Issue 518 i [[M96 Länkar i fälten]]. Anteckningen ändras inte, den får bara ett prov. Egna textfält kan också länka till items sedan [[ADR-0120 Länkar mellan items i fler fält]].
 
 ## Tillägg 2026-12-04: serier
 
