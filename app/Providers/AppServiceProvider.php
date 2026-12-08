@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Access\ResolveItemScope;
+use App\Actions\Item\ResolveItemLinks;
 use App\Http\Controllers\Mcp\AuthorizeController;
 use App\Http\Controllers\Mcp\Middleware\ApproveAgentConnection;
 use App\Http\Controllers\Mcp\Middleware\RequireS256CodeChallenge;
@@ -39,6 +40,13 @@ class AppServiceProvider extends ServiceProvider
         // och inte en optimering. Se App\Actions\Access\ResolveItemScope.
         $this->app->scoped(ResolveItemScope::class);
         $this->app->scoped(QueryTracker::class);
+
+        // M134 · issue 2188 · [[ADR-0120 Länkar mellan items i fler fält]]
+        // § 4. Uppslaget av länkade items minns sina svar under begäran, så
+        // att en sida med många rader kostar ett fast antal frågor — se
+        // App\Actions\Item\ResolveItemLinks. `scoped()` och inte
+        // `singleton()` av samma skäl som ResolveItemScope ovan.
+        $this->app->scoped(ResolveItemLinks::class);
     }
 
     /**

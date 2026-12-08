@@ -2,8 +2,6 @@
 
 namespace App\Actions\Item;
 
-use App\Actions\Access\ResolveItemScope;
-use App\Models\Item;
 use App\Models\User;
 use League\CommonMark\Environment\EnvironmentBuilderInterface;
 use League\CommonMark\Event\DocumentParsedEvent;
@@ -126,12 +124,15 @@ final class ItemLinkExtension implements ExtensionInterface
  * Prioritet 0 gör att lyssnaren körs FÖRE `ExternalLinkProcessor` (−50), så en
  * absolut adress på appens egen värd hinner bli relativ och slipper
  * `target="_blank"`. Externa länkar rörs inte och får sina attribut som förut.
+ *
+ * Tolkningen av en adress och uppslaget av vilka items läsaren får öppna bor i
+ * App\Actions\Item\ResolveItemLinks, som fälten delar (ADR-0120 § 4).
+ * Anteckningen skapar en egen instans per ritning: en anteckning ritas en gång
+ * per begäran, och då är ett uppslag per ritning samma kostnad som förut. Den
+ * `scoped`-registrerade instansen är för en sida som förladdar många rader.
  */
 final class ItemLinkProcessor
 {
-    /** ULID:ns tecken, 26 stycken; versaler är den form som sparas. */
-    private const ULID = '[0-9A-Za-z]{26}';
-
     public function __construct(
         private readonly ?User $reader,
         private readonly bool $itemLinksAsText,
@@ -147,7 +148,7 @@ final class ItemLinkProcessor
                 continue;
             }
 
-            $ulid = self::itemUlid($node->getUrl());
+            $ulid = ResolveItemLinks::itemUlid($node->getUrl());
 
             if ($ulid !== null) {
                 $links[] = ['node' => $node, 'ulid' => $ulid];
@@ -158,9 +159,10 @@ final class ItemLinkProcessor
             return;
         }
 
-        $available = $this->reader === null
-            ? []
-            : $this->availableUlids($this->reader, array_values(array_unique(array_column($links, 'ulid'))));
+        $available = (new ResolveItemLinks)->resolveUlids(
+            $this->reader,
+            array_values(array_unique(array_column($links, 'ulid'))),
+        );
 
         foreach ($links as $link) {
             $target = $available[$link['ulid']] ?? null;
@@ -177,106 +179,6 @@ final class ItemLinkProcessor
                 $link['node']->setUrl($target);
             }
         }
-    }
-
-    /**
-     * Itemets ULID om adressen pekar på ett item, annars `null`.
-     *
-     * `item:<ULID>` är kortformen. `/containers/{container}/items/{item}` är
-     * samma länk; containern ignoreras och bara `{item}` avgör, så att en
-     * länk skriven före en flytt fortfarande pekar rätt (ADR-0117 § 1).
-     */
-    private static function itemUlid(string $url): ?string
-    {
-        if (preg_match('/^item:('.self::ULID.')$/', $url, $match) === 1) {
-            return strtoupper($match[1]);
-        }
-
-        $path = self::ownPath($url);
-
-        if ($path === null || preg_match('#^/containers/'.self::ULID.'/items/('.self::ULID.')$#', $path, $match) !== 1) {
-            return null;
-        }
-
-        return strtoupper($match[1]);
-    }
-
-    /**
-     * Sökvägen om adressen är relativ eller ligger på appens egen värd,
-     * annars `null`. Värden jämförs mot `config('app.url')` — samma app,
-     * oavsett om användaren kopierade adressen ur webbläsaren.
-     */
-    private static function ownPath(string $url): ?string
-    {
-        if (preg_match('#^(?:https?:)?//#i', $url) === 1) {
-            $host = parse_url($url, PHP_URL_HOST);
-            $own = config('app.url');
-            $ownHost = is_string($own) ? parse_url($own, PHP_URL_HOST) : null;
-
-            if (! is_string($host) || ! is_string($ownHost) || strcasecmp($host, $ownHost) !== 0) {
-                return null;
-            }
-
-            $path = parse_url($url, PHP_URL_PATH);
-
-            return is_string($path) ? $path : null;
-        }
-
-        if (str_starts_with($url, '/')) {
-            $path = parse_url($url, PHP_URL_PATH);
-
-            return is_string($path) ? $path : null;
-        }
-
-        return null;
-    }
-
-    /**
-     * Itemets relativa sida för varje ULID läsaren får öppna, och ingenting
-     * för de övriga — ett item som är raderat, ligger i en container i
-     * papperskorgen eller som läsaren saknar `view` på (ADR-0117 § 3).
-     *
-     * Alla items hämtas i EN fråga, och containern med sitt ägarkonto i EN
-     * fråga var (eager load), så att antalet länkar aldrig ändrar
-     * frågeantalet — `ItemPolicy::view()` läser `$item->container->account`
-     * (se dess docblock).
-     *
-     * Omfånget förvärmas för alla containrar på en gång: `ItemPolicy::view()`
-     * frågar `ResolveItemScope` per item, men den memoiserar per
-     * `{användare, container}`. Ett `forContainers()` för hela mängden innan
-     * prövningen gör därför att varje container kostar noll frågor i
-     * policyn, också när länkarna pekar ut många olika containrar.
-     *
-     * @param  list<string>  $ulids
-     * @return array<string, string> ULID → relativ adress
-     */
-    private function availableUlids(User $reader, array $ulids): array
-    {
-        $items = Item::query()
-            ->with('container.account')
-            ->whereIn('ulid', $ulids)
-            ->get();
-
-        app(ResolveItemScope::class)->forContainers(
-            $reader,
-            $items->pluck('container_id')->unique()->values()->all(),
-        );
-
-        $available = [];
-
-        foreach ($items as $item) {
-            $container = $item->container;
-
-            // Containern är mjukraderad (eller borta) när relationen är tom;
-            // då räknas itemet som otillgängligt, punkt 3 i ADR-0117 § 3.
-            if ($container === null || ! $reader->can('view', $item)) {
-                continue;
-            }
-
-            $available[$item->ulid] = "/containers/{$container->ulid}/items/{$item->ulid}";
-        }
-
-        return $available;
     }
 
     /**

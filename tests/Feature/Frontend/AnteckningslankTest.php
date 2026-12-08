@@ -42,36 +42,47 @@ function anteckningslankKod(string $sokvag): string
  *
  * Sökordet är texten efter `[[` fram till markören, och listan frågar
  * `GET /items/lookup` 200 ms efter senaste tangenttryckningen
- * (ADR-0117 § 7).
+ * (ADR-0117 § 7). Sedan M134 (issue 2188) bor logiken i
+ * resources/js/composables/useItemLinkInput.js, som anteckningen och fälten
+ * delar; ItemNotes.vue ritar bara listan och binder händelserna.
  */
 it('öppnar listan på [[ och frågar rutten 200 ms efter sista tangenttryckningen', function () {
     $komponent = anteckningslankKod('components/ItemNotes.vue');
+    $composable = anteckningslankKod('composables/useItemLinkInput.js');
 
-    expect($komponent)->toContain("lastIndexOf('[[')")
-        ->and($komponent)->toContain('setTimeout(() => loadSuggestions(context.term), 200)')
-        ->and($komponent)->toContain('fetch(`/items/lookup?q=${encodeURIComponent(term)}`')
-        ->and($komponent)->toContain("headers: { Accept: 'application/json' }")
+    expect($composable)->toContain("lastIndexOf('[[')")
+        ->and($composable)->toContain('setTimeout(() => loadSuggestions(context.term), 200)')
+        ->and($composable)->toContain('fetch(`/items/lookup?q=${encodeURIComponent(term)}`')
+        ->and($composable)->toContain("headers: { Accept: 'application/json' }")
         ->and($komponent)->toContain('v-if="suggestionOpen"')
-        ->and($komponent)->toContain('<ItemLinkSuggestions');
+        ->and($komponent)->toContain('<ItemLinkSuggestions')
+        ->and($komponent)->toContain('useItemLinkInput(');
 
     // Ett svar som hör till ett äldre sökord skrivs aldrig över det nyare.
-    expect($komponent)->toContain('request !== linkRequest || linkRange.value?.term !== term');
+    expect($composable)->toContain('request !== linkRequest || linkRange.value?.term !== term');
 });
 
 /*
  * Klart när: ett val infogar `[namn](item:<ULID>)` i stället för `[[` och
  * sökordet.
  *
- * Infogningen är en vanlig ändring: den sätter `draft`, ställer markören
- * efter länken och låter autosparningen ta den (ADR-0117 § 7).
+ * Infogningen är en vanlig ändring: composablen sätter fältets text och
+ * markören, och `onInsert` låter anteckningen sätta utkastet och
+ * autosparningen (ADR-0117 § 7).
  */
 it('ersätter [[ och sökordet med en itemlänk och lägger markören efter den', function () {
     $komponent = anteckningslankKod('components/ItemNotes.vue');
+    $composable = anteckningslankKod('composables/useItemLinkInput.js');
 
-    expect($komponent)->toContain('const link = `[${escapeLinkText(item.name)}](item:${item.ulid})`')
-        ->and($komponent)->toContain('value.slice(0, context.start) + link + value.slice(context.caret)')
-        ->and($komponent)->toContain('const caret = context.start + link.length')
-        ->and($komponent)->toContain('element.setSelectionRange(caret, caret)')
+    expect($composable)->toContain('const link = `[${escapeLinkText(item.name)}](item:${item.ulid})`')
+        ->and($composable)->toContain('value.slice(0, context.start) + link + value.slice(context.caret)')
+        ->and($composable)->toContain('const caret = context.start + link.length')
+        ->and($composable)->toContain('element.setSelectionRange(caret, caret)')
+        ->and($composable)->toContain('onInsert(next)');
+
+    // Anteckningen gör infogningen till en vanlig ändring: utkast, höjd och
+    // autosparning.
+    expect($komponent)->toContain('draft.value = next')
         ->and($komponent)->toContain('scheduleSave()');
 });
 
@@ -79,10 +90,10 @@ it('ersätter [[ och sökordet med en itemlänk och lägger markören efter den'
  * Klart när: hakparenteser i namnet skyddas med `\[` och `\]` (ADR-0117 § 7).
  */
 it('skyddar hakparenteser i itemets namn', function () {
-    $komponent = anteckningslankKod('components/ItemNotes.vue');
+    $composable = anteckningslankKod('composables/useItemLinkInput.js');
 
-    expect($komponent)->toContain("replaceAll('[', '\\\\[')")
-        ->and($komponent)->toContain("replaceAll(']', '\\\\]')");
+    expect($composable)->toContain("replaceAll('[', '\\\\[')")
+        ->and($composable)->toContain("replaceAll(']', '\\\\]')");
 });
 
 /*
@@ -90,16 +101,18 @@ it('skyddar hakparenteser i itemets namn', function () {
  * Esc i listan lämnar inte redigeringsläget.
  *
  * Pilarna flyttar markeringen i listan, Enter väljer raden, och Esc stänger
- * listan. `leaveEdit()` ligger efter blocket och nås alltså bara när listan
- * redan är stängd.
+ * listan. Composablem returnerar sant när den hanterade trycket, och
+ * ItemNotes' egen Esc-gren — som lämnar redigeringsläget — ligger efter
+ * anropet och nås alltså bara när listan redan är stängd.
  */
 it('flyttar markeringen med pilarna, väljer med Enter och stänger med Esc', function () {
     $komponent = anteckningslankKod('components/ItemNotes.vue');
+    $composable = anteckningslankKod('composables/useItemLinkInput.js');
 
-    preg_match('/function onFieldKeydown\(event\) \{([\s\S]*?)\n\}/', $komponent, $träffar);
+    preg_match('/function onFieldKeydown\(event\) \{([\s\S]*?)\n    \}/', $composable, $träffar);
     $funktion = $träffar[1] ?? '';
 
-    expect($funktion)->toContain('if (suggestionOpen.value) {')
+    expect($funktion)->toContain('if (! suggestionOpen.value) {')
         ->and($funktion)->toContain("event.key === 'ArrowDown'")
         ->and($funktion)->toContain("event.key === 'ArrowUp'")
         ->and($funktion)->toContain("event.key === 'Enter'")
@@ -107,20 +120,22 @@ it('flyttar markeringen med pilarna, väljer med Enter och stänger med Esc', fu
         ->and($funktion)->toContain('suggestionIndex.value = Math.min')
         ->and($funktion)->toContain('suggestionIndex.value = Math.max')
         ->and($funktion)->toContain('chooseSuggestion(suggestions.value[suggestionIndex.value])')
-        ->and($funktion)->toContain('event.preventDefault()');
+        ->and($funktion)->toContain('event.preventDefault()')
+        ->and($funktion)->toContain('return true');
 
-    // Esc i listan stänger bara listan. Redigeringsläget lämnas först av den
-    // andra Esc-grenen, som ligger efter det att listan är stängd.
-    $stangListan = strpos($funktion, "if (event.key === 'Escape')");
-    $lamnaRedigering = strpos($funktion, 'leaveEdit()');
+    // Esc i listan stänger bara listan. Redigeringsläget lämnas först av
+    // ItemNotes' andra Esc-gren, som bara nås när composablen inte tog trycket.
+    preg_match('/function onFieldKeydown\(event\) \{([\s\S]*?)\n\}/', $komponent, $komponentträffar);
+    $anteckningen = $komponentträffar[1] ?? '';
 
-    expect($stangListan)->toBeInt()
+    $delegerar = strpos($anteckningen, 'onLinkKeydown(event)');
+    $lamnaRedigering = strpos($anteckningen, 'leaveEdit()');
+
+    expect($delegerar)->toBeInt()
         ->and($lamnaRedigering)->toBeInt()
-        ->and($stangListan)->toBeLessThan($lamnaRedigering);
+        ->and($delegerar)->toBeLessThan($lamnaRedigering);
 
-    expect(substr_count($funktion, 'leaveEdit()'))->toBe(1);
-    expect(strpos($funktion, 'closeSuggestions();', (int) $stangListan))
-        ->toBeLessThan((int) $lamnaRedigering);
+    expect(substr_count($anteckningen, 'leaveEdit()'))->toBe(1);
 });
 
 /*
@@ -132,9 +147,10 @@ it('flyttar markeringen med pilarna, väljer med Enter och stänger med Esc', fu
  */
 it('stänger listan när sökordet tar slut eller fältet lämnas', function () {
     $komponent = anteckningslankKod('components/ItemNotes.vue');
+    $composable = anteckningslankKod('composables/useItemLinkInput.js');
 
-    expect($komponent)->toContain("term.includes(']]')")
-        ->and($komponent)->toContain("term.includes('\\n')")
+    expect($composable)->toContain("term.includes(']]')")
+        ->and($composable)->toContain("term.includes('\\n')")
         ->and($komponent)->toContain('@keyup="onFieldKeyup"')
         ->and($komponent)->toContain('@click="onFieldClick"');
 
