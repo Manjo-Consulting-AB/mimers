@@ -14,6 +14,7 @@ import ItemIcon from '../../../components/ItemIcon.vue';
 import ItemLoanSection from '../../../components/ItemLoanSection.vue';
 import ItemMapPanel from '../../../components/ItemMapPanel.vue';
 import ItemNotes from '../../../components/ItemNotes.vue';
+import LinkedText from '../../../components/LinkedText.vue';
 import ItemOverviewCover from '../../../components/ItemOverviewCover.vue';
 import ItemPlacementsPanel from '../../../components/ItemPlacementsPanel.vue';
 import UiEmptyState from '../../../components/UiEmptyState.vue';
@@ -1334,7 +1335,21 @@ function toggleFavorite() {
                     />
                     <div class="flex min-w-0 flex-col gap-6 md:flex-1">
                         <ItemFieldGrid :item="item" :locale="formatLocale" :category-name="categoryName" :container-ulid="container.ulid" :timezone="page.props.timezone" :editable="can.update" :pending-field="fieldPending" :error="fieldError" @toggle="saveBooleanField" />
-                        <p v-if="item.description" class="whitespace-pre-line text-ink">{{ item.description }}</p>
+                        <!--
+                            Beskrivningen ritas i sin helhet, alltså med
+                            länkarna (M134 · issue 649 · [[ADR-0120 Länkar
+                            mellan items i fler fält]] § 4): `ItemResource` bär
+                            kartan `item_links`, och `LinkedText.vue` delar
+                            texten i segment utan `v-html`. En länk läsaren får
+                            öppna blir en länk i samma flik; en länk till ett
+                            item hon inte når ritas struken. `whitespace-pre-line`
+                            står kvar på stycket, som förut.
+                        -->
+                        <p v-if="item.description" class="whitespace-pre-line text-ink"><LinkedText
+                            :text="item.description"
+                            :links="item.item_links ?? {}"
+                            class="[&_a]:text-accent [&_a]:underline"
+                        /></p>
                     </div>
                 </div>
 

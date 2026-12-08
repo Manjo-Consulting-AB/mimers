@@ -63,3 +63,34 @@ it('visar bara länktexten för ett textfält i pärmen', function () {
         // Ett tal rörs inte: bara textfält går genom ItemLinkText::plain().
         ->and($html)->toContain('5.000000');
 });
+
+/*
+ * M134 · issue 649 — pärmen visar bara länktexten också i itemets
+ * beskrivning, se resources/views/export/binder/item.blade.php och
+ * [[ADR-0120 Länkar mellan items i fler fält]] § 5. Ingen uppslagning
+ * behövs: länktexten är det skribenten själv skrev.
+ */
+it('visar bara länktexten för beskrivningen i pärmen', function () {
+    [, , $container] = faltlankParmKontext();
+
+    $motorn = faltlankParmItem($container, 'Motorn');
+
+    $item = faltlankParmItem($container, 'Båten');
+    $item->forceFill(['description' => "Se [Motorn](item:{$motorn->ulid}) nu."])->save();
+
+    $html = view('export.binder.item', [
+        'item' => $item,
+        'level' => 2,
+        'sections' => [],
+        'notesHtml' => null,
+        'fields' => [],
+        'relations' => [],
+        'history' => [],
+        'costs' => null,
+        'attachments' => [],
+    ])->render();
+
+    expect($html)->toContain('Se Motorn nu.')
+        ->and($html)->not->toContain('item:'.$motorn->ulid)
+        ->and($html)->not->toContain('](');
+});

@@ -61,7 +61,10 @@ function anteckningsrutaTagg(string $kod, string $komponent): string
 it('ritar översikten i ordningen beskrivning, snabbfakta, alla fält, anteckningen och aktiviteten', function () {
     $vy = anteckningsrutaKod('pages/Containers/Items/Show.vue');
 
-    $beskrivning = strpos($vy, '{{ item.description }}');
+    // Sedan M134 · issue 649 ritas beskrivningen av LinkedText.vue med
+    // länkkartan i `item_links` ([[ADR-0120 Länkar mellan items i fler
+    // fält]] § 4), inte som rå text — men på samma plats i ordningen.
+    $beskrivning = strpos($vy, ':text="item.description"');
     $snabbfakta = strpos($vy, '<ItemFieldGrid');
     $anteckningen = strpos($vy, '<ItemNotes');
     $aktiviteten = strpos($vy, '<ItemActivityPanel');

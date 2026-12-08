@@ -84,10 +84,11 @@ class ItemResource extends JsonResource
      * översiktens frågeantal växer då med antalet träffar, och de proven
      * mäter just att det inte gör det (issue 15b, issue 285).
      *
-     * Länkarna i fältens text förladdas också för hela samlingen (M134 ·
-     * issue 648 · [[ADR-0120 Länkar mellan items i fler fält]] § 4): en lista
-     * med många rader slår upp alla ULID:er i EN fråga, och varje rads
-     * `item_links` kostar sedan noll frågor (se `itemLinks()`).
+     * Länkarna i fältens text och itemets beskrivning förladdas också för
+     * hela samlingen (M134 · issue 648 och 649 · [[ADR-0120 Länkar mellan
+     * items i fler fält]] § 4): en lista med många rader slår upp alla
+     * ULID:er i EN fråga, och varje rads `item_links` kostar sedan noll
+     * frågor (se `itemLinks()`).
      *
      * @param  mixed  $resource
      * @return AnonymousResourceCollection
@@ -112,15 +113,16 @@ class ItemResource extends JsonResource
     }
 
     /**
-     * Förladdar länkkartan för fältens text i HELA samlingen (M134 · issue
-     * 648 · [[ADR-0120 Länkar mellan items i fler fält]] § 4): en sida med
-     * många rader slår upp alla ULID:er i EN fråga, och varje rads
-     * `item_links` kostar sedan noll frågor (se `itemLinks()`).
+     * Förladdar länkkartan för fältens text och itemets beskrivning i HELA
+     * samlingen (M134 · issue 648 och 649 · [[ADR-0120 Länkar mellan items i
+     * fler fält]] § 4): en sida med många rader slår upp alla ULID:er i EN
+     * fråga, och varje rads `item_links` kostar sedan noll frågor (se
+     * `itemLinks()`).
      *
-     * Regeln för vilka fält som kan bära en länk — bara typen `text` — står
-     * här och på inget annat ställe. `collection()` anropar metoden efter sin
-     * `loadMissing`; en sida som bygger sina rader själv, som `/search`, gör
-     * samma anrop en gång efter sin egen eager load.
+     * Regeln för vilka fält som kan bära en länk — typen `text` och
+     * `description` — står här och på inget annat ställe. `collection()`
+     * anropar metoden efter sin `loadMissing`; en sida som bygger sina rader
+     * själv, som `/search`, gör samma anrop en gång efter sin egen eager load.
      *
      * @param  iterable<int, mixed>  $items
      */
@@ -132,6 +134,10 @@ class ItemResource extends JsonResource
         foreach ($items as $item) {
             if (! $item instanceof Item) {
                 continue;
+            }
+
+            if (is_string($item->description)) {
+                $texts[] = $item->description;
             }
 
             foreach ($values->forItem($item) as $field) {
@@ -172,17 +178,19 @@ class ItemResource extends JsonResource
                 ]),
             'fields' => $fields,
             // Kartan hör till ITEMET, inte till varje fält (ADR-0120 § 4):
-            // textfälten delar en karta, ULID → relativ adress för de items
-            // läsaren får öppna. Värdet i `fields` är orörd text.
+            // textfälten och beskrivningen delar en karta, ULID → relativ
+            // adress för de items läsaren får öppna. Värdet i `fields` och
+            // `description` är orörd text.
             'item_links' => $this->itemLinks($request, $fields),
         ];
     }
 
     /**
-     * Länkkartan för fältens text (M134 · issue 648 · [[ADR-0120 Länkar mellan
-     * items i fler fält]] § 4).
+     * Länkkartan för itemets beskrivning och fältens text (M134 · issue 648
+     * och 649 · [[ADR-0120 Länkar mellan items i fler fält]] § 4).
      *
-     * Bara typen `text` kan bära en länk; tal, datum, ja/nej och serier har
+     * Beskrivningen är vanlig text sedan issue 649, och bara typen `text`
+     * bland fälten kan bära en länk; tal, datum, ja/nej och serier har
      * aldrig en. Uppslaget är App\Actions\Item\ResolveItemLinks, samma
      * åtkomstprövning som anteckningens ritning — klienten får aldrig en
      * adress till ett item läsaren inte får öppna.
@@ -193,6 +201,10 @@ class ItemResource extends JsonResource
     private function itemLinks(Request $request, array $fields): array
     {
         $texts = [];
+
+        if (is_string($this->description)) {
+            $texts[] = $this->description;
+        }
 
         foreach ($fields as $field) {
             if ($field['type'] === 'text' && is_string($field['value'])) {

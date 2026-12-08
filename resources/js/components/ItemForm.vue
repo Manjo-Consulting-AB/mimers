@@ -1154,11 +1154,19 @@ function submit() {
                     id="description"
                     :error="form.errors.description"
                 >
+                    <!--
+                        Beskrivningen öppnar `[[`-listan precis som
+                        anteckningen (M134 · issue 649 · [[ADR-0120 Länkar
+                        mellan items i fler fält]] § 3). Fältet är vanlig
+                        text; länkformen och infogningen ägs av
+                        `useItemLinkInput`, som UiTextarea bär.
+                    -->
                     <UiTextarea
                         id="description"
                         v-model="form.description"
                         :described-by="describedBy"
                         name="description"
+                        item-links
                     />
                 </FormField>
 
