@@ -12,8 +12,11 @@ namespace App\Support;
  * skrev.
  *
  * **Bara itemlänkar rörs.** Ingen annan Markdown tolkas; `**fet**` står kvar
- * som tecken, och texten utanför länkarna ändras inte. Länktexten lämnas som
- * den står, också när den bär `\[` och `\]` (ADR-0120 § 2 och 5).
+ * som tecken, och texten utanför länkarna ändras inte. Länktexten avkodas:
+ * `\[` och `\]` blir `[` och `]`, eftersom `escapeLinkText()` i
+ * useItemLinkInput.js skrev dem för länkens egen form och användaren aldrig
+ * ska se de omvända snedstrecken. Bara de två tecknen rörs, och bara inuti
+ * länktexten (ADR-0120 § 2 och 5).
  */
 final class ItemLinkText
 {
@@ -37,6 +40,10 @@ REGEX;
             return null;
         }
 
-        return (string) preg_replace(self::LINK, '$1', $text);
+        return (string) preg_replace_callback(
+            self::LINK,
+            static fn (array $match): string => str_replace(['\\[', '\\]'], ['[', ']'], $match[1]),
+            $text,
+        );
     }
 }

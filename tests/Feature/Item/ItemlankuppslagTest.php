@@ -210,6 +210,23 @@ it('ger en tom karta utan läsare och frågar ingenting', function () {
 });
 
 /*
+ * En osparad användare har inget id att nyckla memon på, och ett objekt-id
+ * kan återanvändas av ett annat objekt. Uppslaget ger därför en tom karta i
+ * stället för att minnas svaret på ett opålitligt id.
+ */
+it('ger en tom karta för en osparad läsare', function () {
+    [, , $container] = itemlankuppslagKontext();
+    $motorn = itemlankuppslagItem($container, 'Motorn');
+    $osparad = User::factory()->make();
+
+    $fragor = itemlankuppslagFragor(function () use ($osparad, $motorn): void {
+        expect(app(ResolveItemLinks::class)->resolve($osparad, "[Motorn](item:{$motorn->ulid})"))->toBe([]);
+    });
+
+    expect($fragor)->toBe(0);
+});
+
+/*
  * Klart när: `RenderItemNotes` använder `ResolveItemLinks`, och anteckningens
  * befintliga prov är gröna utan att ändras
  * (tests/Feature/Item/AnteckningensLankarTest.php).
@@ -234,7 +251,7 @@ it('ger bara länktexten ur en itemlänk', function () {
     expect(ItemLinkText::plain('Se [Motorn](item:01JABCDEFGHJKLMNPQRSTUVWXY) nu'))
         ->toBe('Se Motorn nu')
         ->and(ItemLinkText::plain('**fet** och [A \[x\]](item:01JABCDEFGHJKLMNPQRSTUVWXY)'))
-        ->toBe('**fet** och A \[x\]')
+        ->toBe('**fet** och A [x]')
         ->and(ItemLinkText::plain('Ingen länk alls'))->toBe('Ingen länk alls')
         ->and(ItemLinkText::plain(null))->toBeNull();
 });

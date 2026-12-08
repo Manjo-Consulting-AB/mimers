@@ -144,9 +144,16 @@ class ResolveItemLinks
             return [];
         }
 
-        $key = $reader->getKey() === null
-            ? 'object:'.spl_object_id($reader)
-            : 'user:'.$reader->getKey();
+        // En osparad användare har inget id att nyckla memon på. Att nyckla
+        // på ett objekt-id vore fel — det kan återanvändas av ett annat
+        // objekt — så en sådan läsare får ingen karta alls.
+        $id = $reader->getKey();
+
+        if ($id === null) {
+            return [];
+        }
+
+        $key = 'user:'.$id;
 
         $this->resolved[$key] = $this->resolved[$key] ?? [];
         $this->checked[$key] = $this->checked[$key] ?? [];

@@ -108,10 +108,72 @@ it('ger bara länktexten ur en itemlänk', function () {
 
     expect(json_decode($ut, true))->toBe([
         'Se Motorn nu',
-        '**fet** och A \[x\]',
+        '**fet** och A [x]',
         'Ingen länk alls',
         null,
     ]);
+});
+
+/*
+ * Klart när: länktexten avkodas — `\[` och `\]` blir `[` och `]`, också i
+ * segmenten, och bara inuti länktexten. Utanför står texten som den skrevs.
+ */
+it('avkodar escapade hakparenteser bara i länktexten', function () {
+    $item = LANKAD_TEXT_ITEM;
+    $karta = json_encode([$item => '/containers/'.LANKAD_TEXT_CONTAINER."/items/{$item}"]);
+    $text = json_encode("Pump [styrbord] och [A \\[x\\]](item:{$item})");
+
+    $ut = lankadTextNode('console.log(JSON.stringify(m.splitLinkedText('
+        ."{$text}, {$karta}, 'https://mimers.test')));");
+
+    expect(json_decode($ut, true))->toBe([
+        ['kind' => 'text', 'text' => 'Pump [styrbord] och '],
+        ['kind' => 'item', 'text' => 'A [x]', 'href' => '/containers/'.LANKAD_TEXT_CONTAINER."/items/{$item}"],
+    ]);
+});
+
+/*
+ * Klart när: en relativ itemadress är ett HELT ord, som serverns ord i
+ * `ResolveItemLinks::ulids()`. Ett ord som bara liknar en itemadress — efter
+ * ett värdnamn, inne i `**`, eller med en svans — blir vanlig text, aldrig en
+ * struken itemlänk.
+ */
+it('räknar bara ett helt ord som en relativ itemadress', function () {
+    $item = LANKAD_TEXT_ITEM;
+    $container = LANKAD_TEXT_CONTAINER;
+    $sökväg = "/containers/{$container}/items/{$item}";
+    $karta = json_encode([$item => $sökväg]);
+    $fall = [
+        "example.com{$sökväg}",
+        "//evil.test{$sökväg}",
+        "{$sökväg}/edit",
+        "**{$sökväg}**",
+    ];
+
+    $ut = lankadTextNode('console.log(JSON.stringify('
+        .json_encode($fall).'.map((text) => m.splitLinkedText(text, '.$karta.", 'https://mimers.test'))));");
+
+    // Hela ordet står kvar som text, stycke för stycke.
+    expect(json_decode($ut, true))->toBe(array_map(
+        static fn (string $text): array => [['kind' => 'text', 'text' => $text]],
+        $fall,
+    ));
+});
+
+/*
+ * Klart när: `UiInput` och `UiTextarea` kan bära `[[`-listan, och anroparens
+ * attribut hamnar på fältet också när omslaget är rotelement.
+ */
+it('bär listan i både UiInput och UiTextarea med attributen på fältet', function () {
+    foreach (['components/UiInput.vue', 'components/UiTextarea.vue'] as $sökväg) {
+        $kod = lankadTextKod($sökväg);
+
+        expect($kod)->toContain('useItemLinkInput(')
+            ->and($kod)->toContain('<ItemLinkSuggestions')
+            ->and($kod)->toContain('inheritAttrs: false')
+            ->and($kod)->toContain('relative flex flex-col')
+            ->and(substr_count($kod, 'v-bind="$attrs"'))->toBe(2);
+    }
 });
 
 /**

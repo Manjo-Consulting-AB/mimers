@@ -55,6 +55,24 @@ it('gör aldrig javascript:, data: eller ftp: till länkar', function () {
     }
 });
 
+/*
+ * Klart när: ett eget textfält har ingen karta än (issue 649). En klistrad
+ * adress på appens egen värd som pekar på ett item var klickbar före M134 och
+ * ska förbli det — användaren ser ingen ändring.
+ */
+it('håller en klistrad itemadress klickbar utan karta', function () {
+    $adress = 'https://mimers.test/containers/01JABCDEFGHJKLMNPQRSTUVWX0/items/01JABCDEFGHJKLMNPQRSTUVWXY';
+
+    $ut = faltLankNode(
+        'globalThis.location = { origin: "https://mimers.test" };'
+        .'console.log(JSON.stringify(m.linkSegments('.json_encode($adress).')));',
+    );
+
+    expect(json_decode($ut, true))->toBe([
+        ['text' => $adress, 'href' => $adress],
+    ]);
+});
+
 it('ger länkar bara för textfält', function () {
     $item = json_encode(['fields' => [
         ['id' => 'a', 'label' => 'Url', 'type' => 'text', 'value' => 'https://a.se'],

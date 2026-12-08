@@ -304,13 +304,30 @@ export function formatFieldValue(field, locale, t = (key) => key, timezone = nul
  * från servern ritas en itemlänk som sin länktext, så formen här är
  * oförändrad för text utan länkar till items.
  *
+ * **En klistrad adress förblir en adress.** Ett eget textfält har ingen karta
+ * än (issue 649), så en adress på appens egen värd som pekar på ett item blir
+ * `missing` i delningen. Före M134 var den klickbar, och användaren ska inte
+ * se någon ändring: en adress som börjar med ett protokoll eller `www.`
+ * behåller därför sin `href` också när kartan saknas.
+ *
  * @param {string|null} text
  * @returns {Array<{text: string, href?: string}>}
  */
 export function linkSegments(text) {
-    return splitLinkedText(text).map((segment) => (segment.kind === 'address'
-        ? { text: segment.text, href: segment.href }
-        : { text: segment.text }));
+    return splitLinkedText(text).map((segment) => {
+        if (segment.kind === 'address') {
+            return { text: segment.text, href: segment.href };
+        }
+
+        if (segment.kind === 'missing' && /^(?:https?:\/\/|www\.)/i.test(segment.text)) {
+            return {
+                text: segment.text,
+                href: /^www\./i.test(segment.text) ? `https://${segment.text}` : segment.text,
+            };
+        }
+
+        return { text: segment.text };
+    });
 }
 
 /**

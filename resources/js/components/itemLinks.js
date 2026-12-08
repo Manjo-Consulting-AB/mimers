@@ -32,8 +32,17 @@
 /** `[text](item:<ULID>)`, med escapade tecken i länktexten tillåtna. */
 const ITEM_LINK = /\[((?:\\.|[^\]\\])*)\]\(item:([0-9A-Za-z]{26})\)/g;
 
-/** En adress, eller en relativ itemadress. */
-const ADDRESS = /(?<![\w])(?:https?:\/\/|www\.)\S+|\/containers\/[0-9A-Za-z]{26}\/items\/[0-9A-Za-z]{26}/gi;
+/**
+ * En adress, eller en relativ itemadress.
+ *
+ * Adressen som börjar med `http://`, `https://` eller `www.` slutar vid
+ * blanktecken. Den relativa itemadressen är ett HELT ord — avgränsat på samma
+ * sätt som serverns ord i `ResolveItemLinks::ulids()`, alltså blanktecken och
+ * `()[]<>"'` — så att `example.com/containers/…` och en sökväg inramad av
+ * stjärnor inte blir en itemlänk bara för att bokstäverna stämmer. Om ordet
+ * inte är itemets sökväg prövas det mot `ITEM_PATH` och ritas som text.
+ */
+const ADDRESS = /(?<![\w])(?:https?:\/\/|www\.)\S+|(?:^|(?<=[\s()\[\]<>"']))\/containers\/[^\s()\[\]<>"']+/gi;
 
 /** Sökvägen till ett item, med itemets ULID fångad. */
 const ITEM_PATH = /^\/containers\/[0-9A-Za-z]{26}\/items\/([0-9A-Za-z]{26})$/;
@@ -63,10 +72,11 @@ export function splitLinkedText(text, links = {}, appOrigin = undefined) {
 
         const ulid = match[2].toUpperCase();
         const href = linkAddress(map, ulid);
+        const linkText = unescapeLinkText(match[1]);
 
         segments.push(href === null
-            ? { kind: 'missing', text: match[1] }
-            : { kind: 'item', text: match[1], href });
+            ? { kind: 'missing', text: linkText }
+            : { kind: 'item', text: linkText, href });
 
         last = match.index + match[0].length;
     }
@@ -90,7 +100,21 @@ export function plainItemLinkText(text) {
         return text;
     }
 
-    return String(text).replace(ITEM_LINK, '$1');
+    return String(text).replace(ITEM_LINK, (match, linkText) => unescapeLinkText(linkText));
+}
+
+/**
+ * Länktexten som användaren ska läsa: `\[` och `\]` blir `[` och `]`.
+ *
+ * `escapeLinkText()` i useItemLinkInput.js skriver omvända snedstreck framför
+ * hakparenteser så att länkens egen form inte bryts; de hör till formen och
+ * ska aldrig visas. Bara de två tecknen avkodas, och bara inuti länktexten.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function unescapeLinkText(text) {
+    return String(text).replace(/\\([\[\]])/g, '$1');
 }
 
 /**
@@ -122,18 +146,31 @@ function pushAddresses(segments, chunk, links, origin) {
     while ((match = pattern.exec(chunk)) !== null) {
         let address = match[0];
 
-        // Skiljetecken i slutet hör inte till adressen. En `)` stannar bara
-        // kvar om adressen har en `(` före den — samma regel som förut.
-        while (/[.,;:!?)]$/.test(address)) {
-            if (address.endsWith(')') && address.split('(').length >= address.split(')').length) {
-                break;
+        if (address.startsWith('/')) {
+            // En relativ itemadress är ett helt ord. Skiljetecken i slutet
+            // hör inte till ordet — samma `rtrim` som servern gör — och ett
+            // ord som inte är itemets sökväg ritas som text, aldrig som ett
+            // struket item.
+            address = address.replace(/[.,;:!?]+$/, '');
+
+            if (itemUlidFromAddress(address, origin) === null) {
+                continue;
+            }
+        } else {
+            // Skiljetecken i slutet hör inte till adressen. En `)` stannar
+            // bara kvar om adressen har en `(` före den — samma regel som
+            // förut.
+            while (/[.,;:!?)]$/.test(address)) {
+                if (address.endsWith(')') && address.split('(').length >= address.split(')').length) {
+                    break;
+                }
+
+                address = address.slice(0, -1);
             }
 
-            address = address.slice(0, -1);
-        }
-
-        if (/^(?:https?:\/\/|www\.)$/i.test(address)) {
-            continue;
+            if (/^(?:https?:\/\/|www\.)$/i.test(address)) {
+                continue;
+            }
         }
 
         pushText(segments, chunk.slice(last, match.index));

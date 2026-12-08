@@ -43,6 +43,11 @@ const props = defineProps({
     itemLinks: { type: Boolean, default: false },
 });
 
+// Anroparens attribut hör till fältet, inte till omslaget. Med `itemLinks`
+// är rotelementet en `div`, och utan det här hamnar `required`, `maxlength`,
+// `placeholder`, `class` och `@blur` på den i stället för på `<input>`.
+defineOptions({ inheritAttrs: false });
+
 const emit = defineEmits(['update:modelValue']);
 
 const value = computed({
@@ -75,8 +80,9 @@ onBeforeUnmount(dispose);
 </script>
 
 <template>
-    <div v-if="itemLinks" class="relative">
+    <div v-if="itemLinks" class="relative flex flex-col">
         <input
+            v-bind="$attrs"
             :id="id"
             ref="field"
             v-model="value"
@@ -102,6 +108,7 @@ onBeforeUnmount(dispose);
 
     <input
         v-else
+        v-bind="$attrs"
         :id="id"
         v-model="value"
         :type="type"
