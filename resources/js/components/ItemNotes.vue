@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useHttp } from '@inertiajs/vue3';
 import ItemLinkSuggestions from './ItemLinkSuggestions.vue';
 import UiCard from './UiCard.vue';
+import { useItemLinkInput } from '../composables/useItemLinkInput.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -82,22 +83,40 @@ const field = ref(null);
 const readView = ref(null);
 
 /*
- * `[[`-listan — M127 · issue 627 · [[ADR-0117 Länkar mellan items i
- * anteckningen]] § 7. Sökordet är texten efter `[[` fram till markören; det
- * läses ur fältet vid varje tangenttryck och varje markörflytt, så listan
- * stängs när `[[` raderas, när `]]` skrivs eller när markören lämnar
- * sökordet. `linkRange` bär var `[[` börjar och var markören stod när
- * sökordet lästes — valet ersätter just det spannet.
+ * `[[`-listan — M127 · issue 627, utbruten till en composable i M134 · issue
+ * 2188 så att fälten delar den, [[ADR-0117 Länkar mellan items i
+ * anteckningen]] § 7 och [[ADR-0120 Länkar mellan items i fler fält]] § 3.
+ * Sökordet, frågan till `/items/lookup`, markeringen, tangentbordet och
+ * infogningen bor i resources/js/composables/useItemLinkInput.js. Här finns
+ * bara det som är anteckningens: utkastet, sparningen och höjden.
+ *
+ * Ett val är en vanlig ändring: `onInsert` sätter utkastet, höjden och
+ * autosparningen, precis som en tangenttryckning.
  */
-const suggestions = ref([]);
-const suggestionOpen = ref(false);
-const suggestionIndex = ref(0);
-const linkRange = ref(null);
+const {
+    suggestions,
+    suggestionOpen,
+    suggestionIndex,
+    refreshSuggestions,
+    closeSuggestions,
+    chooseSuggestion,
+    onFieldKeyup,
+    onFieldClick,
+    onFieldKeydown: onLinkKeydown,
+    dispose: disposeLinkInput,
+} = useItemLinkInput({
+    field,
+    enabled: () => editing.value,
+    onInsert: (next) => {
+        draft.value = next;
+        status.value = saving.value ? 'saving' : null;
+        fit();
+        scheduleSave();
+    },
+});
 
 let timer = null;
 let failed = false;
-let linkTimer = null;
-let linkRequest = 0;
 
 /*
  * Rutan ritas när den går att redigera eller när det finns något att läsa.
@@ -206,168 +225,6 @@ function onInput(event) {
     scheduleSave();
 }
 
-/*
- * `[[`-sökordet vid markören, eller null när listan ska vara stängd.
- *
- * Texten efter `[[` fram till markören är sökordet. `]]` stänger listan —
- * det är så användaren avslutar ett ord som inte ska bli en länk — och
- * markören inne i eller före `[[` gör detsamma, eftersom `lastIndexOf` då
- * inte hittar paret. Ett radbrott stänger också: sökordet är en rad.
- */
-function linkContext(element) {
-    const value = element.value;
-    const caret = element.selectionStart ?? value.length;
-    const before = value.slice(0, caret);
-    const start = before.lastIndexOf('[[');
-
-    if (start === -1) {
-        return null;
-    }
-
-    const term = before.slice(start + 2);
-
-    if (term.includes(']]') || term.includes('\n')) {
-        return null;
-    }
-
-    return { start, caret, term };
-}
-
-/*
- * Läser sökordet ur fältet och frågar rutten 200 ms efter senaste
- * tangenttryckningen. Ett oförändrat sökord frågar inte om — en
- * markörflytt inom samma ord ska inte kosta en ny förfrågan.
- */
-function refreshSuggestions() {
-    const element = field.value;
-
-    if (! editing.value || element === null) {
-        closeSuggestions();
-
-        return;
-    }
-
-    const context = linkContext(element);
-
-    if (context === null) {
-        closeSuggestions();
-
-        return;
-    }
-
-    const previous = linkRange.value;
-    linkRange.value = context;
-    suggestionOpen.value = true;
-
-    if (previous !== null && previous.term === context.term) {
-        return;
-    }
-
-    clearTimeout(linkTimer);
-    linkTimer = setTimeout(() => loadSuggestions(context.term), 200);
-}
-
-/*
- * Ett svar som hör till ett äldre sökord skrivs aldrig över det nyare:
- * `linkRequest` räknar varje förfrågan, och både sökordet och numret måste
- * stämma när svaret kommer.
- */
-async function loadSuggestions(term) {
-    const request = ++linkRequest;
-
-    try {
-        const response = await fetch(`/items/lookup?q=${encodeURIComponent(term)}`, {
-            headers: { Accept: 'application/json' },
-        });
-
-        if (request !== linkRequest || linkRange.value?.term !== term) {
-            return;
-        }
-
-        if (! response.ok) {
-            suggestions.value = [];
-            suggestionIndex.value = 0;
-
-            return;
-        }
-
-        const data = await response.json();
-
-        if (request !== linkRequest || linkRange.value?.term !== term) {
-            return;
-        }
-
-        suggestions.value = Array.isArray(data) ? data : [];
-        suggestionIndex.value = 0;
-    } catch {
-        if (request === linkRequest) {
-            suggestions.value = [];
-            suggestionIndex.value = 0;
-        }
-    }
-}
-
-function closeSuggestions() {
-    clearTimeout(linkTimer);
-    linkTimer = null;
-    linkRange.value = null;
-    suggestionOpen.value = false;
-    suggestions.value = [];
-    suggestionIndex.value = 0;
-}
-
-/*
- * Hakparenteser i namnet skyddas med `\[` och `\]`, så länktexten inte
- * bryter Markdown-länkens egen form (ADR-0117 § 7).
- */
-function escapeLinkText(name) {
-    return name.replaceAll('[', '\\[').replaceAll(']', '\\]');
-}
-
-/*
- * Valet ersätter `[[` och sökordet med `[namn](item:<ULID>)` och lägger
- * markören efter länken. Infogningen räknas som en vanlig ändring och sparas
- * av autosparningen.
- */
-function chooseSuggestion(item) {
-    const element = field.value;
-
-    if (item === undefined || element === null || linkRange.value === null) {
-        return;
-    }
-
-    const context = linkRange.value;
-    const value = element.value;
-    const link = `[${escapeLinkText(item.name)}](item:${item.ulid})`;
-    const next = value.slice(0, context.start) + link + value.slice(context.caret);
-    const caret = context.start + link.length;
-
-    element.value = next;
-    draft.value = next;
-    status.value = saving.value ? 'saving' : null;
-
-    element.focus();
-    element.setSelectionRange(caret, caret);
-
-    closeSuggestions();
-    fit();
-    scheduleSave();
-}
-
-/*
- * Markörflytten. Pilarna i listan hanteras i `onFieldKeydown`; här läses
- * bara det vanliga läget, så listan stängs när markören lämnar sökordet.
- */
-function onFieldKeyup(event) {
-    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-        refreshSuggestions();
-    }
-}
-
-function onFieldClick() {
-    refreshSuggestions();
-}
-
 async function enterEdit() {
     if (! props.canEdit || editing.value) {
         return;
@@ -428,45 +285,12 @@ async function leaveEdit() {
  * fokusfälla, och den regeln handlar om overlays — den här rutan är ingen.
  *
  * **Medan `[[`-listan är öppen gör Enter och Esc inget annat** (ADR-0117
- * § 7): Enter väljer raden och Esc stänger listan, men Esc lämnar inte
- * redigeringsläget. Pilarna flyttar markeringen i listan i stället för
- * markören i texten.
+ * § 7): composablen hanterar pilarna, Enter och Esc och säger till med
+ * `true`, så Esc som stänger listan inte också lämnar redigeringsläget.
  */
 function onFieldKeydown(event) {
-    if (suggestionOpen.value) {
-        if (event.key === 'ArrowDown') {
-            event.preventDefault();
-
-            if (suggestions.value.length > 0) {
-                suggestionIndex.value = Math.min(suggestions.value.length - 1, suggestionIndex.value + 1);
-            }
-
-            return;
-        }
-
-        if (event.key === 'ArrowUp') {
-            event.preventDefault();
-
-            if (suggestions.value.length > 0) {
-                suggestionIndex.value = Math.max(0, suggestionIndex.value - 1);
-            }
-
-            return;
-        }
-
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            chooseSuggestion(suggestions.value[suggestionIndex.value]);
-
-            return;
-        }
-
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            closeSuggestions();
-
-            return;
-        }
+    if (onLinkKeydown(event)) {
+        return;
     }
 
     if (event.key !== 'Escape') {
@@ -534,7 +358,7 @@ onBeforeUnmount(() => {
     window.removeEventListener('beforeunload', onBeforeUnload);
     box.value?.removeEventListener('click', onReadClick);
     clearTimeout(timer);
-    clearTimeout(linkTimer);
+    disposeLinkInput();
 });
 </script>
 

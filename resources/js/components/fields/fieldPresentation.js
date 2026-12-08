@@ -1,6 +1,7 @@
 import { formatDateOnly } from '../itemPresentation.js';
 import { decimalSeparator } from '../../composables/useFormat.js';
 import { formatLocaleDate, formatLocaleTime } from '../../composables/useRelativeDate.js';
+import { splitLinkedText } from '../itemLinks.js';
 
 /*
  * Presentationen av egna fält, se issue 419 och [[ADR-0089 Egna fält på
@@ -297,57 +298,40 @@ export function formatFieldValue(field, locale, t = (key) => key, timezone = nul
  * adressen har en `(` före den. `www.` får `https://` framför sig i `href`.
  * Inget annat protokoll blir en länk. Vue escapar texten, ingen `v-html`.
  *
+ * Sedan M134 (issue 2188) bygger regeln på `splitLinkedText()` i
+ * resources/js/components/itemLinks.js, som också känner igen länkar till
+ * items ([[ADR-0120 Länkar mellan items i fler fält]] § 2–4). Utan kartan
+ * från servern ritas en itemlänk som sin länktext, så formen här är
+ * oförändrad för text utan länkar till items.
+ *
+ * **En klistrad adress förblir en adress.** Ett eget textfält har ingen karta
+ * än (issue 649), så en adress på appens egen värd som pekar på ett item blir
+ * `missing` i delningen. Före M134 var den klickbar, och användaren ska inte
+ * se någon ändring: en adress som börjar med ett protokoll eller `www.`
+ * behåller därför sin `href` också när kartan saknas — men bara när segmentet
+ * kommer från en KLISTRAD adress (`pasted`). En itemlänk vars länktext råkar
+ * börja med `www.` eller `http(s)://`, som `[www.exempel.se](item:…)`, är
+ * fortfarande bara länktext och ska inte bli en extern länk.
+ *
  * @param {string|null} text
  * @returns {Array<{text: string, href?: string}>}
  */
 export function linkSegments(text) {
-    const value = String(text ?? '');
-    const segments = [];
-    const pattern = /(?<![\w])(?:https?:\/\/|www\.)\S+/gi;
-    let last = 0;
-    let match;
-
-    const push = (part) => {
-        if (part === '') {
-            return;
+    return splitLinkedText(text).map((segment) => {
+        if (segment.kind === 'address') {
+            return { text: segment.text, href: segment.href };
         }
 
-        const previous = segments[segments.length - 1];
-
-        if (previous && previous.href === undefined) {
-            previous.text += part;
-        } else {
-            segments.push({ text: part });
-        }
-    };
-
-    while ((match = pattern.exec(value)) !== null) {
-        let url = match[0];
-
-        while (/[.,;:!?)]$/.test(url)) {
-            if (url.endsWith(')') && url.split('(').length >= url.split(')').length) {
-                break;
-            }
-
-            url = url.slice(0, -1);
+        if (segment.kind === 'missing' && segment.pasted === true
+            && /^(?:https?:\/\/|www\.)/i.test(segment.text)) {
+            return {
+                text: segment.text,
+                href: /^www\./i.test(segment.text) ? `https://${segment.text}` : segment.text,
+            };
         }
 
-        if (/^(?:https?:\/\/|www\.)$/i.test(url)) {
-            continue;
-        }
-
-        push(value.slice(last, match.index));
-        segments.push({
-            text: url,
-            href: /^www\./i.test(url) ? `https://${url}` : url,
-        });
-        last = match.index + url.length;
-        pattern.lastIndex = last;
-    }
-
-    push(value.slice(last));
-
-    return segments;
+        return { text: segment.text };
+    });
 }
 
 /**
