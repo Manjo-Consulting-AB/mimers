@@ -154,6 +154,31 @@ it('avkodar escapade hakparenteser bara i länktexten', function () {
 });
 
 /*
+ * Klart när: en lös `[` tidigare i texten sväljs inte in i länktexten. Bara
+ * länkens egen hakparentes börjar länken, och texten före den står kvar
+ * orörd — både i segmenten och i `plainItemLinkText()`.
+ */
+it('låter en lös hakparentes stå kvar före länken', function () {
+    $item = LANKAD_TEXT_ITEM;
+    $container = LANKAD_TEXT_CONTAINER;
+    $karta = json_encode([$item => "/containers/{$container}/items/{$item}"]);
+    $text = json_encode("Pris [okänt, se [Motorn](item:{$item})");
+
+    $ut = lankadTextNode('console.log(JSON.stringify(m.splitLinkedText('
+        ."{$text}, {$karta}, 'https://mimers.test')));");
+
+    expect(json_decode($ut, true))->toBe([
+        ['kind' => 'text', 'text' => 'Pris [okänt, se '],
+        ['kind' => 'item', 'text' => 'Motorn', 'href' => "/containers/{$container}/items/{$item}"],
+    ]);
+
+    $utanSegment = lankadTextNode('console.log(JSON.stringify(m.plainItemLinkText('
+        .json_encode("Pris [okänt, se [Motorn](item:{$item})").')));');
+
+    expect(json_decode($utanSegment, true))->toBe('Pris [okänt, se Motorn');
+});
+
+/*
  * Klart när: en relativ itemadress är ett HELT ord, som serverns ord i
  * `ResolveItemLinks::ulids()`. Ett ord som bara liknar en itemadress — efter
  * ett värdnamn, inne i `**`, eller med en svans — blir vanlig text, aldrig en

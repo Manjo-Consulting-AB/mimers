@@ -228,6 +228,12 @@ class ResolveItemLinks
      * vara `item:<ULID>` eller en adress, relativ eller på appens egen värd;
      * skiljetecken i slutet av ett ord hör inte till adressen.
      *
+     * En absolut adress hittas också när den sitter fast i ett ord —
+     * `url:https://…` eller `*https://…` — med samma regel som klienten i
+     * `itemLinks.js`: `(?<!\w)https?://`. Annars fick klienten ett
+     * itemsegment som servern inte hade i kartan, och ett item läsaren får
+     * öppna ritades struket.
+     *
      * @return list<string>
      */
     private static function ulids(?string $text): array
@@ -256,7 +262,35 @@ class ResolveItemLinks
             }
         }
 
+        preg_match_all('#(?<!\w)(?:https?://)\S+#i', $value, $addresses);
+
+        foreach ($addresses[0] as $address) {
+            $ulid = self::itemUlid(self::trimAddress($address));
+
+            if ($ulid !== null) {
+                $ulids[$ulid] = true;
+            }
+        }
+
         return array_keys($ulids);
+    }
+
+    /**
+     * Tar bort skiljetecken i slutet av en absolut adress — samma regel som
+     * klientens `pushAddresses()`: en `)` stannar bara kvar om adressen har en
+     * `(` före den.
+     */
+    private static function trimAddress(string $address): string
+    {
+        while (preg_match('/[.,;:!?)]$/', $address) === 1) {
+            if (str_ends_with($address, ')') && substr_count($address, '(') >= substr_count($address, ')')) {
+                break;
+            }
+
+            $address = substr($address, 0, -1);
+        }
+
+        return $address;
     }
 
     /**

@@ -34,7 +34,7 @@
  */
 
 /** `[text](item:<ULID>)`, med escapade tecken i länktexten tillåtna. */
-const ITEM_LINK = /\[((?:\\.|[^\]\\])*)\]\(item:([0-9A-Za-z]{26})\)/g;
+const ITEM_LINK = /\[((?:\\.|[^\[\]\\])*)\]\(item:([0-9A-Za-z]{26})\)/g;
 
 /**
  * En adress, eller en relativ itemadress.

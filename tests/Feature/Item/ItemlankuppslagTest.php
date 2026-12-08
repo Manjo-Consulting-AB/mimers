@@ -138,6 +138,30 @@ it('slår upp en klistrad adress på samma sätt som item:ULID', function () {
 });
 
 /*
+ * Klart när: en absolut adress hittas även när den sitter fast i ett ord —
+ * `url:https://…`, `*https://…` och liknande — med samma regel som klienten
+ * (`(?<!\w)https?://`). Annars fick klienten ett itemsegment som servern
+ * saknade i kartan, och ett item läsaren får öppna ritades struket.
+ */
+it('slår upp en absolut adress som sitter fast i ett ord', function () {
+    config(['app.url' => 'https://mimers.test']);
+
+    [, $agare, $container] = itemlankuppslagKontext();
+    $motorn = itemlankuppslagItem($container, 'Motorn');
+    $adress = "/containers/{$container->ulid}/items/{$motorn->ulid}";
+    $uppslag = app(ResolveItemLinks::class);
+
+    foreach ([
+        "url:https://mimers.test{$adress}",
+        "*https://mimers.test{$adress}",
+        "=https://mimers.test{$adress}",
+        "-https://mimers.test{$adress}",
+    ] as $text) {
+        expect($uppslag->resolve($agare, "Se {$text}"))->toBe([$motorn->ulid => $adress], $text);
+    }
+});
+
+/*
  * Klart när: antalet frågor för att förladda tio texter med länkar till tio
  * olika items är detsamma som för en (prov med frågeräkning).
  *
@@ -254,6 +278,16 @@ it('ger bara länktexten ur en itemlänk', function () {
         ->toBe('**fet** och A [x]')
         ->and(ItemLinkText::plain('Ingen länk alls'))->toBe('Ingen länk alls')
         ->and(ItemLinkText::plain(null))->toBeNull();
+});
+
+/*
+ * Klart när: en lös `[` tidigare i texten sväljs inte in i länktexten. Bara
+ * länkens egen hakparentes börjar länken, så texten före den står kvar orörd
+ * (ADR-0120 § 5, "inget annat i texten ändras").
+ */
+it('låter en lös hakparentes stå kvar före länken', function () {
+    expect(ItemLinkText::plain('Pris [okänt, se [Motorn](item:01JABCDEFGHJKLMNPQRSTUVWXY)'))
+        ->toBe('Pris [okänt, se Motorn');
 });
 
 /*

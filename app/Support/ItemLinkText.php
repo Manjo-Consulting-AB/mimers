@@ -32,7 +32,7 @@ final class ItemLinkText
      * eftersom `]` ändå avslutar länken.
      */
     private const LINK = <<<'REGEX'
-/\[((?:[^\]\\]++|\\.)*+)\]\(item:[0-9A-Za-z]{26}\)/
+/\[((?:[^\[\]\\]++|\\.)*+)\]\(item:[0-9A-Za-z]{26}\)/
 REGEX;
 
     /**
