@@ -40,8 +40,8 @@ import { formatFieldValue } from './fields/fieldPresentation.js';
  * och fokus, men tar inte fokus och ska inte stjäla Tab från noderna (§ 13):
  * varje länk bär `tabindex="-1"` och går ändå att klicka med musen. I det
  * interaktiva läget är de tabbbara i stället. Ett textfälts länkar ritas av
- * `LinkedText.vue`, som inte tar en `tabindex`-prop; de är därför tabbbara i
- * båda lägena. Att ge komponenten en sådan prop låg utanför issue 648:s ruta.
+ * `LinkedText.vue`, som inte tar en `tabindex`-prop; `syncFieldLinkTabindex()`
+ * sätter den på fältlänkarna efter varje ritning, så de lyder samma regel.
  *
  * **Medan svaret är på väg står skelettrader**, och de är `aria-hidden`; rutan
  * bär `aria-busy`. Ett fel — också 429 — blir en kort rad i rutan och ingen
@@ -340,6 +340,33 @@ function onKeydown(event) {
         first.focus();
     }
 }
+
+/*
+ * Fältlänkarna ritas av `LinkedText.vue`, som inte tar en `tabindex`-prop.
+ * Utanför det interaktiva läget bär de därför `tabindex="-1"` som rutans
+ * övriga länkar, så rutan aldrig stjäl Tab från noderna (§ 13); i läget tas
+ * attributet bort och de är tabbbara. Synkningen sker efter varje ritning,
+ * eftersom `LinkedText` skapar sina `<a>` först när svaret kommit.
+ */
+function syncFieldLinkTabindex() {
+    const links = box.value?.querySelectorAll('[data-item-preview-fields] a') ?? [];
+
+    for (const link of links) {
+        if (props.interactive) {
+            link.removeAttribute('tabindex');
+        } else {
+            link.setAttribute('tabindex', '-1');
+        }
+    }
+}
+
+watch(() => [props.preview, props.loading, props.interactive], () => {
+    nextTick(syncFieldLinkTabindex);
+}, { flush: 'post' });
+
+onMounted(() => {
+    nextTick(syncFieldLinkTabindex);
+});
 </script>
 
 <template>
@@ -444,7 +471,11 @@ function onKeydown(event) {
                 <section v-if="fieldRows.length > 0" data-item-preview-fields class="flex flex-col gap-1">
                     <div v-for="row in fieldRows" :key="row.key" class="flex min-w-0 gap-2 text-meta">
                         <span class="shrink-0 text-ink-muted">{{ row.label }}</span>
-                        <span v-if="row.linked" class="min-w-0 truncate text-ink"><LinkedText :text="row.value" :links="row.links" /></span>
+                        <span v-if="row.linked" class="min-w-0 truncate text-ink"><LinkedText
+                            :text="row.value"
+                            :links="row.links"
+                            class="[&_a]:text-accent [&_a]:underline [&_a]:[overflow-wrap:anywhere] [&_a]:break-all"
+                        /></span>
                         <span v-else class="min-w-0 truncate text-ink">{{ row.value }}</span>
                     </div>
                 </section>

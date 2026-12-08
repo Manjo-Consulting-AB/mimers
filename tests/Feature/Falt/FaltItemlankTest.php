@@ -260,21 +260,39 @@ it('bär item_links per item ur ItemResource och lämnar texten orörd', functio
 /*
  * Klart när: en sida med många rader förladdar alla länkar, så antalet
  * frågor inte växer med antalet rader (ADR-0120 § 4).
+ *
+ * **Varje rad länkar till ett eget mål i en egen container.** Memon i
+ * `ResolveItemLinks` minns prövade ULID:er under begäran, så en gemensam
+ * mål-ULID hade gett ett konstant frågeantal också utan `preload()` — provet
+ * hade då varit grönt av fel skäl. Med ett eget mål per rad kostar varje rad
+ * ett eget uppslag, och bara förladdningen håller frågeantalet nere.
  */
 it('förladdar länkarna i en lista med ett konstant antal frågor', function () {
     [, $anvandare, $container, $headers] = faltItemlankKontext();
 
-    $motorn = faltItemlankItem($container, 'Motorn', $anvandare);
     $falt = faltItemlankFalt($container, 'Länk');
 
-    $skapa = function (array $namn) use ($container, $falt, $anvandare, $motorn): void {
+    /**
+     * Skapar en rad per namn, med ett eget målitem i en egen container.
+     *
+     * @param  list<string>  $namn
+     * @return array<string, Item> radens namn → målitemet
+     */
+    $skapa = function (array $namn) use ($container, $falt, $anvandare): array {
+        $mal = [];
+
         foreach ($namn as $ett) {
+            $malContainer = Container::factory()->for($container->account, 'account')->create();
+            $mal[$ett] = faltItemlankItem($malContainer, "Mål {$ett}", $anvandare);
+
             $item = faltItemlankItem($container, $ett, $anvandare);
-            faltItemlankVarde($falt, $item, "Se [Motorn](item:{$motorn->ulid}).");
+            faltItemlankVarde($falt, $item, "Se [Mål {$ett}](item:{$mal[$ett]->ulid}).");
         }
+
+        return $mal;
     };
 
-    $skapa(['Alfa', 'Beta', 'Gamma']);
+    $forstaMal = $skapa(['Alfa', 'Beta', 'Gamma']);
 
     // Värm guarden, och glöm scoped-memon mellan mätningarna så jämförelsen
     // mäter frågekostnaden och inte memon (samma grepp som ItemSokTest).
@@ -291,13 +309,15 @@ it('förladdar länkarna i en lista med ett konstant antal frågor', function ()
     });
 
     $forsta = getJson("/api/containers/{$container->ulid}/items", $headers)->assertOk();
-    // Motorn och de tre första.
-    expect($forsta->json('data'))->toHaveCount(4);
+    expect($forsta->json('data'))->toHaveCount(3);
 
-    // Kartan är faktiskt förladdad och bär den läsbara länken; annars mätte
+    // Kartan är faktiskt förladdad och bär varje rads egen länk; annars mätte
     // jämförelsen en väg som aldrig gjorde ett uppslag.
-    expect(collect($forsta->json('data'))->pluck('item_links')->collapse())
-        ->toHaveKey($motorn->ulid);
+    $kartor = collect($forsta->json('data'))->pluck('item_links', 'name');
+
+    foreach ($forstaMal as $namn => $mal) {
+        expect($kartor[$namn])->toHaveKey($mal->ulid);
+    }
 
     $medTre = $fragor;
 
@@ -306,7 +326,7 @@ it('förladdar länkarna i en lista med ett konstant antal frågor', function ()
 
     $fragor = 0;
     $andra = getJson("/api/containers/{$container->ulid}/items", $headers)->assertOk();
-    expect($andra->json('data'))->toHaveCount(9);
+    expect($andra->json('data'))->toHaveCount(8);
 
     expect($fragor)->toBe($medTre);
 });
@@ -321,7 +341,9 @@ it('ritar fältet med LinkedText och aldrig med v-html', function () {
     $lankad = faltItemlankKod('components/LinkedText.vue');
 
     expect($rutnat)->toContain("import LinkedText from './LinkedText.vue'")
-        ->toContain('<LinkedText :text="field.value" :links="field.links" />')
+        ->toContain('<LinkedText')
+        ->toContain(':text="field.value"')
+        ->toContain(':links="field.links"')
         ->and($rutnat)->not->toContain('v-html');
 
     expect($forhandsvisning)->toContain("import LinkedText from './LinkedText.vue'")

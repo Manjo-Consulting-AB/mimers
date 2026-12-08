@@ -233,7 +233,11 @@ function confirmDelete() {
                     utan `v-html` (M134 · issue 648 · [[ADR-0120 Länkar
                     mellan items i fler fält]] § 4).
                 -->
-                <LinkedText :text="field.value" :links="field.links" />
+                <LinkedText
+                    :text="field.value"
+                    :links="field.links"
+                    class="[&_a]:text-accent [&_a]:underline [&_a]:[overflow-wrap:anywhere] [&_a]:break-all"
+                />
             </dd>
             <!--
                 En serie: det senaste värdet med datum och klockslag öppnar
