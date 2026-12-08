@@ -332,6 +332,84 @@ it('förladdar länkarna i en lista med ett konstant antal frågor', function ()
 });
 
 /*
+ * Klart när: en sida med många rader förladdar alla länkar, så antalet frågor
+ * inte växer med antalet rader (ADR-0120 § 4). `/search` bygger sina rader
+ * själv med `ItemResource::make(...)->resolve()` i stället för
+ * `ItemResource::collection()`, så den måste be om förladdningen explicit.
+ * Se arkitektsvaret till issue 648: samma regel ska gälla där.
+ */
+it('förladdar länkarna på söksidan med ett konstant antal frågor', function () {
+    withoutVite();
+
+    [, $anvandare, $container] = faltItemlankKontext();
+
+    $falt = faltItemlankFalt($container, 'Länk');
+
+    /**
+     * Skapar en träff per namn, med ett eget målitem i en egen container —
+     * samma upplägg som provet ovan, av samma skäl: ett eget mål per rad
+     * kräver ett eget uppslag om förladdningen saknas.
+     *
+     * @param  list<string>  $namn
+     * @return array<string, Item> radens namn → målitemet
+     */
+    $skapa = function (array $namn) use ($container, $falt, $anvandare): array {
+        $mal = [];
+
+        foreach ($namn as $ett) {
+            $malContainer = Container::factory()->for($container->account, 'account')->create();
+            $mal[$ett] = faltItemlankItem($malContainer, "Mål {$ett}", $anvandare);
+
+            $item = faltItemlankItem($container, "Impeller {$ett}", $anvandare);
+            faltItemlankVarde($falt, $item, "Se [Mål {$ett}](item:{$mal[$ett]->ulid}).");
+        }
+
+        return $mal;
+    };
+
+    $sok = fn () => actingAs($anvandare)->get('/search?q='.urlencode('Impeller'));
+
+    $forstaMal = $skapa(['Alfa', 'Beta', 'Gamma']);
+
+    // Värm guarderna, och glöm scoped-memon mellan mätningarna så
+    // jämförelsen mäter frågekostnaden och inte memon. Tiden är fryst runt
+    // mätningen, som i provet ovan.
+    Carbon::setTestNow(now());
+
+    $sok()->assertOk();
+    app()->forgetScopedInstances();
+
+    $fragor = 0;
+    DB::listen(function () use (&$fragor): void {
+        $fragor++;
+    });
+
+    $forsta = $sok()->assertOk();
+    $forstaProppar = $forsta->inertiaProps();
+    expect($forstaProppar['results'])->toHaveCount(3);
+
+    // Kartan är faktiskt förladdad och bär varje rads egen länk; annars mätte
+    // jämförelsen en väg som aldrig gjorde ett uppslag.
+    $kartor = collect($forstaProppar['results'])->pluck('item_links', 'name');
+
+    foreach ($forstaMal as $namn => $mal) {
+        expect($kartor["Impeller {$namn}"])->toHaveKey($mal->ulid);
+    }
+
+    $medTre = $fragor;
+
+    $skapa(['Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta']);
+    app()->forgetScopedInstances();
+
+    $fragor = 0;
+    $andra = $sok()->assertOk();
+    $andraProppar = $andra->inertiaProps();
+    expect($andraProppar['results'])->toHaveCount(8);
+
+    expect($fragor)->toBe($medTre);
+});
+
+/*
  * Klart när: inget nytt `v-html`. Rutnätet och förhandsvisningen ritar
  * fältet med LinkedText.vue, som delar texten i Vue-element.
  */

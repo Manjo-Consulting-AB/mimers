@@ -105,25 +105,43 @@ class ItemResource extends JsonResource
                 'fieldValues',
             ]);
 
-            $values = app(ItemFieldValues::class);
-            $texts = [];
-
-            foreach ($resource as $item) {
-                if (! $item instanceof Item) {
-                    continue;
-                }
-
-                foreach ($values->forItem($item) as $field) {
-                    if ($field['type'] === 'text' && is_string($field['value'])) {
-                        $texts[] = $field['value'];
-                    }
-                }
-            }
-
-            app(ResolveItemLinks::class)->preload(self::reader(), $texts);
+            self::preloadItemLinks($resource);
         }
 
         return parent::collection($resource);
+    }
+
+    /**
+     * Förladdar länkkartan för fältens text i HELA samlingen (M134 · issue
+     * 648 · [[ADR-0120 Länkar mellan items i fler fält]] § 4): en sida med
+     * många rader slår upp alla ULID:er i EN fråga, och varje rads
+     * `item_links` kostar sedan noll frågor (se `itemLinks()`).
+     *
+     * Regeln för vilka fält som kan bära en länk — bara typen `text` — står
+     * här och på inget annat ställe. `collection()` anropar metoden efter sin
+     * `loadMissing`; en sida som bygger sina rader själv, som `/search`, gör
+     * samma anrop en gång efter sin egen eager load.
+     *
+     * @param  iterable<int, mixed>  $items
+     */
+    public static function preloadItemLinks(iterable $items): void
+    {
+        $values = app(ItemFieldValues::class);
+        $texts = [];
+
+        foreach ($items as $item) {
+            if (! $item instanceof Item) {
+                continue;
+            }
+
+            foreach ($values->forItem($item) as $field) {
+                if ($field['type'] === 'text' && is_string($field['value'])) {
+                    $texts[] = $field['value'];
+                }
+            }
+        }
+
+        app(ResolveItemLinks::class)->preload(self::reader(), $texts);
     }
 
     /**
