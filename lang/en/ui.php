@@ -2978,6 +2978,191 @@ return [
     ],
 
     /*
+     * M131 · issue #2135: startsidan, `/` — [[ADR-0119 Startsidan och
+     * prissidan]] § 2–9 och docs/Design/Landningssida.md.
+     *
+     * **Copy är briefens, ordagrant.** Sektionerna följer ordningen i
+     * briefen § 2, och det som står under *Skriv inte* i briefen står inte
+     * här: ingen versionshistorik i ägarbytet, ingen kryptering i
+     * förtroendesektionen och ingen ångerfunktion som produkten inte har.
+     *
+     * **Användningsområdena namnger *Boat* med flit.** SprakTest har en regel
+     * att produktens copy inte ska namnge ett fordon; startsidan är det
+     * godkända undantaget (designbriefen § 2, mergad i #2130 och #2131), och
+     * provet undantar `landing.*` med den hänvisningen.
+     *
+     * **Inget belopp och ingen gräns här** (§ 7). Planerna kommer ur
+     * App\Support\Plan\PlanSummary; planradernas namn, pris och gränser står
+     * i tabellen `plan`. De generiska planorden (per year, Free, Included,
+     * Founder price, Prices include VAT) delas med prissidan under `pricing.*`
+     * så att samma sak inte sägs med två ord.
+     */
+    'landing' => [
+        'meta' => [
+            'title' => 'Mimers — A place for everything that matters',
+        ],
+
+        'nav' => [
+            'label' => 'Main',
+            'use_cases' => 'Use cases',
+            'product' => 'Product',
+            'security' => 'Security',
+            'pricing' => 'Pricing',
+            'login' => 'Log in',
+            'get_started' => 'Get started',
+        ],
+
+        // 01 – Hero. H2:an är briefens konkreta beskrivning och har nästan
+        // samma visuella tyngd som H1 (§ 1).
+        'hero' => [
+            'eyebrow' => 'A PLACE FOR EVERYTHING THAT MATTERS',
+            'heading' => 'A place for everything that matters.',
+            'subheading' => 'Keep track of what you own, what it needs and everything that goes with it.',
+            'body' => 'Bring together documents, costs, service records and tasks for your home, vehicles, equipment and more. Mimers keeps the details organised and reminds you before anything is due.',
+            'primary_cta' => 'Get started for free',
+            'secondary_cta' => 'See how it works',
+        ],
+
+        // 02 – Use cases. Ett område i taget; panelen är kort och visar ett
+        // konkret scenario. Länken *Discover Mimers for your …* ritas inte,
+        // eftersom de sidorna inte finns än (issuen § 2).
+        'use_cases' => [
+            'heading' => 'What matters to you?',
+            'intro' => 'Explore how Mimers can fit into your world.',
+            'panel_body' => 'Keep the documents, details, costs, schedules and records related to it together.',
+            'items' => [
+                'home' => [
+                    'label' => 'Home',
+                    'heading' => 'Everything about your home. In one place.',
+                ],
+                'vehicles' => [
+                    'label' => 'Vehicles',
+                    'heading' => 'Everything about your vehicles. In one place.',
+                ],
+                'boat' => [
+                    'label' => 'Boat',
+                    'heading' => 'Everything about your boat. In one place.',
+                ],
+                'summer_house' => [
+                    'label' => 'Summer house',
+                    'heading' => 'Everything about your summer house. In one place.',
+                ],
+                'projects' => [
+                    'label' => 'Projects',
+                    'heading' => 'Everything about your projects. In one place.',
+                ],
+                'something_else' => [
+                    'label' => 'Something else',
+                    'heading' => 'Everything about the things you care about. In one place.',
+                ],
+            ],
+        ],
+
+        // 03 – Reminders and time.
+        'reminders' => [
+            'heading' => 'Never lose track of what needs attention.',
+            'body' => 'Mimers connects tasks and schedules to the things they belong to. Get reminders before maintenance, renewals and other important dates are due.',
+        ],
+
+        // 04 – Product overview.
+        'product' => [
+            'heading' => 'Everything connected.',
+            'body' => 'Organise the things you own with documents, structured details, costs, tasks and records in one place. Mimers gives each item its own context, so information is useful when you need it.',
+        ],
+
+        // 05 – Sharing and permissions.
+        'sharing' => [
+            'heading' => 'Share without losing control.',
+            'body' => 'Give family members, service professionals or other people access to the information they need. You decide what each person can see and do.',
+        ],
+
+        // 06 – Ownership transfer. Kroken och fotnoten är beslutade
+        // (Tony 2026-12-06); villkoren är ordagrant de i [[ADR-0093
+        // Ägarbytets bonus till nya kunder]] och får inte kortas bort.
+        'ownership' => [
+            'heading' => 'When it changes hands, its records go with it.',
+            'body' => 'When something changes owner, its documents, schedules and structured details can go with it. The new owner continues where you left off.',
+            'hook' => 'Selling? The buyer gets a year of Pro, on us.',
+            'footnote' => 'For buyers new to Mimers, from a paid Pro account. Up to two per year. Ownership transfer is included in Pro.',
+        ],
+
+        // 07 – AI assistants and agents. Mikrotexten säger bara Pro och Pro+,
+        // vilket är vad [[ADR-0087 MCP-server för agenter]] redan gäller.
+        'ai' => [
+            'heading' => 'Make your information work for you.',
+            'body' => 'Connect AI assistants such as Claude to the Mimers information you choose to share. Access is off by default, is enabled per container and stays within the permissions you grant.',
+            'supporting' => 'Agents can never have more access than you do. Everything an assistant does is logged as its own action, and anything it deletes can be restored. Assistants cannot export your data or transfer ownership.',
+            'included' => 'Included in Pro and Pro+.',
+        ],
+
+        // 08 – Trust, privacy and control. Sektionen lovar bara det som står i
+        // [[ADR-0104 Säkerhetslöften]] § 7; ingen kryptering av innehållet
+        // utlovas (briefen § 2, *Skriv inte*).
+        'trust' => [
+            'heading' => 'Your information. Your control.',
+            'body' => 'Your data is stored in the EU, and you can export your information. Your content is not used to train AI models or analysed for advertising or profiling.',
+            'points' => [
+                'storage' => 'Stored in Sweden and France.',
+                'export' => 'Export your information, including on the Free plan.',
+                'training' => 'Your content is not used for AI training.',
+                'advertising' => 'No advertising or profiling based on your content.',
+                'permissions' => 'Access is controlled through permissions.',
+            ],
+            'links' => [
+                'security' => 'Security',
+                'privacy' => 'Privacy',
+                'subprocessors' => 'Subprocessors',
+            ],
+        ],
+
+        // 09 – Pricing. Rubriken och brödtexten är briefens; planerna och
+        // siffrorna ritas ur PlanSummary, och de generiska orden delas med
+        // prissidan under `pricing.*` (§ 7 och § 2).
+        'pricing' => [
+            'heading' => 'Simple pricing.',
+            'body' => 'Start with the essentials and choose more room and capabilities as your needs grow.',
+            'see_plans' => 'See plans and pricing →',
+        ],
+
+        // 10 – Final CTA.
+        'final' => [
+            'heading' => 'Keep what matters.',
+            'body' => 'Bring your important information together and make it easier to keep track of what needs attention.',
+            'cta' => 'Get started for free',
+        ],
+
+        // Sidfoten, briefen § 3 och § 4.
+        'footer' => [
+            'label' => 'Footer',
+            'about' => 'About',
+            'security' => 'Security',
+            'privacy' => 'Privacy',
+            'terms' => 'Terms',
+            'refund' => 'Refund policy',
+            'subprocessors' => 'Subprocessors',
+            'contact' => 'Contact',
+            'pricing' => 'Pricing',
+        ],
+
+        // Alt-texterna till bilderna i public/images/landing/. De beskriver
+        // bilden Tony ska leverera; platshållaren ritar samma yta.
+        'images' => [
+            'hero' => 'Mimers with several containers',
+            'use-home' => 'A home',
+            'use-vehicles' => 'Vehicles',
+            'use-boat' => 'A boat',
+            'use-summer-house' => 'A summer house',
+            'use-projects' => 'A project',
+            'use-something-else' => 'Something else you keep track of',
+            'reminders' => 'Upcoming tasks and reminders',
+            'product' => 'An overview of several containers and an item',
+            'sharing' => 'Sharing with permissions',
+            'ownership' => 'An ownership transfer',
+            'ai' => 'An AI assistant working with a container',
+        ],
+    ],
+
+    /*
      * M131 · issue #2134: prissidan, `/pricing` — [[ADR-0119 Startsidan och
      * prissidan]] § 2–8 och resources/js/pages/Pricing.vue.
      *

@@ -1019,6 +1019,13 @@ it('har inget schedule kvar i det användaren läser', function () {
     // [[ADR-0110 Kartans förhandsvisning]] § 3. Där är "scheduled" ett
     // adjektiv om uppgifterna och inte M24:s ordbyte av ENTITETEN schedule,
     // så de två nycklarna undantas — inga andra.
+    //
+    // Startsidan undantas som helhet (`landing.*`). M131 · issue #2135 § 2
+    // säger att sidans copy är designbriefens ordagrant, och briefen § 2
+    // skriver *schedules* i användningsområdena, påminnelserna och
+    // ägarbytet ("the documents, details, costs, schedules and records").
+    // Där är ordet en beskrivning av återkommande planer och inte M24:s
+    // entitet; startsidan är publik och möter ingen av appens uppgiftsvyer.
     $undantag = ['item.preview.no_tasks', 'item.preview.summary_none'];
 
     $traffar = [];
@@ -1026,6 +1033,10 @@ it('har inget schedule kvar i det användaren läser', function () {
     foreach (['ui', 'export'] as $fil) {
         foreach (Arr::dot(require lang_path("en/{$fil}.php")) as $nyckel => $varde) {
             if (in_array($nyckel, $undantag, true)) {
+                continue;
+            }
+
+            if (str_starts_with($nyckel, 'landing.')) {
                 continue;
             }
 

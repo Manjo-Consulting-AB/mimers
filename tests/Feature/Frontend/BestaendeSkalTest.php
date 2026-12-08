@@ -40,9 +40,14 @@ use Illuminate\Support\Facades\File;
  */
 
 /**
- * De nitton sidorna i rutan, relativa `resources/js/pages/`. `Auth/Register.vue`
+ * De arton sidorna i rutan, relativa `resources/js/pages/`. `Auth/Register.vue`
  * stod här som den tjugonde tills issue 1671: sidan ritas nu i
  * `components/AuthSplitLayout.vue`, utan AppLayout, precis som `Auth/Login.vue`.
+ *
+ * **`Welcome.vue` lämnade listan med M131 · issue #2135.** Startsidan är en
+ * publik landningssida med egen meny och sidfot ([[ADR-0119 Startsidan och
+ * prissidan]] § 9), inte en sida i appens skal, och den deklarerar därför
+ * ingen layout. Att den fortfarande bär märket prövas i VarumarketTest.
  *
  * @return list<string>
  */
@@ -67,7 +72,6 @@ function bestaendeSkalSidor(): array
         'Tasks/Create.vue',
         'Tasks/Index.vue',
         'Trash/Index.vue',
-        'Welcome.vue',
     ];
 }
 
@@ -123,16 +127,17 @@ function bestaendeSkalInstallningssidor(): array
 }
 
 /*
- * Klart när: `de nitton sidorna deklarerar AppLayout` — var och en av sidorna i
+ * Klart när: `de arton sidorna deklarerar AppLayout` — var och en av sidorna i
  * rutan innehåller `defineOptions(`, `layout:` och `AppLayout` (Beslut 1).
  *
  * Listan räknas och inte bara läsas: en sida som tappas ur rutan ska falla
- * här, och antalet är nitton sedan issue 1671 (issuens tjugo, minus Register).
+ * här, och antalet är arton sedan issue 1671 (issuens tjugo, minus Register)
+ * och M131 · issue #2135 (minus Welcome).
  */
-it('de nitton sidorna deklarerar AppLayout', function () {
+it('de arton sidorna deklarerar AppLayout', function () {
     $sidor = bestaendeSkalSidor();
 
-    expect($sidor)->toHaveCount(19);
+    expect($sidor)->toHaveCount(18);
 
     foreach ($sidor as $sida) {
         expect(bestaendeSkalKod("js/pages/{$sida}"))
@@ -143,14 +148,14 @@ it('de nitton sidorna deklarerar AppLayout', function () {
 });
 
 /*
- * Klart när: `ingen av de nitton sidorna bär AppLayout i mallen` (Beslut 1).
+ * Klart när: `ingen av de arton sidorna bär AppLayout i mallen` (Beslut 1).
  *
  * Regeln läser den KOMMENTARRENSADE koden: en sida får nämna `AppLayout` i
  * importen och i `defineOptions`, men taggen `<AppLayout>` ska vara borta ur
  * mallen. En mall med flera rotnoder är giltig i Vue 3, och `<Head>` står
  * kvar som första nod.
  */
-it('ingen av de nitton sidorna bär AppLayout i mallen', function () {
+it('ingen av de arton sidorna bär AppLayout i mallen', function () {
     foreach (bestaendeSkalSidor() as $sida) {
         $kod = bestaendeSkalKod("js/pages/{$sida}");
 
@@ -160,8 +165,20 @@ it('ingen av de nitton sidorna bär AppLayout i mallen', function () {
 });
 
 /*
+ * Klart när: `Welcome.vue` deklarerar ingen AppLayout — sidan har lämnat
+ * skalet ([[ADR-0119 Startsidan och prissidan]] § 9). Startsidan är en publik
+ * landningssida med egen meny och sidfot och ritas därför utanför appens skal.
+ * Provet faller före #2135, när `Welcome.vue` fortfarande bar
+ * `defineOptions({ layout: AppLayout })`; att sidan behåller märket prövas i
+ * VarumarketTest.
+ */
+it('Welcome.vue deklarerar ingen AppLayout', function () {
+    expect(bestaendeSkalKod('js/pages/Welcome.vue'))->not->toContain('AppLayout');
+});
+
+/*
  * Klart när: `Register.vue` ritas i det delade gästskalet och inte i AppLayout
- * (issue 1671). Registreringen hör inte till de nitton sidorna: den delar
+ * (issue 1671). Registreringen hör inte till de arton sidorna: den delar
  * tvåkolumnsskalet med inloggningen.
  */
 it('Register.vue ritas i det delade gästskalet och inte i AppLayout', function () {
