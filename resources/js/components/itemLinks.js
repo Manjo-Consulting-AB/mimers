@@ -16,7 +16,11 @@
  *   kartan servern skickade (`item_links`). Den öppnas i samma flik.
  * - `{ kind: 'missing', text }` — en länk till ett item vars ULID saknas i
  *   kartan. Länktexten ritas som struken text (`<del>`), utan ett ord om
- *   målet ([[ADR-0117 Länkar mellan items i anteckningen]] § 3).
+ *   målet ([[ADR-0117 Länkar mellan items i anteckningen]] § 3). Kom segmentet
+ *   från en klistrad adress i stället för en `[text](item:<ULID>)`-länk bär
+ *   det dessutom `pasted: true`, så att `linkSegments()` kan hålla en klistrad
+ *   adress klickbar utan att en itemlänk vars LÄNKTEXT råkar börja med `www.`
+ *   blir en extern länk.
  *
  * **Itemlänkens form är anteckningens.** `[text](item:<ULID>)` är kortformen,
  * och `/containers/{container}/items/{item}` — relativ eller på appens egen
@@ -56,7 +60,7 @@ const ITEM_PATH = /^\/containers\/[0-9A-Za-z]{26}\/items\/([0-9A-Za-z]{26})$/;
  * @param {string|null} text
  * @param {Record<string, string>|null} [links]
  * @param {string|null} [appOrigin]
- * @returns {Array<{kind: string, text: string, href?: string}>}
+ * @returns {Array<{kind: string, text: string, href?: string, pasted?: boolean}>}
  */
 export function splitLinkedText(text, links = {}, appOrigin = undefined) {
     const value = String(text ?? '');
@@ -187,7 +191,7 @@ function pushAddresses(segments, chunk, links, origin) {
             const href = linkAddress(links, ulid);
 
             segments.push(href === null
-                ? { kind: 'missing', text: address }
+                ? { kind: 'missing', text: address, pasted: true }
                 : { kind: 'item', text: address, href });
         }
 
@@ -270,7 +274,10 @@ function ownPath(address, origin) {
             return null;
         }
 
-        return parsed.host.toLowerCase() === base.host.toLowerCase() ? parsed.pathname : null;
+        // Samma jämförelse som servern gör: bara värdnamnet, inte porten.
+        // `host` tar med porten, så `https://mimers.test:8443/...` hade inte
+        // känts igen som appens egen värd trots att servern gör det.
+        return parsed.hostname.toLowerCase() === base.hostname.toLowerCase() ? parsed.pathname : null;
     }
 
     if (address.startsWith('/')) {

@@ -86,9 +86,30 @@ it('känner igen en klistrad itemadress men inte en främmande värd', function 
         ['kind' => 'text', 'text' => 'Se '],
         ['kind' => 'item', 'text' => "https://mimers.test{$sökväg}/{$item}", 'href' => "{$sökväg}/{$item}"],
         ['kind' => 'text', 'text' => ' och '],
-        ['kind' => 'missing', 'text' => "{$sökväg}/{$saknad}"],
+        ['kind' => 'missing', 'text' => "{$sökväg}/{$saknad}", 'pasted' => true],
         ['kind' => 'text', 'text' => ' samt '],
         ['kind' => 'address', 'text' => "https://nagonannanstans.test{$sökväg}/{$item}", 'href' => "https://nagonannanstans.test{$sökväg}/{$item}"],
+    ]);
+});
+
+/*
+ * Klart när: appens egen värd jämförs på värdnamnet, som servern gör med
+ * `PHP_URL_HOST` — inte på `host`, som tar med porten. En adress med port
+ * hade annars ritats som en extern adress trots att servern har den i kartan.
+ */
+it('jämför värdnamnet utan port, som servern', function () {
+    $item = LANKAD_TEXT_ITEM;
+    $container = LANKAD_TEXT_CONTAINER;
+    $sökväg = "/containers/{$container}/items/{$item}";
+    $karta = json_encode([$item => $sökväg]);
+    $text = json_encode("Se https://mimers.test:8443{$sökväg}");
+
+    $ut = lankadTextNode('console.log(JSON.stringify(m.splitLinkedText('
+        ."{$text}, {$karta}, 'https://mimers.test')));");
+
+    expect(json_decode($ut, true))->toBe([
+        ['kind' => 'text', 'text' => 'Se '],
+        ['kind' => 'item', 'text' => "https://mimers.test:8443{$sökväg}", 'href' => $sökväg],
     ]);
 });
 

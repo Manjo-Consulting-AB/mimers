@@ -24,9 +24,15 @@ final class ItemLinkText
      * Länktexten får innehålla escapade tecken (`\x`), så att ett `]` som
      * skribenten skrev i namnet inte avslutar länken i förtid — samma form
      * som `escapeLinkText()` i useItemLinkInput.js skapar.
+     *
+     * Båda kvantifierarna är possessiva. Utan `++`/`*+` backar PCRE tillbaka
+     * genom hela länktexten för varje tecken, och en länktext på några tusen
+     * tecken spränger JIT-stacken: `preg_replace_callback()` ger `null` och
+     * hela texten blev tom. En possessiv kvantifierare behöver aldrig backa,
+     * eftersom `]` ändå avslutar länken.
      */
     private const LINK = <<<'REGEX'
-/\[((?:\\.|[^\]\\])*)\]\(item:[0-9A-Za-z]{26}\)/
+/\[((?:[^\]\\]++|\\.)*+)\]\(item:[0-9A-Za-z]{26}\)/
 REGEX;
 
     /**
@@ -40,10 +46,14 @@ REGEX;
             return null;
         }
 
-        return (string) preg_replace_callback(
+        $plain = preg_replace_callback(
             self::LINK,
             static fn (array $match): string => str_replace(['\\[', '\\]'], ['[', ']'], $match[1]),
             $text,
         );
+
+        // `preg_replace_callback()` ger `null` vid ett regexfel (till exempel
+        // slut på stacken). Bättre att visa texten orörd än att visa ingenting.
+        return $plain ?? $text;
     }
 }

@@ -255,3 +255,15 @@ it('ger bara länktexten ur en itemlänk', function () {
         ->and(ItemLinkText::plain('Ingen länk alls'))->toBe('Ingen länk alls')
         ->and(ItemLinkText::plain(null))->toBeNull();
 });
+
+/*
+ * En lång länktext får inte spränga PCRE:s stack. Utan possessiva
+ * kvantifierare backar regexen genom hela texten, JIT-stacken tar slut och
+ * `preg_replace_callback()` ger `null` — hela texten blev tom.
+ */
+it('hanterar en mycket lång länktext', function () {
+    $lång = str_repeat('a', 200_000);
+
+    expect(ItemLinkText::plain("Se [{$lång}](item:01JABCDEFGHJKLMNPQRSTUVWXY) nu"))
+        ->toBe("Se {$lång} nu");
+});

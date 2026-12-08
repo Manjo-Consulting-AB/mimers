@@ -308,7 +308,10 @@ export function formatFieldValue(field, locale, t = (key) => key, timezone = nul
  * än (issue 649), så en adress på appens egen värd som pekar på ett item blir
  * `missing` i delningen. Före M134 var den klickbar, och användaren ska inte
  * se någon ändring: en adress som börjar med ett protokoll eller `www.`
- * behåller därför sin `href` också när kartan saknas.
+ * behåller därför sin `href` också när kartan saknas — men bara när segmentet
+ * kommer från en KLISTRAD adress (`pasted`). En itemlänk vars länktext råkar
+ * börja med `www.` eller `http(s)://`, som `[www.exempel.se](item:…)`, är
+ * fortfarande bara länktext och ska inte bli en extern länk.
  *
  * @param {string|null} text
  * @returns {Array<{text: string, href?: string}>}
@@ -319,7 +322,8 @@ export function linkSegments(text) {
             return { text: segment.text, href: segment.href };
         }
 
-        if (segment.kind === 'missing' && /^(?:https?:\/\/|www\.)/i.test(segment.text)) {
+        if (segment.kind === 'missing' && segment.pasted === true
+            && /^(?:https?:\/\/|www\.)/i.test(segment.text)) {
             return {
                 text: segment.text,
                 href: /^www\./i.test(segment.text) ? `https://${segment.text}` : segment.text,

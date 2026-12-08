@@ -73,6 +73,22 @@ it('håller en klistrad itemadress klickbar utan karta', function () {
     ]);
 });
 
+/*
+ * En itemlänks LÄNKTEXT är inte en klistrad adress. Utan kartan blir
+ * `[www.exempel.se](item:…)` ett `missing`-segment, men det ska bara bli
+ * länktexten — annars ritades den som en extern länk till www.exempel.se.
+ */
+it('skiljer en itemlänks länktext från en klistrad adress', function () {
+    $ut = faltLankNode(
+        "console.log(JSON.stringify(['[www.exempel.se](item:01JABCDEFGHJKLMNPQRSTUVWXY)', '[https://exempel.se](item:01JABCDEFGHJKLMNPQRSTUVWXY)'].map((v) => m.linkSegments(v))));",
+    );
+
+    expect(json_decode($ut, true))->toBe([
+        [['text' => 'www.exempel.se']],
+        [['text' => 'https://exempel.se']],
+    ]);
+});
+
 it('ger länkar bara för textfält', function () {
     $item = json_encode(['fields' => [
         ['id' => 'a', 'label' => 'Url', 'type' => 'text', 'value' => 'https://a.se'],
