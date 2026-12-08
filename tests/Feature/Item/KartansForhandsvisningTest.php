@@ -137,15 +137,20 @@ it('ritar bara de delar som har innehåll', function () {
         ->toContain('v-if="attachments > 0"')
         ->toContain('v-if="financeCount > 0"')
         ->toContain("t('item.preview.no_tasks')")
-        // Fälten är text och aldrig en länk.
+        // Fälten är text, och ett textvärde med en länk ritas av LinkedText
+        // (M134 · issue 648 · [[ADR-0120 Länkar mellan items i fler fält]]
+        // § 4) — ingen Inertia-länk och ingen `v-html`.
         ->toContain('data-item-preview-fields');
 
-    // Fältdelen har inga länkar alls.
+    // Fältdelen har ingen navigationslänk; en itemlänk i värdet ritas av
+    // LinkedText, som inte är `<Link`.
     preg_match('~<section v-if="fieldRows\.length > 0".*?</section>~s', $rutan, $träff);
     $faltdelen = $träff[0] ?? '';
 
     expect($faltdelen)->not->toBe('')
-        ->and($faltdelen)->not->toContain('<Link')
+        ->and($faltdelen)->not->toMatch('/<Link\b/')
+        ->and($faltdelen)->not->toContain('v-html')
+        ->and($faltdelen)->toContain('<LinkedText')
         ->and($faltdelen)->toContain('truncate');
 });
 

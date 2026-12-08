@@ -106,6 +106,15 @@ class SearchController extends Controller
         // frågeantalet växte med antalet resultat.
         $items->loadMissing(['container.fields', 'latestFieldPoints', 'ownFields', 'fieldValues']);
 
+        // Länkarna i fältens text förladdas EN gång för hela sidan (M134 ·
+        // issue 648 · [[ADR-0120 Länkar mellan items i fler fält]] § 4). Utan
+        // det här anropet hade `ItemResource::make($item)->resolve()` nedan
+        // gjort ett uppslag per träff, eftersom `map` bygger raderna själv i
+        // stället för att gå genom `ItemResource::collection()`.
+        // `ResolveItemLinks` är scoped och minns svaren per läsare, så
+        // `resolve()` per rad kostar noll frågor efter det här.
+        ItemResource::preloadItemLinks($items);
+
         return Inertia::render('Search', [
             'q' => $q,
             'results' => $items

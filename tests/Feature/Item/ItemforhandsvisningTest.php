@@ -159,7 +159,7 @@ it('svarar med de sex delarna för den som får läsa itemet', function () {
     $svar->assertOk();
 
     expect(array_keys($svar->json()))->toBe([
-        'item', 'tasks', 'fields', 'attachments', 'finances', 'activity',
+        'item', 'tasks', 'fields', 'attachments', 'finances', 'activity', 'item_links',
     ]);
 
     $svar->assertJsonPath('item.ulid', $item->ulid)
@@ -356,6 +356,48 @@ it('tar de fem första fälten med värde, hoppar över tomma och nej, och tar m
         ['label' => 'F', 'type' => 'text', 'value' => 'sex'],
         ['label' => 'G', 'type' => 'text', 'value' => 'sju'],
     ]);
+});
+
+/*
+ * M134 · issue 648 — kartan `item_links` följer med fälten
+ * ([[ADR-0120 Länkar mellan items i fler fält]] § 4). Bara de items läsaren
+ * får öppna finns med; ett raderat item och ett item i en annan container
+ * saknas. Fältets värde är orörd text.
+ */
+it('bär item_links för textfältet, bara för de items läsaren får öppna', function () {
+    [, $agare, $container] = forhandsvisningKontext();
+
+    $item = forhandsvisningItem($container, 'Båten');
+    $motorn = forhandsvisningItem($container, 'Motorn');
+    $slangd = forhandsvisningItem($container, 'Slängd');
+    $slangd->delete();
+
+    [, , $annan] = forhandsvisningKontext();
+    $hemlig = forhandsvisningItem($annan, 'Hemlig');
+
+    $falt = ItemField::factory()->for($container, 'container')->create([
+        'label' => 'Länk',
+        'type' => 'text',
+        'position' => 1,
+    ]);
+
+    $text = "Se [Motorn](item:{$motorn->ulid}), [Slängd](item:{$slangd->ulid}) och [Hemlig](item:{$hemlig->ulid}).";
+
+    ItemFieldValue::factory()->create([
+        'item_id' => $item->id,
+        'item_field_id' => $falt->id,
+        'billed_account_id' => $container->account_id,
+        'value_text' => $text,
+    ]);
+
+    $svar = forhandsvisningSvar($agare, $container, $item);
+
+    $svar->assertOk();
+
+    expect($svar->json('fields.0.value'))->toBe($text)
+        ->and($svar->json('item_links'))->toBe([
+            $motorn->ulid => "/containers/{$container->ulid}/items/{$motorn->ulid}",
+        ]);
 });
 
 /*

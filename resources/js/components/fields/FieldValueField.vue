@@ -23,6 +23,13 @@ import { fieldInputType } from './fieldPresentation.js';
  * värdet är `true`/`false` ([[ADR-0099 Kryssrutefält]]). Rutan har UiCheckboxs
  * träffyta på 44 px.
  *
+ * **Bara ett textfält öppnar `[[`-listan** (M134 · issue 648 ·
+ * [[ADR-0120 Länkar mellan items i fler fält]] § 3). `item-links` sätts för
+ * typen `text` och för ingenting annat: tal, datum, ja/nej och serier kan
+ * aldrig bära en länk. Listan, sökordet och infogningen ägs av `UiInput` och
+ * `useItemLinkInput` (M134 · issue 2188), så den här filen bara säger till.
+ * Ingen hjälprad om `[[` ritas under fältet (ADR-0120 § 3).
+ *
  * Felet kommer ur `form.errors['fields.N.value']` och ritas av FormField vid
  * rätt fält. Modulen vet inte vilket index den har — ItemForm äger listan —
  * så felet kommer färdigt som prop.
@@ -91,6 +98,7 @@ const value = computed({
                 :step="step"
                 :described-by="describedBy"
                 :name="id"
+                :item-links="field.type === 'text'"
             />
 
             <slot name="action" />

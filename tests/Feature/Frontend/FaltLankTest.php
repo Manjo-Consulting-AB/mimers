@@ -115,13 +115,70 @@ it('ger länkar bara för textfält', function () {
     expect(json_decode($ut, true))->toBe([true, false, false, false]);
 });
 
-it('ritar länken i rutnätet utan v-html och bryter långa adresser', function () {
-    $vy = (string) file_get_contents(resource_path('js/components/ItemFieldGrid.vue'));
-    $css = (string) file_get_contents(resource_path('css/app.css'));
+/*
+ * Rutnätet ritar länken med `LinkedText.vue` sedan issue 648: adresser i ny
+ * flik, itemlänkar i samma flik och en otillgänglig itemlänk struken — utan
+ * `v-html`. Komponenten äger formen; rutnätet säger bara till.
+ */
+it('ritar länken i rutnätet med LinkedText utan v-html', function () {
+    $koda = function (string $fil): string {
+        $kod = (string) file_get_contents(resource_path("js/components/{$fil}"));
+        $kod = (string) preg_replace('#/\*.*?\*/#s', '', $kod);
 
-    expect($vy)->toContain('target="_blank"')
-        ->and($vy)->toContain('rel="noopener noreferrer nofollow"')
+        return (string) preg_replace('#<!--.*?-->#s', '', $kod);
+    };
+
+    $vy = $koda('ItemFieldGrid.vue');
+    $lankad = $koda('LinkedText.vue');
+
+    expect($vy)->toContain("import LinkedText from './LinkedText.vue'")
+        ->and($vy)->toContain('<LinkedText')
+        ->and($vy)->toContain(':text="field.value"')
+        ->and($vy)->toContain(':links="field.links"')
         ->and($vy)->not->toContain('v-html')
-        ->and($css)->toContain('.field-link')
-        ->and($css)->toContain('overflow-wrap: anywhere');
+        ->and($lankad)->toContain('target="_blank"')
+        ->and($lankad)->toContain('rel="noopener noreferrer nofollow"')
+        ->and($lankad)->not->toContain('v-html');
+});
+
+/*
+ * Klart när: adresser beter sig som i dag, med accentfärg och understrykning,
+ * och en lång adress bryts ([[ADR-0089 Egna fält på items]] § Tillägg
+ * 2026-11-26). Rutnätet ritade förut `<a class="field-link">`; sedan issue 648
+ * ritar `LinkedText.vue` länken, och stilen sätts därför på komponentens
+ * `<a>`-element — både i itemets vy och i förhandsvisningen.
+ */
+it('ger fältets länkar synlig länkstil i vyn och förhandsvisningen', function () {
+    $koda = function (string $fil): string {
+        $kod = (string) file_get_contents(resource_path("js/components/{$fil}"));
+        $kod = (string) preg_replace('#/\*.*?\*/#s', '', $kod);
+
+        return (string) preg_replace('#<!--.*?-->#s', '', $kod);
+    };
+
+    foreach (['ItemFieldGrid.vue', 'ItemPreview.vue'] as $fil) {
+        $yta = $koda($fil);
+
+        expect($yta)->toContain('[&_a]:text-accent')
+            ->and($yta)->toContain('[&_a]:underline')
+            ->and($yta)->toContain('[&_a]:[overflow-wrap:anywhere]')
+            ->and($yta)->toContain('[&_a]:break-all');
+    }
+});
+
+/*
+ * Klart när: rutan inte stjäl Tab från noderna utanför det interaktiva läget
+ * ([[ADR-0110 Kartans förhandsvisning]] § 13). Ett textfälts länkar ritas av
+ * `LinkedText.vue`, som inte tar en `tabindex`-prop, så `ItemPreview.vue`
+ * sätter den på fältlänkarna efter varje ritning.
+ */
+it('håller fältlänkarna utanför tabbordningen när rutan inte är interaktiv', function () {
+    $forhandsvisning = (string) file_get_contents(resource_path('js/components/ItemPreview.vue'));
+    $forhandsvisning = (string) preg_replace('#/\*.*?\*/#s', '', $forhandsvisning);
+
+    expect($forhandsvisning)->toContain('[data-item-preview-fields] a')
+        ->and($forhandsvisning)->toContain("setAttribute('tabindex', '-1')")
+        ->and($forhandsvisning)->toContain("removeAttribute('tabindex')")
+        ->and($forhandsvisning)->toContain('syncFieldLinkTabindex')
+        ->and($forhandsvisning)->toContain('props.interactive');
 });
