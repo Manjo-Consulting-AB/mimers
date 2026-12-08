@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/vue3';
 import AppLayout from '../../../../layouts/AppLayout.vue';
 import ContainerLayout from '../../../../layouts/ContainerLayout.vue';
 import OpenOccurrence from '../../../../components/OpenOccurrence.vue';
+import LinkedText from '../../../../components/LinkedText.vue';
 import ScheduleActions from '../../../../components/ScheduleActions.vue';
 import ScheduleDependencySection from '../../../../components/ScheduleDependencySection.vue';
 import { formatDate } from '../../../../components/accessPresentation.js';
@@ -140,7 +141,19 @@ const hasDependencies = computed(() => scheduleDependencyRows.value.length > 0
         {{ t('item.schedule.paused_note') }}
     </p>
 
-    <p v-if="schedule.notes" class="mt-2 whitespace-pre-line text-slate-900">{{ schedule.notes }}</p>
+    <!--
+        Anteckningen ritas i sin helhet, alltså med länkarna (M134 · issue
+        650 · [[ADR-0120 Länkar mellan items i fler fält]] § 4):
+        `ScheduleResource` bär kartan `item_links`, och `LinkedText.vue` delar
+        texten i segment utan `v-html`. En länk läsaren får öppna blir en länk
+        i samma flik; en länk till ett item hon inte når ritas struken.
+        `whitespace-pre-line` står kvar på stycket, som förut.
+    -->
+    <p v-if="schedule.notes" class="mt-2 whitespace-pre-line text-slate-900"><LinkedText
+        :text="schedule.notes"
+        :links="schedule.item_links ?? {}"
+        class="[&_a]:text-accent [&_a]:underline"
+    /></p>
 
     <ScheduleActions
         context="show"
@@ -209,9 +222,17 @@ const hasDependencies = computed(() => scheduleDependencyRows.value.length > 0
                     </span>
                 </div>
 
-                <p v-if="occurrence.completion_note" class="mt-2 whitespace-pre-line text-sm text-slate-800">
-                    {{ occurrence.completion_note }}
-                </p>
+                <!--
+                    Kommentaren ritas med `LinkedText.vue` ur förekomstens
+                    `item_links` (M134 · issue 650 · [[ADR-0120 Länkar mellan
+                    items i fler fält]] § 4), utan `v-html`.
+                    `whitespace-pre-line` står kvar på stycket, som förut.
+                -->
+                <p v-if="occurrence.completion_note" class="mt-2 whitespace-pre-line text-sm text-slate-800"><LinkedText
+                    :text="occurrence.completion_note"
+                    :links="occurrence.item_links ?? {}"
+                    class="[&_a]:text-accent [&_a]:underline"
+                /></p>
             </li>
         </ul>
     </section>
