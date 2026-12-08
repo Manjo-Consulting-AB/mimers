@@ -384,10 +384,19 @@ Route::delete('/settings/overview-panels', [OverviewPanelController::class, 'des
  * **Planöversikten har samma källa som prissidan.** `PlanSummary` läser
  * priserna och gränserna ur tabellen `plan`, så startsidan kan inte säga
  * något annat än `/pricing` (§ 7). Ingen siffra skrivs i rutten eller i vyn.
+ *
+ * **Flaggan** (§ 11, M132 · issue #2179): utan `pricing.landing_enabled` beter
+ * sig `/` som före M131. En gäst skickas med 302 till `/login` och en inloggad
+ * till dashboarden. Kontrollen ligger i rutten och inte vid registreringen, så
+ * att den följer konfigurationen även när rutterna är cachade.
  */
 Route::get('/', function (PlanSummary $summary) {
     if (auth()->check()) {
         return redirect()->route('dashboard');
+    }
+
+    if (! config('pricing.landing_enabled')) {
+        return redirect()->route('login');
     }
 
     return Inertia::render('Welcome', [
@@ -431,6 +440,9 @@ foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refu
  * en inloggad ska båda nå den, och en plats i någon av grupperna hade skickat
  * den ena parten vidare. Planinformationen byggs av
  * App\Support\Plan\PlanSummary, samma klass som startsidan använder.
+ *
+ * **Flaggan** (§ 11, M132 · issue #2179) prövas i kontrollern: utan
+ * `pricing.landing_enabled` svarar sidan 404 för både gäst och inloggad.
  */
 Route::get('/pricing', [PricingController::class, 'index'])->name('pricing');
 

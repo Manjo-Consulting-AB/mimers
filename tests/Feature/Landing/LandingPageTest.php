@@ -26,7 +26,15 @@ use function Pest\Laravel\withoutVite;
  *
  * Hjälparna har prefixet `landnings` — Pest lägger alla testfiler i samma
  * namnrymd när hela sviten körs.
+ *
+ * Sedan M132 · issue #2179 ligger sidan bakom `pricing.landing_enabled`
+ * ([[ADR-0119 Startsidan och prissidan]] § 11). Proven som ritar sidan slår på
+ * flaggan; det sista prövar läget utan den.
  */
+
+beforeEach(function () {
+    config(['pricing.landing_enabled' => true]);
+});
 
 /**
  * Källkoden med kommentarer borta: block-, HTML- och radkommentarer.
@@ -88,6 +96,18 @@ it('renderar startsidan för en gäst och skickar en inloggad till dashboarden',
         ->assertRedirect(route('dashboard'));
 
     expect(route('welcome', absolute: false))->toBe('/');
+});
+
+/*
+ * Klart när: `Utan nyckeln: en gäst på / skickas med 302 till /login`.
+ * Ruttnamnet `welcome` står kvar, men sidan ritas inte.
+ */
+it('skickar en gäst till login när flaggan är av', function () {
+    config(['pricing.landing_enabled' => false]);
+
+    get('/')
+        ->assertStatus(302)
+        ->assertRedirect(route('login'));
 });
 
 /*
