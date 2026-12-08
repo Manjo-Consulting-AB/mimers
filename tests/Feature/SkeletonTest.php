@@ -20,10 +20,26 @@ use function Pest\Laravel\withoutVite;
  * Issue 1244 skickade en gäst vidare till /login medan landningssidan
  * saknades. Sedan issue #2135 renderar `/` startsidan för en gäst, och
  * `tests/Feature/Landing/LandingPageTest.php` prövar innehållet. Här står
- * bara skalets kontrakt: ruttnamnet, komponenten och att en inloggad
- * fortfarande skickas direkt till dashboarden.
+ * bara skalets kontrakt: ruttnamnet, komponenten och omdirigeringarna.
+ *
+ * Sedan M132 · issue #2179 ligger sidan bakom `pricing.landing_enabled`
+ * ([[ADR-0119 Startsidan och prissidan]] § 11). Utan flaggan beter sig `/` som
+ * före M131: en gäst skickas med 302 till /login, aldrig 301.
  */
-it('renderar startsidan för en gäst på rotrutten', function () {
+it('har flaggan avstängd som förval', function () {
+    expect(config('pricing.landing_enabled'))->toBeFalse();
+});
+
+it('skickar en gäst till login när flaggan är av', function () {
+    config(['pricing.landing_enabled' => false]);
+
+    get('/')
+        ->assertStatus(302)
+        ->assertRedirect(route('login'));
+});
+
+it('renderar startsidan för en gäst när flaggan är på', function () {
+    config(['pricing.landing_enabled' => true]);
     withoutVite();
 
     get('/')
@@ -34,12 +50,15 @@ it('renderar startsidan för en gäst på rotrutten', function () {
         );
 });
 
-it('skickar en inloggad från rotrutten direkt till dashboarden', function () {
-    actingAs(User::factory()->create());
+it('skickar en inloggad från rotrutten direkt till dashboarden oavsett flaggan', function () {
+    foreach ([false, true] as $flagga) {
+        config(['pricing.landing_enabled' => $flagga]);
+        actingAs(User::factory()->create());
 
-    get('/')
-        ->assertStatus(302)
-        ->assertRedirect(route('dashboard'));
+        get('/')
+            ->assertStatus(302)
+            ->assertRedirect(route('dashboard'));
+    }
 });
 
 it('har hälsokontrollen påslagen', function () {

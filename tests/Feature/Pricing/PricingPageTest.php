@@ -22,7 +22,26 @@ use function Pest\Laravel\withoutVite;
  *
  * **Publika rutter.** Både en gäst och en inloggad ska nå sidan, så rutten
  * ligger utanför `auth` och `guest` som informationssidorna.
+ *
+ * Sedan M132 · issue #2179 ligger sidan bakom `pricing.landing_enabled`
+ * ([[ADR-0119 Startsidan och prissidan]] § 11). Proven som ritar sidan slår på
+ * flaggan; det första prövar läget utan den.
  */
+
+beforeEach(function () {
+    config(['pricing.landing_enabled' => true]);
+});
+
+it('svarar 404 för en gäst och en inloggad när flaggan är av', function () {
+    config(['pricing.landing_enabled' => false]);
+
+    get('/pricing')->assertNotFound();
+
+    actingAs(User::factory()->create())
+        ->get('/pricing')
+        ->assertNotFound();
+});
+
 it('svarar 200 för en gäst och en inloggad och ritar Pricing', function () {
     withoutVite();
 
