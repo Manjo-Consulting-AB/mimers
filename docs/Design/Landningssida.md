@@ -62,6 +62,10 @@ Varje sektion ska hållas kort: en tydlig rubrik, högst två korta meningar och
 
 Korten ska vara sammanhang/användningsområden, inte funktionskategorier. Vid klick expanderar ett innehåll direkt under korten. Visa ett område åt gången; klick på valt kort stänger det. På mobil ska valen fungera som horisontellt scrollbara chips eller kort.
 
+**Knapparnas utseende** följer förlagan nedan (Tony 2026-12-08): kort med en linjeikon ovanför etiketten, och det valda kortet med en pil som pekar ner mot panelen. Bilden gäller bara knapparna och deras ikoner. Områdena och texterna är listan ovan och inte bildens, panelen är som mallen nedan, och länken *Discover Mimers for your …* ritas inte förrän sidorna finns. Ikonernas roller står i [[ADR-0057 Ikoner och typsnitt]] § 1.
+
+![[what-matters.png]]
+
 **Expanderat innehåll – copy-mall:**
 - Rubrik: Everything about your [home/boat/vehicle/project]. In one place.
 - Text: Keep the documents, details, costs, schedules and records related to it together.

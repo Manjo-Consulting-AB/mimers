@@ -34,6 +34,8 @@ Startlistan är rollerna som containerns översikt, flikraden, hjälten och sido
 
 **Containerns art får ingen ikon.** `kind` är fritt ([[ADR-0036 Containerns art]]). Bildens båt, husvagn och hus förutsätter en uppräkning som inte finns, och en ikon gissad ur fritext ger fel bild åt den som skrev något eget. Varje container ritas med `container`.
 
+**Startsidans användningsområden har egna roller (Tony 2026-12-08).** Knapparna under *What matters to you?* på startsidan bär en ikon var, efter förlagan `docs/Design/what-matters.png`. Rollerna är `landing-home` (`house`), `landing-vehicles` (`car`), `landing-boat` (`sailboat`), `landing-summer-house` (`trees`), `landing-projects` (`briefcase`) och `landing-something-else` (`heart`). De hör till startsidan och ritar aldrig en container: stycket ovan gäller fortfarande, och `kind` får ingen ikon. `landing-home` och `dashboard` är samma Lucide-ikon under två roller, så att den ena kan bytas utan den andra.
+
 ### 2. En nionde kärnkomponent: `UiIcon`
 
 ADR-0042 räknade åtta kärnkomponenter och kallade listan uttömmande. **`UiIcon` är den nionde.** Den ritar en roll ur listan och äger det som annars glider isär: storlek, linjebredd, `currentColor` och `aria-hidden`.
