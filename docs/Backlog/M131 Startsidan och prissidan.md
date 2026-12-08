@@ -6,6 +6,8 @@ Tillagd 2026-12-06 efter designbriefen [[Landningssida]]. Efter milstolpen har M
 
 **Ordningen:** en Docs-issue (639) och två implementationsissues. 640 väntar på 639, och 641 väntar på 640 eftersom startsidan använder planinformationen som 640 bygger. Docs-issuen är #2133. Issuerna är skapade i GitHub (#2134, #2135) utan Build och sammanfattade här. GitHub-issuerna är bindande.
 
+Sidorna ligger bakom en flagga sedan M132 och visas i produktion först när Tony slår på dem.
+
 **Kontrollpunkt efter milstolpen:** när båda sidorna är i produktion skickar Tony in domänen till Paddles granskning ([[ADR-0119 Startsidan och prissidan]] § 10). Skarp checkout aktiveras i Paddle-milstolpen, efter godkännandet.
 
 ## Beslut
@@ -34,7 +36,7 @@ GitHub #2134. `/pricing` med Free, Pro och Pro+, hela jämförelsen ur `plan`, g
 
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` elevated
 
-**Användartext:** `new` See every plan, what it includes and what it costs on the new pricing page.
+**Användartext:** —
 
 **Beror på:** 639
 
@@ -46,6 +48,6 @@ GitHub #2135. Startsidan på `/` för en gäst, enligt [[Landningssida]]: hero, 
 
 **Axlar:** `ambiguity` high · `blast_radius` contained · `risk_class` none
 
-**Användartext:** `new` Mimers has a new front page that shows what it does and what it costs.
+**Användartext:** —
 
 **Beror på:** 639, 640

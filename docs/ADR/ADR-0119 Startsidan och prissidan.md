@@ -55,6 +55,17 @@ En gäst på `/` får startsidan. En inloggad skickas till dashboarden som föru
 
 Domänen skickas in när `/pricing` och startsidan är i produktion med villkoren, `/refund-policy` och `/privacy` länkade från sidfoten. Skarp checkout aktiveras först när domänen är godkänd, i Paddle-milstolpen. Tony skickar in domänen.
 
+### 11. Sidorna ligger bakom en flagga tills designen är klar (Tony 2026-12-08)
+
+Startsidan och prissidan mergas till `main` och rullas ut till staging medan designen utvecklas, men visas i produktion först när Tony slår på dem. Staging och produktion kör samma artefakt, så skillnaden mellan miljöerna ligger i konfigurationen, inte i koden. En lång gren för designen hade glidit isär från `main`, och en patch från en tagg före startsidan hade krävt cherry-pick varje gång.
+
+- **Nyckeln** är `LANDING_ENABLED` i `shared/.env`, läst i `config/pricing.php` som `pricing.landing_enabled` (utformat av Claude). Förvalet är `false`, så produktionen behöver inte sätta något och en miljö som glömmer nyckeln visar inte sidorna.
+- **Av:** `/` beter sig som före M131. En gäst skickas med 302 till `/login` och en inloggad till dashboarden. `/pricing` svarar 404, för gäst och inloggad.
+- **På:** § 9 gäller som den står.
+- **Staging** sätter `LANDING_ENABLED=true` i sin `shared/.env`. **Produktion** lämnas orörd tills designen är klar. Tony sätter nyckeln, i en egen issue som också bär Användartext-raderna som M131 hade. Ingen utrullad release får tala om sidorna innan dess.
+- **v0.58.0 publiceras aldrig.** Taggen saknar flaggan. Nästa release byggs på en commit som har den.
+- Paddles domängranskning (§ 10) väntar tills sidorna är påslagna i produktion.
+
 ## Motivering
 
 Paddles granskning kräver en sajt som visar vad som säljs och till vilket pris, men inte en färdig integration. Att dela upp milstolparna låter designen och sidorna bli klara medan avtalet förhandlas, och [[ADR-0014 Prismodell]] gäller som den står. En källa för priser och gränser gör att sidorna inte kan säga något annat än det kontot faktiskt får.
