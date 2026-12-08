@@ -162,6 +162,28 @@ it('slår upp en absolut adress som sitter fast i ett ord', function () {
 });
 
 /*
+ * Klienten delar på JavaScripts `\s`, där hårt blanksteg ingår. Servern måste
+ * dela på samma ställen, annars ritas ett item läsaren får öppna som struket.
+ */
+it('avgränsar en adress vid hårt blanksteg, som klienten', function () {
+    config(['app.url' => 'https://mimers.test']);
+
+    [, $agare, $container] = itemlankuppslagKontext();
+    $motorn = itemlankuppslagItem($container, 'Motorn');
+    $adress = "/containers/{$container->ulid}/items/{$motorn->ulid}";
+    $uppslag = app(ResolveItemLinks::class);
+
+    foreach ([
+        "Se https://mimers.test{$adress}\u{00A0}nu",
+        "Se\u{00A0}{$adress}\u{00A0}nu",
+        // En trasig byte i texten får inte tömma kartan.
+        "Trasig \xC3 byte, se {$adress}",
+    ] as $text) {
+        expect($uppslag->resolve($agare, $text))->toBe([$motorn->ulid => $adress], $text);
+    }
+});
+
+/*
  * Klart när: antalet frågor för att förladda tio texter med länkar till tio
  * olika items är detsamma som för en (prov med frågeräkning).
  *

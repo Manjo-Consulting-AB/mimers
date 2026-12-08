@@ -89,6 +89,20 @@ it('skiljer en itemlänks länktext från en klistrad adress', function () {
     ]);
 });
 
+/*
+ * Ett ord som börjar med `/containers/` utan att vara ett items sökväg får inte
+ * förbrukas helt: adressen inuti det länkades före M134.
+ */
+// vakt: beteendet fanns före M134 och ska stå kvar.
+it('länkar en adress inuti ett ord som börjar med /containers/', function () {
+    $ut = faltLankNode("console.log(JSON.stringify(['/containers/x:https://a.se', '/containers/x,www.a.se'].map((v) => m.linkSegments(v))));");
+
+    expect(json_decode($ut, true))->toBe([
+        [['text' => '/containers/x:'], ['text' => 'https://a.se', 'href' => 'https://a.se']],
+        [['text' => '/containers/x,'], ['text' => 'www.a.se', 'href' => 'https://www.a.se']],
+    ]);
+});
+
 it('ger länkar bara för textfält', function () {
     $item = json_encode(['fields' => [
         ['id' => 'a', 'label' => 'Url', 'type' => 'text', 'value' => 'https://a.se'],

@@ -237,7 +237,10 @@ export function useItemLinkInput({ field, enabled = () => true, onInsert = () =>
         }
 
         if (event.key === 'Escape') {
+            // Ett omslag, som InlineCreate, lyssnar också på Esc. Trycket får
+            // inte bubbla dit och stänga formuläret runt listan.
             event.preventDefault();
+            event.stopPropagation();
             closeSuggestions();
 
             return true;

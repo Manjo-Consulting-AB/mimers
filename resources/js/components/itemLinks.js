@@ -158,6 +158,10 @@ function pushAddresses(segments, chunk, links, origin) {
             address = address.replace(/[.,;:!?]+$/, '');
 
             if (itemUlidFromAddress(address, origin) === null) {
+                // Sök vidare inuti ordet: `/containers/x,www.a.se` bär en
+                // adress som ska länkas.
+                pattern.lastIndex = match.index + 1;
+
                 continue;
             }
         } else {

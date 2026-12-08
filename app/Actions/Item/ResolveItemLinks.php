@@ -39,6 +39,13 @@ class ResolveItemLinks
     /** ULID:ns tecken, 26 stycken; versaler är den form som sparas. */
     private const ULID = '[0-9A-Za-z]{26}';
 
+    /**
+     * Blanktecknen som avgränsar ord: exakt det JavaScripts `\s` matchar, så
+     * att servern delar texten där `itemLinks.js` delar den. Används inuti en
+     * teckenklass tillsammans med `u`-flaggan.
+     */
+    private const WHITESPACE = '\t\n\x0B\f\r \x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}';
+
     /** @var array<string, array<string, string>> läsarnyckel → (ULID → adress) */
     private array $resolved = [];
 
@@ -230,7 +237,7 @@ class ResolveItemLinks
      *
      * En absolut adress hittas också när den sitter fast i ett ord —
      * `url:https://…` eller `*https://…` — med samma regel som klienten i
-     * `itemLinks.js`: `(?<!\w)https?://`. Annars fick klienten ett
+     * `itemLinks.js`: `(?<!\w)https?://`, där `\w` är ASCII. Annars fick klienten ett
      * itemsegment som servern inte hade i kartan, och ett item läsaren får
      * öppna ritades struket.
      *
@@ -238,7 +245,9 @@ class ResolveItemLinks
      */
     private static function ulids(?string $text): array
     {
-        $value = (string) $text;
+        // `u`-flaggan nedan ger upp på ogiltig UTF-8, och då försvann varje
+        // länk i texten. De trasiga byten byts ut före delningen.
+        $value = mb_scrub((string) $text, 'UTF-8');
 
         if ($value === '') {
             return [];
@@ -252,7 +261,7 @@ class ResolveItemLinks
             $ulids[strtoupper($ulid)] = true;
         }
 
-        preg_match_all('#[^\s()\[\]<>"\']+#', $value, $words);
+        preg_match_all('#[^'.self::WHITESPACE.'()\[\]<>"\']+#u', $value, $words);
 
         foreach ($words[0] as $word) {
             $ulid = self::itemUlid(rtrim($word, '.,;:!?'));
@@ -262,7 +271,7 @@ class ResolveItemLinks
             }
         }
 
-        preg_match_all('#(?<!\w)(?:https?://)\S+#i', $value, $addresses);
+        preg_match_all('#(?<![A-Za-z0-9_])(?i:https?://)[^'.self::WHITESPACE.']+#u', $value, $addresses);
 
         foreach ($addresses[0] as $address) {
             $ulid = self::itemUlid(self::trimAddress($address));

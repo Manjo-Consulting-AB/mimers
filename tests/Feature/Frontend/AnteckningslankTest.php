@@ -139,6 +139,40 @@ it('flyttar markeringen med pilarna, väljer med Enter och stänger med Esc', fu
 });
 
 /*
+ * Esc som stänger listan gör inget annat (ADR-0117 § 7): trycket får inte
+ * bubbla till ett omslag som InlineCreate och stänga formuläret. Med stängd
+ * lista rör composablen inte trycket.
+ */
+it('hindrar Esc som stänger listan från att bubbla vidare', function () {
+    $sokvag = json_encode(resource_path('js/composables/useItemLinkInput.js'), JSON_UNESCAPED_SLASHES);
+    $kod = <<<JS
+        const { pathToFileURL } = await import('node:url');
+        const m = await import(pathToFileURL({$sokvag}).href);
+        const field = { value: { value: '[[mo', selectionStart: 4 } };
+        const lista = m.useItemLinkInput({ field });
+        const tryck = () => {
+            const anrop = [];
+            lista.onFieldKeydown({
+                key: 'Escape',
+                preventDefault: () => anrop.push('preventDefault'),
+                stopPropagation: () => anrop.push('stopPropagation'),
+            });
+            return anrop;
+        };
+        lista.refreshSuggestions();
+        console.log(JSON.stringify([tryck(), tryck()]));
+        JS;
+
+    $rader = [];
+    $status = 0;
+
+    exec('node --input-type=module -e '.escapeshellarg($kod).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader))
+        ->and(json_decode(implode("\n", $rader), true))->toBe([['preventDefault', 'stopPropagation'], []]);
+});
+
+/*
  * Klart när: listan stängs när `]]` skrivs, när `[[` raderas, när markören
  * flyttas ut ur sökordet eller när fältet lämnas.
  *
