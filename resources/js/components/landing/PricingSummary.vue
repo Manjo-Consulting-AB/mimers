@@ -1,0 +1,112 @@
+<script setup>
+import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import { formatByteSize } from '../attachmentPresentation.js';
+import { useFormat } from '../../composables/useFormat.js';
+import { useTranslations } from '../../composables/useTranslations.js';
+
+/*
+ * Planöversikten på startsidan, se [[ADR-0119 Startsidan och prissidan]] § 2,
+ * § 7 och § 8 samt docs/Design/Landningssida.md § 2 (sektion 09).
+ *
+ * **Ingen siffra och ingen gräns bor här.** Planerna kommer som prop från
+ * `App\Support\Plan\PlanSummary`, samma klass som `/pricing` använder, och
+ * priserna formateras med `formatAmount` ([[ADR-0114 Format för tal och
+ * datum]]) och bytena med `formatByteSize`, samma funktion som prissidan.
+ *
+ * **Startsidan informerar, `/pricing` säljer** (§ 2). Korten har ingen
+ * köpknapp; den enda vägen vidare är *See plans and pricing* till `/pricing`.
+ *
+ * **Grundarpriset står bredvid listpriset**, aldrig i stället för det, och
+ * bara när `config('pricing.show_founder_price')` gett proppen ett belopp
+ * (§ 8). Förklaringen är prissidans egen nyckel — samma beslut, samma mening.
+ */
+const props = defineProps({
+    /*
+     * `{code, name, price, founder_price, limits}` i visningsordning, där
+     * `price` och `founder_price` är `{amount, currency}` i minsta enhet och
+     * `limits` bär gränserna; `null` är obegränsat.
+     */
+    plans: { type: Array, required: true },
+});
+
+const { t } = useTranslations();
+const { formatAmount } = useFormat();
+
+const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
+
+/* Gratisplanen säger Free, inte 0. */
+function priceLabel(price) {
+    return price.amount === 0 ? t('pricing.free_price') : formatAmount(price.amount, price.currency);
+}
+
+/* Utrymmet, och de övriga talen, med `null` som obegränsat. */
+function limitLabel(value, format = String) {
+    return value === null ? t('pricing.unlimited') : format(value);
+}
+
+function storageLabel(plan) {
+    return limitLabel(plan.limits.storage_bytes, formatByteSize);
+}
+
+function containersLabel(plan) {
+    return limitLabel(plan.limits.containers);
+}
+</script>
+
+<template>
+    <div>
+        <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.pricing.heading') }}</h2>
+        <p class="mt-3 text-ink-muted">{{ t('landing.pricing.body') }}</p>
+
+        <div class="mt-8 grid gap-6 md:grid-cols-3">
+            <article
+                v-for="plan in props.plans"
+                :key="plan.code"
+                class="flex flex-col rounded-card border border-border bg-surface p-6"
+            >
+                <h3 class="text-xl font-semibold text-ink">{{ plan.name }}</h3>
+
+                <p class="mt-2">
+                    <span class="text-3xl font-semibold text-ink">{{ priceLabel(plan.price) }}</span>
+                    <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
+                </p>
+
+                <p v-if="plan.founder_price" class="mt-1 text-body text-ink-muted">
+                    {{ t('pricing.rows.founder_price') }}: {{ priceLabel(plan.founder_price) }}
+                </p>
+
+                <dl class="mt-4 flex flex-col gap-2 text-body">
+                    <div class="flex justify-between gap-4">
+                        <dt class="text-ink-muted">{{ t('pricing.rows.storage_bytes') }}</dt>
+                        <dd class="text-ink">{{ storageLabel(plan) }}</dd>
+                    </div>
+
+                    <div class="flex justify-between gap-4">
+                        <dt class="text-ink-muted">{{ t('pricing.rows.containers') }}</dt>
+                        <dd class="text-ink">{{ containersLabel(plan) }}</dd>
+                    </div>
+
+                    <div class="flex justify-between gap-4">
+                        <dt class="text-ink-muted">{{ t('pricing.rows.ai_assistants') }}</dt>
+                        <dd class="text-ink">
+                            {{ plan.limits.ai_assistants ? t('pricing.included') : t('pricing.not_included') }}
+                        </dd>
+                    </div>
+                </dl>
+            </article>
+        </div>
+
+        <p v-if="hasFounderPrice" class="mt-4 text-sm text-ink-muted">{{ t('pricing.founder_explanation') }}</p>
+        <p class="mt-2 text-sm text-ink-muted">{{ t('pricing.vat') }}</p>
+
+        <p class="mt-6">
+            <Link
+                href="/pricing"
+                class="inline-flex min-h-11 items-center font-medium text-success hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            >
+                {{ t('landing.pricing.see_plans') }}
+            </Link>
+        </p>
+    </div>
+</template>

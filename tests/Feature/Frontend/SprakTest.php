@@ -1557,6 +1557,13 @@ it('hämtar raderingsformulärets strängar ur ui.php', function () {
  * `container.kind.*` är datamodellens namn och ingen mening användaren möts
  * av. Ett tomt tillstånd som ber om en båt är felet ADR-0033 § Beslut finns
  * för att förhindra, och det är svårast att upptäcka i efterhand.
+ *
+ * **Startsidan är ett namngivet undantag** (`landing.*`). Designbriefen för
+ * landningssidan (§ 2, mergad i #2130 och #2131) listar *Home*, *Vehicles*,
+ * *Boat*, *Summer house*, *Projects* och *Something else* som sidans
+ * användningsområden, och [[ADR-0119 Startsidan och prissidan]] § 2 säger att
+ * copyn är briefens ordagrant. Undantaget gäller bara `landing.*`; övriga
+ * icke-`container.kind`-nycklar prövas som förut.
  */
 it('beskriver produkten generiskt, utan fordon i copyn', function () {
     $ui = sprakLov(sprakFil('en'));
@@ -1565,6 +1572,10 @@ it('beskriver produkten generiskt, utan fordon i copyn', function () {
 
     foreach ($ui as $nyckel => $varde) {
         if (preg_match('/\b(boat|car|caravan|vessel|vehicle)\b/i', $varde) !== 1) {
+            continue;
+        }
+
+        if (str_starts_with($nyckel, 'landing.')) {
             continue;
         }
 

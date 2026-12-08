@@ -1,59 +1,342 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import AppLayout from '../layouts/AppLayout.vue';
+import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
+import UiIcon from '../components/UiIcon.vue';
+import LandingImage from '../components/landing/LandingImage.vue';
+import PricingSummary from '../components/landing/PricingSummary.vue';
+import UseCases from '../components/landing/UseCases.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
-
 /*
- * Startsidan, se issue 51 § Beslut 11 och issue 53a § Beslut 3. Komponent-
- * namnet `Welcome` och rutten `/` ligger fast — tests/Feature/SkeletonTest.php
- * assertar båda.
+ * Startsidan, `/` — M131 · issue #2135, [[ADR-0119 Startsidan och prissidan]]
+ * § 2–9 och docs/Design/Landningssida.md.
  *
- * Sidan är publik och renderas för både en gäst och en inloggad användare;
- * den byter bara mål. Att skicka en inloggad vidare från /register eller
- * /login är `guest`-middlewarens jobb, inte den här sidans.
+ * **En gäst möter sidan; en inloggad skickas vidare** av rutten i
+ * routes/web.php (§ 9). Sidan ritas därför aldrig i AppLayout — den bär sin
+ * egen meny och sidfot enligt briefen § 3 — och `Welcome`-namnet och `/` står
+ * kvar för alla som länkar hit.
  *
- * Gästen får tre vägar in — lösenord, registrering och magic link — och inget
- * mer. Ingen inbäddad inloggningsform: en andra plats som postar till /login
- * är en andra plats där fältnamn och fel kan glida isär, se issue 53a
- * § Beslut 3.
+ * **Sektionerna är briefens tio, i briefens ordning.** `data-section` märker
+ * dem så att ordningen går att pröva utan en webbläsare
+ * (tests/Feature/Landing/LandingPageTest.php). Sektion 01–04, 06–10 ligger
+ * här; 02 och 09 är egna komponenter under components/landing/.
+ *
+ * **Ingen text och inget belopp bor i filen.** All copy kommer ur
+ * `landing.*` i lang/en/ui.php, och planerna kommer som prop från
+ * `App\Support\Plan\PlanSummary` (§ 7). Grundarpriset följer
+ * `config('pricing.show_founder_price')` i samma klass (§ 8).
+ *
+ * **Bilderna är platshållare i samma format** tills Tony levererat dem (§ 7).
+ * Se `LandingImage.vue` och public/images/landing/.
+ *
+ * **CTA:erna** (§ 6): *Get started for free* går till registreringen, *See how
+ * it works* rullar till produktsektionen via ankaret `#product`.
+ *
+ * **Tillgänglighet** (§ 8): meny, sidfot och ankare är länkar, knapparna i
+ * användningsområdena är `<button>` med `aria-expanded`, och rörelsen är
+ * avstängbar via `motion-reduce`.
  */
+const props = defineProps({
+    /*
+     * Planerna i visningsordning, byggda av `App\Support\Plan\PlanSummary`:
+     * `{code, name, price, founder_price, limits}`.
+     */
+    plans: { type: Array, required: true },
+});
+
 const { t } = useTranslations();
-const user = computed(() => usePage().props.auth.user);
+
+/* Förtroendepunkterna i briefens ordning (§ 2, sektion 08). */
+const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissions'];
 </script>
 
 <template>
-    <Head :title="t('common.brand')" />
+    <Head :title="t('landing.meta.title')" />
 
-    <div class="py-12 text-center">
-        <h1 class="text-3xl font-semibold"><BrandMark /></h1>
-        <p class="mt-3 text-slate-600">{{ t('common.tagline') }}</p>
-
-        <Link
-            v-if="user"
-            href="/dashboard"
-            class="mt-8 inline-flex min-h-11 items-center rounded bg-blue-700 px-4 font-medium text-white"
-        >
-            {{ t('common.to_dashboard') }}
-        </Link>
-
-        <template v-else>
-            <Link
-                href="/login"
-                class="mt-8 inline-flex min-h-11 items-center rounded bg-blue-700 px-4 font-medium text-white"
-            >
-                {{ t('nav.login') }}
-            </Link>
-
-            <div class="mt-6 flex flex-col items-center gap-2 text-sm">
-                <Link href="/register" class="inline-flex min-h-11 items-center text-blue-700 hover:underline">{{ t('auth.register.link') }}</Link>
-                <Link href="/login/magic-link" class="inline-flex min-h-11 items-center text-blue-700 hover:underline">
-                    {{ t('auth.magic_link.link') }}
+    <div class="landing-page min-h-full bg-surface-muted text-ink">
+        <!--
+            Menyn, briefen § 3: Use cases, Product, Security, Pricing, Log in
+            och Get started. De två första rullar till sina sektioner; de
+            övriga är riktiga sidor.
+        -->
+        <header class="border-b border-border bg-surface">
+            <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                <Link href="/" class="inline-flex min-h-11 items-center text-lg font-semibold text-ink">
+                    <BrandMark />
                 </Link>
+
+                <nav :aria-label="t('landing.nav.label')" class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <a href="#use-cases" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                        {{ t('landing.nav.use_cases') }}
+                    </a>
+                    <a href="#product" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                        {{ t('landing.nav.product') }}
+                    </a>
+                    <Link href="/security" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                        {{ t('landing.nav.security') }}
+                    </Link>
+                    <Link href="/pricing" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                        {{ t('landing.nav.pricing') }}
+                    </Link>
+                </nav>
+
+                <div class="ml-auto flex flex-wrap items-center gap-x-4">
+                    <Link href="/login" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                        {{ t('landing.nav.login') }}
+                    </Link>
+                    <Link
+                        href="/register"
+                        class="inline-flex min-h-11 items-center justify-center rounded-control bg-success px-4 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    >
+                        {{ t('landing.nav.get_started') }}
+                    </Link>
+                </div>
             </div>
-        </template>
+        </header>
+
+        <main>
+            <!-- 01 – Hero -->
+            <section data-section="hero" class="border-b border-border bg-surface">
+                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
+                    <div>
+                        <p class="text-meta font-semibold uppercase tracking-widest text-success">
+                            {{ t('landing.hero.eyebrow') }}
+                        </p>
+
+                        <h1 class="mt-4 font-serif text-4xl leading-tight text-ink md:text-5xl">
+                            {{ t('landing.hero.heading') }}
+                        </h1>
+
+                        <!-- H2:an bär nästan lika mycket tyngd som H1 (§ 1). -->
+                        <h2 class="mt-5 font-serif text-2xl leading-snug text-ink md:text-3xl">
+                            {{ t('landing.hero.subheading') }}
+                        </h2>
+
+                        <p class="mt-5 max-w-xl text-ink-muted">{{ t('landing.hero.body') }}</p>
+
+                        <div class="mt-8 flex flex-wrap items-center gap-4">
+                            <Link
+                                href="/register"
+                                class="inline-flex min-h-11 items-center justify-center rounded-control bg-success px-5 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                            >
+                                {{ t('landing.hero.primary_cta') }}
+                            </Link>
+
+                            <a
+                                href="#product"
+                                class="inline-flex min-h-11 items-center justify-center rounded-control border border-border bg-surface px-5 font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                            >
+                                {{ t('landing.hero.secondary_cta') }}
+                            </a>
+                        </div>
+                    </div>
+
+                    <LandingImage
+                        name="hero"
+                        :alt="t('landing.images.hero')"
+                        :width="1600"
+                        :height="900"
+                        eager
+                    />
+                </div>
+            </section>
+
+            <!-- 02 – Use cases -->
+            <section id="use-cases" data-section="use-cases" class="scroll-mt-20">
+                <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-20">
+                    <UseCases />
+                </div>
+            </section>
+
+            <!-- 03 – Reminders and time -->
+            <section data-section="reminders" class="border-y border-border bg-surface">
+                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-20">
+                    <div>
+                        <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.reminders.heading') }}</h2>
+                        <p class="mt-3 text-ink-muted">{{ t('landing.reminders.body') }}</p>
+                    </div>
+
+                    <LandingImage
+                        name="reminders"
+                        :alt="t('landing.images.reminders')"
+                        :width="1600"
+                        :height="1000"
+                    />
+                </div>
+            </section>
+
+            <!-- 04 – Product overview -->
+            <section id="product" data-section="product" class="scroll-mt-20">
+                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-20">
+                    <LandingImage
+                        name="product"
+                        :alt="t('landing.images.product')"
+                        :width="1600"
+                        :height="1000"
+                    />
+
+                    <div>
+                        <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.product.heading') }}</h2>
+                        <p class="mt-3 text-ink-muted">{{ t('landing.product.body') }}</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 05 – Sharing and permissions: text till vänster. -->
+            <section data-section="sharing" class="border-y border-border bg-surface">
+                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-20">
+                    <div>
+                        <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.sharing.heading') }}</h2>
+                        <p class="mt-3 text-ink-muted">{{ t('landing.sharing.body') }}</p>
+                    </div>
+
+                    <LandingImage
+                        name="sharing"
+                        :alt="t('landing.images.sharing')"
+                        :width="1600"
+                        :height="1000"
+                    />
+                </div>
+            </section>
+
+            <!-- 06 – Ownership transfer: bild till vänster, så att 05 och 06 byter sida. -->
+            <section data-section="ownership">
+                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-20">
+                    <LandingImage
+                        name="ownership"
+                        :alt="t('landing.images.ownership')"
+                        :width="1600"
+                        :height="1000"
+                    />
+
+                    <div>
+                        <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.ownership.heading') }}</h2>
+                        <p class="mt-3 text-ink-muted">{{ t('landing.ownership.body') }}</p>
+
+                        <!--
+                            Kroken och fotnoten är beslutade (Tony 2026-12-06)
+                            och får inte kortas bort; villkoren är ordagrant de
+                            i [[ADR-0093 Ägarbytets bonus till nya kunder]].
+                        -->
+                        <div class="mt-6 rounded-card border border-success bg-success-soft p-4">
+                            <p class="font-semibold text-ink">{{ t('landing.ownership.hook') }}</p>
+                            <p class="mt-2 text-sm text-ink-muted">{{ t('landing.ownership.footnote') }}</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 07 – AI assistants and agents -->
+            <section data-section="ai" class="border-y border-border bg-surface">
+                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-20">
+                    <div>
+                        <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.ai.heading') }}</h2>
+                        <p class="mt-3 text-ink-muted">{{ t('landing.ai.body') }}</p>
+                        <p class="mt-3 text-sm text-ink-muted">{{ t('landing.ai.supporting') }}</p>
+
+                        <!-- Mikrotexten: bara Pro och Pro+, aldrig Free (§ 3). -->
+                        <p class="mt-4 inline-flex rounded-pill bg-accent-soft px-3 py-1 text-meta font-medium text-accent">
+                            {{ t('landing.ai.included') }}
+                        </p>
+                    </div>
+
+                    <LandingImage
+                        name="ai"
+                        :alt="t('landing.images.ai')"
+                        :width="1600"
+                        :height="1000"
+                    />
+                </div>
+            </section>
+
+            <!-- 08 – Trust, privacy and control -->
+            <section data-section="trust">
+                <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-20">
+                    <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.trust.heading') }}</h2>
+                    <p class="mt-3 max-w-3xl text-ink-muted">{{ t('landing.trust.body') }}</p>
+
+                    <ul class="mt-8 grid gap-3 sm:grid-cols-2">
+                        <li
+                            v-for="point in TRUST_POINTS"
+                            :key="point"
+                            class="flex items-start gap-2 text-body text-ink"
+                        >
+                            <span class="mt-0.5 text-success"><UiIcon name="check" :size="16" /></span>
+                            {{ t(`landing.trust.points.${point}`) }}
+                        </li>
+                    </ul>
+
+                    <p class="mt-6 flex flex-wrap gap-x-4 text-body">
+                        <Link href="/security" class="inline-flex min-h-11 items-center text-success hover:underline">
+                            {{ t('landing.trust.links.security') }}
+                        </Link>
+                        <Link href="/privacy" class="inline-flex min-h-11 items-center text-success hover:underline">
+                            {{ t('landing.trust.links.privacy') }}
+                        </Link>
+                        <Link href="/subprocessors" class="inline-flex min-h-11 items-center text-success hover:underline">
+                            {{ t('landing.trust.links.subprocessors') }}
+                        </Link>
+                    </p>
+                </div>
+            </section>
+
+            <!-- 09 – Pricing -->
+            <section data-section="pricing" class="border-y border-border bg-surface">
+                <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-20">
+                    <PricingSummary :plans="props.plans" />
+                </div>
+            </section>
+
+            <!-- 10 – Final CTA -->
+            <section data-section="final-cta" class="bg-success-soft">
+                <div class="mx-auto w-full max-w-4xl px-4 py-16 text-center md:py-20">
+                    <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.final.heading') }}</h2>
+                    <p class="mx-auto mt-3 max-w-2xl text-ink-muted">{{ t('landing.final.body') }}</p>
+
+                    <Link
+                        href="/register"
+                        class="mt-8 inline-flex min-h-11 items-center justify-center rounded-control bg-success px-5 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    >
+                        {{ t('landing.final.cta') }}
+                    </Link>
+                </div>
+            </section>
+        </main>
+
+        <!--
+            Sidfoten, briefen § 2 och § 4: de juridiska sidorna, integriteten,
+            underbiträdena, kontakten och prissidan.
+        -->
+        <footer class="border-t border-border bg-surface">
+            <nav
+                :aria-label="t('landing.footer.label')"
+                class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 px-4 py-4 text-body"
+            >
+                <Link href="/about" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                    {{ t('landing.footer.about') }}
+                </Link>
+                <Link href="/security" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                    {{ t('landing.footer.security') }}
+                </Link>
+                <Link href="/privacy" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                    {{ t('landing.footer.privacy') }}
+                </Link>
+                <Link href="/terms" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                    {{ t('landing.footer.terms') }}
+                </Link>
+                <Link href="/refund-policy" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                    {{ t('landing.footer.refund') }}
+                </Link>
+                <Link href="/subprocessors" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                    {{ t('landing.footer.subprocessors') }}
+                </Link>
+                <Link href="/contact" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                    {{ t('landing.footer.contact') }}
+                </Link>
+                <Link href="/pricing" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                    {{ t('landing.footer.pricing') }}
+                </Link>
+            </nav>
+        </footer>
     </div>
 </template>

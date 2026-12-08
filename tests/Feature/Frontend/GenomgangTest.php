@@ -449,6 +449,19 @@ it('skrollar ingen sida i sidled', function () {
             continue;
         }
 
+        // **Användningsområdena på startsidan är det andra namngivna
+        // undantaget**, och det är ett beslut i issuen och inte ett kryphål:
+        // M131 · issue #2135 § 8 och docs/Design/Landningssida.md § 8 säger
+        // att valen ska vara horisontellt skrollbara chips på mobilen. Samma
+        // halvor som flikraden prövas — skroll under `md:`, radbrytning över.
+        if ($sokvag === 'components/landing/UseCases.vue') {
+            expect($kod)->toMatch('/overflow-x-auto/', 'användningsområdena skrollar inte i sidled under md:')
+                ->and($kod)->toMatch('/md:overflow-x-visible/', 'användningsområdena slutar inte skrolla över md:')
+                ->and($kod)->toMatch('/md:flex-wrap/', 'användningsområdena bryter inte rader över md:');
+
+            continue;
+        }
+
         // En sida som skrollar i sidled är det enklaste provet på att den inte
         // fungerar i en hand. Ett `<code>`-block som skrollade internt är
         // samma fel i miniatyr: det radbryts i stället (`break-all`).

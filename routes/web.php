@@ -102,6 +102,7 @@ use App\Support\Auth\BindsPasswordChangeThrottleToUser;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Files\FileOrigin;
 use App\Support\InfoPage;
+use App\Support\Plan\PlanSummary;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -368,26 +369,31 @@ Route::delete('/settings/overview-panels', [OverviewPanelController::class, 'des
     ->name('settings.overview-panels.destroy');
 
 /*
- * Issue 1244 · Tonys beslut 2026-11-14 — startsidan skickar besökaren vidare
- * i stället för att rendera `Welcome`.
+ * M131 · issue #2135: startsidan, `/` — [[ADR-0119 Startsidan och prissidan]]
+ * § 2, § 7 och § 9.
  *
- * **Omdirigeringen är TILLFÄLLIG och svarar 302, aldrig 301.** Det finns
- * ännu ingen landningssida, och en 301 cachas av webbläsarna: när sidan
- * kommer ska adressen kunna tas över utan att besökare sitter kvar på en
- * cachad omdirigering. Docblocket är hela skälet till att rutten har en.
- *
- * **En gäst skickas till /login och en inloggad direkt till /dashboard.**
- * Den inloggade går inte via /login, som `guest`-middlewaren ändå hade
- * skickat vidare henne ifrån — ett hopp i onödan.
+ * **En gäst får `Welcome`, en inloggad skickas till dashboarden.** Den
+ * inloggade går inte via `/login`, som `guest`-middlewaren ändå hade skickat
+ * vidare henne ifrån — ett hopp i onödan. Omdirigeringen svarar 302, aldrig
+ * 301: en cachad omdirigering hade hindrat sidan från att ta över adressen.
  *
  * **Ruttnamnet `welcome` står kvar.** `route('welcome')` används av
  * utloggningen, verifieringsmejlet, inbjudningarnas svar och
  * personraderingen, och en bokmärkt `/` ska fortsätta fungera.
  *
- * `resources/js/pages/Welcome.vue` lämnas orörd som förlaga för
- * landningssidan.
+ * **Planöversikten har samma källa som prissidan.** `PlanSummary` läser
+ * priserna och gränserna ur tabellen `plan`, så startsidan kan inte säga
+ * något annat än `/pricing` (§ 7). Ingen siffra skrivs i rutten eller i vyn.
  */
-Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'))->name('welcome');
+Route::get('/', function (PlanSummary $summary) {
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+
+    return Inertia::render('Welcome', [
+        'plans' => $summary->plans(),
+    ]);
+})->name('welcome');
 
 /*
  * Issue 202 · Informationssidorna — /about, /privacy, /terms, /subprocessors och
