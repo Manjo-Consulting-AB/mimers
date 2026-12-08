@@ -190,8 +190,13 @@ it('bär ägarbytets krok och fotnot och AI-sektionens mikrotext ordagrant', fun
 it('har menyns och sidfotens länkar', function () {
     $kod = landningsKod('pages/Welcome.vue');
 
+    $meny = (string) strstr($kod, '<header');
+    $meny = $meny === '' ? '' : (string) strstr($meny, '</header>', true);
+
+    expect($meny)->not->toBe('');
+
     foreach (['#use-cases', '#product', '/security', '/pricing', '/login', '/register'] as $mål) {
-        expect(str_contains($kod, 'href="'.$mål.'"'))->toBeTrue("menyn saknar {$mål}");
+        expect(str_contains($meny, 'href="'.$mål.'"'))->toBeTrue("menyn saknar {$mål}");
     }
 
     $sidfot = (string) strstr($kod, '<footer');

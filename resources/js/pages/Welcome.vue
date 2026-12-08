@@ -108,9 +108,9 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                         </h1>
 
                         <!-- H2:an bär nästan lika mycket tyngd som H1 (§ 1). -->
-                        <p class="mt-5 font-serif text-2xl leading-snug text-ink md:text-3xl">
+                        <h2 class="mt-5 font-serif text-2xl leading-snug text-ink md:text-3xl">
                             {{ t('landing.hero.subheading') }}
-                        </p>
+                        </h2>
 
                         <p class="mt-5 max-w-xl text-ink-muted">{{ t('landing.hero.body') }}</p>
 

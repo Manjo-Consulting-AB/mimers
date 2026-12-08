@@ -2999,7 +2999,7 @@ return [
      */
     'landing' => [
         'meta' => [
-            'title' => 'Mimers — A place for everything that matters',
+            'title' => 'A place for everything that matters',
         ],
 
         'nav' => [

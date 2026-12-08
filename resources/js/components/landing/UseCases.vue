@@ -51,7 +51,7 @@ function toggle(key) {
             `overflow-x-auto` är undantagen i GenomgangTest med den här filen
             och det här skälet — se provet *skrollar ingen sida i sidled*.
         -->
-        <div class="mt-6 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-x-visible">
+        <div class="mt-6 flex gap-2 overflow-x-auto p-1 md:flex-wrap md:overflow-x-visible">
             <button
                 v-for="useCase in USE_CASES"
                 :key="useCase.key"
