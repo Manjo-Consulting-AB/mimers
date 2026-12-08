@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import UiIcon from '../UiIcon.vue';
 import LandingImage from './LandingImage.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 
@@ -11,6 +12,15 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * nyckeln eller `null`; knapparna är riktiga `<button>`-element med
  * `aria-expanded` och `aria-controls`, så tangentbordet (Enter och blanksteg)
  * och skärmläsaren når dem utan en egen hanterare.
+ *
+ * **Knapparna är kort med ikonen ovanför etiketten**, efter förlagan
+ * `docs/Design/what-matters.png` och [[ADR-0057 Ikoner och typsnitt]] § 1.
+ * Varje kort bär sin roll i `icon`; `UiIcon` ritar den högst tillåtna
+ * storleken, 24 px, eftersom komponenten bara har 16, 20 och 24. Det valda
+ * kortet har samma `border-success` och `bg-success-soft` som pillret hade
+ * förut, men texten står kvar i `text-ink`. Pilen under det valda kortet är
+ * en roterad kvadrat med kortets fyllning och kant, `aria-hidden` och bara
+ * dekoration — den ritas i CSS och inte som `<svg>`, som `IkonerTest` fäller.
  *
  * **Mobilen visar dem som ett band som skrollar i sidled.** Bandet är samma
  * mönster som flikraden i `UiTabs` (issue 151): under `md:` skrollar det i
@@ -28,12 +38,12 @@ const { t } = useTranslations();
 const open = ref(null);
 
 const USE_CASES = [
-    { key: 'home', image: 'use-home' },
-    { key: 'vehicles', image: 'use-vehicles' },
-    { key: 'boat', image: 'use-boat' },
-    { key: 'summer_house', image: 'use-summer-house' },
-    { key: 'projects', image: 'use-projects' },
-    { key: 'something_else', image: 'use-projects', alt: 'use-something-else' },
+    { key: 'home', icon: 'landing-home', image: 'use-home' },
+    { key: 'vehicles', icon: 'landing-vehicles', image: 'use-vehicles' },
+    { key: 'boat', icon: 'landing-boat', image: 'use-boat' },
+    { key: 'summer_house', icon: 'landing-summer-house', image: 'use-summer-house' },
+    { key: 'projects', icon: 'landing-projects', image: 'use-projects' },
+    { key: 'something_else', icon: 'landing-something-else', image: 'use-projects', alt: 'use-something-else' },
 ];
 
 function toggle(key) {
@@ -50,19 +60,34 @@ function toggle(key) {
             Bandet: horisontellt under `md:` och radbrytande över det. Klassen
             `overflow-x-auto` är undantagen i GenomgangTest med den här filen
             och det här skälet — se provet *skrollar ingen sida i sidled*.
+            `pb-4` ger pilen under det valda kortet luft nog att inte klippas
+            av bandets `overflow-x-auto`.
         -->
-        <div class="mt-6 flex gap-2 overflow-x-auto p-1 md:flex-wrap md:overflow-x-visible">
+        <div class="mt-6 flex gap-2 overflow-x-auto px-1 pt-1 pb-4 md:flex-wrap md:overflow-x-visible">
             <button
                 v-for="useCase in USE_CASES"
                 :key="useCase.key"
                 type="button"
                 :aria-expanded="open === useCase.key"
                 :aria-controls="`use-case-panel-${useCase.key}`"
-                class="inline-flex min-h-11 shrink-0 items-center rounded-pill border px-4 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-reduce:transition-none"
-                :class="open === useCase.key ? 'border-success bg-success-soft text-success' : 'border-border bg-surface text-ink hover:bg-surface-sunken'"
+                class="relative flex min-h-11 shrink-0 flex-col items-center justify-center gap-1 rounded-card border px-3 py-3 text-body text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-reduce:transition-none md:grow md:basis-0"
+                :class="open === useCase.key ? 'border-success bg-success-soft' : 'border-border bg-surface hover:bg-surface-sunken'"
                 @click="toggle(useCase.key)"
             >
-                {{ t(`landing.use_cases.items.${useCase.key}.label`) }}
+                <UiIcon :name="useCase.icon" :size="24" />
+                <span class="font-semibold">{{ t(`landing.use_cases.items.${useCase.key}.label`) }}</span>
+
+                <!--
+                    Pilen: en roterad kvadrat vars mitt ligger på kortets
+                    underkant. De två nedre kanterna bär kantfärgen och
+                    fyllningen är kortets, så den ser ut som en del av det.
+                    Bara det valda kortet ritar den.
+                -->
+                <span
+                    v-if="open === useCase.key"
+                    aria-hidden="true"
+                    class="pointer-events-none absolute top-full left-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-r border-b border-success bg-success-soft"
+                ></span>
             </button>
         </div>
 

@@ -255,6 +255,83 @@ it('gör användningsområdena till knappar med aria-expanded', function () {
 });
 
 /*
+ * Klart när: `Varje område i USE_CASES har sin roll ur tabellen, och knappen
+ * ritar den med UiIcon ovanför etiketten` (M133 · issue 645 ·
+ * [[ADR-0057 Ikoner och typsnitt]] § 1). Rollerna ligger i `icon` bredvid
+ * `key` och `image`; att rollerna själva finns i den slutna listan prövas av
+ * tests/Feature/Frontend/IkonerTest.php.
+ */
+it('ger varje användningsområde sin ikonroll och ritar den med UiIcon', function () {
+    $kod = landningsKod('components/landing/UseCases.vue');
+
+    expect($kod)->toContain("import UiIcon from '../UiIcon.vue'")
+        ->toContain('<UiIcon :name="useCase.icon"');
+
+    $roller = [
+        'home' => 'landing-home',
+        'vehicles' => 'landing-vehicles',
+        'boat' => 'landing-boat',
+        'summer_house' => 'landing-summer-house',
+        'projects' => 'landing-projects',
+        'something_else' => 'landing-something-else',
+    ];
+
+    foreach ($roller as $område => $roll) {
+        expect($kod)->toMatch(
+            "/key:\s*'{$område}'[^}]*icon:\s*'{$roll}'/",
+            "{$område} bär inte rollen {$roll} bredvid key",
+        );
+    }
+});
+
+/*
+ * Klart när: `Det valda kortet har border-success och bg-success-soft,
+ * texten är text-ink i båda lägena, och pilen ritas bara för det valda
+ * kortet, med aria-hidden="true" och utan <svg>` (M133 · issue 645). Bandets
+ * skroll- och radbrytningsklasser prövas av GenomgangTest, som inte ändras.
+ */
+it('ritar korten med ikonen ovanför etiketten och en pil under det valda', function () {
+    $kod = landningsKod('components/landing/UseCases.vue');
+
+    // Knappen fångas först och läses sedan, som i GenomgangTest: ett mönster
+    // som letar inuti ett attributvärde ser inte förbi citattecknen, och
+    // `:class` bär båda lägenas klasser.
+    preg_match('/<button\b(?:"[^"]*"|\'[^\']*\'|[^>"\'])*?>/s', $kod, $träff);
+
+    $kortet = $träff[0] ?? '';
+
+    expect($kortet)->toMatch('/\brounded-card\b/')
+        ->toMatch('/\bborder-border\b/')
+        ->toMatch('/\bbg-surface\b/')
+        ->toMatch('/\bhover:bg-surface-sunken\b/')
+        ->toMatch('/\btext-ink\b/')
+        ->toMatch('/\bmin-h-11\b/')
+        ->toMatch('/\bmd:grow\b/')
+        ->toMatch('/\bmd:basis-0\b/');
+
+    // Etiketten står halvfet under ikonen, och bandet har luft under sig så
+    // att pilen inte klipps av `overflow-x-auto`.
+    expect($kod)->toContain('font-semibold');
+
+    expect($kod)->toContain('pb-4');
+
+    // Det valda kortet har samma toner som pillret hade, men ingen
+    // text-success: etiketten står kvar i text-ink.
+    expect($kortet)->toContain('border-success bg-success-soft');
+
+    expect($kod)->not->toContain('text-success');
+
+    // Pilen ritas bara för det valda kortet, som dekoration, med CSS — en
+    // roterad kvadrat, aldrig en handskriven <svg>.
+    expect($kod)->toMatch(
+        '/<span\s+v-if="open === useCase\.key"\s+aria-hidden="true"[^>]*rotate-45[^>]*>/s',
+        'pilen saknar v-if mot det valda kortet, aria-hidden eller rotate-45',
+    );
+
+    expect($kod)->not->toContain('<svg');
+});
+
+/*
  * Klart när: `Planöversikten … har inga köpknappar; *See plans and pricing*
  * leder till /pricing` (§ 2). Startsidan informerar, `/pricing` säljer.
  */

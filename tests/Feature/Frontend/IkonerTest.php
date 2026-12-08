@@ -105,6 +105,14 @@ function ikonRoller(): array
         // Växeln *Expand all* i strukturpanelen (issue 592 · [[ADR-0068
         // Itemets sida och skapandet]] § Tillägg 2026-12-02).
         'expand-all' => 'chevrons-up-down',
+        // Startsidans användningsområden (issue 645 ·
+        // [[ADR-0057 Ikoner och typsnitt]] § 1, Tony 2026-12-08).
+        'landing-home' => 'house',
+        'landing-vehicles' => 'car',
+        'landing-boat' => 'sailboat',
+        'landing-summer-house' => 'trees',
+        'landing-projects' => 'briefcase',
+        'landing-something-else' => 'heart',
     ];
 }
 
