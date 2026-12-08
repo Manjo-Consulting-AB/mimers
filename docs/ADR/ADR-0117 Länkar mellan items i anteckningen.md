@@ -1,6 +1,6 @@
 # ADR-0117 Länkar mellan items i anteckningen
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0066 Itemets anteckning]] · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0066 Itemets anteckning]] · Vidgad av [[ADR-0120 Länkar mellan items i fler fält]] · [[ADR-index]]
 
 Tonys feature request 2026-12-06, diskuterad samma dag. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
