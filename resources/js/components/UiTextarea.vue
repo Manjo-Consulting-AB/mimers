@@ -48,6 +48,7 @@ const {
     suggestions,
     suggestionOpen,
     suggestionIndex,
+    term,
     refreshSuggestions,
     closeSuggestions,
     chooseSuggestion,
@@ -88,6 +89,7 @@ onBeforeUnmount(dispose);
             v-if="suggestionOpen"
             :items="suggestions"
             :active-index="suggestionIndex"
+            :term="term"
             @activate="suggestionIndex = $event"
             @select="chooseSuggestion"
         />

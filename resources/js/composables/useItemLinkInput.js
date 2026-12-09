@@ -1,4 +1,5 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 
 /*
  * `[[`-listan i ett textfält — M127 · issue 627, utbruten i M134 · issue 2188
@@ -40,6 +41,15 @@ export function useItemLinkInput({ field, enabled = () => true, onInsert = () =>
     const suggestionOpen = ref(false);
     const suggestionIndex = ref(0);
     const linkRange = ref(null);
+
+    const page = usePage();
+
+    /*
+     * Sökordet som ligger i listan just nu, eller tomt när den är stängd.
+     * Klienten behöver det för att rita träffen i fetstil och för att välja
+     * uppmaningen när listan är tom ([[ADR-0122 Relevans i sökningen]] § 5).
+     */
+    const term = computed(() => linkRange.value?.term ?? '');
 
     let linkTimer = null;
     let linkRequest = 0;
@@ -105,8 +115,28 @@ export function useItemLinkInput({ field, enabled = () => true, onInsert = () =>
     async function loadSuggestions(term) {
         const request = ++linkRequest;
 
+        /*
+         * Sidans item och container följer med som frivilliga parametrar:
+         * itemet man skriver i utesluts ur listan, och items i containern man
+         * står i sorteras först inom samma rang (ADR-0122 § 5). Propsen läses
+         * när frågan ställs, så en sida som byter item mellan två frågor
+         * skickar det nya. Sidor utan dem skickar inget.
+         */
+        let url = `/items/lookup?q=${encodeURIComponent(term)}`;
+
+        const itemUlid = page.props?.item?.ulid;
+        const containerUlid = page.props?.container?.ulid;
+
+        if (itemUlid) {
+            url += `&item=${encodeURIComponent(itemUlid)}`;
+        }
+
+        if (containerUlid) {
+            url += `&container=${encodeURIComponent(containerUlid)}`;
+        }
+
         try {
-            const response = await fetch(`/items/lookup?q=${encodeURIComponent(term)}`, {
+            const response = await fetch(url, {
                 headers: { Accept: 'application/json' },
             });
 
@@ -257,6 +287,7 @@ export function useItemLinkInput({ field, enabled = () => true, onInsert = () =>
         suggestions,
         suggestionOpen,
         suggestionIndex,
+        term,
         linkRange,
         linkContext,
         refreshSuggestions,

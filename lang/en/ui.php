@@ -5019,11 +5019,14 @@ return [
             'try_again' => 'Try again',
             // The list that opens on `[[` in the note field — M127 · issue 627
             // · [[ADR-0117 Länkar mellan items i anteckningen]] § 7. `empty`
-            // is the answer when the query matches nothing; `list` is the
+            // is the answer when the query matches nothing; `hint` is the
+            // answer when the list just opened and there is no search word
+            // yet ([[ADR-0122 Relevans i sökningen]] § 5); `list` is the
             // listbox's accessible name, since the rows carry no heading.
             'link' => [
                 'list' => 'Link to an item',
                 'empty' => 'No items found',
+                'hint' => 'Type to search your items',
             ],
         ],
 
