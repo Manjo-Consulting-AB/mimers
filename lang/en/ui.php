@@ -3586,8 +3586,9 @@ return [
              * Desktopdesignen]] § 7.
              *
              * `tasks` is the panel's heading and not the tile's: the tile
-             * counts what is open (`todos` above), the panel lists what is
-             * coming. The word is the dashboard panel's own, and it is a
+             * counts what is open (`todos` above) while the panel shows
+             * overdue, today and undated tasks too. Both panels are called
+             * *Tasks* ([[ADR-0075 Tasks som listans namn]]), and it is a
              * second key rather than a shared one because the two pages are
              * two contexts — a sentence that changes on one of them must not
              * change on the other.
@@ -3612,7 +3613,7 @@ return [
              * `todo.empty.nothing` and `audit.history.empty` — rather than
              * saying the same thing in a third way.
              */
-            'tasks' => 'Upcoming tasks',
+            'tasks' => 'Tasks',
             // Issue 1782 · ADR-0102 § Riktning 6: the panel is named *Finances*
             // and shows the net under the total when the container has income.
             'costs' => 'Finances',
@@ -6404,7 +6405,7 @@ return [
 
         // The panel's own words, see issue 122.
         'tasks' => [
-            'heading' => 'Upcoming tasks',
+            'heading' => 'Tasks',
             'view_all' => 'View all',
         ],
 
