@@ -1,6 +1,6 @@
 # ADR-0117 Länkar mellan items i anteckningen
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0066 Itemets anteckning]] · Vidgad av [[ADR-0120 Länkar mellan items i fler fält]] · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0066 Itemets anteckning]] · Vidgad av [[ADR-0120 Länkar mellan items i fler fält]] · Ordningen ändrad av [[ADR-0122 Relevans i sökningen]] · [[ADR-index]]
 
 Tonys feature request 2026-12-06, diskuterad samma dag. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -60,3 +60,7 @@ Användaren skriver namnet och Mimers sparar id:t: det är så de flesta verktyg
 - `RenderItemNotes` tar läsaren som parameter. Itemets sida, svaret när anteckningen sparas och pärmen skickar den.
 - En ny rutt, `GET /items/lookup`, och listan i `ItemNotes.vue`.
 - Länkar till containrar och bilagor kan få samma form senare (`container:<ULID>`) men ingår inte.
+
+## Uppföljning 2026-12-09 — ordningen i listan
+
+Listan i § 7 sorteras efter relevans och har fått fyra tillägg: itemet man skriver i står inte med, items i samma container kommer först inom samma rang, de senast besökta itemen visas när sökordet är tomt, och träffen i namnet ritas i fetstil. Taket på åtta står kvar. Se [[ADR-0122 Relevans i sökningen]] § 5.
