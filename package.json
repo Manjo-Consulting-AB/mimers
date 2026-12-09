@@ -25,6 +25,6 @@
     "dependencies": {
         "@simplewebauthn/browser": "^14.0.0",
         "d3-force": "^3.0.1",
-        "lucide": "^1.87.0"
+        "lucide": "^1.88.0"
     }
 }
