@@ -107,6 +107,28 @@ function sokrelevansNamn(TestResponse $svar): array
 }
 
 /**
+ * Rangen för varje item, läst direkt ur `Item::relevanceSql()`.
+ *
+ * Proven som sorterar efter rang kan annars bli gröna på namnordningen
+ * allena; här läses talet som sorteringen faktiskt bygger på.
+ *
+ * @param  list<Item>  $items
+ * @return array<int, int> rang per item-id
+ */
+function sokrelevansRang(string $term, array $items): array
+{
+    [$sql, $bindningar] = Item::relevanceSql($term);
+
+    return Item::query()
+        ->whereIn('item.id', array_map(static fn (Item $item): int => $item->id, $items))
+        ->select('item.id')
+        ->selectRaw("($sql) as relevance", $bindningar)
+        ->pluck('relevance', 'id')
+        ->map(static fn (mixed $rang): int => (int) $rang)
+        ->all();
+}
+
+/**
  * Markören i samma base64url-form som SearchController::encodeCursor().
  *
  * @param  array<string, mixed>  $payload
@@ -172,22 +194,32 @@ it('låter två ord i namnet gå före ett ord i namnet och ett i beskrivningen'
  * mönster.
  */
 it('låter jokertecknen i sökordet betyda sig själva i rangen', function () {
-    [$konto, $anvandare, $headers] = sokrelevansKonto();
+    [$konto, $anvandare] = sokrelevansKonto();
     $container = sokrelevansParm($konto);
 
-    sokrelevansItem($container, 'Rabatt 100%', $anvandare);
-    sokrelevansItem($container, 'Rabatt 100% extra', $anvandare);
-    sokrelevansItem($container, 'Rabatt 1000', $anvandare);
-    sokrelevansItem($container, 'A!C', $anvandare);
+    $exakt = sokrelevansItem($container, 'Rabatt 100%', $anvandare);
+    $prefix = sokrelevansItem($container, 'Rabatt 100% extra', $anvandare);
+    $utanProcent = sokrelevansItem($container, 'Rabatt 1000', $anvandare);
+    $utrop = sokrelevansItem($container, 'A!C', $anvandare);
+    $understreck = sokrelevansItem($container, 'Abc', $anvandare, ['description' => 'Färg a_c']);
 
-    $svar = getJson('/api/items?'.http_build_query(['q' => 'rabatt 100%']), $headers)->assertOk();
+    $procentRang = sokrelevansRang('rabatt 100%', [$exakt, $prefix, $utanProcent]);
 
-    // 1000-träffen matchar inte alls: `%` söks som ett tecken. Hade `%` varit
-    // ett jokertecken i rang 0 hade "Rabatt 100% extra" också fått rang 0.
-    expect(sokrelevansApiNamn($svar))->toBe(['Rabatt 100%', 'Rabatt 100% extra']);
+    // `%` söks som ett tecken: 1000-träffen matchar inte alls, och
+    // prefix-träffen är rang 1. Hade `%` varit ett jokertecken i rangens
+    // mönster hade båda fallit in i rang 0.
+    expect($procentRang[$exakt->id])->toBe(0)
+        ->and($procentRang[$prefix->id])->toBe(1)
+        ->and($procentRang[$utanProcent->id])->toBe(5);
 
-    $utrop = getJson('/api/items?q='.urlencode('a!c'), $headers)->assertOk();
-    expect(sokrelevansApiNamn($utrop))->toBe(['A!C']);
+    // `!` är escapetecknet och betyder sig självt i sökordet: A!C är hela
+    // sökordet och får rang 0.
+    expect(sokrelevansRang('a!c', [$utrop])[$utrop->id])->toBe(0);
+
+    // `_` får inte matcha vilket tecken som helst: `Abc` har `a_c` bara i
+    // beskrivningen och ska ha rang 4. Oskyddat hade `name LIKE 'a_c'`
+    // träffat namnet och gett rang 0.
+    expect(sokrelevansRang('a_c', [$understreck])[$understreck->id])->toBe(4);
 });
 
 /*
@@ -231,37 +263,53 @@ it('sidindelar /search över flera rangnivåer utan att tappa eller upprepa en t
         sokrelevansItem($container, sprintf('Bil sak %02d', $nummer), $anvandare);
     }
 
+    // Rang 2, men namnen sorterar alfabetiskt FÖRE rang 0 och 1. Det gör
+    // markören beroende av rangen: en markör på bara (namn, id) hade hoppat
+    // över varje senare rad med ett tidigare namn.
     foreach (range(1, 30) as $nummer) {
-        sokrelevansItem($container, sprintf('Sak %02d bil', $nummer), $anvandare);
+        sokrelevansItem($container, sprintf('Alfa %02d bil', $nummer), $anvandare);
     }
+
+    // Rang 5, med namn på A: de sorterar före markörraden (rang 2), så
+    // sidbrytningen följs av en högre rang som bara `R > rank` räddar.
+    foreach (range(1, 5) as $nummer) {
+        sokrelevansItem($container, sprintf('Aaa anteckning %02d', $nummer), $anvandare, [
+            'notes' => 'Köpte bil i går',
+        ]);
+    }
+
+    $förväntad = array_merge(
+        ['Bil'],
+        array_map(fn (int $n): string => sprintf('Bil sak %02d', $n), range(1, 30)),
+        array_map(fn (int $n): string => sprintf('Alfa %02d bil', $n), range(1, 30)),
+        array_map(fn (int $n): string => sprintf('Aaa anteckning %02d', $n), range(1, 5)),
+    );
 
     $första = actingAs($anvandare)->get('/search?q=bil')->assertOk();
     $förstaProps = sokrelevansProps($första);
 
-    expect($förstaProps['total'])->toBe(61);
+    expect($förstaProps['total'])->toBe(66);
     expect($förstaProps['results'])->toHaveCount(50);
     expect($förstaProps['nextCursor'])->toBeString();
 
-    // Rang 0 först, sedan de 30 som börjar med hela ordet, därefter rang 2.
-    expect(sokrelevansNamn($första))->toBe(array_merge(
-        ['Bil'],
-        array_map(fn (int $n): string => sprintf('Bil sak %02d', $n), range(1, 30)),
-        array_map(fn (int $n): string => sprintf('Sak %02d bil', $n), range(1, 19)),
-    ));
+    // Första sidan slutar inne i rang 2, på 'Alfa 19 bil'.
+    expect(sokrelevansNamn($första))->toBe(array_slice($förväntad, 0, 50));
 
     $andra = actingAs($anvandare)
         ->get('/search?q=bil&cursor='.urlencode((string) $förstaProps['nextCursor']))
         ->assertOk();
     $andraProps = sokrelevansProps($andra);
 
-    expect($andraProps['results'])->toHaveCount(11);
+    expect($andraProps['results'])->toHaveCount(16);
     expect($andraProps['nextCursor'])->toBeNull();
 
     $alla = array_merge(sokrelevansNamn($första), sokrelevansNamn($andra));
 
-    expect($alla)->toHaveCount(61);
+    // Hela den sammanslagna listan är den förväntade ordningen — ingen
+    // träff tappas och ingen upprepas.
+    expect($alla)->toBe($förväntad);
     expect(array_values(array_unique($alla)))->toBe($alla);
-    expect($andraProps['total'])->toBe(61);
+    expect($andraProps['total'])->toBe(66);
 });
 
 /*
@@ -375,19 +423,23 @@ it('rangordnar containerns lista med sökord och låter en vald sortering gå f�
     $bil = sokrelevansItem($container, 'Bil', $anvandare);
     $batteri = sokrelevansItem($container, 'Bilbatteri', $anvandare);
     $röd = sokrelevansItem($container, 'Röd bil', $anvandare);
+    // Namnet sorterar först men rangen sist: `bil` finns bara i
+    // beskrivningen. Utan relevansordning hade 'Alfa' stått först.
+    $alfa = sokrelevansItem($container, 'Alfa', $anvandare, ['description' => 'Passar i bil']);
 
     sokrelevansVarde($bil, $vikt, null, '3');
     sokrelevansVarde($batteri, $vikt, null, '1');
     sokrelevansVarde($röd, $vikt, null, '2');
+    sokrelevansVarde($alfa, $vikt, null, '4');
 
     $utanSortering = getJson("/api/containers/{$container->ulid}/items?q=bil", $headers)->assertOk();
-    expect(sokrelevansApiNamn($utanSortering))->toBe(['Bil', 'Bilbatteri', 'Röd bil']);
+    expect(sokrelevansApiNamn($utanSortering))->toBe(['Bil', 'Bilbatteri', 'Röd bil', 'Alfa']);
 
     $medSortering = getJson(
         "/api/containers/{$container->ulid}/items?q=bil&sort={$vikt->ulid}&direction=asc",
         $headers,
     )->assertOk();
-    expect(sokrelevansApiNamn($medSortering))->toBe(['Bilbatteri', 'Röd bil', 'Bil']);
+    expect(sokrelevansApiNamn($medSortering))->toBe(['Bilbatteri', 'Röd bil', 'Bil', 'Alfa']);
 });
 
 /*

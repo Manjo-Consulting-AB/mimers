@@ -255,8 +255,6 @@ it('beskriver på engelska att sökningen inte böjer svenska ord', function () 
     $q = $verktyg['inputSchema']['properties']['q'];
 
     expect($q['description'])->toContain('Every word must match.');
-
-    expect($q['description'])->toContain('Every word must match.');
 });
 
 // ─── items_get ───────────────────────────────────────────────────────────────
