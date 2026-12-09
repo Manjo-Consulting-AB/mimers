@@ -1,6 +1,6 @@
 # ADR-0079 Övervakning
 
-**Status:** Antagen 2026-11-14 · Bygger vidare på [[ADR-0043 Tre loggar]] (mätningen) och [[ADR-0030 Miljövariabler ur GitHubs secrets]] · [[ADR-index]]
+**Status:** Antagen 2026-11-14 · Bygger vidare på [[ADR-0043 Tre loggar]] (mätningen) och [[ADR-0030 Miljövariabler ur GitHubs secrets]] · Tillägg 2026-12-09: nätverksfel utan svar · [[ADR-index]]
 
 Tonys beslut 2026-11-14 om hur vi får veta att något går sönder, att något har slutat köras och hur appen används. Kodarbetet ligger i M61: [[M61 Övervakning]] § 387–391.
 
@@ -54,3 +54,13 @@ Akuta larm (nytt fel, tillgänglighet, uteblivet hjärtslag) kommer från Sentry
 - Hemligheter per miljö: `SENTRY_LARAVEL_DSN`, `SENTRY_JS_DSN`, `SENTRY_ENVIRONMENT` och `OPS_EMAIL` (driftadressen för veckosammanställningen), plus `SENTRY_AUTH_TOKEN` för källkartor i bygget. De står i [[Pipeline]] § Miljöer och secrets i GitHub.
 - Fem kodissuer i [[M61 Övervakning]]: felrapporteringen från servern (387) och webbläsaren (388), hjärtslagen och köns vakt (389), prestandaloggen (390) och mätningen (391).
 - Utan DSN är Sentry avstängt, lokalt, i testerna och i CI.
+
+## Tillägg 2026-12-09 — nätverksfel utan svar
+
+*Tony 2026-12-09.* Ändrar § 1: ett anrop som aldrig fick något svar rapporteras inte.
+
+1. **Vad som avses.** Inertias `HttpNetworkError`: anropet fick inget HTTP-svar alls, till exempel för att nätet föll, datorn vaknade ur viloläge eller sidan lämnades mitt i anropet. Ett svar med felstatus är något annat och rapporteras som förut.
+2. **Varför.** MIMERS-JS-2 hade sex händelser hos fyra användare på tio dagar utan ett enda motsvarande fel på servern. Felet går inte att rätta hos oss, och när servern faktiskt är nere larmar tillgänglighetskollen mot `/up` (§ 2).
+3. **En lyssnare för hela appen** på `inertia:networkError` hanterar felet, så att det aldrig blir ett ohanterat undantag (*utformat av Claude*). Inget filter i Sentrys `beforeSend`: det tar bort symptomet men lämnar avvisningen ohanterad.
+4. **Användaren får veta.** När ett besök som användaren själv startat faller visas en rad: *Couldn't reach Mimers. Check your connection and try again.* En förhämtning som faller ger ingen rad, eftersom användaren inte bad om den (*utformat av Claude*).
+5. **Ett anrop som redan visar felet själv** returnerar `false` ur sin `onNetworkError`, så att det inte visas två gånger.
