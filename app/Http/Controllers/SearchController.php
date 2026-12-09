@@ -95,11 +95,12 @@ class SearchController extends Controller
      * längre når faller bort utan fel. Skrivningen sker bara när värdet
      * ändras.
      *
-     * **Sidorna** är 50 träffar, ordning `name` och sedan `id`, med en
-     * markör i samma form som papperskorgen (§ 4). `total` räknas över alla
+     * **Sidorna** är 50 träffar, ordning rang, `name` och sedan `id`, med en
+     * markör i samma form som papperskorgen men med rangen i nyckeln (§ 4,
+     * [[ADR-0122 Relevans i sökningen]] § 3–4). `total` räknas över alla
      * sidor och `containers[].count` med alla filter UTOM containerurvalet,
      * i en grupperad fråga (§ 6) — frågeantalet växer inte med antalet
-     * träffar eller containrar.
+     * träffar eller containrar. Räkningarna är oförändrade av rangordningen.
      *
      * **Kategori och taggar filtreras på namn** (§ 5): `tags[]` och
      * `category` bär användarens ord, inte ULID:er, och matchar i varje
@@ -247,16 +248,25 @@ class SearchController extends Controller
         $query = $searchAccessibleItems->query($user, $q, $effectiveContainerIds, $refine, $fieldFilters);
 
         // Totalen över alla sidor. Klonad så att `count()` inte lämnar kvar
-        // sina aggregatkolumner på sidfrågan.
+        // sina aggregatkolumner på sidfrågan. Rangen läggs på först efter
+        // det här, så att totalen räknas utan en kolumn den inte använder
+        // ([[ADR-0122 Relevans i sökningen]] § 4).
         $total = (clone $query)->count();
 
         $cursor = $this->decodeCursor($request->query('cursor'));
 
-        // 51 för att veta om det finns en sida till; 50 ritas.
+        // Rangen som kolumn bredvid `item.*`, så att markören kan bära den
+        // (§ 3–4). `select('item.*')` krävs när `selectRaw` lägger till en
+        // kolumn: annars hade modellerna hydrerats utan sina egna fält.
+        [$relevanceSql, $relevanceBindings] = Item::relevanceSql($q);
+
+        // 51 för att veta om det finns en sida till; 50 ritas. Ordningen är
+        // rang, namn, id — samma som markören pekar ut (§ 4).
         $items = $query
-            ->orderBy('item.name')
-            ->orderBy('item.id')
-            ->when($cursor !== null, fn (Builder $query) => $this->afterCursor($query, $cursor))
+            ->select('item.*')
+            ->selectRaw("($relevanceSql) as relevance", $relevanceBindings)
+            ->orderByRelevance($q)
+            ->when($cursor !== null, fn (Builder $query) => $this->afterCursor($query, $cursor, $q))
             ->limit(self::PER_PAGE + 1)
             ->get();
 
@@ -560,19 +570,32 @@ class SearchController extends Controller
     }
 
     /**
-     * Nästa sidas villkor: allt som sorterar efter `(name, id)` — samma
-     * andrasortering som `orderBy` i `index()`, så att en markör aldrig
-     * hoppar över eller upprepar en rad med ett delat namn.
+     * Nästa sidas villkor: allt som sorterar efter markörens
+     * `(rang, namn, id)` — samma ordning som `orderByRelevance()`, så att en
+     * markör aldrig hoppar över eller upprepar en rad
+     * ([[ADR-0122 Relevans i sökningen]] § 3–4).
+     *
+     * Rangen är ett uttryck och inte en kolumn: `WHERE` får inte läsa ett
+     * `SELECT`-alias i MariaDB, så uttrycket skrivs ut med sina bindningar
+     * vid varje förekomst. Med en gammal markör utan `rank` kommer vi aldrig
+     * hit — `decodeCursor()` ger då null och första sidan.
      *
      * @param  Builder<Item>  $query
-     * @param  array{name: string, id: int}  $cursor
+     * @param  array{rank: int, name: string, id: int}  $cursor
      */
-    private function afterCursor(Builder $query, array $cursor): void
+    private function afterCursor(Builder $query, array $cursor, string $q): void
     {
-        $query->where(function (Builder $query) use ($cursor): void {
-            $query->where('item.name', '>', $cursor['name'])
-                ->orWhere(function (Builder $query) use ($cursor): void {
-                    $query->where('item.name', '=', $cursor['name'])
+        [$relevanceSql, $relevanceBindings] = Item::relevanceSql($q);
+
+        $query->where(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings): void {
+            $query->whereRaw("($relevanceSql) > ?", [...$relevanceBindings, $cursor['rank']])
+                ->orWhere(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings): void {
+                    $query->whereRaw("($relevanceSql) = ?", [...$relevanceBindings, $cursor['rank']])
+                        ->where('item.name', '>', $cursor['name']);
+                })
+                ->orWhere(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings): void {
+                    $query->whereRaw("($relevanceSql) = ?", [...$relevanceBindings, $cursor['rank']])
+                        ->where('item.name', '=', $cursor['name'])
                         ->where('item.id', '>', $cursor['id']);
                 });
         });
@@ -580,13 +603,20 @@ class SearchController extends Controller
 
     /**
      * Markören — samma form som papperskorgen (ADR-0121 § 4): base64url av
-     * radens sorteringsnyckel. JSON bär namnet, som kan innehålla vilka
-     * tecken som helst.
+     * radens sorteringsnyckel. JSON bär rangen, namnet och id:t
+     * ([[ADR-0122 Relevans i sökningen]] § 4); namnet kan innehålla vilka
+     * tecken som helst och rangen är ett heltal 0–5.
      */
     private function encodeCursor(Item $item): string
     {
         $payload = (string) json_encode(
-            ['name' => $item->name, 'id' => (int) $item->getKey()],
+            [
+                // `getAttribute()`: `relevance` är ett alias ur `selectRaw`
+                // och ingen kolumn på App\Models\Item.
+                'rank' => (int) $item->getAttribute('relevance'),
+                'name' => $item->name,
+                'id' => (int) $item->getKey(),
+            ],
             JSON_UNESCAPED_UNICODE,
         );
 
@@ -595,9 +625,14 @@ class SearchController extends Controller
 
     /**
      * Markören ur querysträngen. En trasig markör ger null — första sidan —
-     * i stället för ett fel, som i ListAllTrash.
+     * i stället för ett fel, som i ListAllTrash
+     * ([[ADR-0121 Sökningens omfång och filter]] § 4).
      *
-     * @return array{name: string, id: int}|null
+     * `rank` krävs som ett heltal 0–5: en markör i den gamla formen
+     * `{name, id}` saknar rang och räknas som trasig, alltså första sidan
+     * ([[ADR-0122 Relevans i sökningen]] § 4).
+     *
+     * @return array{rank: int, name: string, id: int}|null
      */
     private function decodeCursor(mixed $cursor): ?array
     {
@@ -614,12 +649,15 @@ class SearchController extends Controller
         $payload = json_decode($decoded, true);
 
         if (! is_array($payload)
-            || ! isset($payload['name'], $payload['id'])
+            || ! isset($payload['rank'], $payload['name'], $payload['id'])
+            || ! is_int($payload['rank'])
+            || $payload['rank'] < 0
+            || $payload['rank'] > 5
             || ! is_string($payload['name'])
             || ! is_int($payload['id'])) {
             return null;
         }
 
-        return ['name' => $payload['name'], 'id' => $payload['id']];
+        return ['rank' => $payload['rank'], 'name' => $payload['name'], 'id' => $payload['id']];
     }
 }

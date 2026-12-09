@@ -247,7 +247,14 @@ it('beskriver på engelska att sökningen inte böjer svenska ord', function () 
 
     $verktyg = collect(mcpAnropa($token, 'tools/list', ['per_page' => 100])->json('result.tools'))->firstWhere('name', 'items_search');
 
-    expect($verktyg['description'])->toContain('does not inflect Swedish')->toContain('try other forms');
+    expect($verktyg['description'])->toContain('does not inflect Swedish')->toContain('try other forms')
+        // Issue 2239: orden måste alla matcha, och träffarna sorteras på relevans.
+        ->toContain('Every word in q must match')
+        ->toContain('ordered by relevance: name matches first, notes-only matches last');
+
+    $q = $verktyg['inputSchema']['properties']['q'];
+
+    expect($q['description'])->toContain('Every word must match.');
 });
 
 // ─── items_get ───────────────────────────────────────────────────────────────

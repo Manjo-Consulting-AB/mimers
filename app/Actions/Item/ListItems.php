@@ -18,7 +18,9 @@ use Illuminate\Support\Collection;
  * Kroppen är `App\Http\Controllers\Api\ItemController::index()`s, övertagen
  * oförändrad: omfångsupplösningen överst, tagguppslaget, kategorins ättlingar,
  * fritextgrenen när `q` finns och den raka Eloquent-grenen annars, allt med
- * `with(['category', 'createdByAccount', 'tags'])` och `orderBy('name')`.
+ * `with(['category', 'createdByAccount', 'tags'])`. Fritextgrenen sorteras på
+ * relevans när användaren inte valt ett fält
+ * ([[ADR-0122 Relevans i sökningen]] § 4); annars gäller `orderBy('name')`.
  * Filtren flyttade med redan nu, trots att webben inte använder dem förrän
  * issue 59a — att bryta ut halva metoden och komma tillbaka om två issues är
  * att göra samma riskabla flytt två gånger.
@@ -117,6 +119,14 @@ class ListItems
 
             $this->resolveFieldFilters->apply($query, $fieldFilters);
             $this->resolveFieldFilters->order($query, $sort);
+
+            // Med ett sökord och utan vald sortering följer listan rangen
+            // ([[ADR-0122 Relevans i sökningen]] § 3–4). Har användaren valt
+            // ett fält går den sorteringen före, och då är namnordningen som
+            // förut.
+            if ($sort === null) {
+                return $query->orderByRelevance($q)->get();
+            }
 
             return $query->orderBy('name')->get();
         }
