@@ -1,6 +1,6 @@
 # ADR-0118 Kom igång-centret
 
-**Status:** Antagen 2026-12-06 · Bygger vidare på [[ADR-0094 Hjälpcentret]], [[ADR-0079 Övervakning]] och [[ADR-0043 Tre loggar]] · Ersätter tipsytan från [[M19 Dashboarden]] § 128 · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger vidare på [[ADR-0094 Hjälpcentret]], [[ADR-0079 Övervakning]] och [[ADR-0043 Tre loggar]] · Ersätter tipsytan från [[M19 Dashboarden]] § 128 · [[ADR-index]] · Tillägg 2026-12-08: brickan i hjälten
 
 Tonys beslut 2026-12-06, efter ett designförslag om ett *Getting Started Center* och ett tekniskt förslag från Claude samma dag. Tony svarade ja på förslagets fyra frågor, med ett undantag: agentsteget visas som teaser på Free i stället för att döljas. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen. Allt annat är Tonys.
 
@@ -106,3 +106,17 @@ Tiden till första skapandet sparas inte. Den kan räknas ur `audit_log` (först
 - Personradering, registerutdrag och export behöver ingen ändring: `DeleteUser` och `CollectPersonData` hanterar redan `dismissed_tip`, och lägena räknas ur data som redan exporteras.
 - Räknarna i `usage_event_daily` saknar person, konto och IP och slås ihop under fem, som [[ADR-0079 Övervakning]] § 4. [[Registerförteckning]] får ingen ny rad.
 - Fyra kodissuer i [[M130 Kom igång-centret]].
+
+## Tillägg 2026-12-08 — brickan i hjälten
+
+*Tony 2026-12-08.* Ändrar § 8, punkten om dashboarden. Inget annat i beslutet ändras.
+
+Kortet stod sist i dashboardens högerkolumn och på mobilen sist på hela sidan. En ny användare, som behöver det mest, såg det därför minst. Det ersätts av en bricka i hjälten.
+
+1. **Brickan står sist i dashboardens sifferrad**, efter *Storage* ([[ADR-0090 Dashboardens hjälte]] § Tillägg 2026-11-24). Den är tillfällig, och står den sist flyttar sig inte de fasta brickorna när den försvinner (*utformat av Claude*). Under `md:` står den sist i blocket under bandet, efter lagringskortet. Bara dashboarden ritar den, inte de andra sidorna med `AppHero`.
+2. **Brickan har samma form som lagringskortet:** glaset i hjälten, rubriken *Getting started* med en pil, det rekommenderade stegets rubrik på en rad, raden *N of M steps done* och en tunn stapel för andelen klara steg (*utformat av Claude*).
+3. **Hela brickan är en länk till `/getting-started`.** Den har ingen knapp till stegets mål. Sidan börjar med rekommendationen och dess knapp, så omvägen kostar ett klick.
+4. **Brickan har inget kryss.** Den döljs och visas med knapparna på `/getting-started`, som i § 9. Raden i `dismissed_tip` och skrivningarna är oförändrade.
+5. **Brickan ritas i samma fall som kortet:** när servern skickar en rekommendation, alltså inte när den är dold och inte när allt är klart.
+
+Mätningen i § 10 är oförändrad. `getting_started.cta.{nyckel}` räknas fortfarande via `/getting-started/go/{nyckel}`, men klicken kommer nu bara från sidans knappar, så talen före och efter 2026-12-08 är inte jämförbara.
