@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Inbox\ResolveInbox;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\Item;
@@ -360,6 +361,88 @@ it('förladdar historikens länkar med ett konstant antal frågor', function () 
 
     $fragor = 0;
     actingAs($anvandare)->get($url)->assertOk();
+
+    expect($fragor)->toBe($medTre);
+});
+
+/*
+ * Klart när: antalet frågor växer inte med antalet inboxrader med länkar.
+ *
+ * `ScheduleResource` bär `item_links` för schemats anteckning, så `/inbox` —
+ * som löser upp radernas scheman bredvid raden i `scheduleFields()` — måste
+ * förladda kartan precis som historiken gör (ADR-0120 § 4). **Varje rad
+ * länkar till ett eget målitem i en egen container**, av samma skäl som i
+ * historikprovet: memon i `ResolveItemLinks` minns prövade ULID:er under
+ * begäran, så en gemensam mål-ULID hade gett ett konstant frågeantal också
+ * utan förladdningen.
+ */
+it('förladdar inboxens länkar med ett konstant antal frågor', function () {
+    [$konto, $anvandare] = kontoMedMedlem();
+    $inbox = app(ResolveInbox::class)->handle($anvandare);
+
+    /**
+     * Skapar en inboxuppgift per namn, med ett eget målitem i en egen
+     * container.
+     *
+     * @param  list<string>  $namn
+     * @return array<string, array{note: string, mal: Item}> schemats ULID → anteckning och mål
+     */
+    $skapa = function (array $namn) use ($konto, $anvandare, $inbox): array {
+        $rader = [];
+
+        foreach ($namn as $ett) {
+            $malContainer = Container::factory()->for($konto, 'account')->create();
+            $mal = uppgiftslankItem($malContainer, "Mål {$ett}", $anvandare);
+            $anteckning = "Se [Mål {$ett}](item:{$mal->ulid}).";
+
+            [$schema] = oppnaForekomst($inbox, [
+                'title' => "Fångst {$ett}",
+                'recurrence_type' => 'none',
+                'interval_unit' => null,
+                'interval_count' => null,
+                'anchor_date' => null,
+                'notes' => $anteckning,
+            ]);
+
+            $rader[$schema->ulid] = ['note' => $anteckning, 'mal' => $mal];
+        }
+
+        return $rader;
+    };
+
+    $forstaRader = $skapa(['Alfa', 'Beta', 'Gamma']);
+
+    // Som historikprovet: värm guarden och glöm scoped-memon mellan
+    // mätningarna, så jämförelsen mäter frågekostnaden och inte memon.
+    Carbon::setTestNow(now());
+    withoutVite();
+
+    actingAs($anvandare)->get('/inbox')->assertOk();
+    app()->forgetScopedInstances();
+
+    $fragor = 0;
+    DB::listen(function () use (&$fragor): void {
+        $fragor++;
+    });
+
+    $forsta = actingAs($anvandare)->get('/inbox')->assertOk();
+
+    // Fälten bär varje rads egen länk; annars mätte jämförelsen en väg som
+    // aldrig gjorde ett uppslag.
+    $falt = $forsta->viewData('page')['props']['scheduleFields'];
+
+    foreach ($forstaRader as $ulid => $rad) {
+        expect($falt[$ulid]['notes'])->toBe($rad['note'])
+            ->and($falt[$ulid]['item_links'])->toHaveKey($rad['mal']->ulid);
+    }
+
+    $medTre = $fragor;
+
+    $skapa(['Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta']);
+    app()->forgetScopedInstances();
+
+    $fragor = 0;
+    actingAs($anvandare)->get('/inbox')->assertOk();
 
     expect($fragor)->toBe($medTre);
 });

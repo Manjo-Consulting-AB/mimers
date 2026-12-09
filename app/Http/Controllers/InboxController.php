@@ -522,6 +522,12 @@ class InboxController extends Controller
             ->with('openOccurrence')
             ->get();
 
+        // Schemats anteckning bär itemlänkar (M134 · issue 650 · ADR-0120
+        // § 4). Alla rader slås upp i EN fråga innan de ritas; annars hade
+        // varje inboxuppgift med en egen länk kostat ett eget uppslag, och
+        // antalet frågor hade vuxit med antalet rader.
+        ScheduleResource::preloadItemLinks($schedules);
+
         $fields = [];
 
         foreach ($schedules as $schedule) {
