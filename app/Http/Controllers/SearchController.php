@@ -165,6 +165,11 @@ class SearchController extends Controller
         // även i utgångsläget, där filterkolumnen ritas men ingen fråga körs.
         $tagNames = $this->tagFilter($request->query('tags'));
         $categoryName = $this->categoryFilter($request->query('category'));
+        // Alternativen följer SIDANS urval, inte kolumnens omfång (§ 5:
+        // "omfånget och urvalet"): kryssar man i en container visar
+        // filterkolumnen bara namnen i den. Antalet per container nedan är
+        // det motsatta fallet — det räknas över hela omfånget — och de två
+        // mängderna skiljer sig därför med flit.
         $taxonomy = $resolveTaxonomyByName->options($effectiveContainerIds);
 
         if ($q === null) {
@@ -183,9 +188,21 @@ class SearchController extends Controller
 
         // Filtren läggs OVANPÅ åtkomsten, som `$fieldFilters`: de skickas in
         // i `query()` och appliceras efter åtkomstvillkoren, aldrig i stället
-        // för dem (§ 5 och konsekvenslistan). Samma slutning används för
-        // sidan, totalen och antalet per container.
+        // för dem (§ 5 och konsekvenslistan).
+        //
+        // Sid- och totalfrågan snittas med URVALET, så kategorinamnet löses
+        // där i urvalets containrar. Antalet per container räknas däremot
+        // med alla filter UTOM urvalet (§ 3) och går över hela omfånget —
+        // löses namnet bara i urvalet skulle en kategori i en icke-vald
+        // container saknas i id-listan och kolumnen visa 0 trots träffar.
+        // Därför en egen slutning över omfånget när ett urval är aktivt;
+        // annars är mängderna identiska och samma slutning återanvänds.
+        // Uppslaget är en fråga per lista, aldrig en per container.
         $refine = $resolveTaxonomyByName->refine($effectiveContainerIds, $tagNames, $categoryName);
+
+        $countsRefine = $selectionActive
+            ? $resolveTaxonomyByName->refine($scopeContainerIds, $tagNames, $categoryName)
+            : $refine;
 
         $query = $searchAccessibleItems->query($user, $q, $effectiveContainerIds, $refine, $fieldFilters);
 
@@ -213,10 +230,11 @@ class SearchController extends Controller
 
         // Antalet per container räknas med ALLA filter utom containerurvalet
         // (§ 6), över samma nådda mängd som listan — en grupperad fråga, inte
-        // en per container. Containrar utan träffar får 0; `null` betyder
-        // "ingen fråga körd".
+        // en per container. `$countsRefine` löser kategori- och taggnamnen
+        // över OMFÅNGET, till skillnad från sidans urval ovan. Containrar
+        // utan träffar får 0; `null` betyder "ingen fråga körd".
         $counts = $searchAccessibleItems
-            ->query($user, $q, $scopeContainerIds, $refine, $fieldFilters)
+            ->query($user, $q, $scopeContainerIds, $countsRefine, $fieldFilters)
             ->selectRaw('item.container_id as container_id, count(*) as aggregate')
             ->groupBy('item.container_id')
             ->pluck('aggregate', 'container_id')

@@ -416,6 +416,15 @@ it('låter antalet per container och totalen följa kategori- och taggfiltret', 
         'total' => 2,
         'kolumn' => ['Alfa' => 2, 'Beta' => 1, 'Gamma' => 0],
     ]);
+
+    // Samma sak för kategorinamnet: urvalet gäller sidan och totalen, men
+    // kolumnen räknar över hela omfånget. Kategorin *Motor* måste alltså
+    // lösas i BETA också — annars blir Beta 0 trots sin träff, eftersom
+    // urvalet bara löste *Motor* i Alfa.
+    expect($kolumn(['category' => 'Motor', 'container' => [$alfa->ulid]]))->toBe([
+        'total' => 2,
+        'kolumn' => ['Alfa' => 2, 'Beta' => 1, 'Gamma' => 0],
+    ]);
 });
 
 /*
