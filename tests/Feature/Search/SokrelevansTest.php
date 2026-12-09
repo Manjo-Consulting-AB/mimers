@@ -156,7 +156,9 @@ it('rangordnar träffarna i det globala API:et', function () {
     sokrelevansItem($container, 'Alfa', $anvandare, ['description' => 'Passar i bil']);
     $medFalt = sokrelevansItem($container, 'Beta', $anvandare);
     sokrelevansVarde($medFalt, $falt, 'Bil');
-    sokrelevansItem($container, 'Zeta', $anvandare, ['notes' => 'Köpte bil i går']);
+    // Anteckningsträffen heter 'Aaa' och sorterar först på namn, så provet
+    // faller om rang 5 inte står efter rang 4.
+    sokrelevansItem($container, 'Aaa', $anvandare, ['notes' => 'Köpte bil i går']);
 
     $svar = getJson('/api/items?q=bil', $headers)->assertOk();
 
@@ -167,7 +169,7 @@ it('rangordnar träffarna i det globala API:et', function () {
         'Mobilhållare',
         'Alfa',
         'Beta',
-        'Zeta',
+        'Aaa',
     ]);
 });
 
