@@ -803,7 +803,11 @@ function uploadImage(file, account, page) {
         },
         onError: (errors) => fail(errors.file ?? errors.account ?? null),
         onHttpException: () => fail(null),
-        onNetworkError: () => fail(null),
+        onNetworkError: () => {
+            fail(null);
+
+            return false;
+        },
         onFinish: () => {
             imageUploading.value = false;
         },

@@ -1,6 +1,8 @@
-import { createApp, h } from 'vue';
+import { createApp, Fragment, h } from 'vue';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import * as Sentry from '@sentry/vue';
+import ConnectionNotice from './components/ConnectionNotice.vue';
+import { useConnectionNotice } from './composables/useConnectionNotice.js';
 
 /*
  * `<html lang>` — se issue 68b § Beslut 9.
@@ -151,6 +153,58 @@ function initSentry(app, config) {
 
 const appName = import.meta.env.VITE_APP_NAME || 'Mimers';
 
+/*
+ * Nätverksfel utan svar — se issue 2232 och [[ADR-0079 Övervakning]]
+ * § Tillägg 2026-12-09.
+ *
+ * Ett besök som aldrig får något svar avvisas av Inertia när
+ * `inertia:networkError` inte stoppas, och avvisningen når Sentry som ett
+ * ohanterat undantag. Vi äger felet i stället: lyssnaren stoppar alltid
+ * händelsen, oavsett om Sentry initieras, och visar en rad bara när det som
+ * föll var ett besök och inte en förhämtning.
+ *
+ * Händelsen bär inte vilket besök den gäller, så det hålls reda på här:
+ * `inertia:start` sparar det pågående besöket om det inte är en förhämtning,
+ * och `inertia:finish` tömmer det om det är samma besök. Inertia 3.11 skickar
+ * `inertia:networkError` ur `catch` och `inertia:finish` ur `finally`, så ett
+ * besök som faller är fortfarande sparat när lyssnaren körs.
+ */
+let ongoingVisit = null;
+
+const { show: showConnectionNotice } = useConnectionNotice();
+
+document.addEventListener('inertia:start', (event) => {
+    const visit = event.detail.visit;
+
+    if (! visit.prefetch) {
+        ongoingVisit = visit;
+    }
+});
+
+document.addEventListener('inertia:finish', (event) => {
+    if (ongoingVisit === event.detail.visit) {
+        ongoingVisit = null;
+    }
+});
+
+document.addEventListener('inertia:networkError', (event) => {
+    event.preventDefault();
+
+    /*
+     * En fallen förhämtning städar sig inte själv när händelsen stoppas:
+     * `onPrefetchError` anropas bara när Inertia får skicka händelsen vidare,
+     * och förhämtningens löfte avgörs då aldrig. Posten ligger kvar i
+     * `inFlightRequests`, och nästa klick på samma länk väntar på ett löfte
+     * som aldrig slår in — ingen sidväxling, ens när nätet är tillbaka.
+     * `flushAll()` tömmer förhämtningarna så att klicket går ut på nytt.
+     */
+    router.flushAll();
+
+    if (ongoingVisit) {
+        showConnectionNotice();
+    }
+});
+
 createInertiaApp({
     title: (title) => (title ? `${title} — ${appName}` : appName),
 
@@ -191,7 +245,9 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         setDocumentLanguage(props.initialPage.props.locale);
 
-        const app = createApp({ render: () => h(App, props) });
+        const app = createApp({
+            render: () => h(Fragment, null, [h(App, props), h(ConnectionNotice)]),
+        });
 
         if (props.initialPage.props.sentry) {
             initSentry(app, props.initialPage.props.sentry);

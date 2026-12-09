@@ -31,6 +31,17 @@ return [
     ],
 
     /*
+     * Nätverksfel utan svar — se issue 2232 och [[ADR-0079 Övervakning]]
+     * § Tillägg 2026-12-09. Raden visas ovanför layouten när ett Inertia-besök
+     * aldrig får något svar; `dismiss` är stängknappens etikett för
+     * skärmläsaren.
+     */
+    'connection' => [
+        'lost' => 'Couldn\'t reach Mimers. Check your connection and try again.',
+        'dismiss' => 'Dismiss',
+    ],
+
+    /*
      * The shared hero's headings and subtitles, se issue 437 och 438 ·
      * [[ADR-0090 Dashboardens hjälte]] § Tillägg 2026-11-22. Every top-level
      * page without a hero of its own draws AppHero, and only the heading and
