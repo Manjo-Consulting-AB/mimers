@@ -818,10 +818,11 @@ it('gör filterraden responsiv med designsystemets tokens', function () {
 });
 
 /*
- * Klart när (ADR-0062 § 7): skalets sökfält och `/search` rörs inte. De söker
- * fortfarande vid Enter — ett vanligt GET-formulär — och har ingen fördröjning
- * och inget `router.get`. Provet låser kontraktet, så att den löpande
- * sökningen i filterraden inte smittar det fält som söker i allt.
+ * Klart när (ADR-0062 § 7): skalets sökfält söker fortfarande vid Enter —
+ * ett vanligt GET-formulär — och får ingen fördröjning. Sedan issue 656 söker
+ * sidans fält (`page`) medan man skriver, så `router.get` och
+ * fördröjningen bor i filen; provet låser att de bara gäller `page` och att
+ * `header` lämnar formuläret till webbläsaren. Koden läses utan kommentarer.
  */
 it('lämnar skalets sökfält vid Enter utan fördröjning', function () {
     $sok = File::get(resource_path('js/components/SearchField.vue'));
@@ -829,13 +830,22 @@ it('lämnar skalets sökfält vid Enter utan fördröjning', function () {
     expect($sok)->toContain('method="get"')
         ->toContain('action="/search"');
 
-    // Docblocken nämner `router.get` som det fältet INTE gör; koden läses
-    // därför utan kommentarer.
     $kod = (string) preg_replace('#/\*.*?\*/#s', '', $sok);
     $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
 
-    expect($kod)->not->toContain('router.get');
-    expect($kod)->not->toContain('setTimeout');
+    // Submit-grenen: bara `page` tar över formuläret, `header` sätter
+    // vänteläget och låter webbläsaren skicka GET:en.
+    $submit = substr($kod, (int) strpos($kod, 'function onSubmit'), 400);
+
+    expect($submit)->toContain('if (isPage.value)')
+        ->toContain('event.preventDefault()')
+        ->toContain('pending.value = true');
+
+    // Fördröjningen startas bara av sidans fält.
+    $input = substr($kod, (int) strpos($kod, 'function onSearchInput'), 400);
+
+    expect($input)->toContain('if (! isPage.value)')
+        ->toContain('setTimeout');
 });
 
 /*

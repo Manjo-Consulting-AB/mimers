@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../layouts/AppLayout.vue';
 import AppHero from '../components/AppHero.vue';
 import SearchField from '../components/SearchField.vue';
@@ -23,6 +23,14 @@ defineOptions({ layout: AppLayout });
  * står, och det enda fältet stod uppe i hörnet. Fältet står i båda lägena —
  * under förklaringen i utgångsläget, och under rubriken med sökordet ifyllt
  * efter en sökning.
+ *
+ * **Sidans fält söker medan man skriver** (issue 656 · [[ADR-0121 Sökningens
+ * omfång och filter]] § 6), och filtren följer med varje sådan sökning. Skalets
+ * fält söker fortfarande bara vid Enter: det byter sida, och ett sidbyte per
+ * bokstav vore fel. Det är `SearchField` som äger skillnaden mellan varianterna;
+ * sidan skickar `activeFilter` — omfång, urval, kategori och taggar — till
+ * både fältet och kolumnen, så att ett nytt sökord aldrig tyst tappar ett
+ * filter.
  *
  * **Tre lägen, och bara ett av dem körde en fråga** (Beslut 4):
  *
@@ -95,6 +103,12 @@ const props = defineProps({
     filter: { type: Object, required: true },
     /* Containrarna i omfånget, `{ulid, name, kind, count}` (§ 3). */
     containers: { type: Array, required: true },
+    /*
+     * Namnen som går att filtrera på i omfånget och urvalet (issue 656 ·
+     * ADR-0121 § 5): `{tags, categories}`, sorterade och utan dubbletter.
+     * Filterkolumnen ritar grupperna ur dem.
+     */
+    taxonomy: { type: Object, required: true },
     /* Antalet träffar över alla sidor, eller null när ingen fråga kördes. */
     total: { type: Number, default: null },
     /* Markören till nästa sida, eller null på den sista (§ 4). */
@@ -102,6 +116,29 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const page = usePage();
+
+/*
+ * Filtret som ADRESSEN bär (issue 656 · ADR-0121 § 5–6). Servern ekar
+ * `scope` och `container[]` i `filter`, men kategori- och taggnamnen står
+ * bara i adressen: applikationen ändras inte av den här issuen, och vyn kan
+ * därför inte läsa dem ur propparna. `page.url` är den enda källan som följer
+ * med varje Inertia-besök — också en bakåtknapp — så sidans fält och
+ * filterkolumnen får samma bild av vad som är valt.
+ */
+const activeFilter = computed(() => {
+    const queryString = page.url.includes('?')
+        ? page.url.slice(page.url.indexOf('?') + 1)
+        : '';
+    const params = new URLSearchParams(queryString);
+
+    return {
+        scope: props.filter.scope,
+        containers: props.filter.containers,
+        tags: params.getAll('tags[]'),
+        category: params.get('category'),
+    };
+});
 
 /*
  * Träfflistan är lokal därför att Show more bygger på den. Första sidan och
@@ -114,7 +151,18 @@ const cursor = ref(props.nextCursor);
 const loadingMore = ref(false);
 
 watch(
-    () => [props.q, props.filter.scope, props.filter.containers.join(',')],
+    /*
+     * En sträng och inte en array: `page.url` ändras också av marköranropet,
+     * och en array-jämförelse hade setts som ny varje gång — då hade Show more
+     * nollställt listan den just byggde på. Samma värden ger samma sträng.
+     */
+    () => JSON.stringify([
+        props.q,
+        activeFilter.value.scope,
+        activeFilter.value.containers,
+        activeFilter.value.tags,
+        activeFilter.value.category,
+    ]),
     () => {
         rows.value = [...props.results];
         cursor.value = props.nextCursor;
@@ -146,12 +194,22 @@ function loadMore() {
         params.set('q', props.q);
     }
 
-    if (props.filter.scope !== 'all') {
-        params.set('scope', props.filter.scope);
+    if (activeFilter.value.scope !== 'all') {
+        params.set('scope', activeFilter.value.scope);
     }
 
-    for (const ulid of props.filter.containers) {
+    for (const ulid of activeFilter.value.containers) {
         params.append('container[]', ulid);
+    }
+
+    /* Kategori och taggar följer med nästa sida (§ 5): annars hade sidan
+       två visat träffar som inte matchar filtret man ser. */
+    for (const name of activeFilter.value.tags) {
+        params.append('tags[]', name);
+    }
+
+    if (activeFilter.value.category !== null && activeFilter.value.category !== '') {
+        params.set('category', activeFilter.value.category);
     }
 
     params.set('cursor', cursor.value);
@@ -187,7 +245,7 @@ function loadMore() {
          utgångsläget under förklaringen, efter en sökning under rubriken
          med sökordet ifyllt — samma element, ett ställe. -->
     <div class="mt-6">
-        <SearchField variant="page" />
+        <SearchField variant="page" :filter="activeFilter" />
     </div>
 
     <!--
@@ -200,8 +258,9 @@ function loadMore() {
         <aside class="hidden rounded-card border border-border bg-surface p-4 lg:block">
             <SearchFilterColumn
                 id-prefix="search-filter-desktop"
-                :filter="filter"
+                :filter="activeFilter"
                 :containers="containers"
+                :taxonomy="taxonomy"
                 :q="q"
             />
         </aside>
@@ -215,8 +274,9 @@ function loadMore() {
             <SearchFilterColumn
                 id-prefix="search-filter-mobile"
                 class="mt-2"
-                :filter="filter"
+                :filter="activeFilter"
                 :containers="containers"
+                :taxonomy="taxonomy"
                 :q="q"
             />
         </details>

@@ -6243,6 +6243,13 @@ return [
             'containers' => 'Containers',
             'filter_containers' => 'Filter containers',
             'filter_containers_placeholder' => 'Filter containers…',
+            // Category and tags filter by NAME, not by ULID (issue 656 ·
+            // [[ADR-0121 Sökningens omfång och filter]] § 5): the same word in
+            // two containers is one choice here. `category_all` is the empty
+            // choice, the way back to every category.
+            'category' => 'Category',
+            'category_all' => 'All categories',
+            'tags' => 'Tags',
             'summary_all' => 'All containers',
             'summary_owned' => 'My containers',
             'summary_shared' => 'Shared with me',
