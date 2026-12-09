@@ -64,9 +64,30 @@ it('visar raden bara för ett pågående besök och inte för en förhämtning',
     expect($kod)->toContain("document.addEventListener('inertia:start'")
         ->toContain("document.addEventListener('inertia:finish'")
         ->toContain('visit.prefetch')
-        ->toMatch('/ongoingVisit = visit\.prefetch \? null : visit;/')
+        ->toMatch('/if \(! visit\.prefetch\) \{\s*ongoingVisit = visit;/s')
         ->toMatch('/if \(ongoingVisit === event\.detail\.visit\) \{/')
-        ->toMatch('/event\.preventDefault\(\);\s*if \(ongoingVisit\) \{\s*showConnectionNotice\(\);/s');
+        ->toMatch('/event\.preventDefault\(\);\s*router\.flushAll\(\);\s*if \(ongoingVisit\) \{\s*showConnectionNotice\(\);/s');
+});
+
+/*
+ * En fallen förhämtning städar sig inte själv när lyssnaren stoppar
+ * händelsen: `onPrefetchError` anropas bara när Inertia får skicka händelsen
+ * vidare, så förhämtningens löfte avgörs aldrig och posten ligger kvar i
+ * `inFlightRequests`. Nästa klick på samma länk väntar då på ett löfte som
+ * aldrig slår in. Lyssnaren tömmer förhämtningarna, så klicket går ut på nytt.
+ */
+it('tömmer förhämtningarna när ett anrop faller', function () {
+    $kod = anslutningsradKod('js/app.js');
+
+    preg_match("/document\.addEventListener\('inertia:networkError'.*?\n\}\);/s", $kod, $träff);
+    $lyssnare = $träff[0] ?? '';
+
+    expect($lyssnare)->toContain('router.flushAll()')
+        ->toContain('if (ongoingVisit)');
+
+    expect(strpos($lyssnare, 'router.flushAll()'))
+        ->toBeGreaterThan(strpos($lyssnare, 'event.preventDefault()'))
+        ->toBeLessThan(strpos($lyssnare, 'if (ongoingVisit)'));
 });
 
 /*

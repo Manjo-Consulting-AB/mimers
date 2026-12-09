@@ -176,7 +176,9 @@ const { show: showConnectionNotice } = useConnectionNotice();
 document.addEventListener('inertia:start', (event) => {
     const visit = event.detail.visit;
 
-    ongoingVisit = visit.prefetch ? null : visit;
+    if (! visit.prefetch) {
+        ongoingVisit = visit;
+    }
 });
 
 document.addEventListener('inertia:finish', (event) => {
@@ -187,6 +189,16 @@ document.addEventListener('inertia:finish', (event) => {
 
 document.addEventListener('inertia:networkError', (event) => {
     event.preventDefault();
+
+    /*
+     * En fallen förhämtning städar sig inte själv när händelsen stoppas:
+     * `onPrefetchError` anropas bara när Inertia får skicka händelsen vidare,
+     * och förhämtningens löfte avgörs då aldrig. Posten ligger kvar i
+     * `inFlightRequests`, och nästa klick på samma länk väntar på ett löfte
+     * som aldrig slår in — ingen sidväxling, ens när nätet är tillbaka.
+     * `flushAll()` tömmer förhämtningarna så att klicket går ut på nytt.
+     */
+    router.flushAll();
 
     if (ongoingVisit) {
         showConnectionNotice();
