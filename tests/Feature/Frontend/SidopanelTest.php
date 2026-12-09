@@ -598,6 +598,114 @@ it('ritar den delade rubriken efter Add container', function () {
 });
 
 /*
+ * Klart när (M136, punkt 1): varje grupprubrik i containerlistan är en knapp.
+ *
+ * Rubriken — högen, varje art och den delade gruppen — är en
+ * `<button type="button">` i sin `<h2>` som fyller rubrikens bredd och fäller
+ * gruppen ihop eller ut. Knappen bär `aria-expanded` med gruppens läge,
+ * `aria-controls` med id:t på gruppens `<ul>`, träffytan `min-h-11` och
+ * fokusringen ([[ADR-0042 Designsystemet]] § Beslut). Chevronen vrids
+ * `-rotate-90` när gruppen är hopfälld och bär ingen `text-*`-klass: ikonerna
+ * ärver radens färg i `.shell-tone` (se SidopanelIkonTest).
+ *
+ * Rubriken över en TOM lista är ingen grupp och förblir en vanlig rubrik utan
+ * knapp, och raden *Add container* ritas utanför grupperna som förut — de
+ * prövas av `ritar containerblocket med bara Add container …` och
+ * `leder sista raden i containerlistan …`.
+ */
+it('gör varje grupprubrik i containerlistan till en knapp som fäller ihop gruppen', function () {
+    $lista = sidopanelKod('components/ShellContainerList.vue');
+
+    // Varje grupprubrik bär knappen: de egna grupperna och den delade.
+    preg_match_all('#<h2[^>]*>\s*<button\b[^>]*type="button"[^>]*>.*?</button>\s*</h2>#s', $lista, $rubriker);
+
+    expect($rubriker[0])->toHaveCount(2, 'containerlistan har inte en knapp i varje grupprubrik');
+
+    foreach ($rubriker[0] as $rubrik) {
+        expect($rubrik)->toContain(':aria-expanded=')
+            ->toContain(':aria-controls=')
+            ->toContain('min-h-11')
+            ->toContain('focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2');
+    }
+
+    // Chevronen finns i båda knapparna, vrids när gruppen är hopfälld, och
+    // bär ingen egen textfärg.
+    preg_match_all('~<UiIcon\b[^>]*name="chevron-down"[^>]*>~s', $lista, $chevroner);
+
+    expect($chevroner[0])->toHaveCount(2, 'grupprubrikerna saknar chevronen');
+
+    foreach ($chevroner[0] as $chevron) {
+        expect($chevron)->toContain("'-rotate-90'")
+            ->and($chevron)->not->toMatch('~\btext-~');
+    }
+
+    // Rubriken över en tom lista är ingen grupp: ingen knapp, ingen chevron.
+    $tom = substr($lista, (int) strpos($lista, '<h2 v-if="!groups.length"'));
+
+    expect($tom)->not->toBe('')
+        ->and(substr($tom, 0, (int) strpos($tom, '</h2>')))->not->toContain('<button');
+});
+
+/*
+ * Klart när (M136, punkt 2): gruppens `<ul>` döljs med `v-show`.
+ *
+ * `v-show` och inte `v-if`, så att `aria-controls` alltid pekar på ett element
+ * som finns i dokumentet. Den aktiva containern i en hopfälld grupp syns inte
+ * — det är avsiktligt, se docblocken i komponenten. Raden *Add container* är
+ * ingen grupp och fälls aldrig ihop.
+ */
+it('döljer gruppens lista med v-show när gruppen är hopfälld', function () {
+    $lista = sidopanelKod('components/ShellContainerList.vue');
+
+    expect($lista)->toContain('v-show="!isCollapsed(group)"')
+        ->toContain('v-show="!isCollapsed(sharedGroup)"')
+        ->toContain(':id="groupListId(index)"')
+        ->toContain(':aria-controls="groupListId(index)"');
+
+    // Listan som bär *Add container* fälls aldrig ihop: den ligger utanför
+    // gruppens `<div>`, efter dem.
+    $add = (int) strpos($lista, 'href="/containers/create"');
+    $addLista = (int) strrpos(substr($lista, 0, $add), '<ul');
+
+    expect(substr($lista, $addLista, $add - $addLista))->not->toContain('v-show');
+});
+
+/*
+ * Klart när (M136, punkt 3 och 4): gruppnycklarna och lagringen.
+ *
+ * Nyckeln är `others` för högen, `shared` för den delade gruppen och `kind:`
+ * följt av artens text för en art. De hopfällda nycklarna sparas som en
+ * JSON-lista i `localStorage` under `mimers.shell.collapsed-groups` — en
+ * vy-inställning per enhet och inga data, alltså inget anrop till servern.
+ * Läsningen ligger i `try`/`catch`: saknas lagringen eller är innehållet
+ * trasigt är allt utfällt.
+ */
+it('sparar de hopfällda grupperna i localStorage och tål trasig lagring', function () {
+    $lista = sidopanelKod('components/ShellContainerList.vue');
+
+    expect($lista)->toContain("'mimers.shell.collapsed-groups'")
+        ->toContain('if (group.shared === true)')
+        ->toContain("return 'shared';")
+        ->toContain("'others'")
+        ->toContain('`kind:${group.kind}`');
+
+    // Läsningen och skrivningen ligger var för sig i `try`/`catch`, och en
+    // trasig lista faller tillbaka på tom — alltså allt utfällt.
+    expect(substr_count($lista, 'try {'))->toBeGreaterThanOrEqual(2)
+        ->and($lista)->toContain('JSON.parse(')
+        ->and($lista)->toContain('JSON.stringify(')
+        ->and($lista)->toContain('Array.isArray(parsed)');
+
+    // Klicket vänder gruppens läge och skriver listan.
+    expect($lista)->toContain('@click="toggleGroup(group)"')
+        ->toContain('@click="toggleGroup(sharedGroup)"')
+        ->toContain('writeCollapsedGroups(collapsedGroups.value)');
+
+    // Valet stannar i webbläsaren: ingen fråga till servern.
+    expect($lista)->not->toMatch('~router\.(post|put|patch|delete)~');
+});
+
+/*
  * Klart när (issue 316 · [[ADR-0064 Containerns ikon]] § 5): servern skickar
  * containerns `icon` och `icon_color` på varje rad i skalets lista, och
  * klienten ritar dem med `ItemIcon` i storleken 20 före namnet.
