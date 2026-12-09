@@ -54,7 +54,7 @@ Det användaren uttryckligen valt går före det automatiska. En vald ikon skyms
 
 Ett sökord som efter trimning är detsamma som det servern redan tillämpat skickas inte. En ny sökning ersätter en som fortfarande är på väg, så att ett äldre svar aldrig skriver över ett nyare. Fältet stängs aldrig medan svaret är på väg, och fokus och markör står kvar. Sökningar från fältet ersätter den senaste posten i historiken (`replace`), så att bakåtknappen inte går tillbaka en bokstav i taget. Kategorin, taggarna, chipsens kryss och *Clear* lägger till en post som i dag.
 
-Adressen är densamma som förut (`?q=…&tags[]=…&category=…`), och servern ändras inte. Skalets sökfält och `/search` söker fortfarande vid Enter (issue 59b § Beslut 5), eftersom de söker i allt och ritar en hel sida.
+Adressen är densamma som förut (`?q=…&tags[]=…&category=…`), och servern ändras inte. Skalets sökfält och `/search` söker fortfarande vid Enter (issue 59b § Beslut 5), eftersom de söker i allt och ritar en hel sida. *Sidans eget fält på `/search` söker sedan [[ADR-0121 Sökningens omfång och filter]] § 6 också medan man skriver; skalets fält söker fortfarande vid Enter.*
 
 **8. Filterraden är responsiv.** Under `sm:` tar sökfältet och kategorin hela bredden var för sig, och taggarna bryts under dem. Från `sm:` växer sökfältet för att fylla raden, och kategorin behåller sin bredd. Fälten har 44 px höjd och designsystemets tokens ([[ADR-0042 Designsystemet]]) i stället för radens gamla `slate`- och `blue`-klasser.
 
