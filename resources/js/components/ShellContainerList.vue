@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import ItemIcon from './ItemIcon.vue';
 import UiIcon from './UiIcon.vue';
@@ -49,6 +49,25 @@ import { useTranslations } from '../composables/useTranslations.js';
  * § Uppföljning 2026-12-08, punkt 1): containrar användaren är inbjuden till
  * ritas under `container.index.shared` efter *Add container*, i samma radform
  * som de egna. `groups` bär därför bara de egna grupperna.
+ *
+ * **Rubrikerna fälls ihop** (M136 · [[ADR-0050 Desktopdesignen]]
+ * § Uppföljning 2026-12-08, punkt 2): varje grupprubrik — högen, varje art
+ * och den delade gruppen — är en `<button type="button">` i sin `<h2>` som
+ * fäller gruppens `<ul>` ihop och ut. Knappen bär `aria-expanded` och
+ * `aria-controls`, och `useId()` håller listans id unikt när samma komponent
+ * ritas både i sidopanelen och i mobilmenyn: två `<ul>` med samma id hade
+ * gjort `aria-controls` till en gissning. Listan döljs med `v-show` och inte
+ * `v-if`, så att `aria-controls` alltid pekar på ett element som finns — en
+ * aktiv container i en hopfälld grupp syns inte, och det är avsiktligt.
+ *
+ * **Hopfällningen sparas per enhet** i `localStorage` under
+ * `mimers.shell.collapsed-groups`, som en JSON-lista med gruppnycklar —
+ * `others` för högen, `shared` för den delade gruppen och `kind:` följt av
+ * artens text för en art. En vy-inställning och inga data, alltså inget
+ * anrop till servern. Läsningen ligger i `try`/`catch`: saknas lagringen,
+ * är den spärrad eller innehåller den trasig JSON är allt utfällt. Inget är
+ * hopfällt förrän användaren fäller ihop något. Raden *Add container* och
+ * rubriken över en tom lista är ingen grupp och fälls aldrig ihop.
  *
  * **Adressen byggs här och inte på servern**, till skillnad från favoriternas
  * och besökens (issue 51 § Beslut 7): `/containers/{ulid}` är ruttens enda
@@ -138,6 +157,70 @@ const sharedGroup = computed(() => (latest.value ?? []).find((group) => group.sh
 const loaded = computed(() => latest.value !== undefined);
 
 /*
+ * Gruppernas nycklar i `localStorage` — se docblocken. Högen och den delade
+ * gruppen har fasta nycklar, och en art bär sitt eget ord i nyckeln.
+ */
+const COLLAPSED_GROUPS_KEY = 'mimers.shell.collapsed-groups';
+
+function groupKey(group) {
+    if (group.shared === true) {
+        return 'shared';
+    }
+
+    return group.kind == null ? 'others' : `kind:${group.kind}`;
+}
+
+/*
+ * En instansunik del i listornas id: samma komponent ritas i både
+ * sidopanelen och mobilmenyn, och två `<ul>` med samma id hade gjort
+ * `aria-controls` till en gissning.
+ */
+const uid = useId();
+
+function groupListId(index) {
+    return `shell-container-group-${uid}-${index}`;
+}
+
+/*
+ * Läses när komponenten skapas och skrivs vid varje klick. `try`/`catch` på
+ * båda hållen: lagringen kan saknas, vara spärrad eller kasta, och då är allt
+ * utfällt — en trasig lista är samma sak som ingen lista.
+ */
+function readCollapsedGroups() {
+    try {
+        const parsed = JSON.parse(window.localStorage.getItem(COLLAPSED_GROUPS_KEY) ?? '[]');
+
+        return Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : [];
+    } catch {
+        return [];
+    }
+}
+
+function writeCollapsedGroups(keys) {
+    try {
+        window.localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(keys));
+    } catch {
+        /* Valet gäller då bara tills sidan laddas om. */
+    }
+}
+
+const collapsedGroups = ref(readCollapsedGroups());
+
+function isCollapsed(group) {
+    return collapsedGroups.value.includes(groupKey(group));
+}
+
+function toggleGroup(group) {
+    const key = groupKey(group);
+
+    collapsedGroups.value = isCollapsed(group)
+        ? collapsedGroups.value.filter((collapsed) => collapsed !== key)
+        : [...collapsedGroups.value, key];
+
+    writeCollapsedGroups(collapsedGroups.value);
+}
+
+/*
  * Sidans väg, utan querysträngen — samma form som `currentPath` i
  * ShellSections: `page.url` bär frågan och dess parametrar.
  */
@@ -179,12 +262,31 @@ function isActive(container) {
             Bara de egna räknas per art sedan M136; den delade gruppen ritas
             efter *Add container* nedanför.
         -->
-        <div v-for="group in groups" :key="group.kind ?? 'others'" class="flex flex-col gap-1">
+        <div v-for="(group, index) in groups" :key="groupKey(group)" class="flex flex-col gap-1">
             <h2 class="text-meta font-semibold tracking-wide text-ink-subtle uppercase">
-                {{ group.kind ?? t('dashboard.containers.others') }}
+                <button
+                    type="button"
+                    :aria-expanded="!isCollapsed(group)"
+                    :aria-controls="groupListId(index)"
+                    class="flex min-h-11 w-full items-center justify-between gap-2 rounded-control text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    @click="toggleGroup(group)"
+                >
+                    {{ group.kind ?? t('dashboard.containers.others') }}
+
+                    <UiIcon
+                        name="chevron-down"
+                        :size="16"
+                        class="shrink-0"
+                        :class="isCollapsed(group) ? '-rotate-90' : ''"
+                    />
+                </button>
             </h2>
 
-            <ul class="flex flex-col gap-1 px-2 text-sm">
+            <ul
+                :id="groupListId(index)"
+                v-show="!isCollapsed(group)"
+                class="flex flex-col gap-1 px-2 text-sm"
+            >
                 <li v-for="container in group.containers" :key="container.ulid" class="flex">
                     <!-- Låst (ADR-0092, issue 449): ingen länk, ett lås. -->
                     <span
@@ -263,10 +365,29 @@ function isActive(container) {
         -->
         <div v-if="sharedGroup" class="flex flex-col gap-1">
             <h2 class="text-meta font-semibold tracking-wide text-ink-subtle uppercase">
-                {{ t('container.index.shared') }}
+                <button
+                    type="button"
+                    :aria-expanded="!isCollapsed(sharedGroup)"
+                    :aria-controls="groupListId(groups.length)"
+                    class="flex min-h-11 w-full items-center justify-between gap-2 rounded-control text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    @click="toggleGroup(sharedGroup)"
+                >
+                    {{ t('container.index.shared') }}
+
+                    <UiIcon
+                        name="chevron-down"
+                        :size="16"
+                        class="shrink-0"
+                        :class="isCollapsed(sharedGroup) ? '-rotate-90' : ''"
+                    />
+                </button>
             </h2>
 
-            <ul class="flex flex-col gap-1 px-2 text-sm">
+            <ul
+                :id="groupListId(groups.length)"
+                v-show="!isCollapsed(sharedGroup)"
+                class="flex flex-col gap-1 px-2 text-sm"
+            >
                 <li v-for="container in sharedGroup.containers" :key="container.ulid" class="flex">
                     <!-- Låst (ADR-0092, issue 449): ingen länk, ett lås. -->
                     <span
