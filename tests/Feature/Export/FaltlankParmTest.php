@@ -94,3 +94,29 @@ it('visar bara länktexten för beskrivningen i pärmen', function () {
         ->and($html)->not->toContain('item:'.$motorn->ulid)
         ->and($html)->not->toContain('](');
 });
+
+/*
+ * M139 · containerns beskrivning på pärmens försättsblad visar bara
+ * länktexten, se resources/views/export/binder/cover.blade.php och
+ * [[ADR-0120 Länkar mellan items i fler fält]] § 5. Ingen uppslagning
+ * behövs: länktexten är det skribenten själv skrev.
+ */
+it('visar bara länktexten för containerns beskrivning på försättsbladet', function () {
+    [, , $container] = faltlankParmKontext();
+
+    $motorn = faltlankParmItem($container, 'Motorn');
+
+    $container->update(['description' => "Se [Motorn](item:{$motorn->ulid}) nu."]);
+
+    $html = view('export.binder.cover', [
+        'container' => $container,
+        'owner' => $container->account->name,
+        'image' => null,
+        'date' => '2026-12-09',
+        'fields' => [],
+    ])->render();
+
+    expect($html)->toContain('Se Motorn nu.')
+        ->and($html)->not->toContain('item:'.$motorn->ulid)
+        ->and($html)->not->toContain('](');
+});

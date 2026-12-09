@@ -445,7 +445,11 @@ it('visar hela beskrivningen som undertitel', function () {
 
     $hjalte = hjalteHjalten();
 
-    expect($hjalte)->toContain('{{ container.description }}')
+    // Sedan M139 ritas beskrivningen av `LinkedText.vue` — texten själv är
+    // orörd, och `whitespace-pre-line` står kvar på stycket.
+    expect($hjalte)->toContain('<LinkedText')
+        ->and($hjalte)->toContain(':text="container.description"')
+        ->and($hjalte)->toContain(':links="container.item_links ?? {}"')
         ->and($hjalte)->toContain('whitespace-pre-line');
 
     expect($hjalte)->not->toMatch('/\btruncate\b/');
@@ -471,7 +475,7 @@ it('utelämnar undertiteln när beskrivningen saknas', function () {
         );
 
     expect(hjalteHjalten())->toMatch(
-        '#<p\b[^>]*v-if="container\.description"[^>]*>\s*\{\{ container\.description \}\}#s',
+        '#<p\b[^>]*v-if="container\.description"[^>]*>\s*<LinkedText\b[^>]*:text="container\.description"#s',
         'undertiteln ritas utan att fråga om beskrivningen finns',
     );
 });

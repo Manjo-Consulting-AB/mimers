@@ -4,6 +4,7 @@ import { Head, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import AppHero from '../../components/AppHero.vue';
 import FormField from '../../components/FormField.vue';
+import UiTextarea from '../../components/UiTextarea.vue';
 import TemplatePreview from '../../components/templates/TemplatePreview.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from '../Auth/useErrorFocus.js';
@@ -216,14 +217,17 @@ function submit() {
             <!-- Ett enda fritextfält, frivilligt (issue 88 ·
                  [[ADR-0039 Containerns översikt]]). Ingen struktur och
                  ingen hjälprad som ber om modell eller årtal: fältet
-                 visas som det skrivs, och ingen kod plockar isär det. -->
-            <textarea
+                 visas som det skrivs, och ingen kod plockar isär det.
+                 Sedan M139 öppnar `[[`-listan här som i anteckningen
+                 ([[ADR-0120 Länkar mellan items i fler fält]] § 3); formen
+                 och infogningen ägs av `useItemLinkInput`, som UiTextarea
+                 bär. -->
+            <UiTextarea
                 id="description"
                 v-model="form.description"
-                :aria-describedby="describedBy"
+                :described-by="describedBy"
                 name="description"
-                rows="4"
-                class="rounded border border-slate-300 bg-white px-3 py-2"
+                item-links
             />
         </FormField>
 

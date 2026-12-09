@@ -1034,7 +1034,10 @@ it('svarar med översikten på containerns egen URL', function () {
 
     expect($vy)->toContain('{{ container.name }}')
         ->toContain('{{ container.kind }}')
-        ->toContain('{{ container.description }}')
+        // Beskrivningen ritas med `LinkedText.vue` sedan M139; texten är
+        // fortfarande orörd, och `whitespace-pre-line` står kvar.
+        ->toContain(':text="container.description"')
+        ->toContain(':links="container.item_links ?? {}"')
         ->toContain("t('container.overview.kind')")
         ->toContain("t('container.overview.description')")
         ->toContain('counts.items')

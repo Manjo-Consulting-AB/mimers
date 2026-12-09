@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import HeroFrame from './HeroFrame.vue';
 import HeroCosts from './HeroCosts.vue';
 import HeroStorage from './HeroStorage.vue';
+import LinkedText from './LinkedText.vue';
 import UiStat from './UiStat.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -149,12 +150,23 @@ const { t } = useTranslations();
                 Hela beskrivningen, radbrytningarna bevarade och inget
                 avkortande: `whitespace-pre-line` är samma form som
                 översiktens huvud bar (issue 88).
+
+                Sedan M139 ritas den med `LinkedText.vue` (M134 · issue 649
+                · [[ADR-0120 Länkar mellan items i fler fält]] § 4): en
+                länk läsaren får öppna blir en länk i samma flik, en länk
+                till ett item hon inte når ritas struken. Kartan
+                `item_links` kommer ur `ContainerResource`; texten är orörd
+                och ingen `v-html` används.
             -->
             <p
                 v-if="container.description"
                 class="mt-1 whitespace-pre-line text-body"
             >
-                {{ container.description }}
+                <LinkedText
+                    :text="container.description"
+                    :links="container.item_links ?? {}"
+                    class="[&_a]:underline"
+                />
             </p>
 
             <!--
