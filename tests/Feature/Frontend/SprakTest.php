@@ -723,11 +723,12 @@ it('hämtar dashboardens strängar ur ui.php', function () {
         'js/components/ContainerCard.vue',
         'js/components/TransactionDonut.vue',
         'js/components/DashboardActivityPanel.vue',
-        // Kom igång-kortet (M130 · issue #2124) står på dashboarden och
-        // ersätter informationsytan. Stegens rubriker och knapptexter är
-        // dynamiska — de prövas nyckel för nyckel i TexternaTest och
-        // KomIgang-proven — men kortets egna ord står i filen och fångas här.
-        'js/components/GettingStartedCard.vue',
+        // Kom igång-brickan (M130 · issue #2124, flyttad in i hjälten i issue
+        // #2209) står på dashboarden och ersatte informationsytan. Stegens
+        // rubriker och knapptexter är dynamiska — de prövas nyckel för nyckel
+        // i TexternaTest och KomIgang-proven — men brickans egna ord står i
+        // filen och fångas här.
+        'js/components/HeroGettingStarted.vue',
     ] as $fil) {
         preg_match_all("/t\\('([a-z0-9_.]+)'/", File::get(resource_path($fil)), $träffar);
 

@@ -200,8 +200,8 @@ it('ritar ingen kostnadssummering utan kostnader', function () {
 
 /*
  * Klart när (Beslut 3): under `lg:` är ordningen brickorna, kostnaden,
- * uppgifterna, containrarna, händelserna och sist kom igång-kortet, där
- * informationsytan stod (M130 · issue #2124).
+ * uppgifterna, containrarna och händelserna. Kom igång-kortet stod sist här
+ * till issue #2209, då det blev en bricka i hjälten.
  *
  * Beslut 2 binder uppgifterna och containrarna till var sin kolumn, och en
  * kolumn är en enhet i källordningen — utan ett grepp om saken hade den ena
@@ -211,12 +211,13 @@ it('ritar ingen kostnadssummering utan kostnader', function () {
  * `order-*`. Över `lg:` nollställs ordningen (`lg:order-none`), så rutnätets
  * egen ordning står kvar — den prövas av proven ovan.
  *
- * Ordningens tal: uppgifterna 1, containrarna 2, händelserna 3 och
- * informationsytan 4. Den översta raden (brickorna och kostnaden) bär inget
- * tal och står först av sig själv.
+ * Ordningens tal: uppgifterna 1, containrarna 2 och händelserna 3. Den
+ * översta raden (brickorna och kostnaden) bär inget tal och står först av sig
+ * själv.
  */
 it('ordnar mobilen som Beslut 3: uppgifterna före containrarna', function () {
     $sida = dashboardlayoutUtanKommentarer(File::get(resource_path('js/pages/Dashboard.vue')));
+    $hjalten = dashboardlayoutUtanKommentarer(File::get(resource_path('js/components/AppHero.vue')));
 
     // Kolumnerna ritar ingen egen box under `lg:` — utan `contents` kunde
     // deras barn inte ordnas mot varandra.
@@ -228,23 +229,26 @@ it('ordnar mobilen som Beslut 3: uppgifterna före containrarna', function () {
     $uppgifter = dashboardlayoutKlasser($sida, 'DashboardTasksPanel');
     $containrar = dashboardlayoutKlasser($sida, 'section v-for="group in props.containerGroups"');
     $handelser = dashboardlayoutRamKlasser($sida, 'DashboardActivityPanel');
-    $information = dashboardlayoutRamKlasser($sida, 'GettingStartedCard');
 
     expect($uppgifter)->not->toBeNull('uppgiftspanelen saknar klasser')
         ->and($containrar)->not->toBeNull('containergrupperna saknar klasser')
-        ->and($handelser)->not->toBeNull('händelsepanelen saknar klasser')
-        ->and($information)->not->toBeNull('kom igång-kortet saknar klasser');
+        ->and($handelser)->not->toBeNull('händelsepanelen saknar klasser');
 
-    // Uppgifterna (1) före containrarna (2), händelserna (3) efter dem och
-    // kom igång-kortet (4) sist.
+    // Uppgifterna (1) före containrarna (2), händelserna (3) efter dem.
     expect((string) $uppgifter)->toContain('order-1')
         ->and((string) $containrar)->toContain('order-2')
-        ->and((string) $handelser)->toContain('order-3')
-        ->and((string) $information)->toContain('order-4');
+        ->and((string) $handelser)->toContain('order-3');
 
     // Och över `lg:` nollställs ordningen, så rutnätet ligger som källan.
     expect((string) $uppgifter)->toContain('lg:order-none')
         ->and((string) $containrar)->toContain('lg:order-none')
-        ->and((string) $handelser)->toContain('lg:order-none')
-        ->and((string) $information)->toContain('lg:order-none');
+        ->and((string) $handelser)->toContain('lg:order-none');
+
+    // Kom igång-brickan flyttade in i hjälten och står efter lagringskortet —
+    // i sifferraden och i `Dashboard.vue`s `md:hidden`-block (issue #2209).
+    expect(dashboardlayoutPosition($hjalten, '<HeroGettingStarted'))
+        ->toBeGreaterThan(dashboardlayoutPosition($hjalten, '<HeroStorage'));
+
+    expect(dashboardlayoutPosition($sida, '<HeroGettingStarted'))
+        ->toBeGreaterThan(dashboardlayoutPosition($sida, '<HeroStorage'));
 });

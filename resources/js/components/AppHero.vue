@@ -4,6 +4,7 @@ import { router, usePage } from '@inertiajs/vue3';
 import DashboardStats from './DashboardStats.vue';
 import HeroCosts from './HeroCosts.vue';
 import HeroFrame from './HeroFrame.vue';
+import HeroGettingStarted from './HeroGettingStarted.vue';
 import HeroStorage from './HeroStorage.vue';
 
 /*
@@ -41,12 +42,13 @@ import HeroStorage from './HeroStorage.vue';
  * när talen finns): ett svar utan tal ger ingen loop.
  *
  * **Sifferraden sträcker sina barn till radens höjd** (issue #1651). Alla
- * widgetar i raden — containerbrickan, uppgiftsbrickan, `HeroCosts` och
- * `HeroStorage` — blir lika höga som den högsta som ritas just då. Ingenting
- * växer i sidled (`md:flex-1` är borta): *Costs* och *Storage* står direkt
- * efter brickorna, som i containerns hjälte. Höjden följer innehållet och har
- * inget tak — *Costs* ritar en rad per valuta, den försenade raden i
- * uppgiftsbrickan och en lång lagringsrad gör raden högre.
+ * widgetar i raden — containerbrickan, uppgiftsbrickan, `HeroCosts`,
+ * `HeroStorage` och dashboardens `HeroGettingStarted` — blir lika höga som den
+ * högsta som ritas just då. Ingenting växer i sidled (`md:flex-1` är borta):
+ * *Costs* och *Storage* står direkt efter brickorna, som i containerns hjälte.
+ * Höjden följer innehållet och har inget tak — *Costs* ritar en rad per
+ * valuta, den försenade raden i uppgiftsbrickan och en lång lagringsrad gör
+ * raden högre.
  *
  * **`md:min-h-[102px]` är radens golv, inte dess tak.** Det är brickornas egen
  * höjd: `UiStat`s `py-3` (24 px) + rubriken (`text-heading`, 24 px × 1,5 =
@@ -57,9 +59,15 @@ import HeroStorage from './HeroStorage.vue';
  * valutor växer hjälten när `heroFigures` kommer — det är väntat och ska inte
  * motverkas.
  *
- * **Lagringskortet står sist i sifferraden** (issue 476). Det läser den
+ * **Lagringskortet står näst sist i sifferraden** (issue 476). Det läser den
  * delade `storageQuota`, som redan finns vid första ritningen, och ritas
  * därför i båda lägena — raden är lika hög före som efter att talen kommer.
+ *
+ * **Kom igång-brickan står sist, efter lagringskortet** (issue #2209 ·
+ * ADR-0118 § Tillägg 2026-12-08). Den ritas bara när `DashboardHero` skickar
+ * `gettingStarted` — de elva andra sidorna med hjälten skickar ingen propp och
+ * får därför ingen bricka. Brickan är tillfällig, och att den står sist gör att
+ * de fasta brickorna inte flyttar sig när den försvinner.
  *
  * **Under `md:` är hjälten det låga bandet** (ADR-0090 § 6): hälsningen och
  * rubriken står kvar inne i bilden, undertiteln och sifferraden är dolda. Bara
@@ -80,6 +88,11 @@ const props = defineProps({
     stats: { type: Object, default: null },
     /* Månadens kostnader, `{ totals }` — dashboardens egen propp. */
     costs: { type: Object, default: null },
+    /*
+     * `{ recommended, completed, total }` — bara dashboarden skickar den;
+     * utan proppen ritas ingen kom igång-bricka (issue #2209).
+     */
+    gettingStarted: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -161,13 +174,14 @@ watch([() => page.url, loaded], ([url, harTal]) => {
         </div>
 
         <!--
-            Sifferraden: brickorna först, kostnadssummeringen direkt efter dem
-            och lagringskortet sist (issue 474, 476 och #1651), som i containerns
-            hjälte. `items-stretch` gör alla barn lika höga som den högsta;
-            ingenting växer i sidled, så *Costs* och *Storage* står bredvid
-            brickorna och inte längst till höger. `md:min-h-[102px]` är radens
-            golv — brickornas höjd — och aldrig ett tak. `HeroCosts` ritar
-            ingenting utan kostnadsrader, så brickorna är då radens enda barn.
+            Sifferraden: brickorna först, kostnadssummeringen direkt efter dem,
+            lagringskortet och sist dashboardens kom igång-bricka (issue 474,
+            476 och #2209), som i containerns hjälte. `items-stretch` gör alla
+            barn lika höga som den högsta; ingenting växer i sidled, så *Costs*
+            och *Storage* står bredvid brickorna och inte längst till höger.
+            `md:min-h-[102px]` är radens golv — brickornas höjd — och aldrig
+            ett tak. `HeroCosts` ritar ingenting utan kostnadsrader, så
+            brickorna är då radens enda barn.
         -->
         <div class="mt-2 hidden flex-wrap items-stretch gap-4 md:min-h-[102px] md:flex">
             <DashboardStats
@@ -218,7 +232,7 @@ watch([() => page.url, loaded], ([url, harTal]) => {
             </div>
 
             <!--
-                Lagringskortet står sist i raden (issue 476). Det ritas när
+                Lagringskortet står efter *Costs* (issue 476). Det ritas när
                 den delade `storageQuota` finns — den kommer med sidan och
                 inte med `heroFigures`, så kortet är på plats både före och
                 efter att talen hämtas och hjälten byter därför aldrig höjd
@@ -226,6 +240,19 @@ watch([() => page.url, loaded], ([url, harTal]) => {
             -->
             <HeroStorage
                 v-if="storageQuota"
+                tone="on-image"
+            />
+
+            <!--
+                Kom igång-brickan står sist i raden, efter lagringskortet
+                (issue #2209 · ADR-0118 § Tillägg 2026-12-08). Bara
+                dashboarden skickar proppen; de andra sidorna får ingen
+                bricka, och utan en rekommendation — dold eller allt klart —
+                skickar servern `null` och ingenting ritas.
+            -->
+            <HeroGettingStarted
+                v-if="props.gettingStarted"
+                :getting-started="props.gettingStarted"
                 tone="on-image"
             />
         </div>

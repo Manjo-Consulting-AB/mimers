@@ -20,16 +20,17 @@ use function Pest\Laravel\flushSession;
 use function Pest\Laravel\withoutVite;
 
 /*
- * M130 · #2124 · kom igång-kortet på dashboarden, se
+ * M130 · #2124 · kom igång-brickan på dashboarden, se
  * App\Http\Controllers\DashboardController,
- * resources/js/components/GettingStartedCard.vue och [[ADR-0118
- * Kom igång-centret]] § 8 och § 9.
+ * resources/js/components/HeroGettingStarted.vue och [[ADR-0118
+ * Kom igång-centret]] § 8 och § 9 samt § Tillägg 2026-12-08.
  *
- * Kortet ersätter informationsytan: det visar rekommenderat steg och
- * räknarna, krysset döljer det (också i en ny session för samma person), och
- * *Show on the dashboard* tar bort raden igen. Utan en rekommendation — allt
- * är klart — ritas inget kort. Här prövas också att tipsytan och
- * `POST /tips/dismiss` är borta.
+ * Brickan ersatte informationsytan och sedan kortet i högerkolumnen (issue
+ * #2209): den visar rekommenderat steg och räknarna, och hela ytan är en länk
+ * till `/getting-started`. Döljningen och *Show on the dashboard* skrivs av
+ * sidan och prövas fortfarande här — krysset sitter inte längre på
+ * dashboarden. Utan en rekommendation — allt är klart — ritas ingen bricka.
+ * Här prövas också att tipsytan och `POST /tips/dismiss` är borta.
  *
  * Hjälparna har prefixet `kort` — Pest lägger alla testfiler i samma namnrymd
  * när hela sviten körs.
@@ -127,7 +128,7 @@ function kortPropp(User $person): ?array
 }
 
 /*
- * Klart när: dashboarden visar kortet med rekommendationen.
+ * Klart när: dashboarden visar brickan med rekommendationen.
  */
 it('skickar rekommenderat steg och räknarna till dashboarden', function () {
     withoutVite();
@@ -140,24 +141,28 @@ it('skickar rekommenderat steg och räknarna till dashboarden', function () {
         'total' => 7,
     ]);
 
-    // Kortet ritas bara när proppen finns och länkar till sidan och till
-    // stegets mål genom `go`.
-    $kort = File::get(resource_path('js/components/GettingStartedCard.vue'));
+    // Brickan ritas bara när proppen finns. Hela ytan är en länk till sidan
+    // och bär steg och förlopp; den har varken stegets `go`-adress eller
+    // krysset, som båda bor på `/getting-started`.
+    $kort = File::get(resource_path('js/components/HeroGettingStarted.vue'));
 
     expect($kort)->toContain("t('getting_started.progress'")
-        ->toContain('href="/getting-started"')
-        ->toContain('/getting-started/go/')
-        ->toContain("'/tips/getting_started/dismiss'");
+        ->toContain('href="/getting-started"');
+
+    expect($kort)->not->toContain('/getting-started/go/');
+    expect($kort)->not->toContain('/tips/getting_started/dismiss');
 
     expect(File::get(resource_path('js/pages/Dashboard.vue')))
         ->toContain('v-if="props.gettingStarted"')
-        ->toContain('<GettingStartedCard');
+        ->toContain('<HeroGettingStarted');
 });
 
 /*
- * Klart när: krysset döljer kortet, också i en annan session för samma person.
+ * Klart när: döljningen stänger av brickan, också i en annan session för
+ * samma person. Krysset sitter på `/getting-started`; raden den skriver är
+ * oförändrad.
  */
-it('döljer kortet med krysset också i en ny session', function () {
+it('döljer brickan med knappen på sidan också i en ny session', function () {
     withoutVite();
 
     [$konto, $person] = kortKonto();
@@ -177,9 +182,9 @@ it('döljer kortet med krysset också i en ny session', function () {
 });
 
 /*
- * Klart när: *Show on the dashboard* visar kortet igen.
+ * Klart när: *Show on the dashboard* visar brickan igen.
  */
-it('visar kortet igen när raden tas bort', function () {
+it('visar brickan igen när raden tas bort', function () {
     withoutVite();
 
     [, $person] = kortKonto();
@@ -198,11 +203,12 @@ it('visar kortet igen när raden tas bort', function () {
 });
 
 /*
- * Klart när: kortet ritas inte när allt är klart.
+ * Klart när: brickan ritas inte när allt är klart.
  *
- * Utan rekommendation skickar kontrollern `null`, och sidan ritar ingen kort.
+ * Utan rekommendation skickar kontrollern `null`, och sidan ritar ingen
+ * bricka.
  */
-it('ritar inget kort när allt är klart', function () {
+it('ritar ingen bricka när allt är klart', function () {
     withoutVite();
 
     $person = kortAlltKlart();

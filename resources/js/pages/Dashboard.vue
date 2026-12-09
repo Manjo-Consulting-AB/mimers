@@ -6,8 +6,8 @@ import DashboardActivityPanel from '../components/DashboardActivityPanel.vue';
 import DashboardHero from '../components/DashboardHero.vue';
 import DashboardStats from '../components/DashboardStats.vue';
 import DashboardTasksPanel from '../components/DashboardTasksPanel.vue';
-import GettingStartedCard from '../components/GettingStartedCard.vue';
 import HeroCosts from '../components/HeroCosts.vue';
+import HeroGettingStarted from '../components/HeroGettingStarted.vue';
 import HeroStorage from '../components/HeroStorage.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -61,10 +61,12 @@ defineOptions({ layout: (props) => [AppLayout, { create: props.create }] });
  * **Kom igång-kortet kom med M130 · issue #2124** och ersatte
  * informationsytan (issue 128): `gettingStarted` bär rekommenderat steg och
  * räknarna ur App\Actions\GettingStarted\EvaluateProgress, eller `null` när
- * kortet är bortkryssat eller inget steg återstår att rekommendera. Kortet är
- * resources/js/components/GettingStartedCard.vue och ritas bara när proppen
- * finns. Servern skickar nycklar och aldrig färdiga meningar; texten slås upp
- * ur `lang/` i komponenten.
+ * kortet är bortkryssat eller inget steg återstår att rekommendera. Sedan
+ * issue #2209 ritas det som en bricka i hjälten —
+ * resources/js/components/HeroGettingStarted.vue — sist i sifferraden och,
+ * under `md:`, sist i blocket under bandet. Sidan skickar proppen vidare och
+ * ritar brickan bara när den finns. Servern skickar nycklar och aldrig
+ * färdiga meningar; texten slås upp ur `lang/` i komponenten.
  *
  * **Rutnätet kom med issue 171** ([[ADR-0050 Desktopdesignen]] § 6) och
  * **ställdes om i issue 252**: över `lg:` ligger en översta rad med brickorna
@@ -79,9 +81,10 @@ defineOptions({ layout: (props) => [AppLayout, { create: props.create }] });
  * **Under `lg:` är behållaren en flexkolumn och de två kolumnerna ritar ingen
  * egen box** (`contents`): deras barn blir syskon i flexkolumnen och ordnas
  * med `order-*` till Beslut 3:s ordning — brickorna, kostnaden, uppgifterna,
- * containrarna, händelserna och sist kom igång-kortet. Utan `contents` hade
- * uppgifterna och containrarna följts åt i källordningen, och Beslut 3 hade
- * inte gått att uppfylla utan att bryta Beslut 2.
+ * containrarna och händelserna. Kom igång-brickan stod sist här som kort till
+ * issue #2209, då den flyttade in i hjälten. Utan `contents` hade uppgifterna
+ * och containrarna följts åt i källordningen, och Beslut 3 hade inte gått att
+ * uppfylla utan att bryta Beslut 2.
  *
  * **Översta raden ritas i en hjälte sedan issue 435** ([[ADR-0090
  * Dashboardens hjälte]] § 1 och 6): `<h1>` och den gamla raden med brickorna
@@ -91,9 +94,10 @@ defineOptions({ layout: (props) => [AppLayout, { create: props.create }] });
  * i stället för brickor och donut. Sidan ritar därför brickorna och
  * summeringen EN gång till under bandet, i ett block som bara syns under
  * `md:` — det är dit ADR-0090 § 6 flyttar dem på en telefon. Sedan issue 476
- * står lagringskortet sist i samma block, efter brickorna och summeringen.
- * Propparna och talen är desamma som förut; hjälten får `stats` och `costs`
- * och räknar ingenting själv.
+ * står lagringskortet sist i samma block, efter brickorna och summeringen, och
+ * sedan issue #2209 står kom igång-brickan efter lagringskortet som blockets
+ * sista barn. Propparna och talen är desamma som förut; hjälten får `stats`,
+ * `costs` och `gettingStarted` och räknar ingenting själv.
  */
 const props = defineProps({
     /* Högst fem rader ur todo-urvalet, i serverns ordning. */
@@ -135,7 +139,11 @@ const { t } = useTranslations();
         standardbilden. Under `md:` är hjälten ett lågt band (ADR-0090 § 6),
         och då ritar sidan brickorna och donuten under den — se blocket nedan.
     -->
-    <DashboardHero :stats="props.stats" :costs="props.costs" />
+    <DashboardHero
+        :stats="props.stats"
+        :costs="props.costs"
+        :getting-started="props.gettingStarted"
+    />
 
     <!--
         Uppställningen (issue 252). Över `lg:` är behållaren ett rutnät om
@@ -166,6 +174,15 @@ const { t } = useTranslations();
                  bara här, inte på de andra sidorna (ADR-0090 § Tillägg
                  2026-11-24 punkt 4). -->
             <HeroStorage class="mt-8" />
+
+            <!-- Kom igång-brickan står efter lagringskortet, sist i blocket
+                 (issue #2209 · ADR-0118 § Tillägg 2026-12-08). Här ritas den
+                 på ytan, utan `on-image`. -->
+            <HeroGettingStarted
+                v-if="props.gettingStarted"
+                class="mt-8"
+                :getting-started="props.gettingStarted"
+            />
         </div>
 
         <!--
@@ -193,9 +210,9 @@ const { t } = useTranslations();
         </div>
 
         <!--
-            Höger kolumn (Beslut 2): uppgifterna och därunder händelserna —
-            och kom igång-kortet sist, där informationsytan stod. Marginalen
-            sitter på panelerna (kortet äger sin egen), så kolumnen bär
+            Höger kolumn (Beslut 2): uppgifterna och därunder händelserna.
+            Kom igång-kortet stod sist här till issue #2209, då det blev en
+            bricka i hjälten. Marginalen sitter på panelerna, så kolumnen bär
             ingen `gap`: en ram runt panelen hade gjort ramen, och inte
             kolumnen, till panelens förälder. Under `lg:` ritar kolumnen
             ingen box (`contents`), och barnen bär sin ordning (Beslut 3).
@@ -211,18 +228,6 @@ const { t } = useTranslations();
 
             <div class="order-3 mt-8 lg:order-none">
                 <DashboardActivityPanel :events="props.events" />
-            </div>
-
-            <!--
-                Kom igång-kortet står där informationsytan stod och äger sin
-                egen marginal. Det ritas bara när servern skickade en
-                rekommendation — dolt kort och allt-klart ger `null`
-                ([[ADR-0118 Kom igång-centret]] § 8). Ramen bär bara
-                mobilordningen: en klass utifrån kan inte ärvas av en rot som
-                är villkorad.
-            -->
-            <div class="order-4 lg:order-none">
-                <GettingStartedCard v-if="props.gettingStarted" :getting-started="props.gettingStarted" />
             </div>
         </div>
     </div>

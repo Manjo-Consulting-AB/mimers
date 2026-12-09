@@ -17,7 +17,9 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Siffrorna är dashboardens egna proppar.** `stats` och `costs` kommer ur
  * `DashboardController` — som sedan issue 437 hämtar dem ur
  * App\Actions\Dashboard\HeroFigures — och skickas rakt vidare. Hjälten räknar
- * ingenting och gör ingen begäran: den har talen redan.
+ * ingenting och gör ingen begäran: den har talen redan. `gettingStarted` går
+ * samma väg (issue #2209): kom igång-brickan i hjälten är dashboardens, och
+ * `AppHero` ritar den bara när proppen finns.
  *
  * **Förnamnet är första ordet i `user.name`.** Strängarna
  * `dashboard.hero.greeting` och `dashboard.hero.subtitle` står i
@@ -29,6 +31,11 @@ const props = defineProps({
     stats: { type: Object, required: true },
     /* Månadens kostnader, `{ totals }`, som på sidan. */
     costs: { type: Object, required: true },
+    /*
+     * `{ recommended, completed, total }`, eller `null` när kom igång-brickan
+     * inte ska ritas. Bara dashboarden skickar den vidare (issue #2209).
+     */
+    gettingStarted: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -45,5 +52,6 @@ const firstName = computed(() => (page.props.auth?.user?.name ?? '').trim().spli
         :subtitle="t('dashboard.hero.subtitle')"
         :stats="props.stats"
         :costs="props.costs"
+        :getting-started="props.gettingStarted"
     />
 </template>
