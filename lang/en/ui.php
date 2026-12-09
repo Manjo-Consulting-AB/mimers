@@ -6224,6 +6224,30 @@ return [
         'empty_hint' => 'Nothing matches your search. Try another word or check the spelling.',
         'clear' => 'Clear search',
         'in_container' => 'in',
+        'results' => 'Hits: :total',
+        'show_more' => 'Show more',
+
+        // The filter column, see M135 · issue 655 ·
+        // [[ADR-0121 Sökningens omfång och filter]] § 1–4. The scope has three
+        // values and none of them is a colour alone: each choice is a radio
+        // button with its own word. `containers` is the group heading,
+        // `filter_containers` the field that narrows the list in the browser
+        // when there are more than eight. `summary_*` is the one line on the
+        // collapsed panel below `lg:` and says what is selected.
+        'filter' => [
+            'heading' => 'Filter',
+            'scope' => 'Scope',
+            'scope_all' => 'All',
+            'scope_owned' => 'Mine',
+            'scope_shared' => 'Shared with me',
+            'containers' => 'Containers',
+            'filter_containers' => 'Filter containers',
+            'filter_containers_placeholder' => 'Filter containers…',
+            'summary_all' => 'All containers',
+            'summary_owned' => 'My containers',
+            'summary_shared' => 'Shared with me',
+            'summary_selected' => ':count containers selected',
+        ],
 
         'field' => [
             'label' => 'Search all containers',

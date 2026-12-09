@@ -1,17 +1,20 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '../layouts/AppLayout.vue';
 import AppHero from '../components/AppHero.vue';
 import SearchField from '../components/SearchField.vue';
+import SearchFilterColumn from '../components/SearchFilterColumn.vue';
 import UiEmptyState from '../components/UiEmptyState.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 defineOptions({ layout: AppLayout });
 
 /*
- * Den globala sökningen, se issue 59b § Beslut 1, 3, 4, 6 och 8. Sidan
- * ligger under AppLayout och på toppnivå: frågan spänner över alla containers
- * användaren når, och det är därför den har en egen URL.
+ * Den globala sökningen, se issue 59b § Beslut 1, 3, 4, 6 och 8 samt
+ * [[ADR-0121 Sökningens omfång och filter]] § 1–4. Sidan ligger under
+ * AppLayout och på toppnivå: frågan spänner över alla containers användaren
+ * når, och det är därför den har en egen URL.
  *
  * **Sökrutan i toppraden ritas av AppLayout** (SearchField, `header`-varianten)
  * och syns på varje inloggad sida. Sedan issue 630 § Beslut 3 ritar sidan
@@ -31,6 +34,17 @@ defineOptions({ layout: AppLayout });
  *
  * Utgångsläget är inte ett fel: `/search` utan `q` betyder att någon klickat
  * på sökfältet, och servern har då inte ställt någon fråga alls.
+ *
+ * **Kolumnen står kvar i alla tre lägena** (ADR-0121 § 3). Filterkolumnen
+ * (SearchFilterColumn) ritas utanför grenarna: också tomläget behöver den,
+ * så att man kan vidga urvalet, och utgångsläget visar containrarna utan tal.
+ * Över `lg:` står den till vänster om listan; under `lg:` ligger den i en
+ * hopfällbar panel ovanför, stängd som förval, med en rad som säger vad som
+ * är valt. De två lägena ritar samma komponent med olika `idPrefix`, eftersom
+ * två `<input>` med samma `id` är en dubblerad identifierare.
+ *
+ * **Rubriken över listan säger totalen** (`total`, § 3). Tomläget är
+ * oförändrat: rubriken nämner sökordet och ingenting annat.
  *
  * **Varje träff bär sin container** (Beslut 3). `container` ligger BREDVID
  * ItemResource — resursen bär ingen container med flit, för `/api` har inte bett om
@@ -65,15 +79,95 @@ defineOptions({ layout: AppLayout });
  *
  * **Vägen hit står i layouten** (issue 78 § Beslut 2): `nav.search` länkar
  * hit från navigeringen. Sidan själv ritar ingen andra väg in.
+ *
+ * **Show more hämtar nästa sida med markören och lägger den UNDER de träffar
+ * som redan står** (ADR-0121 § 4), samma mönster som papperskorgen: en lokal
+ * `rows`-lista byggs på i `onSuccess`, och den första sidan ersätter listan.
+ * Marköranropet bär sökordet och det filter servern tillämpade, aldrig en
+ * halvskriven fråga, och `only` hämtar bara de proppar som byggs på.
  */
-defineProps({
+const props = defineProps({
     /* Sökordet servern ställde frågan med, eller null när ingen fråga kördes. */
     q: { type: String, default: null },
     /* ItemResource per träff, med containerns { ulid, name, kind } bredvid. */
     results: { type: Array, required: true },
+    /* Filtret servern tillämpade: `{scope, containers}` (ADR-0121 § 1–2). */
+    filter: { type: Object, required: true },
+    /* Containrarna i omfånget, `{ulid, name, kind, count}` (§ 3). */
+    containers: { type: Array, required: true },
+    /* Antalet träffar över alla sidor, eller null när ingen fråga kördes. */
+    total: { type: Number, default: null },
+    /* Markören till nästa sida, eller null på den sista (§ 4). */
+    nextCursor: { type: String, default: null },
 });
 
 const { t } = useTranslations();
+
+/*
+ * Träfflistan är lokal därför att Show more bygger på den. Första sidan och
+ * varje filterbyte ersätter listan ur `results`; bara marköranropet lägger
+ * till. `watch` lyssnar på frågan och filtret och inte på `results`, så att
+ * ett marköranrop — som bär samma filter — inte nollställer det man byggt.
+ */
+const rows = ref([...props.results]);
+const cursor = ref(props.nextCursor);
+const loadingMore = ref(false);
+
+watch(
+    () => [props.q, props.filter.scope, props.filter.containers.join(',')],
+    () => {
+        rows.value = [...props.results];
+        cursor.value = props.nextCursor;
+    },
+);
+
+/* Raden i den hopfällda panelen under `lg:`: vad som är valt, med ord. */
+const filterSummary = computed(() => {
+    if (props.filter.containers.length > 0) {
+        return t('search.filter.summary_selected', { count: props.filter.containers.length });
+    }
+
+    return t(`search.filter.summary_${props.filter.scope}`);
+});
+
+/*
+ * Nästa sida, under de träffar som redan står. Filtret är det servern
+ * tillämpade — en halvskriven fråga ska inte ändra vilken sida som hämtas.
+ * `only` hämtar bara de två proppar som byggs på.
+ */
+function loadMore() {
+    if (cursor.value === null || loadingMore.value) {
+        return;
+    }
+
+    const params = new URLSearchParams();
+
+    if (props.q !== null) {
+        params.set('q', props.q);
+    }
+
+    if (props.filter.scope !== 'all') {
+        params.set('scope', props.filter.scope);
+    }
+
+    for (const ulid of props.filter.containers) {
+        params.append('container[]', ulid);
+    }
+
+    params.set('cursor', cursor.value);
+
+    router.get(`/search?${params.toString()}`, {}, {
+        preserveState: true,
+        preserveScroll: true,
+        only: ['results', 'nextCursor'],
+        onStart: () => { loadingMore.value = true; },
+        onSuccess: (response) => {
+            rows.value = [...rows.value, ...response.props.results];
+            cursor.value = response.props.nextCursor;
+        },
+        onFinish: () => { loadingMore.value = false; },
+    });
+}
 </script>
 
 <template>
@@ -96,61 +190,114 @@ const { t } = useTranslations();
         <SearchField variant="page" />
     </div>
 
-    <template v-if="q !== null">
-        <UiEmptyState
-            v-if="results.length === 0"
-            mode="filtered"
-            :heading-level="2"
-            class="mt-8"
-        >
-            <template #title>{{ t('search.empty', { q }) }}</template>
+    <!--
+        Layouten (ADR-0121 § 3): kolumnen till vänster och listan till höger
+        över `lg:`; under `lg:` är kolumnen en hopfällbar panel ovanför
+        listan, stängd som förval. Panelen bär en rad som säger vad som är
+        valt, så att valet går att läsa utan att fälla upp den.
+    -->
+    <div class="mt-6 lg:grid lg:grid-cols-[16rem_1fr] lg:items-start lg:gap-6">
+        <aside class="hidden rounded-card border border-border bg-surface p-4 lg:block">
+            <SearchFilterColumn
+                id-prefix="search-filter-desktop"
+                :filter="filter"
+                :containers="containers"
+                :q="q"
+            />
+        </aside>
 
-            {{ t('search.empty_hint') }}
+        <details class="mt-6 rounded-card border border-border bg-surface p-4 lg:hidden">
+            <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-body font-semibold text-ink">
+                <span>{{ t('search.filter.heading') }}</span>
+                <span class="text-meta font-normal text-ink-muted">{{ filterSummary }}</span>
+            </summary>
 
-            <!-- En vanlig länk och ingen `Link`: att rensa sökningen är en
-                 ny sidvisning utan `q`, och en ankarlänk fungerar utan
-                 JavaScript och bär samma klasser som träfflistans länkar
-                 (issue 563). -->
-            <template #action>
-                <a href="/search" class="inline-flex min-h-11 items-center text-blue-700 hover:underline">
-                    {{ t('search.clear') }}
-                </a>
-            </template>
-        </UiEmptyState>
+            <SearchFilterColumn
+                id-prefix="search-filter-mobile"
+                class="mt-2"
+                :filter="filter"
+                :containers="containers"
+                :q="q"
+            />
+        </details>
 
-        <ul v-else class="mt-8 flex flex-col divide-y divide-slate-200">
-            <li v-for="result in results" :key="result.ulid" class="py-4">
-                <Link
-                    :href="`/containers/${result.container.ulid}/items/${result.ulid}`"
-                    class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
+        <div class="mt-6 lg:mt-0">
+            <template v-if="q !== null">
+                <!-- Rubriken säger totalen (§ 3). Tomläget nedanför bär sitt
+                     eget ord och inget tal. -->
+                <h2 v-if="rows.length > 0" class="text-body font-semibold text-ink">
+                    {{ t('search.results', { total }) }}
+                </h2>
+
+                <UiEmptyState
+                    v-if="rows.length === 0"
+                    mode="filtered"
+                    :heading-level="2"
+                    class="mt-8"
                 >
-                    {{ result.name }}
-                </Link>
+                    <template #title>{{ t('search.empty', { q }) }}</template>
 
-                <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
-                    <span>{{ t('search.in_container') }}</span>
+                    {{ t('search.empty_hint') }}
 
-                    <!-- Containernamnet går till ITEMLISTAN (issue 89 ·
-                         [[ADR-0039 Containerns översikt]] § Konsekvenser):
-                         träffen är ett item, och den som följer containern
-                         ur en träff söker det sammanhang itemet låg i. -->
-                    <Link
-                        :href="`/containers/${result.container.ulid}/items`"
-                        class="inline-flex min-h-11 items-center text-blue-700 hover:underline"
+                    <!-- En vanlig länk och ingen `Link`: att rensa sökningen är en
+                         ny sidvisning utan `q`, och en ankarlänk fungerar utan
+                         JavaScript och bär samma klasser som träfflistans länkar
+                         (issue 563). -->
+                    <template #action>
+                        <a href="/search" class="inline-flex min-h-11 items-center text-blue-700 hover:underline">
+                            {{ t('search.clear') }}
+                        </a>
+                    </template>
+                </UiEmptyState>
+
+                <ul v-else class="mt-8 flex flex-col divide-y divide-slate-200">
+                    <li v-for="result in rows" :key="result.ulid" class="py-4">
+                        <Link
+                            :href="`/containers/${result.container.ulid}/items/${result.ulid}`"
+                            class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline"
+                        >
+                            {{ result.name }}
+                        </Link>
+
+                        <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
+                            <span>{{ t('search.in_container') }}</span>
+
+                            <!-- Containernamnet går till ITEMLISTAN (issue 89 ·
+                                 [[ADR-0039 Containerns översikt]] § Konsekvenser):
+                                 träffen är ett item, och den som följer containern
+                                 ur en träff söker det sammanhang itemet låg i. -->
+                            <Link
+                                :href="`/containers/${result.container.ulid}/items`"
+                                class="inline-flex min-h-11 items-center text-blue-700 hover:underline"
+                            >
+                                {{ result.container.name }}
+                            </Link>
+
+                            <!-- Arten skrivs ut ORDAGRANT (issue 84 · [[ADR-0036
+                                 Containerns art]]): fältet är fritt, och `t()`
+                                 returnerar nyckeln själv när uppslaget misslyckas,
+                                 så ingen nyckel får byggas ur värdet. Spärren
+                                 frågar om fältet är SATT och aldrig vilket värde
+                                 det bär — en sökträff i en container utan art
+                                 visar ingen art, inte en tom fläck. -->
+                            <span v-if="result.container.kind">{{ result.container.kind }}</span>
+                        </p>
+                    </li>
+                </ul>
+
+                <!-- Nästa sida (§ 4): knappen syns bara när markören finns,
+                     alltså inte på den sista sidan. -->
+                <p v-if="cursor !== null" class="mt-6">
+                    <button
+                        type="button"
+                        :disabled="loadingMore"
+                        class="inline-flex min-h-11 items-center rounded-control border border-border bg-surface px-4 text-sm text-ink disabled:opacity-60"
+                        @click="loadMore"
                     >
-                        {{ result.container.name }}
-                    </Link>
-
-                    <!-- Arten skrivs ut ORDAGRANT (issue 84 · [[ADR-0036
-                         Containerns art]]): fältet är fritt, och `t()`
-                         returnerar nyckeln själv när uppslaget misslyckas,
-                         så ingen nyckel får byggas ur värdet. Spärren
-                         frågar om fältet är SATT och aldrig vilket värde
-                         det bär — en sökträff i en container utan art
-                         visar ingen art, inte en tom fläck. -->
-                    <span v-if="result.container.kind">{{ result.container.kind }}</span>
+                        {{ loadingMore ? t('common.pending.default') : t('search.show_more') }}
+                    </button>
                 </p>
-            </li>
-        </ul>
-    </template>
+            </template>
+        </div>
+    </div>
 </template>
