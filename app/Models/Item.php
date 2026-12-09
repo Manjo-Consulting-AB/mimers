@@ -95,17 +95,76 @@ class Item extends Model
     }
 
     /**
-     * Begränsar frågan till de items vars fritext matchar $term: itemets egna
-     * textkolumner (`toSearchableArray()`) och de textvärden som hör till
-     * itemet i `item_field_value.value_text` — issue 420 och
+     * Delar upp sökordet i orden sökningen arbetar med: trimmat, delat på
+     * blanktecken, dubbletter borttagna skiftlägesokänsligt (första
+     * förekomsten behålls) och högst de tio första orden
+     * ([[ADR-0122 Relevans i sökningen]] § 1).
+     *
+     * Publik därför att rangen i nästa steg delar samma uppdelning: en andra
+     * avskrift hade gett olika ord för samma sökning.
+     *
+     * @return list<string>
+     */
+    public static function searchWords(string $term): array
+    {
+        $words = preg_split('/\s+/u', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $seen = [];
+        $unique = [];
+
+        foreach ($words as $word) {
+            $key = mb_strtolower($word);
+
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $unique[] = $word;
+        }
+
+        return array_slice($unique, 0, 10);
+    }
+
+    /**
+     * Gör `%`, `_` och escapetecknet självt till bokstavliga tecken i ett
+     * LIKE-mönster: `!` blir `!!`, `%` blir `!%` och `_` blir `!_`
+     * ([[ADR-0122 Relevans i sökningen]] § 2).
+     *
+     * `!` och inte backslash: `'\\'` är ETT tecken i MariaDB men TVÅ i
+     * SQLite, och sviten kör SQLite — se
+     * App\Actions\Attachment\ListContainerAttachments, där samma val är
+     * motiverat. Varje LIKE som bygger på ett sökord måste därför skriva ut
+     * `ESCAPE '!'`.
+     */
+    public static function escapeLike(string $value): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
+    }
+
+    /**
+     * Begränsar frågan till de items vars fritext matchar varje ord i $term:
+     * itemets egna textkolumner (`toSearchableArray()`) och de textvärden som
+     * hör till itemet i `item_field_value.value_text` — issue 420 och
      * [[Items och organisation]] § Sök och filtrering.
+     *
+     * **Orden, inte strängen** ([[ADR-0122 Relevans i sökningen]] § 1):
+     * `Item::searchWords()` delar sökordet, och varje ord får sin egen
+     * OR-grupp. Grupperna kombineras med AND, så *röd cykel* träffar ett
+     * item som heter *Cykel, röd* och ett som har *cykel* i beskrivningen —
+     * orden får stå i olika fält. Ett tomt sökord, eller ett som bara består
+     * av blanktecken, ger inget villkor alls.
+     *
+     * **Tecknen betyder sig själva** (ADR-0122 § 2): varje ord escapas med
+     * `Item::escapeLike()` och varje LIKE skriver ut `ESCAPE '!'`, så `%`,
+     * `_` och `!` söks som vanliga tecken precis som bilagornas filnamn gör.
      *
      * **Formuleringen bor HÄR** därför att båda sökvägarna
      * (App\Actions\Item\SearchAccessibleItems och
      * App\Actions\Item\ListItems) måste söka samma sak: en andra avskrift
      * glider isär precis som en andra formulering av "vad mottagaren når".
      *
-     * `%term%` och inte `whereFullText`: samma LIKE-formulering som Scout's
+     * LIKE och inte `whereFullText`: samma formulering som Scout's
      * databasdrivrutin använder i dag, och den enda som SQLite i testsviten
      * klarar (se toSearchableArray()). `item_field_value.value_text` bär
      * dessutom ett eget FULLTEXT-index, redo när sökningen flyttas till
@@ -120,23 +179,37 @@ class Item extends Model
      */
     public function scopeMatchingText(Builder $query, string $term): Builder
     {
-        $like = '%'.$term.'%';
+        $words = self::searchWords($term);
+
+        if ($words === []) {
+            return $query;
+        }
+
         $columns = array_keys($this->toSearchableArray());
 
-        return $query->where(function (Builder $query) use ($like, $columns): void {
-            foreach ($columns as $column) {
-                $query->orWhere($query->qualifyColumn($column), 'like', $like);
-            }
+        foreach ($words as $word) {
+            $like = '%'.self::escapeLike($word).'%';
 
-            $query->orWhereExists(function ($sub) use ($like): void {
-                $sub->selectRaw('1')
-                    ->from('item_field_value')
-                    ->join('item_field', 'item_field.id', '=', 'item_field_value.item_field_id')
-                    ->whereColumn('item_field_value.item_id', 'item.id')
-                    ->whereNull('item_field.deleted_at')
-                    ->where('item_field_value.value_text', 'like', $like);
+            $query->where(function (Builder $query) use ($like, $columns): void {
+                foreach ($columns as $column) {
+                    $query->orWhereRaw(
+                        $query->qualifyColumn($column)." LIKE ? ESCAPE '!'",
+                        [$like],
+                    );
+                }
+
+                $query->orWhereExists(function ($sub) use ($like): void {
+                    $sub->selectRaw('1')
+                        ->from('item_field_value')
+                        ->join('item_field', 'item_field.id', '=', 'item_field_value.item_field_id')
+                        ->whereColumn('item_field_value.item_id', 'item.id')
+                        ->whereNull('item_field.deleted_at')
+                        ->whereRaw("item_field_value.value_text LIKE ? ESCAPE '!'", [$like]);
+                });
             });
-        });
+        }
+
+        return $query;
     }
 
     /**
