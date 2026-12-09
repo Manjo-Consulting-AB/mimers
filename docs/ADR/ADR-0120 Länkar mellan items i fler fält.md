@@ -1,6 +1,6 @@
 # ADR-0120 Länkar mellan items i fler fält
 
-**Status:** Antagen 2026-12-08 · Bygger på [[ADR-0117 Länkar mellan items i anteckningen]] · Vidgar [[ADR-0089 Egna fält på items]] § Tillägg 2026-11-26 · [[ADR-index]]
+**Status:** Antagen 2026-12-08 · Bygger på [[ADR-0117 Länkar mellan items i anteckningen]] · Vidgar [[ADR-0089 Egna fält på items]] § Tillägg 2026-11-26 · Tillägg 2026-12-09: containerns beskrivning · [[ADR-index]]
 
 Feedback från användare 2026-12-08, diskuterad med Tony samma dag. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -56,3 +56,13 @@ Användaren ska inte behöva veta vilket fält som kan länka och vilket som int
 - Resurserna för items, scheman, förekomster, transaktioner och lån får `item_links`.
 - Listan som `[[` öppnar blir en del som går att återbruka, för både `<input>` och `<textarea>`.
 - [[M134 Länkar i fler fält]], issue 646–651.
+
+## Tillägg 2026-12-09 — containerns beskrivning
+
+*Tony 2026-12-09.* Ändrar § 1: containerns beskrivning (`container.description`) blir det sjunde fältet. § 2–7 gäller för den som för de andra sex.
+
+1. **Inmatningen** är beskrivningsfältet när en container skapas och när den redigeras. `[[` öppnar samma lista, som söker i alla items läsaren når och inte bara i containern.
+2. **Hjälten och översikten ritar fältet i sin helhet**, med kartan `item_links` från servern och utan `v-html`.
+3. **Kartan räknas bara där beskrivningen ritas** (*utformat av Claude*). Containerns resurs följer också med i listor som laddas på varje sida, till exempel skalets containerlista, och där visas ingen beskrivning. En uppslagning per container där vore frågor utan nytta.
+4. **PDF-pärmens försättsblad visar bara länktexten**, som § 5.
+5. **En länk i en delad containers beskrivning prövas per läsare.** En deltagare som inte når det länkade itemet ser länktexten struken, som § 4. Länken ger ingen åtkomst (§ 7).
