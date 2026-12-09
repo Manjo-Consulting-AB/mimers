@@ -314,7 +314,11 @@ it('skickar alternativen ur omfånget och urvalet utan namn ur containrar man in
     ]);
 
     // Utgångsläget skickar samma alternativ: kolumnen och filtren ritas
-    // innan någon fråga körts.
+    // innan någon fråga körts. Det sparade valet nollställs först — utan
+    // filter i adressen läses det annars tillbaka (ADR-0121 § 7).
+    $anvandare->search_filter = null;
+    $anvandare->save();
+
     $utgangslage = soktaxonomiProps(actingAs($anvandare)->get('/search')->assertOk());
 
     expect($utgangslage['taxonomy'])->toBe([

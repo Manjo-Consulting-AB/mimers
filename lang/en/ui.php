@@ -3468,6 +3468,11 @@ return [
         // en etikett per värde hade gett `container.kind.Segelbåt` på skärmen
         // första gången någon skrev en egen art.
 
+        // The link in the container's hero that opens the global search with
+        // this container selected (issue 2198 ·
+        // [[ADR-0121 Sökningens omfång och filter]] § 8).
+        'search_in_container' => 'Search in this container',
+
         'nav' => [
             // Issue 101 · [[ADR-0042 Designsystemet]]: the tab row. `overview`
             // has no row in containerSections.js — it is the container's OWN
@@ -6254,6 +6259,11 @@ return [
             'summary_owned' => 'My containers',
             'summary_shared' => 'Shared with me',
             'summary_selected' => ':count containers selected',
+            // The chips above the hit list and the link that clears the
+            // saved choice (issue 2198 · [[ADR-0121 Sökningens omfång och
+            // filter]] § 7). A container chip carries the container's own
+            // name, so only the link needs a key here.
+            'clear_filters' => 'Clear filters',
         ],
 
         'field' => [

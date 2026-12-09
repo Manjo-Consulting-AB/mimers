@@ -300,8 +300,11 @@ it('räknar träffarna per container utan containerurvalet och totalen över urv
     expect($kolumn)->toBe(['Alfa' => 2, 'Beta' => 1, 'Gamma' => 0]);
 
     // Utan urval räknas totalen över allt i omfånget — och är då summan av
-    // kolumnens tal.
-    $utanUrval = sokomfangProps(actingAs($anvandare)->get(sokomfangUrl('Impeller'))->assertOk());
+    // kolumnens tal. `scope=all` står i adressen med flit (ADR-0121 § 7):
+    // annars hade det sparade containerurvalet ovan lästs tillbaka.
+    $utanUrval = sokomfangProps(actingAs($anvandare)
+        ->get(sokomfangUrl('Impeller', ['scope' => 'all']))
+        ->assertOk());
 
     expect($utanUrval['total'])->toBe(3);
     expect($utanUrval['total'])->toBe(array_sum(array_column($utanUrval['containers'], 'count')));

@@ -156,6 +156,19 @@ const { t } = useTranslations();
             >
                 {{ container.description }}
             </p>
+
+            <!--
+                *Search in this container* (issue 2198 · [[ADR-0121
+                Sökningens omfång och filter]] § 8): öppnar den globala
+                sökningen med den här containern vald. Länken står bland
+                hjältens länkar och bär samma 44 px träffyta som brickorna.
+            -->
+            <Link
+                :href="`/search?container[]=${container.ulid}`"
+                class="mt-3 inline-flex min-h-11 items-center font-medium underline underline-offset-2 hover:no-underline"
+            >
+                {{ t('container.search_in_container') }}
+            </Link>
         </div>
 
         <!--
