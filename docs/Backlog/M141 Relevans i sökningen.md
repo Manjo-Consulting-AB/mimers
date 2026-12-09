@@ -56,6 +56,6 @@ GitHub #2240. `GET /items/lookup` med `LIMIT 8`, parametrarna `item` och `contai
 
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
 
-**Användartext:** `improved` Type to search your items.
+**Användartext:** `improved` When you type [[ to link an item, the closest name matches now come first, and your recently visited items show before you start typing.
 
 **Beror på:** 670, 672
