@@ -110,3 +110,11 @@ Tonys beslut 2026-11-10, issue 1023. **§ 2 gäller också itemvyn.** Den låga 
 ## Uppföljning 2026-11-10 — innehållsytan utan tak
 
 Tonys beslut 2026-11-10, issue 1026. **§ Skalet: ytan bredvid sidopanelen har inget tak.** Issue 169 satte den till `max-w-[96rem]` (1 536 px) för att den skulle bli *minst* 1 200 px. På en bred skärm stod då stora tomma ytor på båda sidor om hjälten, flikraden och innehållet. Nu fyller innehållet, toppraden och verifieringsbannern allt bredvid sidopanelen. Sidornas egna bredder, till exempel kartans fyra kort per rad, är oförändrade.
+
+## Uppföljning 2026-12-08 — containerlistans delar och hopfällda rubriker
+
+Tonys beslut 2026-12-08, [[M136 Containerlistans delar i sidomenyn]]. Gäller § Skalet, punkt 1.
+
+**1. Delade containrar får en egen rubrik.** En container användaren når genom en inbjudan, alltså en grant och inte medlemskap i ägarkontot, står inte längre bland hennes egna. Den står under rubriken *Shared with you*, samma ord som `/containers` redan använder. Delen ligger sist i listan, efter raden *Add container*, som hör till de egna. Delen grupperas inte per art: regeln i [[ADR-0036 Containerns art]] gäller bara de egna containrarna, och artens räkning görs bara bland dem. En låst container ([[ADR-0092 Tvåfaktor som krav för delade containrar]]) är alltid en delad container och står i den delen. Saknar användaren delade containrar ritas varken rubriken eller delen.
+
+**2. Rubrikerna i containerlistan fälls ihop.** Varje rubrik i containerlistan, alltså högen (*My containers*), varje art och *Shared with you*, är en knapp. Ett klick döljer containrarna under rubriken, och ett klick till visar dem igen. Valet sparas per enhet i `localStorage`, på samma sätt som strukturpanelens läge på itemvyn, och inte på servern. Det är en vy-inställning och inga data. Allt är utfällt tills användaren fäller ihop något. Raden *Add container* fälls aldrig ihop, och en ensam rubrik över en tom lista är ingen knapp. *Nyligen besökta* och *Favoriter* berörs inte.
