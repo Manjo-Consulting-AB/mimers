@@ -1,6 +1,6 @@
 # ADR-0121 Sökningens omfång och filter
 
-**Status:** Antagen 2026-12-08 · [[ADR-index]]
+**Status:** Antagen 2026-12-08 · Ordningen ändrad av [[ADR-0122 Relevans i sökningen]] · [[ADR-index]]
 
 ## Kontext
 
@@ -95,3 +95,7 @@ Att spara valet på servern gör att det följer med mellan enheter. Chipsen gö
 **Kategori och taggar bara när en container är vald.** Enklare, men det är just över många containrar som filtret behövs.
 
 **Spara valet i webbläsaren.** Valdes bort. Det följer inte med till mobilen, och inställningar följer personen i övrigt.
+
+## Uppföljning 2026-12-09 — relevansordningen
+
+Träfflistan i § 4 sorteras på rang, namn och id i stället för på namn och id, och markören bär rangen. En markör i den gamla formen ger första sidan. Se [[ADR-0122 Relevans i sökningen]] § 3–4.

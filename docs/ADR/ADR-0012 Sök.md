@@ -1,6 +1,6 @@
 # ADR-0012 Sök
 
-**Status:** Antagen 2026-08-03 · [[ADR-index]]
+**Status:** Antagen 2026-08-03 · Relevansen i [[ADR-0122 Relevans i sökningen]] · [[ADR-index]]
 
 ## Kontext
 
