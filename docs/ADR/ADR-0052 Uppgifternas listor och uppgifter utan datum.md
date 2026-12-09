@@ -1,6 +1,6 @@
 # ADR-0052 Uppgifternas listor och uppgifter utan datum
 
-**Status:** Antagen 2026-10-04 · § 1 och § 2 ändrade av [[ADR-0054 Inboxen]] (Inbox är en plats och inte en GTD-lista) · Ersätter [[ADR-0050 Desktopdesignen]] § 16 i frågan om GTD-listorna · Ändrar [[ADR-0005 Schema och förekomst]] om att varje förekomst har ett datum · Bygger vidare på [[ADR-0044 Användarens dag]] och issue 225–227 · [[ADR-index]]
+**Status:** Antagen 2026-10-04 · § 1 och § 2 ändrade av [[ADR-0054 Inboxen]] (Inbox är en plats och inte en GTD-lista) · Ersätter [[ADR-0050 Desktopdesignen]] § 16 i frågan om GTD-listorna · Ändrar [[ADR-0005 Schema och förekomst]] om att varje förekomst har ett datum · Bygger vidare på [[ADR-0044 Användarens dag]] och issue 225–227 · [[ADR-index]] · Uppföljning 2026-12-08: dashboardens uppgiftspanel
 
 Tonys beslut 2026-10-04, efter genomgången av designerns underlag `docs/Design/Mimers_Task_Flow_GTD_Design_Decision.md` och bilderna `task-dashboard.png`, `task-new.png`, `tasks-container.png` och `tasks-item.png`.
 
@@ -136,3 +136,16 @@ Datumdiagrammet räknar bara datumgrupperna. GTD-räkningen är en egen panel. D
 ## Uppföljning 2026-10-09 — växeln gäller bara Active
 
 Tonys beslut efter testarnas fynd 2026-10-09 ([[M30 Testarnas fynd 2026-10-09]], issue 270) begränsar konsekvensen om `show_upcoming_tasks` ovan. På `/tasks` gäller växeln bara fliken *Active*. Dashboardens uppgiftspanel och containeröversiktens panel följer den som förut. *Inbox*, *Next*, *Waiting*, *In progress*, *Calendar* och *Someday* visar hela sitt urval oavsett datum, och *Done* gjorde det redan. Skälet är att en flik är ett urval med en egen betydelse och ett eget tal i panelen *Lists*, och talet räknar aldrig med växeln. En flik som dolde framtida rader såg tom ut medan panelen sade något annat. Den påbörjade uppgiften med ett datum nästa vecka var exemplet.
+
+## Uppföljning 2026-12-08 — dashboardens uppgiftspanel
+
+Tonys önskemål 2026-12-08. Två ändringar i dashboardens uppgiftspanel, och den första gäller också containeröversiktens panel. Inget annat ändras.
+
+**Panelerna heter *Tasks*.** Rubriken var *Upcoming tasks*, men panelen visar också försenat, i dag och uppgifter utan datum, och listan heter *Tasks* ([[ADR-0075 Tasks som listans namn]]). Containeröversiktens panel heter också *Tasks* (Tony 2026-12-08), av samma skäl. Bara värdena på `dashboard.tasks.heading` och `container.overview.tasks` ändras.
+
+**En växel döljer uppgifter användaren inte kan bocka av.** Kolumnen `user.show_read_only_tasks` har förvalet sant, som är dagens beteende. När den är falsk visar panelen bara rader där `can.update` är sann. Det är samma flagga som avgör om avbockningsknappen ritas: `ItemPolicy::update()`. Dolda blir alltså uppgifter i en container eller på ett item som användaren bara har läsrätt till, och uppgifter i ett fryst ägarkonto (regel 4). Ingen ny behörighetsregel tillkommer, och ingen ny fråga om åtkomst ställs.
+
+1. **Bara dashboardens panel.** `/tasks`, containeröversiktens panel, containerns och itemets uppgiftsflikar, brickorna och räknarna läser inte växeln. Talen mäter vad som är aktuellt, inte vad användaren valt att se, av samma skäl som issue 697 och uppföljningen 2026-10-09.
+2. **Filtret läggs på före klippningen.** Panelen visar fortfarande upp till fem rader. Dolda rader ger plats åt andra.
+3. **Det tomma läget är oförändrat.** Är alla rader dolda visar panelen `todo.empty.nothing`, och ingen mening antyder att rader dolts (issue 64 § Beslut 6).
+4. **Växeln står i panelens rubrikrad**, bredvid växeln för framtida uppgifter. Den sparas med `PUT /settings/tasks`, som tar emot ett av de två fälten eller båda.
