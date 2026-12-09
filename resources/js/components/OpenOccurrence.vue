@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
+import UiInput from './UiInput.vue';
 import { formatDateOnly } from './itemPresentation.js';
 import { occurrenceActionUrl, occurrenceWindow } from './occurrencePresentation.js';
 import { useFormat } from '../composables/useFormat.js';
@@ -197,17 +198,23 @@ function action(name) {
 
             <p class="text-xs text-slate-600">{{ t('item.schedule.occurrence.account_hint') }}</p>
 
+            <!--
+                Kommentaren öppnar `[[`-listan som anteckningen gör
+                (M134 · issue 650 · [[ADR-0120 Länkar mellan items i fler
+                fält]] § 3). Fältet är vanlig text; listan, sökordet och
+                infogningen ägs av `useItemLinkInput`, som UiInput bär.
+            -->
             <FormField
                 :label="t('item.schedule.occurrence.note')"
                 :id="noteId"
                 :error="form.errors.completion_note"
             >
-                <input
+                <UiInput
                     :id="noteId"
                     v-model="form.completion_note"
-                    type="text"
-                    class="rounded border border-slate-300 px-3 py-2 text-sm"
-                >
+                    name="completion_note"
+                    item-links
+                />
             </FormField>
 
             <p class="text-xs text-slate-600">{{ t('item.schedule.occurrence.note_hint') }}</p>

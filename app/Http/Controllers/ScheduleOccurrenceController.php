@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Item\ResolveItemLinks;
 use App\Actions\Schedule\ChangeOccurrence;
 use App\Actions\Schedule\CloseOccurrence;
 use App\Actions\Schedule\ReopenOccurrence;
@@ -16,6 +17,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
+use App\Models\User;
 use App\Support\Frontend\ApiErrorTranslator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -99,6 +101,31 @@ class ScheduleOccurrenceController extends Controller
             ->orderByDesc('due_at')
             ->orderByDesc('id')
             ->get();
+
+        /*
+         * Länkkartan för sidan förladdas EN gång (M134 · issue 650 ·
+         * [[ADR-0120 Länkar mellan items i fler fält]] § 4): schemats
+         * anteckning och varje förekomsts kommentar slås upp i ett fast antal
+         * frågor, och varje resurs efteråt kostar noll. Utan det hade
+         * historiken kostat en fråga per rad med en egen länk, och antalet
+         * frågor hade vuxit med antalet förekomster.
+         */
+        $texts = [];
+
+        if (is_string($schedule->notes)) {
+            $texts[] = $schedule->notes;
+        }
+
+        foreach ($occurrences as $occurrence) {
+            if (is_string($occurrence->completion_note)) {
+                $texts[] = $occurrence->completion_note;
+            }
+        }
+
+        app(ResolveItemLinks::class)->preload(
+            $request->user() instanceof User ? $request->user() : null,
+            $texts,
+        );
 
         return Inertia::render('Containers/Items/Schedules/Show', [
             'container' => ContainerResource::make($container)->resolve($request),

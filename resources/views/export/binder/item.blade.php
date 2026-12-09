@@ -72,7 +72,12 @@
                     @foreach ($schedule->occurrences as $occurrence)
                         <tr>
                             <td style="width: 70pt;">{{ $occurrence->completed_at === null ? '' : $formatDate($occurrence->completed_at->toDateString()) }}</td>
-                            <td>{{ $occurrence->completion_note }}</td>
+                            {{-- Kommentaren visas utan segment och utan
+                                 uppslagning: bara länktexten, som skribenten
+                                 själv skrev (M134 · issue 650 ·
+                                 [[ADR-0120 Länkar mellan items i fler fält]]
+                                 § 5). --}}
+                            <td>{{ \App\Support\ItemLinkText::plain($occurrence->completion_note) }}</td>
                         </tr>
                     @endforeach
                 </table>

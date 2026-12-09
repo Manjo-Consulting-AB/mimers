@@ -519,12 +519,20 @@ function submit() {
                     id="notes"
                     :error="form.errors.notes"
                 >
+                    <!--
+                        Anteckningen öppnar `[[`-listan precis som
+                        anteckningen på ett item (M134 · issue 650 ·
+                        [[ADR-0120 Länkar mellan items i fler fält]] § 3).
+                        Fältet är vanlig text; länkformen och infogningen ägs
+                        av `useItemLinkInput`, som UiTextarea bär.
+                    -->
                     <UiTextarea
                         id="notes"
                         v-model="form.notes"
                         :described-by="describedBy"
                         name="notes"
                         :rows="3"
+                        item-links
                     />
                 </FormField>
             </fieldset>
