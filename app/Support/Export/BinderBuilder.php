@@ -15,6 +15,7 @@ use App\Models\ItemLink;
 use App\Models\ItemTransaction;
 use App\Models\User;
 use App\Support\Access\ItemScope;
+use App\Support\ItemLinkText;
 use App\Support\Notification\LocaleResolver;
 use App\Support\Transaction\MinorUnits;
 use DateTimeImmutable;
@@ -571,7 +572,10 @@ class BinderBuilder
                 'rows' => $item->transactions->map(fn ($c): array => [
                     'date' => $format['date']($c->incurred_on->toDateString()),
                     'kind' => $c->kind === ItemTransaction::KIND_INCOME ? 'income' : 'expense',
-                    'description' => $c->description,
+                    // Pärmen ritar fältet utan segment: bara länktexten, som
+                    // skribenten själv skrev (M134 · issue 651 ·
+                    // [[ADR-0120 Länkar mellan items i fler fält]] § 5).
+                    'description' => ItemLinkText::plain($c->description),
                     'supplier' => $c->counterparty,
                     'quantity' => $c->quantity === null ? null : rtrim(rtrim((string) $c->quantity, '0'), '.'),
                     'amount' => $format['amount']((int) $c->amount, $c->currency),

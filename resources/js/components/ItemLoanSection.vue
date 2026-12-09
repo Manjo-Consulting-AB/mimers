@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
 import IncludeChildrenSwitch from './IncludeChildrenSwitch.vue';
+import LinkedText from './LinkedText.vue';
 import UiButton from './UiButton.vue';
 import UiEmptyState from './UiEmptyState.vue';
 import UiInput from './UiInput.vue';
@@ -358,7 +359,18 @@ function destroy(loan) {
                 {{ t('item.loan.overdue') }}
             </p>
 
-            <p v-if="openLoan.note" class="whitespace-pre-line text-sm text-ink-muted">{{ openLoan.note }}</p>
+            <!--
+                Anteckningen ritas i sin helhet med länkarna (M134 · issue 651
+                · [[ADR-0120 Länkar mellan items i fler fält]] § 4):
+                `item_links` kommer med LoanResource, och `LinkedText.vue`
+                delar texten i segment utan `v-html`. Radbrytningarna står
+                kvar på stycket, som förut.
+            -->
+            <p v-if="openLoan.note" class="whitespace-pre-line text-sm text-ink-muted"><LinkedText
+                :text="openLoan.note"
+                :links="openLoan.item_links ?? {}"
+                class="[&_a]:text-accent [&_a]:underline"
+            /></p>
 
             <!--
                 Kontaktuppgiften (§ Beslut 4): text, ett sätt att kopiera, och
@@ -538,6 +550,12 @@ function destroy(loan) {
                     />
                 </FormField>
 
+                <!--
+                    Anteckningen öppnar `[[`-listan (M134 · issue 651 ·
+                    [[ADR-0120 Länkar mellan items i fler fält]] § 3). Fältet
+                    är vanlig text; listan ägs av `useItemLinkInput`, som
+                    UiTextarea bär.
+                -->
                 <FormField
                     v-slot="{ describedBy }"
                     :label="t('item.loan.form_note')"
@@ -550,6 +568,7 @@ function destroy(loan) {
                         :described-by="describedBy"
                         name="note"
                         :rows="3"
+                        item-links
                     />
                 </FormField>
 
@@ -670,7 +689,13 @@ function destroy(loan) {
                         </button>
                     </div>
 
-                    <p v-if="loan.note" class="whitespace-pre-line text-sm text-ink-muted">{{ loan.note }}</p>
+                    <!-- Samma ritning som den öppna radens anteckning
+                         (M134 · issue 651 · ADR-0120 § 4). -->
+                    <p v-if="loan.note" class="whitespace-pre-line text-sm text-ink-muted"><LinkedText
+                        :text="loan.note"
+                        :links="loan.item_links ?? {}"
+                        class="[&_a]:text-accent [&_a]:underline"
+                    /></p>
                 </li>
             </ul>
         </template>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Access\ResolveItemScope;
 use App\Actions\Attachment\ListContainerAttachments;
 use App\Actions\Attachment\ListRecentOpens;
+use App\Actions\Item\ResolveItemLinks;
 use App\Http\Resources\AttachmentResource;
 use App\Http\Resources\ContainerResource;
 use App\Models\Attachment;
@@ -144,6 +145,19 @@ class ContainerDocumentController extends Controller
         // `through()` ersätter dem med arrayer, och uppslaget ska kosta noll
         // frågor per rad (issue 61b § Beslut 1).
         $variants = $this->variants($paginator->getCollection());
+
+        // Länkkartan för sidans transaktionsbeskrivningar, förladdad EN gång
+        // (M134 · issue 651 · [[ADR-0120 Länkar mellan items i fler fält]]
+        // § 4): antalet frågor växer inte med antalet bilagor eller rader.
+        $linkTexts = [];
+
+        foreach ($paginator->getCollection() as $attachment) {
+            foreach ($attachment->transactions as $transaction) {
+                $linkTexts[] = (string) $transaction->description;
+            }
+        }
+
+        app(ResolveItemLinks::class)->preload($user, $linkTexts);
 
         $rows = $paginator
             ->through(function (Attachment $attachment) use ($request, $user, $container): array {

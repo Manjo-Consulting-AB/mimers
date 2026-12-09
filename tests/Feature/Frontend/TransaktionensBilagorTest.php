@@ -44,7 +44,8 @@ it('ritar bilagorna under beskrivningen som länkar till filen i en ny flik', fu
         ->toContain('text-meta');
 
     // Filnamnen står UNDER beskrivningen, inte i en egen kolumn.
-    expect(strpos($tabell, '{{ row.description }}'))
+    // Beskrivningen ritas med LinkedText sedan issue 651.
+    expect(strpos($tabell, ':text="row.description"'))
         ->toBeLessThan(strpos($tabell, 'v-if="(row.attachments ?? []).length > 0"'));
 
     // Tabellen öppnar aldrig visaren: den hör till itemets egen flik.
@@ -68,8 +69,9 @@ it('öppnar bilagan i visaren på itemets flik och länkar filen annars', functi
         ->toContain(':container-ulid="containerUlid"')
         ->toContain(':item-ulid="itemUlid"');
 
-    // Bilagorna står under beskrivningen.
-    expect(strpos($sektion, '{{ cost.description }}'))
+    // Bilagorna står under beskrivningen. Beskrivningen ritas med LinkedText
+    // sedan issue 651.
+    expect(strpos($sektion, ':text="cost.description"'))
         ->toBeLessThan(strpos($sektion, 'v-if="(cost.attachments ?? []).length > 0"'));
 });
 

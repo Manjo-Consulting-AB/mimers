@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import LinkedText from './LinkedText.vue';
 import { attachmentKindIcon } from './attachmentPresentation.js';
 import { formatDateOnly } from './itemPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
@@ -51,7 +52,9 @@ const props = defineProps({
      * `supplier` är nullbar och ritas då inte alls, och `attachments` är de
      * levande bilagorna — en tom lista ritar ingenting (issue 573).
      * `description` är nullbar sedan issue 605 — en rad utan beskrivning
-     * ritar ingen text i cellen (issue 606).
+     * ritar ingen text i cellen (issue 606). `item_links` är kartan över
+     * beskrivningens länkar som läsaren får öppna (M134 · issue 651 ·
+     * [[ADR-0120 Länkar mellan items i fler fält]] § 4).
      */
     rows: { type: Array, required: true },
     /*
@@ -151,7 +154,19 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
                         eller typen. Cellen står kvar, så radens höjd bärs av
                         datumet, itemet och beloppet som förut.
                     -->
-                    <span v-if="row.description" class="block">{{ row.description }}</span>
+                    <!--
+                        Beskrivningen ritas i sin helhet med länkarna
+                        (M134 · issue 651 · [[ADR-0120 Länkar mellan items i
+                        fler fält]] § 4): `item_links` kommer med raden ur
+                        ListContainerCosts och `LinkedText.vue` delar texten i
+                        segment utan `v-html`.
+                    -->
+                    <LinkedText
+                        v-if="row.description"
+                        :text="row.description"
+                        :links="row.item_links ?? {}"
+                        class="block [&_a]:text-accent [&_a]:underline"
+                    />
 
                     <span
                         v-if="(row.attachments ?? []).length > 0"

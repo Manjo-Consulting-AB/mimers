@@ -263,6 +263,9 @@ it('tabellen visar containerns rader nyast först, tjugofem per sida', function 
         'ulid' => $sista->ulid,
         'incurred_on' => $sammaDag,
         'description' => 'Värmare – service',
+        // Kartan över beskrivningens itemlänkar (M134 · issue 651 ·
+        // ADR-0120 § 4): tom när raden inte länkar.
+        'item_links' => [],
         'supplier' => 'Erlandsons Brygga',
         'counterparty' => 'Erlandsons Brygga',
         'kind' => 'expense',

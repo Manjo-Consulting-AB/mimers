@@ -93,7 +93,11 @@
                     <td>{{ $loan->borrower_name }}</td>
                     <td>{{ $loan->lent_at === null ? '' : $formatDate($loan->lent_at->toDateString()) }}</td>
                     <td>{{ $loan->returned_at === null ? __('export.no_value') : $formatDate($loan->returned_at->toDateString()) }}</td>
-                    <td>{{ $loan->note }}</td>
+                    {{-- Anteckningen visas utan segment och utan uppslagning:
+                         bara länktexten, som skribenten själv skrev (M134 ·
+                         issue 651 · [[ADR-0120 Länkar mellan items i fler
+                         fält]] § 5). --}}
+                    <td>{{ \App\Support\ItemLinkText::plain($loan->note) }}</td>
                 </tr>
             @endforeach
         </table>

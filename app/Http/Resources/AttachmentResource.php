@@ -2,9 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Item\ResolveItemLinks;
 use App\Models\Attachment;
 use App\Models\ItemTransaction;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -28,10 +32,55 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * profilbilden — får ingen sådan nyckel. Api\AttachmentController laddar
  * den för itembilagor.
  *
+ * **Transaktionernas beskrivning bär itemlänkar** (M134 · issue 651 ·
+ * [[ADR-0120 Länkar mellan items i fler fält]] § 4): texten är orörd och
+ * `item_links` följer per rad, så bilagevyn och dokumentfliken kan rita
+ * länken utan `v-html`.
+ *
  * @mixin Attachment
  */
 class AttachmentResource extends JsonResource
 {
+    /**
+     * Förladdar länkkartan för bilagornas transaktioner (M134 · issue 651 ·
+     * [[ADR-0120 Länkar mellan items i fler fält]] § 4). Bara relationer som
+     * redan är laddade läses — annars hade förladdningen själv blivit en
+     * fråga per bilaga.
+     *
+     * @param  mixed  $resource
+     * @return AnonymousResourceCollection
+     */
+    public static function collection($resource)
+    {
+        if ($resource instanceof EloquentCollection) {
+            self::preloadItemLinks($resource);
+        }
+
+        return parent::collection($resource);
+    }
+
+    /**
+     * @param  iterable<int, mixed>  $attachments
+     */
+    public static function preloadItemLinks(iterable $attachments): void
+    {
+        $texts = [];
+
+        foreach ($attachments as $attachment) {
+            if (! $attachment instanceof Attachment || ! $attachment->relationLoaded('transactions')) {
+                continue;
+            }
+
+            foreach ($attachment->transactions as $transaction) {
+                if (is_string($transaction->description)) {
+                    $texts[] = $transaction->description;
+                }
+            }
+        }
+
+        app(ResolveItemLinks::class)->preload(self::reader(), $texts);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -53,11 +102,26 @@ class AttachmentResource extends JsonResource
                     'amount' => $transaction->amount,
                     'currency' => $transaction->currency,
                     'description' => $transaction->description,
+                    // Kartan hör till beskrivningen (ADR-0120 § 4).
+                    'item_links' => app(ResolveItemLinks::class)->resolve(
+                        self::reader(),
+                        (string) $transaction->description,
+                    ),
                 ])
                 ->values()
                 ->all()),
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];
+    }
+
+    /**
+     * Läsaren som förladdningen i `collection()` gäller.
+     */
+    private static function reader(): ?User
+    {
+        $user = request()->user();
+
+        return $user instanceof User ? $user : null;
     }
 }

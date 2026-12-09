@@ -7,6 +7,7 @@ import CurrencyField from './CurrencyField.vue';
 import FormField from './FormField.vue';
 import IncludeChildrenSwitch from './IncludeChildrenSwitch.vue';
 import InlineCreate from './InlineCreate.vue';
+import LinkedText from './LinkedText.vue';
 import TransactionDocuments from './TransactionDocuments.vue';
 import UiButton from './UiButton.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
@@ -782,7 +783,19 @@ function destroy(cost) {
                         v-if="cost.description || (cost.attachments ?? []).length > 0"
                         class="flex min-w-0 flex-col"
                     >
-                        <span v-if="cost.description" class="text-title text-ink">{{ cost.description }}</span>
+                        <!--
+                            Beskrivningen ritas i sin helhet med länkarna
+                            (M134 · issue 651 · [[ADR-0120 Länkar mellan items
+                            i fler fält]] § 4): `item_links` kommer med
+                            ItemTransactionResource, och `LinkedText.vue` delar
+                            texten i segment utan `v-html`.
+                        -->
+                        <LinkedText
+                            v-if="cost.description"
+                            :text="cost.description"
+                            :links="cost.item_links ?? {}"
+                            class="text-title text-ink [&_a]:text-accent [&_a]:underline"
+                        />
 
                         <span
                             v-if="(cost.attachments ?? []).length > 0"
@@ -967,6 +980,7 @@ function destroy(cost) {
                             id="cost-edit-description"
                             v-model="editForm.description"
                             :described-by="describedBy"
+                            item-links
                         />
                     </FormField>
 

@@ -183,7 +183,11 @@ it('ritar ingenting i beskrivningens ställe i tabellen på /finances och contai
     $tabell = frivilligwebbKod('components/TransactionTable.vue');
 
     expect($tabell)
-        ->toContain('<span v-if="row.description" class="block">{{ row.description }}</span>')
+        // Beskrivningen ritas med LinkedText sedan issue 651, men vakten är
+        // densamma: en rad utan beskrivning ritar ingenting i cellen.
+        ->toContain('v-if="row.description"')
+        ->toContain(':text="row.description"')
+        ->toContain('class="block [&_a]:text-accent [&_a]:underline"')
         // Ingen ersättningstext: cellen nämner varken motparten eller typen.
         ->and($tabell)->not->toMatch('/row\.description\s*(\?\?|\|\|)\s*row\./');
 
@@ -200,23 +204,36 @@ it('ritar ingenting i beskrivningens ställe i itemets Costs och lämnar ingen t
     $sektion = frivilligwebbKod('components/ItemCostSection.vue');
 
     expect($sektion)
-        ->toContain('<span v-if="cost.description" class="text-title text-ink">{{ cost.description }}</span>')
+        // Beskrivningen ritas med LinkedText sedan issue 651, men vakten är
+        // densamma: en rad utan beskrivning ritar ingenting.
+        ->toContain('v-if="cost.description"')
+        ->toContain(':text="cost.description"')
+        ->toContain('class="text-title text-ink [&_a]:text-accent [&_a]:underline"')
         // Hela beskrivningsblocket vaktas, så en rad utan beskrivning och
         // utan bilagor inte lämnar en tom flexkolumn efter sig.
         ->toContain('v-if="cost.description || (cost.attachments ?? []).length > 0"');
 });
 
 it('ritar ingenting i beskrivningens ställe i bilagefliken, visaren och dokumentfliken', function () {
+    // Bilagefliken ligger utanför issue 651 och ritar beskrivningen som förut.
+    $fliken = frivilligwebbKod('components/ItemAttachmentSection.vue');
+
+    expect(str_contains(
+        $fliken,
+        '<span v-if="transaction.description" class="font-medium">{{ transaction.description }}</span>',
+    ))->toBeTrue('components/ItemAttachmentSection.vue vaktar inte beskrivningen');
+
+    // Visaren och dokumentfliken ritar den med LinkedText sedan issue 651;
+    // vakten mot en tom beskrivning står kvar.
     foreach ([
-        'components/ItemAttachmentSection.vue',
         'components/AttachmentViewer.vue',
         'pages/Containers/Documents.vue',
     ] as $sokvag) {
         $kod = frivilligwebbKod($sokvag);
 
-        expect(str_contains(
-            $kod,
-            '<span v-if="transaction.description" class="font-medium">{{ transaction.description }}</span>',
-        ))->toBeTrue("{$sokvag} vaktar inte beskrivningen");
+        expect($kod)
+            ->toContain('v-if="transaction.description"')
+            ->toContain(':text="transaction.description"')
+            ->toContain('transaction.item_links ?? {}');
     }
 });

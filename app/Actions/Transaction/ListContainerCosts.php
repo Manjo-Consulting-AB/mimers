@@ -4,6 +4,7 @@ namespace App\Actions\Transaction;
 
 use App\Actions\Access\ResolveItemScope;
 use App\Actions\Category\ResolveCategoryDescendants;
+use App\Actions\Item\ResolveItemLinks;
 use App\Models\Container;
 use App\Models\ItemTransaction;
 use App\Models\User;
@@ -93,8 +94,14 @@ final class ListContainerCosts
     /**
      * Formen på varje rad, led för led — tabellens kontrakt:
      *
-     *     {ulid, incurred_on: 'YYYY-MM-DD', description, supplier|null, amount,
-     *      currency, item: {ulid, name}, attachments: [{ulid, filename, kind}]}
+     *     {ulid, incurred_on: 'YYYY-MM-DD', description, item_links,
+     *      supplier|null, amount, currency, item: {ulid, name},
+     *      attachments: [{ulid, filename, kind}]}
+     *
+     * `item_links` är kartan över beskrivningens itemlänkar som läsaren får
+     * öppna (M134 · issue 651 · [[ADR-0120 Länkar mellan items i fler fält]]
+     * § 4). Den förladdas EN gång för hela sidan nedan, så antalet frågor
+     * inte växer med antalet rader med länkar.
      *
      * `attachments` är transaktionens levande bilagor (issue 573 · [[ADR-0109
      * Bilagor på transaktioner]] § Riktning 12), sorterade på filnamn. De
@@ -158,13 +165,26 @@ final class ListContainerCosts
             $sidor->getCollection()->pluck('transaction_id')->map(static fn (mixed $id): int => (int) $id)->all(),
         );
 
+        // Länkkartan för HELA sidan i en fråga (M134 · issue 651 ·
+        // [[ADR-0120 Länkar mellan items i fler fält]] § 4): `preload()` prövar
+        // alla beskrivningars ULID:er på en gång, och varje rads `resolve()`
+        // nedan kostar sedan noll. Utan den hade varje rad med en egen länk
+        // kostat ett eget uppslag.
+        $links = app(ResolveItemLinks::class);
+
+        $links->preload(
+            $user,
+            $sidor->getCollection()->map(static fn (object $rad): string => (string) $rad->description)->all(),
+        );
+
         // Raden byggs med uttryckliga omvandlingar: en `DB::table`-rad är
         // `mixed` i varje led, och formen är tabellens kontrakt — den ska stå
         // skriven, inte härledas.
-        return $sidor->through(static fn (object $rad): array => [
+        return $sidor->through(fn (object $rad): array => [
             'ulid' => (string) $rad->ulid,
             'incurred_on' => substr((string) $rad->incurred_on, 0, 10),
             'description' => (string) $rad->description,
+            'item_links' => $links->resolve($user, (string) $rad->description),
             'supplier' => $rad->counterparty === null ? null : (string) $rad->counterparty,
             'counterparty' => $rad->counterparty === null ? null : (string) $rad->counterparty,
             'kind' => (string) $rad->kind,

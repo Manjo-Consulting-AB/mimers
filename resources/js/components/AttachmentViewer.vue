@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import LinkedText from './LinkedText.vue';
 import { financesTabUrl } from './attachmentPresentation.js';
 import { formatDateOnly } from './itemPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
@@ -172,18 +173,35 @@ defineExpose({ open });
                 </p>
 
                 <div class="mt-1 flex flex-col gap-1">
-                    <Link
+                    <!--
+                        Beskrivningen bär itemlänkar och ritas med LinkedText
+                        (M134 · issue 651 · [[ADR-0120 Länkar mellan items i
+                        fler fält]] § 4). Raden är ingen länk runt hela texten:
+                        en itemlänk inuti en yttre länk hade blivit två länkar
+                        i varandra. Datum och belopp leder fortfarande till
+                        itemets flik *Finances*. Beskrivningen är frivillig
+                        (issue 606 · ADR-0114 § 8): utan den ritas ingenting i
+                        dess ställe.
+                    -->
+                    <div
                         v-for="transaction in attachment.transactions"
                         :key="transaction.ulid"
-                        :href="transactionsHref"
-                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-accent hover:underline"
+                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm"
                     >
-                        <!-- Beskrivningen är frivillig (issue 606 · ADR-0114
-                             § 8): utan den ritas ingenting i dess ställe. -->
-                        <span v-if="transaction.description" class="font-medium">{{ transaction.description }}</span>
-                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
-                        <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
-                    </Link>
+                        <LinkedText
+                            v-if="transaction.description"
+                            :text="transaction.description"
+                            :links="transaction.item_links ?? {}"
+                            class="font-medium text-ink [&_a]:text-accent [&_a]:underline"
+                        />
+                        <Link
+                            :href="transactionsHref"
+                            class="inline-flex min-h-11 items-center gap-x-2 text-accent hover:underline"
+                        >
+                            <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
+                            <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
+                        </Link>
+                    </div>
                 </div>
             </div>
         </div>

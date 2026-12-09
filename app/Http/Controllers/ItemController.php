@@ -15,6 +15,7 @@ use App\Actions\Item\RenderItemNotes;
 use App\Actions\Item\ResolveContainerGraph;
 use App\Actions\Item\ResolveFieldFilters;
 use App\Actions\Item\ResolveItemCover;
+use App\Actions\Item\ResolveItemLinks;
 use App\Actions\Item\ResolveItemMap;
 use App\Actions\Item\ResolveItemNeighbourhood;
 use App\Actions\Item\ResolveItemPaths;
@@ -1172,6 +1173,33 @@ class ItemController extends Controller
         // redan löst av `paths` och `structure` ovan och memoiserat per
         // {user, container}.
         $itemMap = $resolveItemMap->handle($user, $container, $item->ulid);
+
+        /*
+         * Länkkartan för sidans alla textfält, förladdad EN gång (M134 ·
+         * issue 651 · [[ADR-0120 Länkar mellan items i fler fält]] § 4):
+         * transaktionernas beskrivningar, lånens anteckningar och bilagornas
+         * transaktioner slås upp i ett fast antal frågor, och varje resurs
+         * efteråt kostar noll. Utan det hade varje rad med en egen länk
+         * kostat ett eget uppslag — också ättlingarnas rader, som löses upp
+         * en och en och därför inte går genom resursens `collection()`.
+         */
+        $linkTexts = [];
+
+        foreach ($attachments->concat($descendantAttachments) as $attachment) {
+            foreach ($attachment->transactions as $transaction) {
+                $linkTexts[] = (string) $transaction->description;
+            }
+        }
+
+        foreach ($costs->concat($descendantCosts) as $cost) {
+            $linkTexts[] = (string) $cost->description;
+        }
+
+        foreach ($loans->concat($descendantLoans) as $loan) {
+            $linkTexts[] = (string) $loan->note;
+        }
+
+        app(ResolveItemLinks::class)->preload($user, $linkTexts);
 
         // Relationerna i sitt resursformat, EN gång: `links`-proppen grupperar
         // de här raderna, och `counterparts` bygger urvalet ur samma lista.
