@@ -6407,6 +6407,12 @@ return [
         'tasks' => [
             'heading' => 'Tasks',
             'view_all' => 'View all',
+            // The switch in the panel's heading row, see issue 2207 and
+            // [[ADR-0052 Uppgifternas listor och uppgifter utan datum]]
+            // § Uppföljning 2026-12-08 — dashboardens uppgiftspanel. The
+            // label names the column (`user.show_read_only_tasks`): on shows
+            // the rows she cannot check off too, off only the ones she can.
+            'read_only_toggle' => 'Show tasks I can\'t complete',
         ],
 
         // The tiles, see issue 124. Two of the mockup's four: *Tasks* and

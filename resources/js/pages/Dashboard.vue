@@ -35,7 +35,9 @@ defineOptions({ layout: (props) => [AppLayout, { create: props.create }] });
  * första i App\Http\Controllers\DashboardController, och panelen formulerar
  * inget eget `where` — se resources/js/components/DashboardTasksPanel.vue.
  * Sedan issue 134 följer urvalet användarens växel för framtida uppgifter, och
- * `showUpcomingTasks` skickas vidare till panelen som ritar den.
+ * `showUpcomingTasks` skickas vidare till panelen som ritar den. Sedan issue
+ * 2207 skickas också `showReadOnlyTasks` vidare — panelen ritar växeln, men
+ * filtreringen gjorde servern.
  *
  * **Brickorna och kortraderna kom med issue 124.** Gruppen är serverns:
  * `containerGroups` kommer ur App\Actions\Container\ListContainerSummaries och
@@ -100,6 +102,8 @@ const props = defineProps({
     hasContainers: { type: Boolean, required: true },
     /* Växelns sparade läge, vidare till uppgiftspanelen (issue 134). */
     showUpcomingTasks: { type: Boolean, required: true },
+    /* Den andra växelns läge, vidare till panelen (issue 2207). */
+    showReadOnlyTasks: { type: Boolean, required: true },
     /* `{ containers, tasks, overdue }` — talen brickorna visar. */
     stats: { type: Object, required: true },
     /* Korten, grupperade på art: `[{ kind, containers }]`. */
@@ -202,6 +206,7 @@ const { t } = useTranslations();
                 :tasks="props.tasks"
                 :has-containers="props.hasContainers"
                 :show-upcoming-tasks="props.showUpcomingTasks"
+                :show-read-only-tasks="props.showReadOnlyTasks"
             />
 
             <div class="order-3 mt-8 lg:order-none">

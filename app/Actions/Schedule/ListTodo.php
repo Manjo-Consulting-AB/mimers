@@ -352,6 +352,14 @@ class ListTodo
      * (panelen) och en gång med `true` (brickorna). `page()` har ingen
      * motsvarighet — `/tasks` visar alltid det användaren valt.
      *
+     * **`$hideReadOnly` är dashboardens växel** (issue 2207): när den är sann
+     * tas raderna där `can.update` är falsk bort ur både `rows` och varje
+     * grupp i `groups`, efter `present()`. Flaggan räknas redan i `row()` med
+     * samma grind som avbockningsknappen, så den här metoden formulerar ingen
+     * egen åtkomstregel. Bara dashboardens panel skickar `true`; `/tasks`,
+     * containerns ytor och API:et lämnar förvalet `false` och får samma svar
+     * som i dag.
+     *
      * **`$list` är GTD-filtret** (M26 · issue 237, Beslut 1 och 2): ett av
      * `LISTS`, eller `null` för *Active* — alla aktiva förekomster, som förut.
      * Ett okänt värde behandlas som inget värde (`normalizeList()`), för
@@ -367,7 +375,7 @@ class ListTodo
      *     list: string|null
      * }
      */
-    public function handle(User $user, Request $request, ?bool $onlyCurrent = null, ?string $list = null): array
+    public function handle(User $user, Request $request, ?bool $onlyCurrent = null, ?string $list = null, bool $hideReadOnly = false): array
     {
         $list = $this->normalizeList($list);
 
@@ -402,8 +410,32 @@ class ListTodo
             ->orderBy('ulid')
             ->get();
 
+        $presented = $this->present($user, $request, $occurrences);
+
+        // **Dashboardens växel filtrerar de färdiga raderna** (issue 2207).
+        // Flaggan `can.update` räknas redan i `row()` med
+        // `ItemPolicy::update()`, alltså samma grind som ritar
+        // avbockningsknappen — ingen ny åtkomstregel och ingen egen SQL här.
+        // Filtret läggs på FÖRE dashboardens klippning, så att dolda rader ger
+        // plats åt andra. `hasContainers` och `list` rörs inte.
+        if ($hideReadOnly) {
+            $presented = [
+                'groups' => array_map(
+                    fn (array $grupp): array => array_values(array_filter(
+                        $grupp,
+                        fn (array $rad): bool => ($rad['can']['update'] ?? false) === true,
+                    )),
+                    $presented['groups'],
+                ),
+                'rows' => array_values(array_filter(
+                    $presented['rows'],
+                    fn (array $rad): bool => ($rad['can']['update'] ?? false) === true,
+                )),
+            ];
+        }
+
         return [
-            ...$this->present($user, $request, $occurrences),
+            ...$presented,
             'hasContainers' => $containerIds !== [],
             'list' => $list,
         ];
