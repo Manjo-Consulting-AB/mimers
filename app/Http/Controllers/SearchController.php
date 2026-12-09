@@ -5,9 +5,13 @@ namespace App\Http\Controllers;
 use App\Actions\Item\ResolveFieldFilters;
 use App\Actions\Item\SearchAccessibleItems;
 use App\Http\Resources\ItemResource;
+use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,9 +63,35 @@ use Inertia\Response;
  */
 class SearchController extends Controller
 {
+    /** Träffar per sida — [[ADR-0121 Sökningens omfång och filter]] § 4. */
+    private const PER_PAGE = 50;
+
+    /** Omfången `scope` känner igen; allt annat är `all` (§ 1). */
+    private const SCOPES = [
+        SearchAccessibleItems::SCOPE_ALL,
+        SearchAccessibleItems::SCOPE_OWNED,
+        SearchAccessibleItems::SCOPE_SHARED,
+    ];
+
     /**
      * GET /search?q=... — 200, alltid. Utan `q` (eller med en blank) är
-     * svaret utgångsläget: sökrutan och en rad om vad man kan söka på.
+     * svaret utgångsläget: sökrutan, en rad om vad man kan söka på, och
+     * containerkolumnen utan antal (ADR-0121 § 3 och 7).
+     *
+     * **`scope` och `container[]` smalnar bara av** (ADR-0121 § 1–2).
+     * Åtkomsten formuleras fortfarande EN gång, i
+     * App\Actions\Item\SearchAccessibleItems: containrarna hämtas ur
+     * `containers()` och skickas tillbaka som `$onlyContainerIds`, så omfång
+     * och urval är ett snitt med åtkomstvillkoren och aldrig en ersättning
+     * för dem. Ett okänt `scope` är `all`, en `container[]`-ULID som
+     * användaren inte når — eller som ligger utanför omfånget — faller bort
+     * utan fel; svaret blir detsamma som för en ULID som inte finns.
+     *
+     * **Sidorna** är 50 träffar, ordning `name` och sedan `id`, med en
+     * markör i samma form som papperskorgen (§ 4). `total` räknas över alla
+     * sidor och `containers[].count` med alla filter UTOM containerurvalet,
+     * i en grupperad fråga (§ 6) — frågeantalet växer inte med antalet
+     * träffar eller containrar.
      */
     public function index(Request $request, SearchAccessibleItems $searchAccessibleItems): Response
     {
@@ -80,21 +110,90 @@ class SearchController extends Controller
         ]);
 
         $q = $this->query($request);
+        $scope = $this->scope($request);
+        $user = $request->user();
+
+        // Containrarna i omfånget — underlaget för kolumnen OCH för snittet
+        // med `container[]`. Urvalet är alltid en delmängd av den här listan;
+        // en ULID utanför den faller bort utan uppslag och utan fel.
+        $containers = $searchAccessibleItems->containers($user, $scope);
+        $scopeContainerIds = array_map('intval', $containers->pluck('id')->all());
+
+        $requestedUlids = $this->containerFilter($request->query('container'));
+        $selectionActive = $requestedUlids !== [];
+        $containersByUlid = $containers->keyBy('ulid');
+
+        $selectedUlids = [];
+        $selectedIds = [];
+
+        if ($selectionActive) {
+            foreach ($requestedUlids as $ulid) {
+                /** @var Container|null $container */
+                $container = $containersByUlid->get($ulid);
+
+                if ($container === null) {
+                    continue;
+                }
+
+                $selectedUlids[] = $ulid;
+                $selectedIds[] = (int) $container->getKey();
+            }
+        }
+
+        // Inget urval = alla i omfånget (§ 2). Ett urval som föll bort helt
+        // blir en tom lista, och en tom lista ger ett tomt svar — aldrig en
+        // obegränsad sökning.
+        $effectiveContainerIds = $selectionActive ? $selectedIds : $scopeContainerIds;
+
+        $filter = ['scope' => $scope, 'containers' => $selectedUlids];
 
         if ($q === null) {
             return Inertia::render('Search', [
                 'q' => null,
                 'results' => [],
+                'filter' => $filter,
+                'containers' => $this->containerList($containers, null),
+                'total' => null,
+                'nextCursor' => null,
             ]);
         }
 
-        $items = $searchAccessibleItems->handle(
-            $request->user(),
-            $q,
-            null,
-            null,
-            $this->fieldFilters($request),
-        );
+        $fieldFilters = $this->fieldFilters($request);
+
+        $query = $searchAccessibleItems->query($user, $q, $effectiveContainerIds, null, $fieldFilters);
+
+        // Totalen över alla sidor. Klonad så att `count()` inte lämnar kvar
+        // sina aggregatkolumner på sidfrågan.
+        $total = (clone $query)->count();
+
+        $cursor = $this->decodeCursor($request->query('cursor'));
+
+        // 51 för att veta om det finns en sida till; 50 ritas.
+        $items = $query
+            ->orderBy('item.name')
+            ->orderBy('item.id')
+            ->when($cursor !== null, fn (Builder $query) => $this->afterCursor($query, $cursor))
+            ->limit(self::PER_PAGE + 1)
+            ->get();
+
+        $hasMore = $items->count() > self::PER_PAGE;
+        $page = $hasMore ? $items->take(self::PER_PAGE)->values() : $items;
+        $last = $page->last();
+
+        $nextCursor = $hasMore && $last !== null
+            ? $this->encodeCursor($last)
+            : null;
+
+        // Antalet per container räknas med ALLA filter utom containerurvalet
+        // (§ 6), över samma nådda mängd som listan — en grupperad fråga, inte
+        // en per container. Containrar utan träffar får 0; `null` betyder
+        // "ingen fråga körd".
+        $counts = $searchAccessibleItems
+            ->query($user, $q, $scopeContainerIds, null, $fieldFilters)
+            ->selectRaw('item.container_id as container_id, count(*) as aggregate')
+            ->groupBy('item.container_id')
+            ->pluck('aggregate', 'container_id')
+            ->all();
 
         // Riktad eager load HÄR, inte i actionens delade with([...]): /api
         // bad aldrig om containern och ska svara med samma antal frågor som förut
@@ -104,7 +203,7 @@ class SearchController extends Controller
         // Fältens relationer laddas av samma skäl (issue 418): ItemResource
         // bär `fields` och hade annars gjort en lazy-load per träff, så
         // frågeantalet växte med antalet resultat.
-        $items->loadMissing(['container.fields', 'latestFieldPoints', 'ownFields', 'fieldValues']);
+        $page->loadMissing(['container.fields', 'latestFieldPoints', 'ownFields', 'fieldValues']);
 
         // Länkarna i fältens text förladdas EN gång för hela sidan (M134 ·
         // issue 648 · [[ADR-0120 Länkar mellan items i fler fält]] § 4). Utan
@@ -113,11 +212,11 @@ class SearchController extends Controller
         // stället för att gå genom `ItemResource::collection()`.
         // `ResolveItemLinks` är scoped och minns svaren per läsare, så
         // `resolve()` per rad kostar noll frågor efter det här.
-        ItemResource::preloadItemLinks($items);
+        ItemResource::preloadItemLinks($page);
 
         return Inertia::render('Search', [
             'q' => $q,
-            'results' => $items
+            'results' => $page
                 ->map(fn (Item $item): array => [
                     ...ItemResource::make($item)->resolve($request),
                     // BREDVID resursen, aldrig inuti den — se klassens
@@ -129,6 +228,10 @@ class SearchController extends Controller
                     ],
                 ])
                 ->all(),
+            'filter' => $filter,
+            'containers' => $this->containerList($containers, $counts),
+            'total' => $total,
+            'nextCursor' => $nextCursor,
         ]);
     }
 
@@ -174,5 +277,139 @@ class SearchController extends Controller
         [$fields] = $resolver->match($resolver->candidatesForSearch($user), $input);
 
         return $resolver->specs($fields, $input, $user);
+    }
+
+    /**
+     * Omfånget ur querysträngen, normaliserat till `all`, `owned` eller
+     * `shared` — ADR-0121 § 1. Ett okänt värde är `all`, utan fel: sidan
+     * behandlar ett okänt fältfilter på samma sätt.
+     */
+    private function scope(Request $request): string
+    {
+        $scope = $request->query('scope');
+
+        return is_string($scope) && in_array($scope, self::SCOPES, true)
+            ? $scope
+            : SearchAccessibleItems::SCOPE_ALL;
+    }
+
+    /**
+     * `container[]` ur querysträngen, normaliserad till en lista med
+     * ULID:er — ADR-0121 § 2.
+     *
+     * Både `container=<ulid>` och `container[]=<ulid>&container[]=<ulid>`
+     * tas emot, som dokumentlistan: en sträng blir en lista med ett element,
+     * listan dedupliceras, och ett värde som inte har ULID-form faller bort.
+     * Ingenting slås upp här — om ULID:en finns i omfånget avgörs mot
+     * `containers()`. En tom lista är inget urval.
+     *
+     * @return list<string>
+     */
+    private function containerFilter(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = [$value];
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $giltiga = array_filter(
+            $value,
+            static fn (mixed $val): bool => is_string($val) && Str::isUlid($val),
+        );
+
+        return array_values(array_unique($giltiga));
+    }
+
+    /**
+     * Containerkolumnens rader — ADR-0121 § 3 och 5.
+     *
+     * `$counts` är `container_id => antal`; `null` betyder att ingen fråga
+     * körts, och då är varje `count` `null`. En container utan träffar får
+     * `0` (vyn ritar den utan tal).
+     *
+     * @param  Collection<int, Container>  $containers
+     * @param  array<int|string, mixed>|null  $counts
+     * @return list<array{ulid: string, name: string, kind: string|null, count: int|null}>
+     */
+    private function containerList(Collection $containers, ?array $counts): array
+    {
+        return $containers
+            ->map(fn (Container $container): array => [
+                'ulid' => $container->ulid,
+                'name' => $container->name,
+                'kind' => $container->kind,
+                'count' => $counts === null
+                    ? null
+                    : (int) ($counts[(int) $container->getKey()] ?? 0),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Nästa sidas villkor: allt som sorterar efter `(name, id)` — samma
+     * andrasortering som `orderBy` i `index()`, så att en markör aldrig
+     * hoppar över eller upprepar en rad med ett delat namn.
+     *
+     * @param  Builder<Item>  $query
+     * @param  array{name: string, id: int}  $cursor
+     */
+    private function afterCursor(Builder $query, array $cursor): void
+    {
+        $query->where(function (Builder $query) use ($cursor): void {
+            $query->where('item.name', '>', $cursor['name'])
+                ->orWhere(function (Builder $query) use ($cursor): void {
+                    $query->where('item.name', '=', $cursor['name'])
+                        ->where('item.id', '>', $cursor['id']);
+                });
+        });
+    }
+
+    /**
+     * Markören — samma form som papperskorgen (ADR-0121 § 4): base64url av
+     * radens sorteringsnyckel. JSON bär namnet, som kan innehålla vilka
+     * tecken som helst.
+     */
+    private function encodeCursor(Item $item): string
+    {
+        $payload = (string) json_encode(
+            ['name' => $item->name, 'id' => (int) $item->getKey()],
+            JSON_UNESCAPED_UNICODE,
+        );
+
+        return rtrim(strtr(base64_encode($payload), '+/', '-_'), '=');
+    }
+
+    /**
+     * Markören ur querysträngen. En trasig markör ger null — första sidan —
+     * i stället för ett fel, som i ListAllTrash.
+     *
+     * @return array{name: string, id: int}|null
+     */
+    private function decodeCursor(mixed $cursor): ?array
+    {
+        if (! is_string($cursor) || $cursor === '') {
+            return null;
+        }
+
+        $decoded = base64_decode(strtr($cursor, '-_', '+/'), true);
+
+        if ($decoded === false) {
+            return null;
+        }
+
+        $payload = json_decode($decoded, true);
+
+        if (! is_array($payload)
+            || ! isset($payload['name'], $payload['id'])
+            || ! is_string($payload['name'])
+            || ! is_int($payload['id'])) {
+            return null;
+        }
+
+        return ['name' => $payload['name'], 'id' => $payload['id']];
     }
 }
