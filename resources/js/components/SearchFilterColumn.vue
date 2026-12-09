@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
+import TaxonomyPicker from './TaxonomyPicker.vue';
 import UiCheckbox from './UiCheckbox.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -21,6 +22,17 @@ import { useTranslations } from '../composables/useTranslations.js';
  * `scope=all` och en tom urvalslista lämnas utanför strängen, så adressen går
  * att läsa och dela.
  *
+ * **Kategori och taggar står under containrarna** (issue 656 · ADR-0121 § 5).
+ * Alternativen är namnen ur `taxonomy` — `{tags, categories}` — och ett val
+ * skickar `category` eller `tags[]` direkt, med `q`, omfånget och urvalet
+ * kvar. Grupperna ritas bara när listan har namn: ett filter utan alternativ
+ * är brus. Taggarna väljs i `TaxonomyPicker` som den är, med namnet som värde;
+ * kategorin i en vanlig väljare eftersom den är ett enda namn.
+ *
+ * **Ett val lägger till en historikpost.** Kolumnens val skickar utan
+ * `replace`, till skillnad från sidans fält (ADR-0062 § 7): ett filter man
+ * valt ska gå att backa ur.
+ *
  * **Antalet står efter namnet bara när containern har träffar.** Servern
  * skickar `count` som `null` i utgångsläget och som `0` för en container utan
  * träffar; båda ritas utan tal (§ 3).
@@ -38,10 +50,20 @@ import { useTranslations } from '../composables/useTranslations.js';
  * dubblerad identifierare (samma skäl som `SearchField`s två id:n).
  */
 const props = defineProps({
-    /* Filtret så som servern tillämpade det: `{scope, containers}`. */
+    /*
+     * Filtret som adressen bär: `{scope, containers, tags, category}`.
+     * `scope` och `containers` är serverns eko, kategori- och taggnamnen
+     * kommer ur adressen (§ 5) — den här issuen ändrar inte applikationen.
+     */
     filter: { type: Object, required: true },
     /* Containrarna i omfånget: `{ulid, name, kind, count}`, sorterade på namn. */
     containers: { type: Array, required: true },
+    /*
+     * Namnen som går att filtrera på i omfånget och urvalet (§ 5):
+     * `{tags: string[], categories: string[]}`, sorterade och utan
+     * dubbletter. Bara containrar användaren når bidrar.
+     */
+    taxonomy: { type: Object, default: () => ({ tags: [], categories: [] }) },
     /* Sökordet servern ställde frågan med, eller null i utgångsläget. */
     q: { type: String, default: null },
     /* Fältets id-prefix — två kolumner ritas samtidigt, se docblocken ovan. */
@@ -59,6 +81,10 @@ const FILTER_THRESHOLD = 8;
 const scope = ref('all');
 const container = ref([]);
 const containerQuery = ref('');
+/* Valda taggar som NAMN, i den ordning de valdes (§ 5). */
+const selectedTags = ref([]);
+/* Kategorins namn, eller null när inget är valt (§ 5). */
+const category = ref(null);
 
 /* Vänteläget för hela kolumnen: varje val gör samma sorts anrop — en GET —
    så en enda flagga räcker. Stängs medan svaret är på väg. */
@@ -74,6 +100,8 @@ watch(
     (filter) => {
         scope.value = filter.scope;
         container.value = [...filter.containers];
+        selectedTags.value = [...(filter.tags ?? [])];
+        category.value = filter.category ?? null;
     },
     { immediate: true, deep: true },
 );
@@ -99,6 +127,45 @@ const visibleContainers = computed(() => {
 const showContainerFilter = computed(() => props.containers.length > FILTER_THRESHOLD);
 
 /*
+ * Taggarna som alternativ i `TaxonomyPicker`. Väljaren vill ha `{ulid, name}`
+ * och ett värde som pekar ut raden; här är namnet värdet, men ULID:n är ett
+ * syntetiskt id så att ett namn med mellanslag inte hamnar i ett element-id.
+ * Valet översätts tillbaka till namn innan det skickas (§ 5).
+ */
+const tagOptions = computed(() => props.taxonomy.tags.map((name, index) => ({
+    ulid: `tag-${index}`,
+    name,
+})));
+
+const tagModel = computed({
+    get: () => tagOptions.value
+        .filter((option) => selectedTags.value.includes(option.name))
+        .map((option) => option.ulid),
+    set: (ulids) => {
+        const byUlid = new Map(tagOptions.value.map((option) => [option.ulid, option.name]));
+
+        selectedTags.value = ulids
+            .map((ulid) => byUlid.get(ulid))
+            .filter((name) => name !== undefined);
+
+        apply();
+    },
+});
+
+/*
+ * Kategorin är ett enda namn; tomt värde är *alla kategorier*. Ett namn som
+ * inte längre finns bland alternativen — containern föll ur urvalet — visas
+ * som tomt, samma regel som servern: ett okänt namn faller bort utan fel.
+ */
+const categoryModel = computed({
+    get: () => (props.taxonomy.categories.includes(category.value) ? category.value : ''),
+    set: (name) => {
+        category.value = name === '' ? null : name;
+        apply();
+    },
+});
+
+/*
  * Skickar filtret som querysträng. `q` följer med utan att nämnas, och ett
  * nytt filter börjar på första sidan — markören finns inte i strängen.
  * `preserveScroll` för att listan inte ska hoppa till toppen, och
@@ -117,6 +184,14 @@ function apply() {
 
     for (const value of container.value) {
         params.append('container[]', value);
+    }
+
+    for (const name of selectedTags.value) {
+        params.append('tags[]', name);
+    }
+
+    if (category.value !== null && category.value !== '') {
+        params.set('category', category.value);
     }
 
     const query = params.toString();
@@ -227,5 +302,48 @@ const containerModel = computed({
                 </li>
             </ul>
         </details>
+
+        <!--
+            Kategorin (§ 5): ett enda namn. Tomt värde är *alla kategorier*.
+            Gruppen ritas bara när omfånget och urvalet har en kategori.
+        -->
+        <label
+            v-if="taxonomy.categories.length > 0"
+            :for="`${idPrefix}-category`"
+            class="mt-2 flex flex-col gap-1 text-meta font-semibold text-ink"
+        >
+            {{ t('search.filter.category') }}
+
+            <select
+                :id="`${idPrefix}-category`"
+                v-model="categoryModel"
+                :disabled="pending"
+                class="min-h-11 w-full rounded-control border border-border bg-surface px-3 text-ink"
+            >
+                <option value="">{{ t('search.filter.category_all') }}</option>
+                <option v-for="name in taxonomy.categories" :key="name" :value="name">
+                    {{ name }}
+                </option>
+            </select>
+        </label>
+
+        <!--
+            Taggarna (§ 5): väljaren är `TaxonomyPicker` orörd, med namnen som
+            alternativ. Ett val skickar direkt och lägger till en post.
+        -->
+        <div v-if="taxonomy.tags.length > 0" class="mt-2">
+            <label :for="`${idPrefix}-tags`" class="text-meta font-semibold text-ink">
+                {{ t('search.filter.tags') }}
+            </label>
+
+            <TaxonomyPicker
+                :id="`${idPrefix}-tags`"
+                v-model="tagModel"
+                :options="tagOptions"
+                mode="multiple"
+                :disabled="pending"
+                class="mt-1"
+            />
+        </div>
     </div>
 </template>

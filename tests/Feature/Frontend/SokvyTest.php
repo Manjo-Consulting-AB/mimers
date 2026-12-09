@@ -3,9 +3,11 @@
 // rott-pa-basen: issue 77b — ordbyte i prosa (kommentar och testnamn), ingen kodändring; bas och head delar applikationskod.
 
 use App\Models\Account;
+use App\Models\Category;
 use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\Item;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -904,7 +906,145 @@ it('behåller det skrivna sökordet när formuläret skickas', function () {
 
     expect($kod)->toContain("const query = ref(page.props.q ?? '')")
         ->toContain('v-model="query"')
-        ->toContain('@submit="pending = true"');
+        ->toContain('@submit="onSubmit"');
 
     expect($kod)->not->toContain(':value=');
+});
+
+/*
+ * Klart när (issue 656 · ADR-0121 § 6 · ADR-0062 § 7): sidans fält söker
+ * 300 ms efter sista tangenten, Enter söker direkt, flera tangenter inom
+ * fönstret ger ett anrop, och en ny sökning avbryter den förra.
+ *
+ * Källkoden prövas för formen; det som kräver en webbläsare — att markören
+ * står kvar — går inte att avgöra på serversidan. Fältet är aldrig
+ * `disabled`; bara knappen säger att den väntar.
+ */
+it('söker 300 ms efter sista tangenten och direkt vid Enter', function () {
+    $sök = File::get(resource_path('js/components/SearchField.vue'));
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', $sök);
+    $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
+
+    expect($kod)->toContain('const SEARCH_DELAY_MS = 300')
+        ->toContain('setTimeout')
+        ->toContain('clearTimeout')
+        // En ny sökning avbryter den förra, så ett äldre svar aldrig skriver
+        // över ett nyare.
+        ->toContain('router.get')
+        ->toContain('onCancelToken')
+        ->toContain('cancelToken.cancel()')
+        ->toContain('preserveState: true')
+        ->toContain('preserveScroll: true')
+        // Bakåtknappen går inte tillbaka en bokstav i taget.
+        ->toContain('replace: true');
+
+    // Ett ord servern redan tillämpat skickas inte; tomt räknas som null.
+    expect($kod)->toContain('String(page.props.q ?? \'\').trim()')
+        ->toContain('next === current');
+
+    // Fältet självt stängs aldrig: ingen `:disabled` på input, bara på knappen.
+    expect($kod)->toContain(':disabled="pending"');
+});
+
+/*
+ * Klart när (ADR-0121 § 6): filtren följer med varje sökning från fältet —
+ * `scope`, `container[]`, `tags[]` och `category` — och ett tomt fält går
+ * till utgångsläget med filtren kvar.
+ */
+it('bär filtren med varje sökning och lämnar q tomt när fältet töms', function () {
+    $sök = File::get(resource_path('js/components/SearchField.vue'));
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', $sök);
+    $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
+
+    expect($kod)->toContain("params.set('scope', filter.scope)")
+        ->toContain("params.append('container[]', ulid)")
+        ->toContain("params.append('tags[]', name)")
+        ->toContain("params.set('category', filter.category)");
+
+    // Ett tomt fält skickar ingen `q` — utgångsläget — men behåller filtren.
+    expect($kod)->toContain("if (next !== '')")
+        ->toContain("params.set('q', next)");
+});
+
+/*
+ * Klart när (ADR-0121 § 5–6): sidan läser kategori och taggar ur adressen och
+ * ger samma filter till fältet och båda kolumninstanserna.
+ */
+it('ger fältet och kolumnerna samma filter ur adressen', function () {
+    $vy = File::get(resource_path('js/pages/Search.vue'));
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', $vy);
+    $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
+
+    expect($kod)->toContain("params.getAll('tags[]')")
+        ->toContain("params.get('category')")
+        ->toContain(':filter="activeFilter"')
+        ->toContain(':taxonomy="taxonomy"');
+
+    // Fältet och de två kolumnerna får alla samma filter.
+    expect(substr_count($kod, ':filter="activeFilter"'))->toBe(3);
+});
+
+/*
+ * Klart när (ADR-0121 § 5–6): ett tomt fält på sidan går till utgångsläget,
+ * och filtren står kvar i serverns svar.
+ */
+it('behåller filtren när sidans fält töms', function () {
+    withoutVite();
+
+    [$konto, $anvandare] = sokvyKonto();
+    $parm = sokvyPärm($konto);
+
+    $tagg = Tag::factory()->for($parm, 'container')->create(['name' => 'Garanti']);
+    $kategori = Category::factory()->for($parm, 'container')->create(['name' => 'Motor']);
+
+    $item = sokvyItem($parm, 'Impellern', $anvandare, ['category_id' => $kategori->id]);
+    $item->tags()->attach([$tagg->id]);
+
+    // Ingen `q`: utgångsläget. Filtren ligger kvar i adressen och följer med.
+    $svar = actingAs($anvandare)->get('/search?scope=owned&tags[]=Garanti&category=Motor');
+
+    $svar->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Search')
+        ->where('q', null)
+        ->where('total', null)
+        ->where('filter.scope', 'owned')
+        ->where('filter.containers', [])
+        ->where('taxonomy.tags', ['Garanti'])
+        ->where('taxonomy.categories', ['Motor'])
+    );
+});
+
+/*
+ * Klart när (ADR-0121 § 5–6): sökordet och filtren kombineras — adressen
+ * sidans fält bygger ger samma svar som varje del för sig.
+ */
+it('kombinerar sökordet med kategori, taggar, omfång och urval', function () {
+    withoutVite();
+
+    [$konto, $anvandare] = sokvyKonto();
+    $parm = sokvyPärm($konto);
+    $annan = sokvyPärm($konto);
+
+    $tagg = Tag::factory()->for($parm, 'container')->create(['name' => 'Garanti']);
+    $kategori = Category::factory()->for($parm, 'container')->create(['name' => 'Motor']);
+
+    $traff = sokvyItem($parm, 'Impellern motor', $anvandare, ['category_id' => $kategori->id]);
+    $traff->tags()->attach([$tagg->id]);
+
+    // Rätt ord men fel tagg, och rätt tagg men fel container: båda faller.
+    sokvyItem($parm, 'Impellern utan tagg', $anvandare, ['category_id' => $kategori->id]);
+
+    $utanTagg = sokvyItem($annan, 'Impellern annan', $anvandare, ['category_id' => $kategori->id]);
+    $utanTagg->tags()->attach([$tagg->id]);
+
+    $url = '/search?'.http_build_query([
+        'q' => 'Impellern',
+        'scope' => 'owned',
+        'tags' => ['Garanti'],
+        'category' => 'Motor',
+    ]).'&container[]='.$parm->ulid;
+
+    $svar = actingAs($anvandare)->get($url);
+
+    expect(sokvyNamn($svar))->toBe(['Impellern motor']);
 });

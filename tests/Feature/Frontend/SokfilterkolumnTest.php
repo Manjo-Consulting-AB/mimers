@@ -1,9 +1,11 @@
 <?php
 
 use App\Models\Account;
+use App\Models\Category;
 use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\Item;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia;
@@ -350,4 +352,80 @@ it('har de nya nycklarna under search.filter i ui.php', function () {
     }
 
     expect($en['search']['show_more'] ?? null)->not->toBeNull();
+});
+
+/*
+ * Issue 656 · Klart när: kolumnen visar kategorier och taggar ur `taxonomy`
+ * under containrarna, och ett val skickar `category` eller `tags[]` med
+ * övriga filter och `q` kvar (ADR-0121 § 5).
+ *
+ * Ett val skickar direkt: ingen Apply-knapp, och grupperna ritas inte när
+ * listan är tom.
+ */
+it('visar kategori och taggar ur taxonomy och skickar dem med filtren', function () {
+    $kolumn = sokfilterKod('components/SearchFilterColumn.vue');
+
+    expect($kolumn)->toContain("t('search.filter.category')")
+        ->toContain("t('search.filter.category_all')")
+        ->toContain("t('search.filter.tags')")
+        // Grupperna ritas bara när alternativen finns.
+        ->toContain('v-if="taxonomy.categories.length > 0"')
+        ->toContain('v-if="taxonomy.tags.length > 0"')
+        // Taggarna i väljaren orörd, kategorin i en vanlig väljare.
+        ->toContain('<TaxonomyPicker')
+        ->toContain('mode="multiple"')
+        // Valet skickar direkt, med q, omfång, urval och det andra filtret.
+        ->toContain("params.append('tags[]', name)")
+        ->toContain("params.set('category', category.value)")
+        ->toContain("params.set('q', props.q)")
+        ->toContain("params.set('scope', scope.value)")
+        ->toContain("params.append('container[]', value)");
+
+    // Ingen Apply-knapp, och ett val lägger till en historikpost: `replace`
+    // hör bara sidans fält.
+    expect($kolumn)->not->toContain("t('search.filter.apply')");
+    expect($kolumn)->not->toContain('replace: true');
+});
+
+/*
+ * Klart när: servern skickar namnen kolumnen ritar, och ett val av kategori
+ * eller tagg smalnar av träffarna med `q` kvar. Applikationen ändras inte av
+ * den här issuen; provet låser kontraktet vyn bygger på.
+ */
+it('bär taxonomy-namnen och filtrerar på dem med q kvar', function () {
+    withoutVite();
+
+    [$konto, $anvandare] = sokfilterKonto();
+    $parm = sokfilterParm($konto);
+    $annan = sokfilterParm($konto);
+
+    $tagg = Tag::factory()->for($parm, 'container')->create(['name' => 'Garanti']);
+    $kategori = Category::factory()->for($parm, 'container')->create(['name' => 'Motor']);
+
+    $traff = sokfilterItem($parm, 'Impellern motor');
+    $traff->category_id = $kategori->id;
+    $traff->save();
+    $traff->tags()->attach([$tagg->id]);
+
+    sokfilterItem($parm, 'Impellern utan tagg');
+    sokfilterItem($annan, 'Impellern annan');
+
+    // Utgångsläget bär alternativen redan: kolumnen ritas innan någon fråga
+    // körts.
+    actingAs($anvandare)->get('/search')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('taxonomy.tags', ['Garanti'])
+        ->where('taxonomy.categories', ['Motor'])
+    );
+
+    $svar = actingAs($anvandare)->get('/search?'.http_build_query([
+        'q' => 'Impellern',
+        'tags' => ['Garanti'],
+        'category' => 'Motor',
+    ]));
+
+    $svar->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('q', 'Impellern')
+        ->has('results', 1)
+        ->where('results.0.name', 'Impellern motor')
+    );
 });
