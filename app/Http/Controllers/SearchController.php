@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Item\ResolveFieldFilters;
+use App\Actions\Item\ResolveTaxonomyByName;
 use App\Actions\Item\SearchAccessibleItems;
 use App\Http\Resources\ItemResource;
 use App\Models\Container;
@@ -92,9 +93,19 @@ class SearchController extends Controller
      * sidor och `containers[].count` med alla filter UTOM containerurvalet,
      * i en grupperad fråga (§ 6) — frågeantalet växer inte med antalet
      * träffar eller containrar.
+     *
+     * **Kategori och taggar filtreras på namn** (§ 5): `tags[]` och
+     * `category` bär användarens ord, inte ULID:er, och matchar i varje
+     * container. Uppslaget och alternativen bor i
+     * App\Actions\Item\ResolveTaxonomyByName; filtret läggs på som `$refine`
+     * efter åtkomstvillkoren, och `taxonomy` skickas till sidan ur samma
+     * containrar som frågan snittas med.
      */
-    public function index(Request $request, SearchAccessibleItems $searchAccessibleItems): Response
-    {
+    public function index(
+        Request $request,
+        SearchAccessibleItems $searchAccessibleItems,
+        ResolveTaxonomyByName $resolveTaxonomyByName,
+    ): Response {
         // Trimning sker FÖRE validering, som IndexItemRequest::
         // prepareForValidation() gör: annars prövas `max:255` mot det råa
         // värdet och en q som är kort nog efter trim nekas ändå.
@@ -147,12 +158,22 @@ class SearchController extends Controller
 
         $filter = ['scope' => $scope, 'containers' => $selectedUlids];
 
+        // Kategori och taggar på namn — [[ADR-0121 Sökningens omfång och
+        // filter]] § 5. Namnen ur adressen, och alternativen ur SAMMA
+        // containrar som frågan snittas med: omfånget och urvalet, redan
+        // filtrerat genom åtkomsten i `containers()`. Alternativen skickas
+        // även i utgångsläget, där filterkolumnen ritas men ingen fråga körs.
+        $tagNames = $this->tagFilter($request->query('tags'));
+        $categoryName = $this->categoryFilter($request->query('category'));
+        $taxonomy = $resolveTaxonomyByName->options($effectiveContainerIds);
+
         if ($q === null) {
             return Inertia::render('Search', [
                 'q' => null,
                 'results' => [],
                 'filter' => $filter,
                 'containers' => $this->containerList($containers, null),
+                'taxonomy' => $taxonomy,
                 'total' => null,
                 'nextCursor' => null,
             ]);
@@ -160,7 +181,13 @@ class SearchController extends Controller
 
         $fieldFilters = $this->fieldFilters($request);
 
-        $query = $searchAccessibleItems->query($user, $q, $effectiveContainerIds, null, $fieldFilters);
+        // Filtren läggs OVANPÅ åtkomsten, som `$fieldFilters`: de skickas in
+        // i `query()` och appliceras efter åtkomstvillkoren, aldrig i stället
+        // för dem (§ 5 och konsekvenslistan). Samma slutning används för
+        // sidan, totalen och antalet per container.
+        $refine = $resolveTaxonomyByName->refine($effectiveContainerIds, $tagNames, $categoryName);
+
+        $query = $searchAccessibleItems->query($user, $q, $effectiveContainerIds, $refine, $fieldFilters);
 
         // Totalen över alla sidor. Klonad så att `count()` inte lämnar kvar
         // sina aggregatkolumner på sidfrågan.
@@ -189,7 +216,7 @@ class SearchController extends Controller
         // en per container. Containrar utan träffar får 0; `null` betyder
         // "ingen fråga körd".
         $counts = $searchAccessibleItems
-            ->query($user, $q, $scopeContainerIds, null, $fieldFilters)
+            ->query($user, $q, $scopeContainerIds, $refine, $fieldFilters)
             ->selectRaw('item.container_id as container_id, count(*) as aggregate')
             ->groupBy('item.container_id')
             ->pluck('aggregate', 'container_id')
@@ -230,6 +257,7 @@ class SearchController extends Controller
                 ->all(),
             'filter' => $filter,
             'containers' => $this->containerList($containers, $counts),
+            'taxonomy' => $taxonomy,
             'total' => $total,
             'nextCursor' => $nextCursor,
         ]);
@@ -277,6 +305,65 @@ class SearchController extends Controller
         [$fields] = $resolver->match($resolver->candidatesForSearch($user), $input);
 
         return $resolver->specs($fields, $input, $user);
+    }
+
+    /**
+     * `tags[]` ur querysträngen, normaliserad till en lista med namn —
+     * [[ADR-0121 Sökningens omfång och filter]] § 5.
+     *
+     * Samma form som `containerFilter()`: en sträng blir en lista med ett
+     * element, listan dedupliceras, och ett tomt värde faller bort. Ett namn
+     * som inte finns i någon av containrarna faller bort i filtreringen, inte
+     * här — det ger varken 422 eller någon träff (§ 5). Jämförelsen mot
+     * databasen sker i App\Actions\Item\ResolveTaxonomyByName och följer
+     * databasens kollation.
+     *
+     * @return list<string>
+     */
+    private function tagFilter(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = [$value];
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($value as $val) {
+            if (! is_string($val)) {
+                continue;
+            }
+
+            $val = trim($val);
+
+            if ($val !== '') {
+                $names[] = $val;
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    /**
+     * `category` ur querysträngen — namnet, eller null när inget angavs
+     * ([[ADR-0121 Sökningens omfång och filter]] § 5).
+     *
+     * Ett tomt värde är samma sak som inget filter. Ett namn som inte finns
+     * faller bort i filtreringen utan fel; ett värde av annan typ än en
+     * sträng kan inte bära ett namn och behandlas som inget filter.
+     */
+    private function categoryFilter(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
     }
 
     /**

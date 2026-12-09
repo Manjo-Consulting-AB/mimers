@@ -38,8 +38,75 @@ class ResolveCategoryDescendants
             }
         }
 
+        return $this->collect([$category->id], $childrenOf);
+    }
+
+    /**
+     * Flera kategorier i EN fråga — samma vandring som `handle()`, men
+     * träden för alla berörda containrar läses en gång i stället för en gång
+     * per kategori.
+     *
+     * Formen finns för webbens `/search`, som filtrerar på kategorinamn över
+     * flera containrar ([[ADR-0121 Sökningens omfång och filter]] § 5) och
+     * där ett anrop till `handle()` per träffande kategori hade låtit
+     * frågeantalet växa med antalet containrar. Kategorierna kan höra till
+     * olika containrar; varje kategoris underträd vandras i SIN containers
+     * träd, precis som `handle()` gör.
+     *
+     * Mjukraderade kategorier faller bort genom SoftDeletes' globala scope
+     * och bryter därmed kedjan, som i `handle()`.
+     *
+     * @param  list<Category>  $categories
+     * @return list<int> varje angiven kategori och dess ättlingar, utan dubbletter
+     */
+    public function handleMany(array $categories): array
+    {
+        if ($categories === []) {
+            return [];
+        }
+
+        $containerIds = array_values(array_unique(array_map(
+            static fn (Category $category): int => (int) $category->container_id,
+            $categories,
+        )));
+
+        $rows = Category::query()
+            ->whereIn('container_id', $containerIds)
+            ->get(['id', 'container_id', 'parent_id']);
+
+        /** @var array<int, array<int, list<int>>> $childrenOf container_id → parent_id → barn */
+        $childrenOf = [];
+
+        foreach ($rows as $row) {
+            if ($row->parent_id !== null) {
+                $childrenOf[(int) $row->container_id][(int) $row->parent_id][] = (int) $row->id;
+            }
+        }
+
         $ids = [];
-        $pending = [$category->id];
+
+        foreach ($categories as $category) {
+            $ids = array_merge(
+                $ids,
+                $this->collect([(int) $category->id], $childrenOf[(int) $category->container_id] ?? []),
+            );
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Vandringen: startpunkterna och allt som hänger under dem, i den ordning
+     * `handle()` alltid har gett — startpunkten först, därefter ättlingarna.
+     *
+     * @param  list<int>  $startIds
+     * @param  array<int, list<int>>  $childrenOf  parent_id → barn
+     * @return list<int>
+     */
+    private function collect(array $startIds, array $childrenOf): array
+    {
+        $ids = [];
+        $pending = $startIds;
 
         while ($pending !== []) {
             $id = array_pop($pending);
