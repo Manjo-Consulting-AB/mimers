@@ -52,7 +52,8 @@ it('öppnar listan på [[ och frågar rutten 200 ms efter sista tangenttryckning
 
     expect($composable)->toContain("lastIndexOf('[[')")
         ->and($composable)->toContain('setTimeout(() => loadSuggestions(context.term), 200)')
-        ->and($composable)->toContain('fetch(`/items/lookup?q=${encodeURIComponent(term)}`')
+        ->and($composable)->toContain('let url = `/items/lookup?q=${encodeURIComponent(term)}`')
+        ->and($composable)->toContain('fetch(url, {')
         ->and($composable)->toContain("headers: { Accept: 'application/json' }")
         ->and($komponent)->toContain('v-if="suggestionOpen"')
         ->and($komponent)->toContain('<ItemLinkSuggestions')
@@ -203,7 +204,7 @@ it('ritar rader med itemets namn och containerns namn på minst 44 px', function
     expect($komponent)->toContain('role="listbox"')
         ->and($komponent)->toContain('role="option"')
         ->and($komponent)->toContain('min-h-11')
-        ->and($komponent)->toContain('{{ item.name }}')
+        ->and($komponent)->toContain('highlightSegments(item.name, props.term)')
         ->and($komponent)->toContain('{{ item.container.name }}')
         ->and($komponent)->toContain('text-ink-muted')
         ->and($komponent)->toContain("t('item.notes.link.list')")
@@ -245,7 +246,7 @@ it('nämner [[ i raden under fältet och hämtar orden ur ui.php', function () {
     expect($rad)->toContain('[[')
         ->and($rad)->toContain('link to another item');
 
-    foreach (['item.notes.link.list', 'item.notes.link.empty'] as $nyckel) {
+    foreach (['item.notes.link.list', 'item.notes.link.empty', 'item.notes.link.hint'] as $nyckel) {
         expect(Lang::get("ui.{$nyckel}", [], 'en'))
             ->not->toBe("ui.{$nyckel}", "ui.{$nyckel} saknas");
     }

@@ -249,25 +249,38 @@ class Item extends Model
      * rang och samma namn ([[ADR-0121 Sökningens omfång och filter]] § 4).
      * Ett tomt sökord ger uttrycket `0`, och då gäller namn och id som förut.
      *
+     * **`$preferContainerId` kom med [[ADR-0122 Relevans i sökningen]] § 5**:
+     * `[[`-listan sätter items i containern man står i före andra inom samma
+     * rang. Uttrycket läggs mellan rangen och namnet och gör ingenting när
+     * parametern saknas, så de andra anroparna är oförändrade. Föredraget
+     * flyttar aldrig en träff förbi en lägre rang — det är en skiljedomare
+     * inom samma rang, inte en rang av sig.
+     *
      * @param  Builder<Item>  $query
      * @return Builder<Item>
      */
-    public function scopeOrderByRelevance(Builder $query, string $term): Builder
+    public function scopeOrderByRelevance(Builder $query, string $term, ?int $preferContainerId = null): Builder
     {
         [$sql, $bindings] = self::relevanceSql($term);
 
         // Ett tomt sökord har ingen rang: `relevanceSql()` ger uttrycket `0`
         // utan bindningar, och `ORDER BY 0` läses som en kolumnposition i
-        // både SQLite och MariaDB. Då gäller namn och id som förut, utan ett
-        // ranguttryck i frågan (§ 3).
-        if ($bindings === []) {
-            return $query
-                ->orderBy('item.name')
-                ->orderBy('item.id');
+        // både SQLite och MariaDB. Då hoppas ranguttrycket över (§ 3).
+        if ($bindings !== []) {
+            $query->orderByRaw($sql, $bindings);
+        }
+
+        // Föredraget ligger efter rangen och före namnet: sorteringen blir
+        // rang, container, namn. Utan rang (tomt sökord) blir den container,
+        // namn.
+        if ($preferContainerId !== null) {
+            $query->orderByRaw(
+                'CASE WHEN item.container_id = ? THEN 0 ELSE 1 END',
+                [$preferContainerId],
+            );
         }
 
         return $query
-            ->orderByRaw($sql, $bindings)
             ->orderBy('item.name')
             ->orderBy('item.id');
     }
