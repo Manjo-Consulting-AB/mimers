@@ -429,3 +429,48 @@ it('bär taxonomy-namnen och filtrerar på dem med q kvar', function () {
         ->where('results.0.name', 'Impellern motor')
     );
 });
+
+/*
+ * Klart när: chipsen visar omfånget och de valda containrarna, och *Clear
+ * filters* tömmer både sidan och det sparade (issue 2198 · ADR-0121 § 7).
+ *
+ * Chipset ritas ur `filter.containers`, som är serverns eko av det som
+ * faktiskt gällde — en sparad container som föll bort syns därför inte.
+ * *Clear filters* bär `scope=all` i adressen, och då skriver servern `NULL`;
+ * `q` följer med, så sökordet står kvar.
+ */
+it('visar chips för omfång och urval med Clear filters som tömmer det sparade', function () {
+    $vy = sokfilterKod('pages/Search.vue');
+
+    expect($vy)->toContain('v-if="filtersActive"')
+        ->toContain("t('search.filter.clear_filters')")
+        ->toContain(':href="clearFiltersHref"')
+        ->toContain("'/search?scope=all'")
+        ->toContain('encodeURIComponent(props.q)')
+        // Omfångschipen använder samma ord som radioknapparna, och
+        // containerchipsen bär containerns namn ur `containers`.
+        ->toContain('t(`search.filter.scope_${filter.scope}`)')
+        ->toContain('props.filter.containers.map((ulid) =>');
+
+    $en = require lang_path('en/ui.php');
+
+    expect($en['search']['filter']['clear_filters'] ?? null)->not->toBeNull()
+        ->and(trim((string) $en['search']['filter']['clear_filters']))->not->toBe('');
+});
+
+/*
+ * Klart när: sidans fält får fokus när sidan öppnas med ett urval men utan
+ * sökord (ADR-0121 § 8).
+ *
+ * Fältet ritas av SearchField, som ligger utanför issuen. Sidan fokuserar
+ * det genom fältets id (`search-page-q`) i stället för att ändra
+ * komponenten, och bara i det läge kravet gäller.
+ */
+it('fokuserar sidans fält när ett urval öppnas utan sökord', function () {
+    $vy = sokfilterKod('pages/Search.vue');
+
+    expect($vy)->toContain('onMounted')
+        ->toContain("document.getElementById('search-page-q')")
+        ->toContain('?.focus()')
+        ->toContain('props.q === null && props.filter.containers.length > 0');
+});

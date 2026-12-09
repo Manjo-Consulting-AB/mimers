@@ -669,3 +669,34 @@ it('låter var och en nå inställningssidan under md', function () {
     // den ritas för var och en.
     expect($länk)->not->toContain('v-if');
 });
+
+/*
+ * Klart när (issue 2198 · [[ADR-0121 Sökningens omfång och filter]] § 8):
+ * hjälten har *Search in this container*, och länken öppnar `/search` med
+ * containern vald.
+ *
+ * Att sidans fält får fokus prövas i SokfilterkolumnTest — det är sidans
+ * fält och inte hjältens. Här prövas länken: adressen, ordet ur lang/ och
+ * träffytan på 44 px, samma regel som GenomgangTest vaktar för varje
+ * klickbar yta.
+ */
+it('länkar till sökningen med containern vald', function () {
+    $hjalte = hjalteHjalten();
+
+    expect($hjalte)->toContain('container.search_in_container')
+        ->toContain(':href="`/search?container[]=${container.ulid}`"');
+
+    preg_match_all('#<Link\b(?:"[^"]*"|\'[^\']*\'|[^>"\'])*?>#s', $hjalte, $träffar);
+
+    $sok = array_values(array_filter(
+        $träffar[0],
+        static fn (string $tagg): bool => str_contains($tagg, '/search?container[]='),
+    ));
+
+    expect($sok)->toHaveCount(1, 'hjälten saknar sök-länken');
+    expect($sok[0])->toContain('min-h-11');
+
+    $en = require lang_path('en/ui.php');
+
+    expect($en['container']['search_in_container'] ?? null)->toBe('Search in this container');
+});

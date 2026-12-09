@@ -88,6 +88,13 @@ class SearchController extends Controller
      * användaren inte når — eller som ligger utanför omfånget — faller bort
      * utan fel; svaret blir detsamma som för en ULID som inte finns.
      *
+     * **Valet kommer ihåg** (ADR-0121 § 7). Bär adressen `scope` eller
+     * `container[]` skrivs det som gällde efter § 1–2 på `user.search_filter`,
+     * och `scope=all` utan urval skriver `NULL`. Saknar adressen båda läses
+     * det sparade valet i stället, och en sparad container användaren inte
+     * längre når faller bort utan fel. Skrivningen sker bara när värdet
+     * ändras.
+     *
      * **Sidorna** är 50 träffar, ordning `name` och sedan `id`, med en
      * markör i samma form som papperskorgen (§ 4). `total` räknas över alla
      * sidor och `containers[].count` med alla filter UTOM containerurvalet,
@@ -121,8 +128,26 @@ class SearchController extends Controller
         ]);
 
         $q = $this->query($request);
-        $scope = $this->scope($request);
         $user = $request->user();
+
+        // Valet kommer ur ADRESSEN när den bär `scope` eller `container[]`,
+        // och ur det sparade filtret annars ([[ADR-0121 Sökningens omfång och
+        // filter]] § 7). Det är det enda avsteget från att en GET inte
+        // skriver: adressen bär det val sidan just visar, och ett separat
+        // anrop hade kunnat komma i otakt med visningen.
+        //
+        // `array_key_exists` och inte ett sanningsvärde: `?scope=` är ett
+        // närvarande val även när det är tomt, och `scope()` normaliserar det
+        // till `all` — samma regel som för ett okänt värde.
+        $filterInAddress = array_key_exists('scope', $request->query->all())
+            || array_key_exists('container', $request->query->all());
+
+        if ($filterInAddress) {
+            $scope = $this->scope($request);
+            $requestedUlids = $this->containerFilter($request->query('container'));
+        } else {
+            [$scope, $requestedUlids] = $this->savedFilter($user);
+        }
 
         // Containrarna i omfånget — underlaget för kolumnen OCH för snittet
         // med `container[]`. Urvalet är alltid en delmängd av den här listan;
@@ -130,7 +155,6 @@ class SearchController extends Controller
         $containers = $searchAccessibleItems->containers($user, $scope);
         $scopeContainerIds = array_map('intval', $containers->pluck('id')->all());
 
-        $requestedUlids = $this->containerFilter($request->query('container'));
         $selectionActive = $requestedUlids !== [];
         $containersByUlid = $containers->keyBy('ulid');
 
@@ -151,12 +175,28 @@ class SearchController extends Controller
             }
         }
 
+        // Ett SPARAT urval är ett minne och inte en begäran: en ULID hon
+        // förlorat åtkomst till faller bort (§ 7), och blir inget kvar finns
+        // inget urval — då gäller hela omfånget. Ett urval i ADRESSEN är
+        // däremot en begäran: föll det bort helt ger det ett tomt svar, aldrig
+        // en obegränsad sökning (§ 2).
+        if (! $filterInAddress) {
+            $selectionActive = $selectedUlids !== [];
+        }
+
         // Inget urval = alla i omfånget (§ 2). Ett urval som föll bort helt
         // blir en tom lista, och en tom lista ger ett tomt svar — aldrig en
         // obegränsad sökning.
         $effectiveContainerIds = $selectionActive ? $selectedIds : $scopeContainerIds;
 
         $filter = ['scope' => $scope, 'containers' => $selectedUlids];
+
+        // Skrivs när adressen bar valet (§ 7), med det som faktiskt gällde
+        // efter § 1–2 — alltså utan ULID:er som föll bort. Ingen skrivning när
+        // värdet redan är detsamma.
+        if ($filterInAddress) {
+            $this->rememberFilter($user, $scope, $selectedUlids);
+        }
 
         // Kategori och taggar på namn — [[ADR-0121 Sökningens omfång och
         // filter]] § 5. Namnen ur adressen, och alternativen ur SAMMA
@@ -396,6 +436,71 @@ class SearchController extends Controller
         return is_string($scope) && in_array($scope, self::SCOPES, true)
             ? $scope
             : SearchAccessibleItems::SCOPE_ALL;
+    }
+
+    /**
+     * Det sparade valet, normaliserat till ett omfång och en lista ULID:er —
+     * [[ADR-0121 Sökningens omfång och filter]] § 7.
+     *
+     * Läses bara när adressen saknar både `scope` och `container[]`. Formen är
+     * `{"scope": …, "containers": [ULID, …]}`; `NULL`, en trasig form och ett
+     * okänt omfång blir `all` utan urval, utan fel — samma regel som för
+     * adressen. ULID:erna slås inte upp här: om användaren fortfarande når dem
+     * avgörs mot `containers()`, och de som föll bort tas bort ur valet.
+     *
+     * @return array{0: string, 1: list<string>}
+     */
+    private function savedFilter(?User $user): array
+    {
+        $saved = $user?->search_filter;
+
+        if (! is_array($saved)) {
+            return [SearchAccessibleItems::SCOPE_ALL, []];
+        }
+
+        $scope = $saved['scope'] ?? null;
+        $scope = is_string($scope) && in_array($scope, self::SCOPES, true)
+            ? $scope
+            : SearchAccessibleItems::SCOPE_ALL;
+
+        $containers = $saved['containers'] ?? [];
+        $containers = is_array($containers)
+            ? array_values(array_filter(
+                $containers,
+                static fn (mixed $ulid): bool => is_string($ulid) && Str::isUlid($ulid),
+            ))
+            : [];
+
+        return [$scope, $containers];
+    }
+
+    /**
+     * Sparar valet på personen — [[ADR-0121 Sökningens omfång och filter]]
+     * § 7. Skrivs bara när adressen bar valet, och aldrig när värdet redan är
+     * detsamma: en sökning som upprepas ska inte kosta en UPDATE.
+     *
+     * `scope=all` utan urval sparar `NULL`, för det är samma sak som inget
+     * sparat val. Kolumnen ligger utanför `#[Fillable]` på App\Models\User —
+     * den här metoden är den enda skrivvägen.
+     *
+     * @param  list<string>  $selectedUlids
+     */
+    private function rememberFilter(?User $user, string $scope, array $selectedUlids): void
+    {
+        if (! $user instanceof User) {
+            return;
+        }
+
+        $value = $scope === SearchAccessibleItems::SCOPE_ALL && $selectedUlids === []
+            ? null
+            : ['scope' => $scope, 'containers' => $selectedUlids];
+
+        if ($user->search_filter == $value) {
+            return;
+        }
+
+        $user->search_filter = $value;
+        $user->save();
     }
 
     /**

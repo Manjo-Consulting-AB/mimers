@@ -170,6 +170,12 @@ const categoryModel = computed({
  * nytt filter börjar på första sidan — markören finns inte i strängen.
  * `preserveScroll` för att listan inte ska hoppa till toppen, och
  * `preserveState` för att rutorna ska stå kvar.
+ *
+ * `scope` skrivs alltid ut, också som `all` (issue 2198): servern sparar valet
+ * när adressen bär `scope` eller `container[]` ([[ADR-0121 Sökningens omfång
+ * och filter]] § 7), och utan det hade ett avkryssat sista containerkryss
+ * lämnat en adress utan filter — då hade det SPARADE urvalet lästs tillbaka
+ * och containern dykt upp igen. `scope=all` utan urval sparar `NULL`.
  */
 function apply() {
     const params = new URLSearchParams();
@@ -178,9 +184,7 @@ function apply() {
         params.set('q', props.q);
     }
 
-    if (scope.value !== 'all') {
-        params.set('scope', scope.value);
-    }
+    params.set('scope', scope.value);
 
     for (const value of container.value) {
         params.append('container[]', value);

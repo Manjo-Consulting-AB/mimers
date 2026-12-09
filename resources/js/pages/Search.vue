@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../layouts/AppLayout.vue';
 import AppHero from '../components/AppHero.vue';
@@ -179,6 +179,52 @@ const filterSummary = computed(() => {
 });
 
 /*
+ * Chipsen ovanför listan — [[ADR-0121 Sökningens omfång och filter]] § 7.
+ * Ett aktivt omfång (annat än All) och varje vald container står som en chip,
+ * så att ingen sökning smalnar av utan att det syns. Namnet kommer ur
+ * `containers`, som är samma lista servern snittade frågan med: en ULID som
+ * föll bort när valet lästes finns inte i `filter.containers` och får därför
+ * ingen chip.
+ */
+const selectedContainers = computed(() => {
+    const byUlid = new Map(props.containers.map((container) => [container.ulid, container.name]));
+
+    return props.filter.containers.map((ulid) => ({
+        ulid,
+        name: byUlid.get(ulid) ?? ulid,
+    }));
+});
+
+const filtersActive = computed(
+    () => props.filter.scope !== 'all' || props.filter.containers.length > 0,
+);
+
+/*
+ * *Clear filters* bär `scope=all` i adressen, och då skriver servern `NULL`
+ * över det sparade valet (§ 7). `q` följer med, så rensningen tömmer filtret
+ * och inte sökordet.
+ */
+const clearFiltersHref = computed(() => {
+    if (props.q === null || props.q === '') {
+        return '/search?scope=all';
+    }
+
+    return `/search?scope=all&q=${encodeURIComponent(props.q)}`;
+});
+
+/*
+ * Sidans fält får fokus när sidan öppnas med ett urval men utan sökord
+ * (ADR-0121 § 8). Fältet ritas av SearchField och äger sitt id
+ * (`search-page-q`); sidan fokuserar det genom id:t i stället för att ändra
+ * komponenten, som ligger utanför den här issuen.
+ */
+onMounted(() => {
+    if (props.q === null && props.filter.containers.length > 0) {
+        document.getElementById('search-page-q')?.focus();
+    }
+});
+
+/*
  * Nästa sida, under de träffar som redan står. Filtret är det servern
  * tillämpade — en halvskriven fråga ska inte ändra vilken sida som hämtas.
  * `only` hämtar bara de två proppar som byggs på.
@@ -282,6 +328,38 @@ function loadMore() {
         </details>
 
         <div class="mt-6 lg:mt-0">
+            <!--
+                Chipsen (ADR-0121 § 7): det aktiva omfånget och de valda
+                containrarna står ovanför listan, så att filtret aldrig döljer
+                träffar i tysthet. *Clear filters* bär `scope=all` i adressen —
+                servern skriver då `NULL` — och `q` följer med.
+            -->
+            <div v-if="filtersActive" class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <ul class="flex flex-wrap gap-2">
+                    <li
+                        v-if="filter.scope !== 'all'"
+                        class="rounded-full border border-border bg-surface px-3 py-1 text-meta text-ink"
+                    >
+                        {{ t(`search.filter.scope_${filter.scope}`) }}
+                    </li>
+
+                    <li
+                        v-for="container in selectedContainers"
+                        :key="container.ulid"
+                        class="rounded-full border border-border bg-surface px-3 py-1 text-meta text-ink"
+                    >
+                        {{ container.name }}
+                    </li>
+                </ul>
+
+                <a
+                    :href="clearFiltersHref"
+                    class="inline-flex min-h-11 items-center text-sm text-blue-700 hover:underline"
+                >
+                    {{ t('search.filter.clear_filters') }}
+                </a>
+            </div>
+
             <template v-if="q !== null">
                 <!-- Rubriken säger totalen (§ 3). Tomläget nedanför bär sitt
                      eget ord och inget tal. -->

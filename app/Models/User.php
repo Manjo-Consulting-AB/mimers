@@ -69,6 +69,14 @@ use Laravel\Sanctum\HasApiTokens;
  * läser kolumnen men inte vet något om krypteringen själv. Redan dold i
  * serialisering sedan issue 3 (`#[Hidden]` nedan) — det ändras inte här.
  *
+ * `search_filter` kom med issue 2198 ([[ADR-0121 Sökningens omfång och
+ * filter]] § 7): sökningens sparade omfång och containerurval, i formen
+ * `{"scope": "all"|"owned"|"shared", "containers": [ULID, …]}` och `NULL` när
+ * inget är sparat. Den är en personlig inställning som `show_upcoming_tasks`,
+ * men ligger utanför `#[Fillable]` med flit: bara
+ * App\Http\Controllers\SearchController skriver den, och den skrivs av en GET
+ * som just visade valet — ingen formulärkropp får sätta den.
+ *
  * `show_upcoming_tasks` kom med issue 134 — växeln som avgör om todo-listan
  * visar alla synliga uppgifter eller bara det som är aktuellt nu. Den är en
  * personlig inställning som `locale` och `timezone` och ligger därför inom
@@ -150,6 +158,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'notifications_read_at' => 'datetime',
             'notifications_cleared_at' => 'datetime',
             'show_upcoming_tasks' => 'boolean',
+            'search_filter' => 'array',
             'password_hash' => 'hashed',
             // Beskärningen av profilbilden, se [[ADR-0076 Profilbilden]] § 7
             // och migrationen 2026_11_15_000000. Kolumnerna är heltal och
