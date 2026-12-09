@@ -85,6 +85,12 @@ use Laravel\Sanctum\HasApiTokens;
  * en lista i modellen. Standardvärdet `true` speglar kolumnens `DEFAULT` — se
  * `$attributes` nedan.
  *
+ * `show_read_only_tasks` kom med issue 2207 — växeln i dashboardens
+ * uppgiftspanel som döljer rader användaren inte kan bocka av. Den är samma
+ * sorts personliga inställning som sin granne och gör därför samma resa: inom
+ * `#[Fillable]`, ett `$attributes`-värde som speglar kolumnens `DEFAULT`, och
+ * en `boolean`-cast.
+ *
  * **Passports `HasApiTokens` används INTE här, av design** (issue 400 ·
  * [[ADR-0087 MCP-server för agenter]] Riktning 5). Passport och Sanctum har
  * båda en trait med samma namn, och båda definierar `tokens()`,
@@ -101,7 +107,7 @@ use Laravel\Sanctum\HasApiTokens;
  * stället genom `App\Models\Agent::accessTokens()` och
  * `App\Actions\Agent\RevokeAgentTokens` — aldrig genom `$user->tokens()`.
  */
-#[Fillable(['name', 'email', 'password_hash', 'locale', 'timezone', 'unit_system', 'format_locale', 'quiet_hours_start', 'quiet_hours_end', 'show_upcoming_tasks'])]
+#[Fillable(['name', 'email', 'password_hash', 'locale', 'timezone', 'unit_system', 'format_locale', 'quiet_hours_start', 'quiet_hours_end', 'show_upcoming_tasks', 'show_read_only_tasks'])]
 #[Hidden(['password_hash', 'totp_secret', 'remember_token'])]
 #[RouteKey('ulid')]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
@@ -129,6 +135,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     protected $attributes = [
         'show_upcoming_tasks' => true,
+        'show_read_only_tasks' => true,
     ];
 
     /**
@@ -158,6 +165,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'notifications_read_at' => 'datetime',
             'notifications_cleared_at' => 'datetime',
             'show_upcoming_tasks' => 'boolean',
+            'show_read_only_tasks' => 'boolean',
             'search_filter' => 'array',
             'password_hash' => 'hashed',
             // Beskärningen av profilbilden, se [[ADR-0076 Profilbilden]] § 7

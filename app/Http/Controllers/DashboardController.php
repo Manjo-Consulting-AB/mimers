@@ -50,6 +50,14 @@ use Inertia\Response;
  * följa valet medan talet står stilla; listan är i båda fallen en och samma
  * fråga.
  *
+ * **Växeln för läsbara uppgifter gäller också bara panelen** (issue 2207 ·
+ * [[ADR-0052 Uppgifternas listor och uppgifter utan datum]] § Uppföljning
+ * 2026-12-08). Är `user.show_read_only_tasks` falsk skickas
+ * `hideReadOnly: true` med det FÖRSTA anropet — panelens — och
+ * App\Actions\Schedule\ListTodo tar bort raderna där `can.update` är falsk
+ * före klippningen. Det andra anropet (brickorna) får aldrig parametern, och
+ * `/tasks`, containrarna och API:et läser inte växeln alls.
+ *
  * **De två tomma lägena följer med** (issue 64 § Beslut 6). `hasContainers`
  * kommer ur samma anrop som listan, så panelen kan skilja "ingen container
  * alls" från "inget att göra" utan en egen räkning.
@@ -143,7 +151,7 @@ class DashboardController extends Controller
         // App\Actions\Dashboard\HeroFigures, som också de andra sidorna hämtar
         // sina tal ur. Sammanfattningen skickas in — korten behöver den — så
         // att frågan ställs en gång, precis som före flytten.
-        $todo = app(ListTodo::class)->handle($user, $request);
+        $todo = app(ListTodo::class)->handle($user, $request, hideReadOnly: ! $user->show_read_only_tasks);
         $counted = app(ListTodo::class)->handle($user, $request, onlyCurrent: true);
         $summaries = app(ListContainerSummaries::class)->handle($user, $counted);
         $figures = $heroFigures->handle($user, $request, $summaries);
@@ -154,6 +162,9 @@ class DashboardController extends Controller
             // Växelns läge, så att panelen kan rita sitt eget tillstånd
             // (issue 134) — samma propp och samma komponent som `/tasks`.
             'showUpcomingTasks' => $user->show_upcoming_tasks,
+            // Växelns läge (issue 2207), så att panelen kan rita sin switch.
+            // Filtret är redan lagt på det första urvalet ovan.
+            'showReadOnlyTasks' => $user->show_read_only_tasks,
             'stats' => $figures['stats'],
             'containerGroups' => $summaries['groups'],
             'costs' => $figures['costs'],

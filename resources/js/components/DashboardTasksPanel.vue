@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import UiCard from './UiCard.vue';
 import TodoRow from './TodoRow.vue';
 import UpcomingTasksToggle from './UpcomingTasksToggle.vue';
+import ReadOnlyTasksToggle from './ReadOnlyTasksToggle.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -42,6 +43,12 @@ import { useTranslations } from '../composables/useTranslations.js';
  * `showUpcomingTasks` — panelen håller inget eget tillstånd. Raderna följer
  * valet därför att servern gjorde det: `tasks` är redan avgränsad när flaggan
  * är falsk.
+ *
+ * **Växeln för läsbara uppgifter står bredvid** (issue 2207) och följer samma
+ * form: `ReadOnlyTasksToggle` ritar sitt läge ur `showReadOnlyTasks`, och
+ * `tasks` är redan filtrerad när flaggan är falsk. Raden bryter redan
+ * (`flex-wrap`), så den tredje kontrollen får plats under de två andra på en
+ * smal skärm.
  */
 const props = defineProps({
     /* Högst fem rader ur todo-urvalet, i serverns ordning. */
@@ -50,6 +57,11 @@ const props = defineProps({
     hasContainers: { type: Boolean, required: true },
     /* Växelns sparade läge — samma propp och samma komponent som `/tasks`. */
     showUpcomingTasks: { type: Boolean, required: true },
+    /*
+     * Den andra växelns sparade läge (issue 2207). Servern har redan filtrerat
+     * raderna när den är falsk; panelen ritar bara sitt eget tillstånd.
+     */
+    showReadOnlyTasks: { type: Boolean, required: true },
 });
 
 const { t } = useTranslations();
@@ -66,6 +78,8 @@ const { t } = useTranslations();
         <template #action>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <UpcomingTasksToggle :enabled="props.showUpcomingTasks" />
+
+                <ReadOnlyTasksToggle :enabled="props.showReadOnlyTasks" />
 
                 <Link href="/tasks" class="inline-flex min-h-11 items-center text-blue-700 hover:underline">
                     {{ t('dashboard.tasks.view_all') }}

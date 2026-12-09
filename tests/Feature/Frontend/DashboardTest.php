@@ -554,6 +554,7 @@ it('har samma proppar som före rutnätet', function () {
         'tasks',
         'hasContainers',
         'showUpcomingTasks',
+        'showReadOnlyTasks',
         'stats',
         'containerGroups',
         'costs',
