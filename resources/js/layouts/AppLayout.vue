@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
                 innehållsytan under: raden fyller allt bredvid sidopanelen, så
                 att sökfältet står i linje med innehållets högerkant.
             -->
-            <header class="hidden border-b border-slate-200 bg-white md:block">
+            <header class="relative z-30 hidden border-b border-slate-200 bg-white md:block">
                 <div class="flex w-full items-center gap-2 px-4 py-2">
                     <!--
                         Sökfältet ligger på sin egen rad under `md:` och skjuts
@@ -540,7 +540,7 @@ onBeforeUnmount(() => {
                 raden som tagen. Skalet läser därför varken `container` eller
                 `can`; den som har svaret ritar det.
             -->
-            <header class="bg-shell text-white md:hidden">
+            <header class="relative z-30 bg-shell text-white md:hidden">
                 <div class="flex w-full items-center gap-2 px-4 py-2">
                     <!--
                         Målet för containerns teleport. `contents` gör att
