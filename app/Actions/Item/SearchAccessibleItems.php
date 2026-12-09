@@ -33,8 +33,9 @@ use Illuminate\Database\Eloquent\Collection;
  * Sökningen går över `name`, `description` och `notes` samt textvärdena i
  * `item_field_value` — formuleringen bor i
  * `Item::scopeMatchingText()` så att den här vägen och
- * App\Actions\Item\ListItems söker samma sak (issue 420). Ingen
- * relevansordning utan `name` stigande, taggarna laddas i förväg så
+ * App\Actions\Item\ListItems söker samma sak (issue 420). Träffarna sorteras
+ * efter relevans (rang, namn, id), formulerad av `Item::scopeOrderByRelevance()`
+ * ([[ADR-0122 Relevans i sökningen]] § 3–4). Taggarna laddas i förväg så
  * 13b § Beslut 10:s N+1-skydd inte förloras. `container` laddas däremot INTE
  * här: `/api` bad aldrig om containern, och att ladda den i den delade
  * `with([...])` är en extra fråga på en rutt som ska svara exakt som förut
@@ -89,8 +90,9 @@ class SearchAccessibleItems
     ) {}
 
     /**
-     * Alla items användaren når vars fritext matchar $q,
-     * sorterade på namn.
+     * Alla items användaren når vars fritext matchar $q, sorterade efter
+     * relevans: rang, namn, id ([[ADR-0122 Relevans i sökningen]] § 3–4).
+     * Ordningen läggs på här och inte i `query()`, som är anroparens.
      *
      * **`$onlyContainerIds` kom med issue 403** (MCP-verktyget `items_search`).
      * Den begränsar sökningen till de containers i listan, i själva frågan:
@@ -123,10 +125,7 @@ class SearchAccessibleItems
         array $fieldFilters = [],
     ): Collection {
         return $this->query($user, $q, $onlyContainerIds, $refine, $fieldFilters)
-            ->orderBy('item.name')
-            // Andrasorteringen gör ordningen total: en markör kan annars inte
-            // peka ut nästa sida när två items heter samma sak (ADR-0121 § 4).
-            ->orderBy('item.id')
+            ->orderByRelevance($q)
             ->get();
     }
 
@@ -138,8 +137,9 @@ class SearchAccessibleItems
      * hämtande läsning: `count()` för totalen, `limit(51)->get()` för sidan.
      * Att formulera om åtkomstvillkoren i kontrollern för att kunna göra det
      * vore en andra formulering av dem, och det är precis vad klassens
-     * docblock förbjuder. Ordningen (`name`, `id`) läggs på av anroparen,
-     * eftersom en `ORDER BY` i en aggregatfråga bara är bortkastad.
+     * docblock förbjuder. Ordningen (relevans, namn, id) läggs på av
+     * anroparen, eftersom en `ORDER BY` i en aggregatfråga bara är
+     * bortkastad.
      *
      * Signatur och beteende i övrigt är `handle()`s: parametrarna smalnar av
      * exakt som där, och en tom `$onlyContainerIds` ger fortfarande ett tomt

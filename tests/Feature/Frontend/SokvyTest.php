@@ -166,12 +166,15 @@ it('skickar en utloggad besökare till inloggningen', function () {
 
 /*
  * Klart när: `/search?q=impeller` listar träffar över ALLA containers användaren
- * når, sorterade på namn.
+ * når.
  *
- * Träffarna ligger i tre containers — två egna och en delad — och skapas i omvänd
- * bokstavsordning, så en lista som råkade behålla skapelseordningen faller.
+ * Sedan issue 2239 sorteras träffarna på relevans ([[ADR-0122 Relevans i
+ * sökningen]] § 3–4): *Impellern* börjar med hela sökordet och får rang 1,
+ * medan de andra har ordet efter ett blanksteg och får rang 2. Inom samma
+ * rang gäller namnordningen. Träffarna skapas i omvänd bokstavsordning, så en
+ * lista som råkade behålla skapelseordningen faller.
  */
-it('listar träffar ur alla containers användaren når, sorterade på namn', function () {
+it('listar träffar ur alla containers användaren når, sorterade på relevans', function () {
     withoutVite();
 
     [$konto, $anvandare] = sokvyKonto();
@@ -200,9 +203,9 @@ it('listar träffar ur alla containers användaren når, sorterade på namn', fu
     );
 
     expect(sokvyNamn($svar))->toBe([
+        'Impellern',
         'Ankaret Impeller',
         'Backen Impeller',
-        'Impellern',
         'Motorn Impeller',
         'Storseglet Impeller',
     ]);

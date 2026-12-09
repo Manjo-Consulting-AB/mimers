@@ -143,6 +143,136 @@ class Item extends Model
     }
 
     /**
+     * Rangen som ett `CASE`-uttryck med värdena 0–5, plus dess bindningar —
+     * [[ADR-0122 Relevans i sökningen]] § 3.
+     *
+     * | Rang | Träffen |
+     * |---|---|
+     * | 0 | Namnet är hela sökordet. |
+     * | 1 | Namnet börjar med hela sökordet. |
+     * | 2 | Varje ord börjar ett ord i namnet. |
+     * | 3 | Varje ord finns någonstans i namnet. |
+     * | 4 | Varje ord finns i namnet, beskrivningen eller ett eget fält. |
+     * | 5 | Övriga träffar, där minst ett ord bara finns i anteckningen. |
+     *
+     * **Formuleringen bor HÄR**, som `scopeMatchingText()`: den globala
+     * sökningen, `/search`, containerns lista och rangordningen i en markör
+     * måste räkna rangen likadant, och en andra avskrift hade glidit isär.
+     * Uttrycket refererar `item.`-kolumner och kan därför bara användas i en
+     * fråga mot `item` (som `Item::query()` alltid är).
+     *
+     * **Orden kommer ur `searchWords()`**, samma uppdelning som
+     * `scopeMatchingText()` använder, så att rangen och träffvillkoret alltid
+     * talar om samma ord. Tecknen skyddas med `escapeLike()` och varje LIKE
+     * skriver ut `ESCAPE '!'` (§ 2). Ett tomt sökord har ingen rang: då
+     * returneras uttrycket `0` utan bindningar, och ordningen faller tillbaka
+     * på namn och id (§ 3).
+     *
+     * **Rangen räknas i SQL och inte i PHP** (§ 3), så att den blir densamma
+     * på MariaDB och SQLite och så att sortering och markör kan dela den.
+     *
+     * @return array{0: string, 1: list<string>}
+     */
+    public static function relevanceSql(string $term): array
+    {
+        $words = self::searchWords($term);
+
+        if ($words === []) {
+            return ['0', []];
+        }
+
+        // "Hela sökordet": trimmat, med blanktecken mellan orden sammanslagna
+        // till ett (§ 3).
+        $whole = self::escapeLike(preg_replace('/\s+/u', ' ', trim($term)) ?? trim($term));
+
+        $bindings = [$whole, $whole.'%'];
+
+        $startsWord = [];
+
+        foreach ($words as $word) {
+            $escaped = self::escapeLike($word);
+
+            $startsWord[] = "(item.name LIKE ? ESCAPE '!' OR item.name LIKE ? ESCAPE '!')";
+            $bindings[] = $escaped.'%';
+            $bindings[] = '% '.$escaped.'%';
+        }
+
+        $anywhereInName = [];
+
+        foreach ($words as $word) {
+            $anywhereInName[] = "item.name LIKE ? ESCAPE '!'";
+            $bindings[] = '%'.self::escapeLike($word).'%';
+        }
+
+        $inText = [];
+
+        foreach ($words as $word) {
+            $like = '%'.self::escapeLike($word).'%';
+
+            // Samma `EXISTS` som i `scopeMatchingText()`: ett textvärde i ett
+            // eget fält som inte ligger i papperskorgen.
+            $inText[] = "(
+                item.name LIKE ? ESCAPE '!'
+                OR item.description LIKE ? ESCAPE '!'
+                OR EXISTS (
+                    SELECT 1
+                    FROM item_field_value
+                    JOIN item_field ON item_field.id = item_field_value.item_field_id
+                    WHERE item_field_value.item_id = item.id
+                        AND item_field.deleted_at IS NULL
+                        AND item_field_value.value_text LIKE ? ESCAPE '!'
+                )
+            )";
+            $bindings[] = $like;
+            $bindings[] = $like;
+            $bindings[] = $like;
+        }
+
+        $sql = "CASE\n"
+            ."    WHEN item.name LIKE ? ESCAPE '!' THEN 0\n"
+            ."    WHEN item.name LIKE ? ESCAPE '!' THEN 1\n"
+            .'    WHEN '.implode(' AND ', $startsWord)." THEN 2\n"
+            .'    WHEN '.implode(' AND ', $anywhereInName)." THEN 3\n"
+            .'    WHEN '.implode(' AND ', $inText)." THEN 4\n"
+            .'    ELSE 5'
+            ."\nEND";
+
+        return [$sql, $bindings];
+    }
+
+    /**
+     * Sorterar träffarna efter relevans — rang, sedan namn och id
+     * ([[ADR-0122 Relevans i sökningen]] § 3–4).
+     *
+     * Rangen formuleras av `relevanceSql()`. Namn och id gör ordningen total:
+     * en markör kan annars inte peka ut nästa sida när två items har samma
+     * rang och samma namn ([[ADR-0121 Sökningens omfång och filter]] § 4).
+     * Ett tomt sökord ger uttrycket `0`, och då gäller namn och id som förut.
+     *
+     * @param  Builder<Item>  $query
+     * @return Builder<Item>
+     */
+    public function scopeOrderByRelevance(Builder $query, string $term): Builder
+    {
+        [$sql, $bindings] = self::relevanceSql($term);
+
+        // Ett tomt sökord har ingen rang: `relevanceSql()` ger uttrycket `0`
+        // utan bindningar, och `ORDER BY 0` läses som en kolumnposition i
+        // både SQLite och MariaDB. Då gäller namn och id som förut, utan ett
+        // ranguttryck i frågan (§ 3).
+        if ($bindings === []) {
+            return $query
+                ->orderBy('item.name')
+                ->orderBy('item.id');
+        }
+
+        return $query
+            ->orderByRaw($sql, $bindings)
+            ->orderBy('item.name')
+            ->orderBy('item.id');
+    }
+
+    /**
      * Begränsar frågan till de items vars fritext matchar varje ord i $term:
      * itemets egna textkolumner (`toSearchableArray()`) och de textvärden som
      * hör till itemet i `item_field_value.value_text` — issue 420 och
