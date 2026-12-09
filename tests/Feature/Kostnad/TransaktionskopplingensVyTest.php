@@ -208,6 +208,9 @@ it('bär bilagans transaktioner på itemets bilageflik och containerns Documents
             'amount' => 12050,
             'currency' => 'EUR',
             'description' => 'December',
+            // Kartan över beskrivningens itemlänkar (M134 · issue 651 ·
+            // ADR-0120 § 4): tom när raden inte länkar.
+            'item_links' => [],
         ],
         [
             'ulid' => $senare->ulid,
@@ -216,6 +219,7 @@ it('bär bilagans transaktioner på itemets bilageflik och containerns Documents
             'amount' => 25000,
             'currency' => 'EUR',
             'description' => 'Januari',
+            'item_links' => [],
         ],
     ];
 

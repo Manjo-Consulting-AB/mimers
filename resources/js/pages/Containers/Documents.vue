@@ -10,6 +10,7 @@ import DocumentFilterBar from '../../components/DocumentFilterBar.vue';
 import DocumentFilterColumn from '../../components/DocumentFilterColumn.vue';
 import ItemTargetPicker from '../../components/ItemTargetPicker.vue';
 import ItemViewSwitch from '../../components/ItemViewSwitch.vue';
+import LinkedText from '../../components/LinkedText.vue';
 import StorageBar from '../../components/StorageBar.vue';
 import UiBadge from '../../components/UiBadge.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
@@ -995,16 +996,36 @@ function destroy() {
                                 </p>
 
                                 <div class="flex flex-col">
-                                    <Link
+                                    <!--
+                                        Beskrivningen bär itemlänkar och ritas
+                                        därför med LinkedText (M134 · issue 651
+                                        · [[ADR-0120 Länkar mellan items i
+                                        fler fält]] § 4). Raden är ingen länk
+                                        runt hela texten: en itemlänk inuti en
+                                        yttre länk hade blivit två länkar i
+                                        varandra. Datum och belopp leder
+                                        fortfarande till itemets flik
+                                        *Finances*.
+                                    -->
+                                    <div
                                         v-for="transaction in row.transactions"
                                         :key="transaction.ulid"
-                                        :href="transactionsUrl(row)"
-                                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta text-accent hover:underline"
+                                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta"
                                     >
-                                        <span v-if="transaction.description" class="font-medium">{{ transaction.description }}</span>
-                                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
-                                        <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
-                                    </Link>
+                                        <LinkedText
+                                            v-if="transaction.description"
+                                            :text="transaction.description"
+                                            :links="transaction.item_links ?? {}"
+                                            class="font-medium text-ink [&_a]:text-accent [&_a]:underline"
+                                        />
+                                        <Link
+                                            :href="transactionsUrl(row)"
+                                            class="inline-flex min-h-11 items-center gap-x-2 text-accent hover:underline"
+                                        >
+                                            <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
+                                            <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
+                                        </Link>
+                                    </div>
                                 </div>
                             </div>
                         </td>
@@ -1104,16 +1125,27 @@ function destroy() {
                         {{ t('item.attachment.transactions_heading') }}
                     </p>
 
-                    <Link
+                    <!-- Samma ritning som listan ovan (M134 · issue 651 ·
+                         ADR-0120 § 4). -->
+                    <div
                         v-for="transaction in row.transactions"
                         :key="transaction.ulid"
-                        :href="transactionsUrl(row)"
-                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta text-accent hover:underline"
+                        class="flex min-h-11 flex-wrap items-center gap-x-2 text-meta"
                     >
-                        <span v-if="transaction.description" class="font-medium">{{ transaction.description }}</span>
-                        <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
-                        <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
-                    </Link>
+                        <LinkedText
+                            v-if="transaction.description"
+                            :text="transaction.description"
+                            :links="transaction.item_links ?? {}"
+                            class="font-medium text-ink [&_a]:text-accent [&_a]:underline"
+                        />
+                        <Link
+                            :href="transactionsUrl(row)"
+                            class="inline-flex min-h-11 items-center gap-x-2 text-accent hover:underline"
+                        >
+                            <span class="text-ink-muted">{{ formatDateOnly(transaction.incurred_on, formatLocale) }}</span>
+                            <span class="text-ink">{{ formatSignedAmount(transaction.amount, transaction.currency, transaction.kind) }}</span>
+                        </Link>
+                    </div>
                 </div>
 
                 <time :datetime="row.created_at" class="text-meta text-ink-subtle">{{ opened(row) }}</time>

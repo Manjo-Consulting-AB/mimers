@@ -707,10 +707,11 @@ it('lämnar /api:s fyra utlåningsrutter oförändrade', function () {
         'due_at' => '2026-09-15',
     ], $headers)->assertCreated();
 
-    // Samma kropp som förut: resursens fält och ingenting mer.
+    // Samma kropp som förut, plus `item_links` för anteckningens länkar
+    // (M134 · issue 651 · ADR-0120 § 4).
     expect(array_keys($skapat->json('data')))->toBe([
         'ulid', 'borrower_name', 'borrower_email', 'lent_at', 'due_at', 'returned_at',
-        'note', 'is_open', 'created_at', 'updated_at',
+        'note', 'item_links', 'is_open', 'created_at', 'updated_at',
     ]);
 
     getJson($url, $headers)->assertOk()->assertJsonCount(1, 'data');

@@ -371,6 +371,12 @@ function submit() {
             />
         </FormField>
 
+        <!--
+            Beskrivningen öppnar `[[`-listan (M134 · issue 651 ·
+            [[ADR-0120 Länkar mellan items i fler fält]] § 3). Fältet är
+            vanlig text; listan, sökordet och infogningen ägs av
+            `useItemLinkInput`, som UiInput bär.
+        -->
         <FormField
             v-slot="{ describedBy }"
             :label="t('item.cost.form_description')"
@@ -381,6 +387,7 @@ function submit() {
                 id="cost-description"
                 v-model="form.description"
                 :described-by="describedBy"
+                item-links
             />
         </FormField>
 

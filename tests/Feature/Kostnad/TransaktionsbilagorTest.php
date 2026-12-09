@@ -511,6 +511,9 @@ it('bilagans svar i /api bär transaktionerna och inboxens svar bär ingen såda
         'amount' => 12050,
         'currency' => 'EUR',
         'description' => 'Service',
+        // Kartan över beskrivningens itemlänkar (M134 · issue 651 ·
+        // ADR-0120 § 4): tom när raden inte länkar.
+        'item_links' => [],
     ]]);
 
     // Inboxens bilaga är en itembilaga som alla andra, men svaret från

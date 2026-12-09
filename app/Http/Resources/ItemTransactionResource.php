@@ -2,9 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Item\ResolveItemLinks;
 use App\Models\Attachment;
 use App\Models\ItemTransaction;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -40,10 +44,53 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Api\TransactionController laddar relationen i förväg, så listningen gör
  * ett konstant antal frågor.
  *
+ * **`description` bär itemlänkar** (M134 · issue 651 · [[ADR-0120 Länkar
+ * mellan items i fler fält]] § 4): texten är orörd och kartan `item_links`
+ * följer bredvid den, ULID → relativ adress för de länkade items läsaren får
+ * öppna. Uppslaget är App\Actions\Item\ResolveItemLinks, samma
+ * åtkomstprövning som anteckningens ritning — klienten får aldrig en adress
+ * till ett item hon inte når. Kartan är alltid närvarande och tom när texten
+ * saknar länkar.
+ *
  * @mixin ItemTransaction
  */
 class ItemTransactionResource extends JsonResource
 {
+    /**
+     * Förladdar länkkartan för hela samlingen (M134 · issue 651 ·
+     * [[ADR-0120 Länkar mellan items i fler fält]] § 4): en lista med många
+     * rader slår upp alla ULID:er i EN fråga, och varje rads `item_links`
+     * kostar sedan noll. Utan den hade listningen gjort en fråga per rad med
+     * en egen länk.
+     *
+     * @param  mixed  $resource
+     * @return AnonymousResourceCollection
+     */
+    public static function collection($resource)
+    {
+        if ($resource instanceof EloquentCollection) {
+            self::preloadItemLinks($resource);
+        }
+
+        return parent::collection($resource);
+    }
+
+    /**
+     * @param  iterable<int, mixed>  $transactions
+     */
+    public static function preloadItemLinks(iterable $transactions): void
+    {
+        $texts = [];
+
+        foreach ($transactions as $transaction) {
+            if ($transaction instanceof ItemTransaction && is_string($transaction->description)) {
+                $texts[] = $transaction->description;
+            }
+        }
+
+        app(ResolveItemLinks::class)->preload(self::reader(), $texts);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -57,6 +104,9 @@ class ItemTransactionResource extends JsonResource
             'quantity' => $this->quantity,
             'currency' => $this->currency,
             'description' => $this->description,
+            // Kartan hör till texten och inte till ett fält till (ADR-0120
+            // § 4).
+            'item_links' => $this->itemLinks(),
             'counterparty' => $this->counterparty,
             // Aliaset under avvecklingstiden, samma värde som `counterparty`
             // (ADR-0102; tas bort efter 90 dagar, ADR-0087 § Riktning 15).
@@ -74,5 +124,30 @@ class ItemTransactionResource extends JsonResource
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];
+    }
+
+    /**
+     * Länkkartan för transaktionens beskrivning (M134 · issue 651 ·
+     * [[ADR-0120 Länkar mellan items i fler fält]] § 4). Utan inloggad läsare
+     * — en resurs som löses upp utanför en request — blir kartan tom.
+     *
+     * @return array<string, string> ULID → relativ adress
+     */
+    private function itemLinks(): array
+    {
+        return app(ResolveItemLinks::class)->resolve(
+            self::reader(),
+            (string) $this->description,
+        );
+    }
+
+    /**
+     * Läsaren som förladdningen i `collection()` gäller.
+     */
+    private static function reader(): ?User
+    {
+        $user = request()->user();
+
+        return $user instanceof User ? $user : null;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Transaction;
 
+use App\Actions\Item\ResolveItemLinks;
 use App\Models\ItemTransaction;
 use App\Models\User;
 use App\Support\Access\ItemScope;
@@ -18,8 +19,10 @@ use Illuminate\Support\Facades\DB;
  * rapporten räknar ur — omfånget per container, levande items, filtren och
  * regeln att kategori bara gäller med exakt en container. Raden har
  * `ListContainerCosts`s form plus `container: {ulid, name}` — bilagorna
- * inräknade (issue 573 · [[ADR-0109 Bilagor på transaktioner]] § Riktning 12).
- * Femtio rader per sida, nyast först, med `id` fallande som andrasortering.
+ * inräknade (issue 573 · [[ADR-0109 Bilagor på transaktioner]] § Riktning 12)
+ * och `item_links` för beskrivningen (M134 · issue 651 · [[ADR-0120 Länkar
+ * mellan items i fler fält]] § 4). Femtio rader per sida, nyast först, med
+ * `id` fallande som andrasortering.
  *
  * `$scopes` är det anroparen får visa: den fria tabellen får `all`, en fråga
  * med filter får `reportable` (ADR-0103 Riktning 5). Den här klassen avgör
@@ -68,10 +71,22 @@ final class ListAccessibleTransactions
             $pages->getCollection()->pluck('transaction_id')->map(static fn (mixed $id): int => (int) $id)->all(),
         );
 
-        return $pages->through(static fn (object $row): array => [
+        // Länkkartan för HELA sidan i en fråga (M134 · issue 651 ·
+        // [[ADR-0120 Länkar mellan items i fler fält]] § 4): samma grepp som
+        // ListContainerCosts — `preload()` prövar alla beskrivningars
+        // ULID:er på en gång, och raderna kostar sedan noll.
+        $links = app(ResolveItemLinks::class);
+
+        $links->preload(
+            $user,
+            $pages->getCollection()->map(static fn (object $row): string => (string) $row->description)->all(),
+        );
+
+        return $pages->through(fn (object $row): array => [
             'ulid' => (string) $row->ulid,
             'incurred_on' => substr((string) $row->incurred_on, 0, 10),
             'description' => (string) $row->description,
+            'item_links' => $links->resolve($user, (string) $row->description),
             'supplier' => $row->counterparty === null ? null : (string) $row->counterparty,
             'counterparty' => $row->counterparty === null ? null : (string) $row->counterparty,
             'kind' => (string) $row->kind,
