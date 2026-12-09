@@ -619,3 +619,25 @@ it('levererar standardbilden inom ADR-0090 § Konsekvenser', function () {
         ->and($matt[0])->toBeLessThanOrEqual(2400)
         ->and(filesize($fil))->toBeLessThanOrEqual(400 * 1024);
 });
+
+// --- panelernas namn (issue 2206) ------------------------------------------
+
+/*
+ * Klart när ([[ADR-0052 Uppgifternas listor och uppgifter utan datum]]
+ * § Uppföljning 2026-12-08, [[ADR-0075 Tasks som listans namn]]):
+ * dashboardens panel och containeröversiktens panel heter båda *Tasks*.
+ * Nycklarna är två — sidorna är två kontexter — men ordet är ett.
+ *
+ * De tre texterna som ligger nära men betyder något annat står kvar:
+ * brickan (`container.overview.todos`), växeln (`todo.toggle`) och
+ * alt-texten *Upcoming tasks and reminders* (som i den här filen bor under
+ * `landing.images.reminders`, inte under `settings`).
+ */
+it('kallar båda uppgiftspanelerna Tasks', function () {
+    expect(trans('ui.dashboard.tasks.heading', [], 'en'))->toBe('Tasks')
+        ->and(trans('ui.container.overview.tasks', [], 'en'))->toBe('Tasks');
+
+    expect(trans('ui.container.overview.todos', [], 'en'))->toBe('Tasks due')
+        ->and(trans('ui.todo.toggle', [], 'en'))->toBe('Show upcoming tasks')
+        ->and(trans('ui.landing.images.reminders', [], 'en'))->toBe('Upcoming tasks and reminders');
+});
