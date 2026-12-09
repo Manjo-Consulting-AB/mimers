@@ -53,7 +53,7 @@ it('visar den låsta containern utan siffror på listan, dashboarden och i sidop
         ->where('stats.containers', 0));
 
     expect(app(ListShellContainers::class)->handle($mottagare))
-        ->toBe([['kind' => null, 'containers' => [['ulid' => $container->ulid, 'name' => 'Vindil', 'locked' => true]]]]);
+        ->toBe([['kind' => null, 'shared' => true, 'containers' => [['ulid' => $container->ulid, 'name' => 'Vindil', 'locked' => true]]]]);
 });
 
 it('visar låssidan på direktlänken och 403 på alla andra containersidor', function () {

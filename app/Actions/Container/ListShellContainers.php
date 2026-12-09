@@ -28,6 +28,15 @@ use App\Models\User;
  * får en egen grupp, resten ligger i högen. Regeln bor i den klassen och inte
  * i den här filen, så att de två ytorna inte kan glida isär.
  *
+ * **Egna och delade containrar är två delar sedan M136**
+ * ([[ADR-0050 Desktopdesignen]] § Uppföljning 2026-12-08, punkt 1). En
+ * container är egen när dess ägarkonto finns bland användarens konton; allt
+ * annat i urvalet nås genom en grant och är delat (en låst container är alltid
+ * delad, ADR-0092). Bara de egna skickas till ContainerKindGroups, så en art
+ * räknas bara bland dem — en egen och en delad båt ger ingen grupp *Båt*. De
+ * delade står sedan i EN grupp sist, med `kind: null` och `shared: true`, i
+ * frågans namnordning. Varje grupp bär `shared` efter `kind`.
+ *
  * **Ingen gräns och ingen paginering.** Taket vore ett svar på en fråga ingen
  * ställt: listan är användarens egen navigering, och en gruppering kan bara
  * avgöras mot ALLA containrar — en art med två containrar är en egen grupp
@@ -45,7 +54,7 @@ use App\Models\User;
 final class ListShellContainers
 {
     /**
-     * @return list<array{kind: string|null, containers: list<array{ulid: string, name: string, icon?: string|null, icon_color?: string|null, locked: bool}>}>
+     * @return list<array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon?: string|null, icon_color?: string|null, locked: bool}>}>
      */
     public function handle(User $user): array
     {
@@ -58,25 +67,52 @@ final class ListShellContainers
             ->with('account:id,require_two_factor')
             ->get(['ulid', 'name', 'kind', 'icon', 'icon_color', 'account_id', 'require_two_factor']);
 
-        /** @var list<array{kind: string|null, containers: list<array{ulid: string, name: string, icon?: string|null, icon_color?: string|null, locked: bool}>}> $grupper */
-        $grupper = ContainerKindGroups::byKind(
-            $containers,
-            function (Container $container) use ($user, $accountIds): array {
-                // En låst container bär ulid, namn och `locked` — ingen ikon
-                // (ADR-0092, issue 449).
-                if (ContainerResource::isLocked($container, $user, $accountIds)) {
-                    return ['ulid' => $container->ulid, 'name' => $container->name, 'locked' => true];
-                }
+        $row = function (Container $container) use ($user, $accountIds): array {
+            // En låst container bär ulid, namn och `locked` — ingen ikon
+            // (ADR-0092, issue 449).
+            if (ContainerResource::isLocked($container, $user, $accountIds)) {
+                return ['ulid' => $container->ulid, 'name' => $container->name, 'locked' => true];
+            }
 
-                return [
-                    'ulid' => $container->ulid,
-                    'name' => $container->name,
-                    'icon' => $container->icon,
-                    'icon_color' => $container->icon_color,
-                    'locked' => false,
-                ];
-            },
-        );
+            return [
+                'ulid' => $container->ulid,
+                'name' => $container->name,
+                'icon' => $container->icon,
+                'icon_color' => $container->icon_color,
+                'locked' => false,
+            ];
+        };
+
+        // Egen = ägarkontot finns bland användarens konton. Allt annat i
+        // urvalet nås genom en grant och är delat. En låst container är alltid
+        // delad, eftersom dess ägarkonto aldrig är hennes (ADR-0092).
+        $arEgen = fn (Container $container): bool => in_array($container->account_id, $accountIds, true);
+
+        $egna = $containers->filter($arEgen)->values();
+        $delade = $containers->reject($arEgen)->values();
+
+        /** @var list<array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon?: string|null, icon_color?: string|null, locked: bool}>}> $grupper */
+        $grupper = [];
+
+        // Bara de egna räknas per art ([[ADR-0036 Containerns art]]): en egen
+        // och en delad båt ger ingen grupp *Båt*.
+        foreach (ContainerKindGroups::byKind($egna, $row) as $grupp) {
+            $grupper[] = [
+                'kind' => $grupp['kind'],
+                'shared' => false,
+                'containers' => $grupp['containers'],
+            ];
+        }
+
+        // De delade står i EN grupp sist, utan artindelning, i frågans
+        // namnordning. Saknas delade containrar finns ingen sådan grupp.
+        if ($delade->isNotEmpty()) {
+            $grupper[] = [
+                'kind' => null,
+                'shared' => true,
+                'containers' => $delade->map($row)->values()->all(),
+            ];
+        }
 
         return $grupper;
     }

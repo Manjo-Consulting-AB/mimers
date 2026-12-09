@@ -157,11 +157,11 @@ function sidopanelSvar(User $anvandare, string $url = '/dashboard', string $komp
 /**
  * Grupperna ur det partiella svaret, i serverns ordning.
  *
- * @return list<array{kind: string|null, containers: list<array{ulid: string, name: string, icon: string|null, icon_color: string|null}>}>
+ * @return list<array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon: string|null, icon_color: string|null}>}>
  */
 function sidopanelGrupper(TestResponse $svar): array
 {
-    /** @var list<array{kind: string|null, containers: list<array{ulid: string, name: string, icon: string|null, icon_color: string|null}>}> $grupper */
+    /** @var list<array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon: string|null, icon_color: string|null}>}> $grupper */
     $grupper = $svar->json('props.shellContainers');
 
     return $grupper;
@@ -170,7 +170,7 @@ function sidopanelGrupper(TestResponse $svar): array
 /**
  * Containernamnen i en grupp, i serverns ordning.
  *
- * @param  array{kind: string|null, containers: list<array{ulid: string, name: string, icon: string|null, icon_color: string|null}>}  $grupp
+ * @param  array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon: string|null, icon_color: string|null}>}  $grupp
  * @return list<string>
  */
 function sidopanelNamn(array $grupp): array
@@ -513,8 +513,88 @@ it('visar bara de containrar användaren når', function () {
         ->and($ägarensSvar->getContent())->not->toContain('Främmande båt');
 
     // Mottagaren når containern genom sin grant på ett ENSKILT item — samma
-    // väg in som `/containers` ger henne — och ser den därför i listan.
-    expect(sidopanelNamn(sidopanelGrupper(sidopanelSvar($mottagare))[0]))->toBe([$container->name]);
+    // väg in som `/containers` ger henne — och ser den därför i listan. Den är
+    // någon annans, alltså en delad container (M136).
+    $mottagarensGrupper = sidopanelGrupper(sidopanelSvar($mottagare));
+
+    expect($mottagarensGrupper[0]['shared'])->toBeTrue()
+        ->and(sidopanelNamn($mottagarensGrupper[0]))->toBe([$container->name]);
+});
+
+/*
+ * Klart när (M136, punkt 2): egna och delade containrar är två delar.
+ *
+ * En ägare med en egen båt och en delad båt — en grant på hela containern från
+ * ett annat konto — får högen med sin egen båt och EN delad grupp med den
+ * andra. Den delade båten räknas inte per art: en egen och en delad båt ger
+ * ingen grupp *Båt* ([[ADR-0036 Containerns art]]).
+ */
+it('delar listan i egna och delade containrar och grupperar bara de egna per art', function () {
+    [$konto, $ägare] = sidopanelKonto();
+
+    $egenBåt = sidopanelContainer($konto, 'Egen båt', 'Båt');
+
+    $frammandeKonto = Account::factory()->create();
+    $deladBåt = sidopanelContainer($frammandeKonto, 'Delad båt', 'Båt');
+    beviljaAccess($deladBåt, $ägare, 'read', 'guest');
+
+    $grupper = sidopanelGrupper(sidopanelSvar($ägare));
+
+    // Två grupper: högen med den egna båten, och den delade gruppen med den
+    // andra. Ingen grupp *Båt*, eftersom bara de egna räknas per art.
+    expect(array_column($grupper, 'kind'))->toBe([null, null])
+        ->and(array_column($grupper, 'shared'))->toBe([false, true]);
+
+    expect(sidopanelNamn($grupper[0]))->toBe([$egenBåt->name])
+        ->and(sidopanelNamn($grupper[1]))->toBe([$deladBåt->name]);
+});
+
+/*
+ * Klart när (M136, punkt 3): en låst delad container (ADR-0092) står i den
+ * delade gruppen.
+ *
+ * Mottagaren saknar tvåfaktor och når containern bara genom en grant. Den är
+ * låst — radens form är `ulid`, `name` och `locked`, utan ikon — och eftersom
+ * den aldrig är hennes egen hamnar den i den delade gruppen.
+ */
+it('lägger en låst delad container i den delade gruppen', function () {
+    [$ägarkonto] = sidopanelKonto();
+    $låst = Container::factory()->for($ägarkonto, 'account')->create([
+        'name' => 'Vindil',
+        'kind' => null,
+        'require_two_factor' => true,
+    ]);
+
+    [, $mottagare] = sidopanelKonto();
+    beviljaAccess($låst, $mottagare, 'read', 'guest');
+
+    $grupper = sidopanelGrupper(sidopanelSvar($mottagare));
+
+    expect($grupper)->toHaveCount(1)
+        ->and($grupper[0]['shared'])->toBeTrue()
+        ->and($grupper[0]['kind'])->toBeNull()
+        ->and($grupper[0]['containers'])->toBe([
+            ['ulid' => $låst->ulid, 'name' => 'Vindil', 'locked' => true],
+        ]);
+});
+
+/*
+ * Klart när (M136, punkt 4): den delade rubriken står efter *Add container* i
+ * källan.
+ *
+ * Raden *Add container* hör till de egna, och den delade gruppen ritas efter
+ * den. Rubriken är samma ord som `/containers` använder — `container.
+ * index.shared` — inte en ny nyckel i `lang/`.
+ */
+it('ritar den delade rubriken efter Add container', function () {
+    $lista = sidopanelKod('components/ShellContainerList.vue');
+
+    $add = strpos($lista, 'href="/containers/create"');
+    $rubrik = strpos($lista, "t('container.index.shared')");
+
+    expect($add)->toBeInt()
+        ->and($rubrik)->toBeInt()
+        ->and($rubrik)->toBeGreaterThan($add);
 });
 
 /*

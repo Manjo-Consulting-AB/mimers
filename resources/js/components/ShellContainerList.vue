@@ -45,6 +45,11 @@ import { useTranslations } from '../composables/useTranslations.js';
  * skalet formulerar själv (`dashboard.containers.others`) — samma ord som
  * dashboardens kort använder.
  *
+ * **Den delade gruppen står sist** (M136 · [[ADR-0050 Desktopdesignen]]
+ * § Uppföljning 2026-12-08, punkt 1): containrar användaren är inbjuden till
+ * ritas under `container.index.shared` efter *Add container*, i samma radform
+ * som de egna. `groups` bär därför bara de egna grupperna.
+ *
  * **Adressen byggs här och inte på servern**, till skillnad från favoriternas
  * och besökens (issue 51 § Beslut 7): `/containers/{ulid}` är ruttens enda
  * variabel och ULID:n står i raden, precis som i `ContainerCard`. Servern
@@ -120,7 +125,15 @@ watch(
     { immediate: true },
 );
 
-const groups = computed(() => latest.value ?? []);
+/*
+ * Två delar sedan M136 ([[ADR-0050 Desktopdesignen]] § Uppföljning
+ * 2026-12-08, punkt 1): `groups` är de EGNA grupperna, grupperade per art av
+ * servern, och `sharedGroup` är den enda delade gruppen. Servern skickar
+ * `shared` på varje grupp; bara de egna ritas före *Add container*.
+ */
+const groups = computed(() => (latest.value ?? []).filter((group) => group.shared !== true));
+
+const sharedGroup = computed(() => (latest.value ?? []).find((group) => group.shared === true));
 
 const loaded = computed(() => latest.value !== undefined);
 
@@ -159,10 +172,12 @@ function isActive(container) {
 <template>
     <nav v-if="loaded" :aria-label="t('nav.containers')" class="w-full pt-6">
         <!--
-            En grupp per art, och högen först — ordningen kommer ur servern
-            (App\Actions\Container\ContainerKindGroups) och skrivs inte om
-            här. Rubriken är artens eget ord; en art med en enda container
-            har ingen grupp alls, för servern lägger den i högen.
+            De egna grupperna, en per art och högen först — ordningen kommer
+            ur servern (App\Actions\Container\ContainerKindGroups) och skrivs
+            inte om här. Rubriken är artens eget ord; en art med en enda
+            container har ingen grupp alls, för servern lägger den i högen.
+            Bara de egna räknas per art sedan M136; den delade gruppen ritas
+            efter *Add container* nedanför.
         -->
         <div v-for="group in groups" :key="group.kind ?? 'others'" class="flex flex-col gap-1">
             <h2 class="text-meta font-semibold tracking-wide text-ink-subtle uppercase">
@@ -237,5 +252,57 @@ function isActive(container) {
                 </Link>
             </li>
         </ul>
+
+        <!--
+            De delade containrarna, i EN grupp efter *Add container* (M136 ·
+            [[ADR-0050 Desktopdesignen]] § Uppföljning 2026-12-08, punkt 1).
+            Rubriken är samma ord som `/containers` använder, och raderna ritas
+            som de egna: en låst container som lås, de andra som länkar med
+            ikon, aktiv markering, hover och fokusring. Gruppen finns bara när
+            servern skickat någon delad container.
+        -->
+        <div v-if="sharedGroup" class="flex flex-col gap-1">
+            <h2 class="text-meta font-semibold tracking-wide text-ink-subtle uppercase">
+                {{ t('container.index.shared') }}
+            </h2>
+
+            <ul class="flex flex-col gap-1 px-2 text-sm">
+                <li v-for="container in sharedGroup.containers" :key="container.ulid" class="flex">
+                    <!-- Låst (ADR-0092, issue 449): ingen länk, ett lås. -->
+                    <span
+                        v-if="container.locked"
+                        role="link"
+                        aria-disabled="true"
+                        :title="t('container.locked.requires')"
+                        :aria-label="t('container.locked.aria', { name: container.name })"
+                        class="inline-flex min-h-11 w-full items-center gap-2 opacity-70"
+                    >
+                        <UiIcon name="lock" class="shrink-0" />
+
+                        {{ container.name }}
+                    </span>
+
+                    <Link
+                        v-else
+                        :href="`/containers/${container.ulid}`"
+                        prefetch
+                        :aria-current="isActive(container) ? 'page' : undefined"
+                        class="inline-flex min-h-11 w-full items-center gap-2 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        :class="isActive(container) ? 'bg-shell-active text-white' : 'hover:bg-shell-active/50'"
+                    >
+                        <ItemIcon
+                            :name="container.icon"
+                            :color="container.icon_color"
+                            :size="20"
+                            plain
+                            fallback="container"
+                            class="shrink-0"
+                        />
+
+                        {{ container.name }}
+                    </Link>
+                </li>
+            </ul>
+        </div>
     </nav>
 </template>
