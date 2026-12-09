@@ -10,6 +10,7 @@ import HistoryRow from '../../components/HistoryRow.vue';
 import OverviewPanelFrame from '../../components/OverviewPanelFrame.vue';
 import UiButton from '../../components/UiButton.vue';
 import ItemRow from '../../components/ItemRow.vue';
+import LinkedText from '../../components/LinkedText.vue';
 import RecentImagesPanel from '../../components/RecentImagesPanel.vue';
 import UiCard from '../../components/UiCard.vue';
 import UiEmptyState from '../../components/UiEmptyState.vue';
@@ -321,9 +322,20 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                 <dd>{{ container.kind }}</dd>
             </div>
 
+            <!--
+                Beskrivningen ritas i sin helhet, alltså med länkarna sedan
+                M139 (M134 · issue 649 · [[ADR-0120 Länkar mellan items i
+                fler fält]] § 4): `ContainerResource` bär kartan
+                `item_links`, och `LinkedText.vue` delar texten i segment
+                utan `v-html`. `whitespace-pre-line` står kvar.
+            -->
             <div v-if="container.description" class="flex flex-wrap gap-x-2">
                 <dt class="font-medium">{{ t('container.overview.description') }}</dt>
-                <dd class="whitespace-pre-line">{{ container.description }}</dd>
+                <dd class="whitespace-pre-line"><LinkedText
+                    :text="container.description"
+                    :links="container.item_links ?? {}"
+                    class="[&_a]:text-accent [&_a]:underline"
+                /></dd>
             </div>
         </dl>
 

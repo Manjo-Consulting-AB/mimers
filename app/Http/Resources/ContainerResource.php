@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Actions\Item\ResolveItemLinks;
 use App\Models\Container;
 use App\Models\User;
 use App\Support\Auth\TwoFactorRequirement;
@@ -146,6 +147,53 @@ class ContainerResource extends JsonResource
     }
 
     /**
+     * Länkkartan för containerns beskrivning, eller ingenting alls.
+     *
+     * **Bara sidans egen container får kartan.** Beskrivningen ritas av
+     * `ContainerHero.vue` och `Containers/Overview.vue`, alltså bara den
+     * container som sidan handlar om — den som ligger i rutten
+     * `{container}`. Listorna (`/containers`, `/api/containers`,
+     * skalets containerlista och dashboardens kort) bygger antingen sina
+     * rader själva eller frågar rutten utan `{container}`; de får aldrig
+     * kartan, och antalet frågor växer därför inte med antalet containrar
+     * (M139 · [[ADR-0120 Länkar mellan items i fler fält]] § 4).
+     *
+     * Jämförelsen är `Model::is()` — samma rad, inte samma objekt — så en
+     * route-bunden container som controllern har laddat om räknas som
+     * sidans egen. Utan en sådan container, eller när texten saknar en
+     * länk, kostar anropet noll frågor.
+     *
+     * Texten är orörd; kartan är ULID → relativ adress för de items
+     * läsaren får öppna, och `App\Actions\Item\ResolveItemLinks` äger
+     * åtkomstprövningen (ADR-0120 § 4).
+     *
+     * @return array{item_links: array<string, string>}|array{}
+     */
+    private function descriptionLinks(Request $request): array
+    {
+        $container = $request->route('container');
+
+        if (! $container instanceof Container || ! $this->resource instanceof Container || ! $this->resource->is($container)) {
+            return [];
+        }
+
+        $description = $this->description;
+
+        if (! is_string($description) || $description === '') {
+            return ['item_links' => []];
+        }
+
+        $user = $request->user();
+
+        return [
+            'item_links' => app(ResolveItemLinks::class)->resolve(
+                $user instanceof User ? $user : null,
+                $description,
+            ),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -163,6 +211,9 @@ class ContainerResource extends JsonResource
             // hantera två fall (issue 8 § Beslut 7, och samma linje för
             // `kind` ovan).
             'description' => $this->description,
+            // Kartan hör till beskrivningen och följer bara med där den
+            // ritas — se `descriptionLinks()`.
+            ...$this->descriptionLinks($request),
             // Containerns ikon och palettnyckel (issue 314 · [[ADR-0064
             // Containerns ikon]] § 2). Alltid med som nycklar, även som
             // `null`, som `kind` och `description` ovan.

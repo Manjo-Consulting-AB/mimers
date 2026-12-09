@@ -10,7 +10,10 @@
     @endif
 
     @if (filled($container->description))
-        <p>{{ $container->description }}</p>
+        {{-- Bara länktexten, som skribenten själv skrev — pärmen ritar inga
+             segment och slår inte upp något (M139 · [[ADR-0120 Länkar mellan
+             items i fler fält]] § 5). --}}
+        <p>{{ \App\Support\ItemLinkText::plain($container->description) }}</p>
     @endif
 
     <table>
