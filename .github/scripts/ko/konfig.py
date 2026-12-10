@@ -1,5 +1,6 @@
 """Konstanter för kön. Inget här gör något, allt här styr något."""
 import os
+import shutil
 import sys
 
 SKRIPT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,6 +30,9 @@ LAS = os.path.join(HUVUD, ".claude", "process-next-issue.lock")
 BAS_ROD_FIL = os.path.join(HUVUD, ".claude", "bas-rod.json")
 KRASCH_FIL = os.path.join(HUVUD, ".claude", "ko-krascher.json")
 GH_REPO = "Manjo-Consulting-AB/mimers"
+# Kön kör composer med samma PHP som CI och produktionen, oberoende av vad
+# `php` på VPS:en råkar peka på (update-alternatives byter den tyst).
+COMPOSER = ["php8.5", shutil.which("composer") or "/usr/local/bin/composer"]
 
 # Etiketter. Bara Tonys avtryckare och två statusmärken; köns eget tillstånd
 # ligger i tillståndskommentaren på PR:en (tillstand.py).
