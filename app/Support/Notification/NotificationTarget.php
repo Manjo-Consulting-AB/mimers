@@ -60,9 +60,9 @@ final class NotificationTarget
             // containerns exportsida, där raden också visar status.
             Notification::TYPE_BINDER_READY => $this->binderTarget($notification),
             // Issue 1701 · [[ADR-0098 Kontoexporten]]: filen hämtas från
-            // exportlistan på profilen. Sidan och dess rutt byggs i issue 507
-            // och finns inte än, så raden saknar länk tills dess.
-            Notification::TYPE_ACCOUNT_EXPORT_READY => null,
+            // exportlistan på profilen (issue 1702), och ankaret tar läsaren
+            // direkt dit i stället för till sidans topp (issue 2264).
+            Notification::TYPE_ACCOUNT_EXPORT_READY => route('settings.profile', [], false).'#account-exports',
             // Issue 1529: ägaren ser på delningssidan vem som finns kvar.
             Notification::TYPE_ACCESS_LEFT => $this->leftTarget($notification),
             // ADR-0106 § Tillägg 2026-11-30: raden länkar till posten.
@@ -101,8 +101,10 @@ final class NotificationTarget
     }
 
     /**
-     * Pärmen till containerns exportsida, eller `null` när containern inte
-     * längre finns (mjukraderad faller bort genom SoftDeletes).
+     * Pärmen till exportlistan på containerns exportsida, eller `null` när
+     * containern inte längre finns (mjukraderad faller bort genom
+     * SoftDeletes). Ankaret `#exports` hoppar förbi pärmformuläret och landar
+     * där nedladdningslänken står (issue 2264).
      */
     private function binderTarget(Notification $notification): ?string
     {
@@ -110,7 +112,7 @@ final class NotificationTarget
 
         return $container === null
             ? null
-            : route('containers.export', [$container], false);
+            : route('containers.export', [$container], false).'#exports';
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Models\StoredFile;
 use App\Models\User;
 use App\Support\Export\AccountExportBuilder;
 use App\Support\Export\ContainerExportBuilder;
+use App\Support\Notification\NotificationTarget;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -318,7 +319,9 @@ it('skapar notisen account_export.ready när jobbet är klart', function () {
     expect($notis->type)->toBe('account_export.ready')
         ->and($notis->user_id)->toBe($person->id)
         ->and($notis->account_id)->toBe($konto->id)
-        ->and($notis->payload)->toBe(['export' => $export->ulid]);
+        ->and($notis->payload)->toBe(['export' => $export->ulid])
+        // Issue 2264: notisen leder till exportlistan på profilen.
+        ->and(app(NotificationTarget::class)->for($notis))->toBe('/settings/profile#account-exports');
 
     // I appen och som mejl enligt personens val (förvalet är på).
     expect($notis->deliveries()->pluck('channel')->sort()->values()->all())

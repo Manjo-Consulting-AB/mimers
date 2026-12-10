@@ -7,7 +7,7 @@ import ContainerSettingsLayout from '../../layouts/ContainerSettingsLayout.vue';
 import BinderForm from '../../components/BinderForm.vue';
 import ExportRow from '../../components/ExportRow.vue';
 import HelpLink from '../../components/HelpLink.vue';
-import { isOpenExport } from '../../components/exportPresentation.js';
+import { canDownloadExport, isOpenExport } from '../../components/exportPresentation.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from '../Auth/useErrorFocus.js';
 
@@ -95,6 +95,14 @@ function request() {
 /* Är någon rad fortfarande oklar? Delas av knappen och pollningen. */
 const hasOpenRow = computed(() => props.exports.some(isOpenExport));
 
+/*
+ * Går någon rad att hämta? Då ritas genvägen till listan bredvid knappen
+ * (issue 2264). Bara en `ready` rad som inte gått ut räknas, samma villkor
+ * som nedladdningslänken i raden — pollningen laddar om `exports`, så länken
+ * dyker upp av sig själv när en rad blir klar.
+ */
+const hasDownloadable = computed(() => props.exports.some((row) => canDownloadExport(row)));
+
 let timer = null;
 let stopped = false;
 
@@ -168,7 +176,7 @@ onUnmounted(() => {
         {{ page.props.errors.export }}
     </p>
 
-    <form class="mt-6" @submit.prevent="request">
+    <form class="mt-6 flex flex-wrap items-center gap-3" @submit.prevent="request">
         <button
             type="submit"
             :disabled="form.processing || hasOpenRow"
@@ -176,6 +184,19 @@ onUnmounted(() => {
         >
             {{ form.processing ? t('common.pending.export') : t('export.create') }}
         </button>
+
+        <!--
+            Genvägen till listan (issue 2264): notisen om en klar export
+            landar högst upp, och listan står längst ner. En vanlig `<a>` —
+            ett hopp inom sidan, inget Inertia-besök.
+        -->
+        <a
+            v-if="hasDownloadable"
+            href="#exports"
+            class="inline-flex min-h-11 items-center rounded border border-slate-300 bg-white px-4 font-medium text-slate-800 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+        >
+            {{ t('export.available_exports') }}
+        </a>
     </form>
 
     <!--
@@ -201,7 +222,7 @@ onUnmounted(() => {
         </template>
     </section>
 
-    <section class="mt-10">
+    <section id="exports" class="mt-10 scroll-mt-20">
         <h2 class="text-lg font-semibold">{{ t('export.list_heading') }}</h2>
 
         <p v-if="exports.length === 0" class="mt-2 text-sm text-slate-600">{{ t('export.empty') }}</p>

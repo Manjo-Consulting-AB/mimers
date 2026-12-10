@@ -767,7 +767,7 @@ it('en pärm som blir ready ger beställaren binder.ready i appen, länkad till 
     expect($notis->user_id)->toBe($user->id)
         ->and($notis->payload)->toBe(['container' => 'Båten', 'item' => null, 'export' => $export->ulid])
         ->and(app(NotificationTarget::class)->for($notis))
-        ->toBe('/containers/'.$container->ulid.'/export')
+        ->toBe('/containers/'.$container->ulid.'/export#exports')
         ->and($notis->deliveries()->pluck('channel')->all())->toBe([NotificationDelivery::CHANNEL_IN_APP]);
 });
 
