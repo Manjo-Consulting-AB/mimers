@@ -1808,6 +1808,7 @@ return [
                 'heading' => 'Export your account',
                 'intro' => 'All containers you own, with their files, and the data we hold about you. Containers shared with you are listed but not included.',
                 'create' => 'Export account',
+                'available_exports' => 'Available exports',
                 'retention' => 'The file is deleted 24 hours after it is ready.',
                 'list_heading' => 'Your account exports',
                 'empty' => 'You have not exported your account yet.',
@@ -6718,6 +6719,9 @@ return [
         // is none.
         'intro' => 'The export gathers the whole container in a ZIP file: items with categories, tags and notes, their costs and income, earlier versions, the event log — who did what, and when — and the attachments. It is free on every plan, and the file is a bag you fetch — not an archive you keep.',
         'create' => 'Order an export',
+
+        // Issue 2264: genvägen bredvid knappen, till listan längre ner.
+        'available_exports' => 'Available exports',
 
         'list_heading' => 'Ordered exports',
         'empty' => 'No export has been ordered yet.',

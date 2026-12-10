@@ -720,3 +720,47 @@ it('bär bara anroparens egna exporter i propen exports', function () {
             ->where('exports.0.ulid', $ägarens->ulid)
         );
 });
+
+/*
+ * Issue 2264: notisen om en klar export landar högst upp, men listan står
+ * längst ner. Sidan får därför ett ankare vid listan och en genväg till det
+ * bredvid beställningsknappen — bara när en rad går att hämta.
+ *
+ * Källkodsprov som filens övriga: sviten kör ingen webbläsare, så det som går
+ * att pröva är att vyn ritar rätt sak under rätt villkor. Att `hasDownloadable`
+ * bygger på `canDownloadExport` är det som håller en pågående, misslyckad eller
+ * utgången rad borta från genvägen.
+ */
+it('länkar till exportlistan när en rad går att hämta', function () {
+    withoutVite();
+
+    Carbon::setTestNow('2026-09-16 12:00:00');
+
+    [, $ägare, $container] = exportvyKontext();
+
+    exportvyFärdig($container, $ägare, now()->addDays(3));
+
+    actingAs($ägare)
+        ->get(exportvyUrl($container))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('exports', 1));
+
+    $sida = File::get(resource_path('js/pages/Containers/Export.vue'));
+
+    // Ankaret sitter på listans sektion, med samma form som Welcome.vue.
+    expect($sida)->toContain('<section id="exports" class="mt-10 scroll-mt-20">')
+        ->and($sida)->toContain('href="#exports"')
+        ->and($sida)->toContain("t('export.available_exports')")
+        ->and($sida)->toContain('v-if="hasDownloadable"')
+        ->and($sida)->toContain('computed(() => props.exports.some((row) => canDownloadExport(row)))')
+        ->and($sida)->toContain("import { canDownloadExport, isOpenExport } from '../../components/exportPresentation.js'")
+        // En vanlig `<a>`, inte en `<Link>`: det är ett hopp inom sidan.
+        ->and($sida)->not->toContain('<Link href="#exports"');
+
+    // Genvägen står efter beställningsknappen i formuläret.
+    expect(strpos($sida, "t('export.create')"))->not->toBeFalse()
+        ->and(strpos($sida, 'href="#exports"'))->not->toBeFalse()
+        ->and(strpos($sida, 'href="#exports"'))->toBeGreaterThan(strpos($sida, "t('export.create')"));
+
+    expect((require lang_path('en/ui.php'))['export']['available_exports'])->toBe('Available exports');
+});

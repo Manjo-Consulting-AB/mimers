@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import ExportRow from './ExportRow.vue';
-import { isOpenExport } from './exportPresentation.js';
+import { canDownloadExport, isOpenExport } from './exportPresentation.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -37,6 +37,13 @@ const POLL_INTERVAL_MS = 3000;
 const form = useForm({});
 
 const hasOpenRow = computed(() => props.exports.some(isOpenExport));
+
+/*
+ * Går någon rad att hämta? Då ritas genvägen till listan bredvid knappen
+ * (issue 2264), samma villkor som på containerns exportsida. Pollningen laddar
+ * om `accountExports`, så länken dyker upp av sig själv när en rad blir klar.
+ */
+const hasDownloadable = computed(() => props.exports.some((row) => canDownloadExport(row)));
 
 function request() {
     form.post('/settings/account-export', {
@@ -96,18 +103,33 @@ const errorText = computed(() => page.props.errors?.export ?? null);
         </p>
 
         <form class="flex flex-col gap-2" @submit.prevent="request">
-            <button
-                type="submit"
-                :disabled="form.processing || hasOpenRow"
-                class="self-start inline-flex min-h-11 items-center rounded bg-blue-700 px-4 font-medium text-white disabled:opacity-50"
-            >
-                {{ form.processing ? t('common.pending.export') : t('settings.profile.account_export.create') }}
-            </button>
+            <div class="flex flex-wrap items-center gap-3">
+                <button
+                    type="submit"
+                    :disabled="form.processing || hasOpenRow"
+                    class="inline-flex min-h-11 items-center rounded bg-blue-700 px-4 font-medium text-white disabled:opacity-50"
+                >
+                    {{ form.processing ? t('common.pending.export') : t('settings.profile.account_export.create') }}
+                </button>
+
+                <!--
+                    Genvägen till listan (issue 2264): notisen om en klar export
+                    landar högst upp, och listan står sist på en lång sida. En
+                    vanlig `<a>` — ett hopp inom sidan, inget Inertia-besök.
+                -->
+                <a
+                    v-if="hasDownloadable"
+                    href="#account-exports"
+                    class="inline-flex min-h-11 items-center rounded border border-slate-300 bg-white px-4 font-medium text-slate-800 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                >
+                    {{ t('settings.profile.account_export.available_exports') }}
+                </a>
+            </div>
 
             <p class="text-sm text-slate-600">{{ t('settings.profile.account_export.retention') }}</p>
         </form>
 
-        <div>
+        <div id="account-exports" class="scroll-mt-20">
             <h4 class="text-base font-semibold">{{ t('settings.profile.account_export.list_heading') }}</h4>
 
             <p v-if="exports.length === 0" class="mt-2 text-sm text-slate-600">

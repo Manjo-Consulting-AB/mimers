@@ -113,3 +113,35 @@ it('ritar avsnittet utan vågrät rullning på 375 px', function () {
         ->and($avsnitt)->not->toContain('whitespace-nowrap')
         ->and($avsnitt)->not->toMatch('/\bw-\[\d+px\]/');
 });
+
+/*
+ * Issue 2264: kontoexportens notis leder till exportlistan på profilen, men
+ * listan står sist på en lång sida. Avsnittet får därför ett ankare vid listan
+ * och en genväg till det bredvid beställningsknappen — bara när en rad går att
+ * hämta.
+ *
+ * Källkodsprov som filens övriga: sviten kör ingen webbläsare. Att
+ * `hasDownloadable` bygger på `canDownloadExport` håller en pågående,
+ * misslyckad eller utgången rad borta från genvägen.
+ */
+it('länkar till kontoexportlistan när en rad går att hämta', function () {
+    $avsnitt = File::get(resource_path('js/components/AccountExportSection.vue'));
+
+    expect($avsnitt)->toContain('<div id="account-exports" class="scroll-mt-20">')
+        ->and($avsnitt)->toContain('href="#account-exports"')
+        ->and($avsnitt)->toContain("t('settings.profile.account_export.available_exports')")
+        ->and($avsnitt)->toContain('v-if="hasDownloadable"')
+        ->and($avsnitt)->toContain('computed(() => props.exports.some((row) => canDownloadExport(row)))')
+        ->and($avsnitt)->toContain("import { canDownloadExport, isOpenExport } from './exportPresentation.js'")
+        // En vanlig `<a>`, inte en `<Link>`: det är ett hopp inom sidan.
+        ->and($avsnitt)->not->toContain('<Link href="#account-exports"');
+
+    // Genvägen står efter beställningsknappen i formuläret.
+    expect(strpos($avsnitt, "t('settings.profile.account_export.create')"))->not->toBeFalse()
+        ->and(strpos($avsnitt, 'href="#account-exports"'))->not->toBeFalse()
+        ->and(strpos($avsnitt, 'href="#account-exports"'))
+        ->toBeGreaterThan(strpos($avsnitt, "t('settings.profile.account_export.create')"));
+
+    expect((require lang_path('en/ui.php'))['settings']['profile']['account_export']['available_exports'])
+        ->toBe('Available exports');
+});
