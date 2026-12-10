@@ -1,6 +1,6 @@
 # ADR-0050 Desktopdesignen
 
-**Status:** Antagen 2026-09-30 · § 1, 2 och 4 justerade 2026-10-17 · § 4 ersatt av [[ADR-0075 Tasks som listans namn]] · § 16 ersatt i frågan om GTD-listorna av [[ADR-0052 Uppgifternas listor och uppgifter utan datum]] · Bygger vidare på [[ADR-0042 Designsystemet]], [[ADR-0038 Gränsen för Pro i kostnaderna]] och [[ADR-0041 Itemets vy]] · [[ADR-index]]
+**Status:** Antagen 2026-09-30 · § 1, 2 och 4 justerade 2026-10-17 · § 4 ersatt av [[ADR-0075 Tasks som listans namn]] · § 16 ersatt i frågan om GTD-listorna av [[ADR-0052 Uppgifternas listor och uppgifter utan datum]] · Bygger vidare på [[ADR-0042 Designsystemet]], [[ADR-0038 Gränsen för Pro i kostnaderna]] och [[ADR-0041 Itemets vy]] · Uppföljning 2026-12-09: containerns meny i hjälten · [[ADR-index]]
 
 Tonys beslut 2026-09-29 och 30, vid gapanalysen efter [[M23 Mobilen och kartan]] och genomgången av designerns fyra nya bilder: `kostnader.png`, `dokument.png`, `uppgifter_1.png` och `Historik.png` i `docs/Design/`.
 
@@ -118,3 +118,16 @@ Tonys beslut 2026-12-08, [[M136 Containerlistans delar i sidomenyn]]. Gäller §
 **1. Delade containrar får en egen rubrik.** En container användaren når genom en inbjudan, alltså en grant och inte medlemskap i ägarkontot, står inte längre bland hennes egna. Den står under rubriken *Shared with you*, samma ord som `/containers` redan använder. Delen ligger sist i listan, efter raden *Add container*, som hör till de egna. Delen grupperas inte per art: regeln i [[ADR-0036 Containerns art]] gäller bara de egna containrarna, och artens räkning görs bara bland dem. En låst container ([[ADR-0092 Tvåfaktor som krav för delade containrar]]) är alltid en delad container och står i den delen. Saknar användaren delade containrar ritas varken rubriken eller delen.
 
 **2. Rubrikerna i containerlistan fälls ihop.** Varje rubrik i containerlistan, alltså högen (*My containers*), varje art och *Shared with you*, är en knapp. Ett klick döljer containrarna under rubriken, och ett klick till visar dem igen. Valet sparas per enhet i `localStorage`, på samma sätt som strukturpanelens läge på itemvyn, och inte på servern. Det är en vy-inställning och inga data. Allt är utfällt tills användaren fäller ihop något. Raden *Add container* fälls aldrig ihop, och en ensam rubrik över en tom lista är ingen knapp. *Nyligen besökta* och *Favoriter* berörs inte.
+
+## Uppföljning 2026-12-09 — containerns meny i hjälten
+
+Tonys beslut 2026-12-09, [[M142 Containerns meny i hjälten]]. Gäller § 2 och § 4, uppföljningen 2026-11-10 om hjälten på itemvyn, och länken i [[ADR-0121 Sökningens omfång och filter]] § 8.
+
+Användare klickade i containerns flikrad när de menade itemets egen meny. På itemvyn stod två likadana rader direkt efter varandra, och ingenting visade vilken som hörde till containern. I hjälten hör menyn synligt till containern.
+
+1. **Över `md:` står containerns meny i hjälten.** Flikarna är desamma som i dag och i samma ordning, ur `containerTabs`. Varje länk har en ikon över etiketten, och menyn står i hjältens glas efter talen och lagringskortet. Flikraden under hjälten ritas inte över `md:`. Menyn står i båda hjältens former.
+2. **Ett förstoringsglas ersätter länken *Search in this container*.** Det står sist i menyn, utan synlig etikett, och leder till samma adress som länken: `/search?container[]=<ULID>`. Länkens text blir ikonens tillgängliga namn och tooltip. Förstoringsglaset är ingen flik och markeras aldrig som aktivt.
+3. **Menyn bryts ned under talen när hjälten är smal.** Talen och menyn står i samma rad, och den raden bryts. Får menyn inte plats på en egen rad skrollar den i sidled, som flikraden under `md:`.
+4. **Menyn är navigering, inte flikar.** Länkarna står i en `<nav>`, och den aktiva bär `aria-current="page"` i stället för `role="tab"`. En `tablist` får bara innehålla flikar, och förstoringsglaset leder bort från containern. Den aktiva länken läses ur adressen med samma regel som `UiTabs` använder, och regeln finns på ett ställe.
+5. **Varje sida i containern har hjälten.** Sidan för nytt schema på ett item får den låga hjälten, som sidan där ett schema ändras redan har. Meningen i uppföljningen 2026-11-10 om att formulären och schemasidorna inte ritar någon hjälte gäller inte längre.
+6. **Under `md:` ändras ingenting.** Hjälten ritas inte där, och flikraden och raden till inställningarna står kvar. Mobilen är en senare fråga.
