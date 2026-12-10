@@ -568,16 +568,17 @@ class HandleInertiaRequests extends Middleware
      * henne. Grinden är nödvändig: felsidan (`Inertia::render('Error')` i
      * bootstrap/app.php) delar samma props, och en 403 på en främmande
      * container får inte bära dess tal. Annars `['items' => int, 'todos' =>
-     * int]`, ur App\Actions\Item\ListItems::count() och
-     * App\Actions\Schedule\ListTodo::countForContainer().
+     * int, 'next' => int]`, ur App\Actions\Item\ListItems::count(),
+     * App\Actions\Schedule\ListTodo::countForContainer() och
+     * App\Actions\Schedule\ListTodo::countList().
      *
      * **Kostnaden bärs på varje rutt med `{container}`**, också de som inte
-     * ritar någon hjälte — två `COUNT`-frågor plus omfångsupplösningen. Det är
+     * ritar någon hjälte — tre `COUNT`-frågor plus omfångsupplösningen. Det är
      * priset för att talen finns där de behövs utan att tretton kontroller
      * behöver komma ihåg dem, och Inertia utvärderar inte closuren vid en
      * partiell omladdning som inte ber om den.
      *
-     * @return array{items: int, todos: int}|null
+     * @return array{items: int, todos: int, next: int}|null
      */
     private function containerCounts(Request $request): ?array
     {
@@ -595,6 +596,12 @@ class HandleInertiaRequests extends Middleware
         return [
             'items' => $this->listItems->count($user, $container),
             'todos' => $this->listTodo->countForContainer($user, $container),
+            // Hjältens underrad (M146 · issue 2286): containerns *Next*, samma
+            // tal som `gtdCounts($user, $container)['next']`. En `COUNT` genom
+            // samma metod som panelen, och ingen inbox-nyckel — inboxen är
+            // användarens plats och hör aldrig till en container
+            // (ADR-0054 § 5, ADR-0052 § Uppföljning 2026-12-10 § 3).
+            'next' => $this->listTodo->countList($user, ScheduleOccurrence::GTD_NEXT, $container),
         ];
     }
 
@@ -871,7 +878,7 @@ class HandleInertiaRequests extends Middleware
      * containrar — samma regel som `favorites()`, `recentVisits()` och
      * `itemTargets()` ovan.
      *
-     * @return array{stats: array{containers: int, tasks: int, overdue: int}, costs: array{totals: list<array<string, mixed>>}}
+     * @return array{stats: array{containers: int, tasks: int, overdue: int, inbox: int, next: int}, costs: array{totals: list<array<string, mixed>>}}
      */
     private function heroFigures(Request $request): array
     {
@@ -879,7 +886,7 @@ class HandleInertiaRequests extends Middleware
 
         if ($user === null) {
             return [
-                'stats' => ['containers' => 0, 'tasks' => 0, 'overdue' => 0],
+                'stats' => ['containers' => 0, 'tasks' => 0, 'overdue' => 0, 'inbox' => 0, 'next' => 0],
                 'costs' => ['totals' => []],
             ];
         }

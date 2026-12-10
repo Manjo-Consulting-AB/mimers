@@ -160,7 +160,11 @@ it('delar samma tal som översiktens counts', function () {
     $props = containertalProps(actingAs($ägare)->get("/containers/{$container->ulid}"));
 
     expect($props['counts'])->toBe(['items' => 2, 'todos' => 1]);
-    expect($props['containerCounts'])->toBe($props['counts']);
+    // Sedan M146 (issue 2286) bär den delade proppen även containerns *Next*;
+    // översiktens egna `counts` är oförändrade (uppföljningen § 9), så de två
+    // är inte längre samma array. Uppgiften ligger i *Next* (fabrikens förval)
+    // och räknas där oavsett datum.
+    expect($props['containerCounts'])->toBe(['items' => 2, 'todos' => 1, 'next' => 1]);
 });
 
 /*

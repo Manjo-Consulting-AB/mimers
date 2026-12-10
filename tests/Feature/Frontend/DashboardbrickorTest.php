@@ -155,11 +155,11 @@ function brickaMottagare(Container $container, ?Item $item, string $niva): User
 /**
  * Brickorna ur svaret.
  *
- * @return array{containers: int, tasks: int, overdue: int}
+ * @return array{containers: int, tasks: int, overdue: int, inbox: int, next: int}
  */
 function brickaTal(TestResponse $svar): array
 {
-    /** @var array{containers: int, tasks: int, overdue: int} $tal */
+    /** @var array{containers: int, tasks: int, overdue: int, inbox: int, next: int} $tal */
     $tal = $svar->inertiaProps()['stats'];
 
     return $tal;
@@ -270,7 +270,7 @@ it('visar noll och inga grupper för en användare utan containrar', function ()
 
     $svar = actingAs($anvandare)->get('/dashboard')->assertOk();
 
-    expect(brickaTal($svar))->toBe(['containers' => 0, 'tasks' => 0, 'overdue' => 0])
+    expect(brickaTal($svar))->toBe(['containers' => 0, 'tasks' => 0, 'overdue' => 0, 'inbox' => 0, 'next' => 0])
         ->and(brickaGrupper($svar))->toBe([]);
 });
 
@@ -333,8 +333,10 @@ it('räknar de försenade mot serverns datum och inte mot klientens', function (
     $svar = actingAs($anvandare)->get('/dashboard')->assertOk();
 
     // Raden som förfaller i dag är inte försenad: jämförelsen är `due_at`
-    // mindre än serverns idag, samma som ListTodo::group().
-    expect(brickaTal($svar))->toBe(['containers' => 1, 'tasks' => 2, 'overdue' => 1]);
+    // mindre än serverns idag, samma som ListTodo::group(). De två uppgifterna
+    // står i *Next* (fabrikens förval), så `next` är de två medan inboxen är
+    // tom — ingen inbox finns.
+    expect(brickaTal($svar))->toBe(['containers' => 1, 'tasks' => 2, 'overdue' => 1, 'inbox' => 0, 'next' => 2]);
 });
 
 // --- korten ----------------------------------------------------------------
@@ -585,7 +587,10 @@ it('länkar containerbrickan till containerlistan och uppgiftsbrickan till todo-
     $brickor = File::get(resource_path('js/components/DashboardStats.vue'));
 
     expect($brickor)->toContain('href="/containers"')
-        ->toContain('href="/tasks"')
+        // Sedan M146 (issue 2286) är uppgiftsbrickans adress räknad: `/tasks`
+        // när talet är större än 0, annars dit underraden pekar.
+        ->toContain(':href="tasksHref"')
+        ->toContain("return '/tasks';")
         ->toContain('class="rounded-card outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"');
 });
 

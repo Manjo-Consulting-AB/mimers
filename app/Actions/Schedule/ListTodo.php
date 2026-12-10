@@ -635,7 +635,7 @@ class ListTodo
             ->groupBy('gtd_list')
             ->pluck('antal', 'gtd_list');
 
-        $inbox = $this->occurrences($user, $accountIds, false, $container, list: self::LIST_INBOX)->count();
+        $inbox = $this->countList($user, self::LIST_INBOX, $container);
 
         $inProgress = $this->occurrences($user, $accountIds, false, $container, list: self::LIST_IN_PROGRESS)->count();
 
@@ -656,6 +656,33 @@ class ListTodo
             self::LIST_CALENDAR => $calendar,
             self::LIST_DONE => $done,
         ];
+    }
+
+    /**
+     * Antalet aktiva förekomster i EN lista, för en container eller hela
+     * användarens omfång — en `COUNT` och ingenting annat (M146 · issue 2286).
+     *
+     * **Samma fråga som `gtdCounts()` ställer, formulerad på ett ställe.**
+     * `gtdCounts()` räknar *Inbox* genom den här metoden, så talet i panelen
+     * och talet i brickans underrad aldrig kan glida isär. `list:` bär
+     * listans filter precis som fliken, och `false` släpper växeln
+     * `show_upcoming_tasks`: talet är användarens hela GTD-läge och inte det
+     * hon valt att visa just nu (ADR-0052 § Uppföljning 2026-12-10 § 6).
+     *
+     * **En lista i taget.** Den som behöver flera tal ska inte anropa den här
+     * i en slinga om `gtdCounts()` redan svarar — men en yta som bara ritar
+     * *Inbox* eller *Next* ska inte betala för de fem frågor `gtdCounts()`
+     * ställer.
+     */
+    public function countList(User $user, string $list, ?Container $container = null): int
+    {
+        return $this->occurrences(
+            $user,
+            $user->accounts->pluck('id')->values()->all(),
+            false,
+            $container,
+            list: $list,
+        )->count();
     }
 
     /**
