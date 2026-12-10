@@ -1,6 +1,6 @@
 # ADR-0068 Itemets sida och skapandet
 
-**Status:** Antagen 2026-10-23 · Ändrar [[ADR-0041 Itemets vy]] (sidopanelerna får fällas ihop), [[ADR-0063 Itemets karta i containerkartans form]] § 1 (kartan under `lg:`) och [[ADR-0066 Itemets anteckning]] (anteckningen lämnar skapaformuläret) · Kompletterar [[ADR-0032 Produktens ord]] med itemets ord · Följer [[ADR-0050 Desktopdesignen]] § Uppföljning 2026-10-17 § 4 (*To do*) · Ordtabellens rad *Uppgifter och underhåll* ersatt av [[ADR-0075 Tasks som listans namn]] · Uppföljning 2026-11-14: strukturen på flikarna (*Include child items* på *Documents*, *Costs* och *Loans*) · § 4 (flikarna) och § 5 punkt 3 (*Add relation*) ändras av [[ADR-0082 Kartan är relationernas yta]] · [[ADR-index]]
+**Status:** Antagen 2026-10-23 · Ändrar [[ADR-0041 Itemets vy]] (sidopanelerna får fällas ihop), [[ADR-0063 Itemets karta i containerkartans form]] § 1 (kartan under `lg:`) och [[ADR-0066 Itemets anteckning]] (anteckningen lämnar skapaformuläret) · Kompletterar [[ADR-0032 Produktens ord]] med itemets ord · Följer [[ADR-0050 Desktopdesignen]] § Uppföljning 2026-10-17 § 4 (*To do*) · Ordtabellens rad *Uppgifter och underhåll* ersatt av [[ADR-0075 Tasks som listans namn]] · Uppföljning 2026-11-14: strukturen på flikarna (*Include child items* på *Documents*, *Costs* och *Loans*) · § 4 (flikarna) och § 5 punkt 3 (*Add relation*) ändras av [[ADR-0082 Kartan är relationernas yta]] · Tillägg 2026-12-10: anteckningen åter i skapaformuläret · [[ADR-index]]
 
 Underlaget är en UX-granskning av itemvyerna 2026-10-23 och två arkitekters genomgång av den. Förlagan är `docs/Design/struktur - item.jpeg`, samma bild som [[ADR-0041 Itemets vy]] byggde på.
 
@@ -64,7 +64,7 @@ Ingen sektion på översikten listar fler än fem rader. Den som vill se mer fö
 
 ### Skapandet
 
-**8. Skapaformuläret har två nivåer.** Direkt synliga är **namn, plats i strukturen, kategori, taggar och ikon**. Under en utfällbar **More details** står beskrivning, tillverkare, modell, serienummer, inköpsdatum, garanti, förvaringsplats och, när användaren är medlem i fler än ett konto, kontot. **Anteckningar finns inte i skapaformuläret.** De skrivs på itemets sida enligt ADR-0066, och två textfält bredvid varandra var det som gjorde skillnaden mot beskrivningen otydlig.
+**8. Skapaformuläret har två nivåer.** Direkt synliga är **namn, plats i strukturen, kategori, taggar och ikon**. Under en utfällbar **More details** står beskrivning, tillverkare, modell, serienummer, inköpsdatum, garanti, förvaringsplats och, när användaren är medlem i fler än ett konto, kontot. **Anteckningar finns inte i skapaformuläret.** De skrivs på itemets sida enligt ADR-0066, och två textfält bredvid varandra var det som gjorde skillnaden mot beskrivningen otydlig. *Ändrat 2026-12-10: anteckningen står under beskrivningen i More details, se tillägget.*
 
 **9. Formuläret har *Cancel* och *Save and add another*.** *Cancel* leder tillbaka dit användaren kom ifrån: förälderns sida, eller itemfliken när det inte finns någon förälder. *Save and add another* skapar itemet och öppnar ett nytt formulär med **samma plats i strukturen och samma kategori**. Övriga fält töms, och en rad överst säger vilket item som just skapades, med en länk till det.
 
@@ -162,3 +162,18 @@ Kodissuerna är #1247 (*Documents*, bygger även växeln som komponent och `Reso
 - **Inte nu:** tangentbordsnavigering med piltangenter i trädet, och virtualisering. Med stängda grenar ritas bara de synliga noderna.
 
 Rad: *Byggs som issue 592 (#2023) och 593 (#2024) i [[M120 Strukturpanelens träd]].*
+
+## Tillägg 2026-12-10 — anteckningen åter i skapaformuläret
+
+Tonys beslut 2026-12-10, [[M147 Anteckningen vid skapandet]]. Ändrar § 8 på en punkt: anteckningen står i skapaformuläret. [[ADR-0066 Itemets anteckning]] § 9 gäller fortfarande, så redigeringen får inget fält.
+
+Den som skapar ett item och vet något om det fick spara först, landa på itemets sida och skriva anteckningen där. Det var ett steg för mycket, och det gjorde att anteckningen ofta inte blev skriven alls.
+
+1. **Fältet *Notes* står under *Description* i *More details*.** Samma `FormField` och `UiTextarea` som beskrivningen, med samma `[[`-lista för länkar till andra items ([[ADR-0120 Länkar mellan items i fler fält]]). Det står bara vid skapandet.
+2. **Skillnaden mot beskrivningen bärs av en rad under fältet.** Under *Notes* står samma rad som i anteckningsrutan på itemets sida: *Markdown supported. Type [[ to link to another item.* Beskrivningen är vanlig text, anteckningen är Markdown, och det är raden som säger det. Det är svaret på invändningen i § 8.
+3. **Redigeringen skickar fortfarande inte `notes`.** Nyckeln finns i formuläret bara när ett item skapas. Annars hade formulärets text skrivit över det som anteckningsrutan sparat av sig själv (ADR-0066 § 9).
+4. **Ett serverfel på `notes` fäller ut *More details***, som ett fel på beskrivningen gör.
+5. ***Save and add another* tömmer anteckningen**, som de övriga fälten utom plats och kategori (§ 9).
+6. **Servern ändras inte.** `StoreItemRequest` tar redan emot `notes`, och webbens `store` sparar det som en del av itemet.
+
+Rad: *Byggs som issue 686 (#2292) i [[M147 Anteckningen vid skapandet]].*
