@@ -1,6 +1,6 @@
 # ADR-0052 Uppgifternas listor och uppgifter utan datum
 
-**Status:** Antagen 2026-10-04 · § 1 och § 2 ändrade av [[ADR-0054 Inboxen]] (Inbox är en plats och inte en GTD-lista) · Ersätter [[ADR-0050 Desktopdesignen]] § 16 i frågan om GTD-listorna · Ändrar [[ADR-0005 Schema och förekomst]] om att varje förekomst har ett datum · Bygger vidare på [[ADR-0044 Användarens dag]] och issue 225–227 · [[ADR-index]] · Uppföljning 2026-12-08: dashboardens uppgiftspanel
+**Status:** Antagen 2026-10-04 · § 1 och § 2 ändrade av [[ADR-0054 Inboxen]] (Inbox är en plats och inte en GTD-lista) · Ersätter [[ADR-0050 Desktopdesignen]] § 16 i frågan om GTD-listorna · Ändrar [[ADR-0005 Schema och förekomst]] om att varje förekomst har ett datum · Bygger vidare på [[ADR-0044 Användarens dag]] och issue 225–227 · [[ADR-index]] · Uppföljning 2026-12-08: dashboardens uppgiftspanel · Uppföljning 2026-12-10: underraden på uppgiftsbrickan
 
 Tonys beslut 2026-10-04, efter genomgången av designerns underlag `docs/Design/Mimers_Task_Flow_GTD_Design_Decision.md` och bilderna `task-dashboard.png`, `task-new.png`, `tasks-container.png` och `tasks-item.png`.
 
@@ -149,3 +149,21 @@ Tonys önskemål 2026-12-08. Två ändringar i dashboardens uppgiftspanel, och d
 2. **Filtret läggs på före klippningen.** Panelen visar fortfarande upp till fem rader. Dolda rader ger plats åt andra.
 3. **Det tomma läget är oförändrat.** Är alla rader dolda visar panelen `todo.empty.nothing`, och ingen mening antyder att rader dolts (issue 64 § Beslut 6).
 4. **Växeln står i panelens rubrikrad**, bredvid växeln för framtida uppgifter. Den sparas med `PUT /settings/tasks`, som tar emot ett av de två fälten eller båda.
+
+## Uppföljning 2026-12-10 — underraden på hjältens uppgiftsbricka
+
+Tonys beslut 2026-12-10, [[M146 Underraden på uppgiftsbrickan]]. Gäller § 3 och brickan *Tasks due* i [[ADR-0050 Desktopdesignen]] § Uppföljning 2026-10-17, § 2.
+
+*Tasks due* räknar försenat och i dag, och det är rätt. Men en container kan ha många öppna uppgifter utan datum och ändå visa 0. Användaren läser nollan som att det inte finns något att göra. I GTD är en uppgift utan datum det normala, eftersom ett datum bara sätts när något måste ske då. Om bara daterade uppgifter syns lär sig användaren att sätta falska datum för att få dem synliga.
+
+1. **Brickans stora tal är oförändrat.** Det räknar försenat och i dag, och § 3 gäller fortfarande: en uppgift utan datum räknas inte i *Tasks due*.
+2. **Brickan får högst en underrad, och det första som gäller ritas:**
+   - på dashboarden: *Overdue: N* när N > 0, som i dag, sedan *N in inbox* när inboxen har aktiva uppgifter, sedan *N next* när *Next* har aktiva uppgifter, annars ingen rad;
+   - i containerns hjälte: *N next* när containerns *Next* har aktiva uppgifter, annars ingen rad.
+3. **Containern har ingen inbox-rad.** Inboxen är en plats som tillhör användaren och ingen container ([[ADR-0054 Inboxen]] § 5). En container kan därför aldrig ha något i inboxen. Användarens egen inbox i varje containers hjälte hade varit ett tal som inte hör till containern.
+4. **Varför *Next* och inte uppgifterna utan datum.** *No date* är en restgrupp och inget GTD-begrepp. Den blandar *Next*, som går att göra nu, med *Someday*, som är odaterat med flit och aldrig ska kännas som något att göra, och med *Waiting*, där det är någon annans tur. Raden räknar hela *Next*, med eller utan datum, eftersom det är det som svarar på frågan *vad kan jag ta tag i?*. Att talet överlappar med det stora talet gör inget, för de svarar på olika frågor (§ 1, *GTD-listan och datumgruppen överlappar med flit*).
+5. **Inboxen går före *Next*.** I GTD kommer bearbetningen före utförandet. Obearbetat i inboxen är det som får användaren att tappa förtroendet för listan.
+6. **Talen räknas som panelens.** Inboxens tal är `gtdCounts()['inbox']` och *Next*-talet är `gtdCounts()['next']`, för containern respektive hela användarens omfång. De följer inte växlarna `show_upcoming_tasks` och `show_read_only_tasks`, av samma skäl som uppföljningen 2026-12-08 § 1. Varje tal räknas med en `COUNT`, inte med alla fem frågorna i `gtdCounts()`.
+7. **Raden är dämpad.** Den har storleken `text-meta` och samma ton som raden med *Files* och *Text* i lagringskortet på bild. Den har ingen ikon, ingen bricka och ingen varningsfärg. Bara *Overdue* är röd.
+8. **Brickans länk följer raden när det stora talet är 0.** Då leder brickan till det raden räknar: `/inbox`, `/tasks?list=next` eller `/containers/<ULID>/tasks?list=next`. När talet är större än 0 leder den dit den leder i dag. Raden är aldrig en egen länk, eftersom den står inuti brickans länk.
+9. **Under `md:` ändras ingenting.** Brickorna i containeröversiktens flöde får ingen rad (uppföljningen 2026-12-09 § 6 i ADR-0050).
