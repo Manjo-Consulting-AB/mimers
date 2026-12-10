@@ -3066,9 +3066,9 @@ return [
                     'label' => 'Boat',
                     'heading' => 'Everything about your boat. In one place.',
                 ],
-                'summer_house' => [
-                    'label' => 'Summer house',
-                    'heading' => 'Everything about your summer house. In one place.',
+                'business' => [
+                    'label' => 'Business',
+                    'heading' => 'Everything about your business. In one place.',
                 ],
                 'projects' => [
                     'label' => 'Projects',
@@ -3171,11 +3171,11 @@ return [
         // bilden Tony ska leverera; platshållaren ritar samma yta.
         'images' => [
             'hero' => 'Mimers with several containers',
-            'use-home' => 'A home',
-            'use-vehicles' => 'Vehicles',
-            'use-boat' => 'A boat',
-            'use-summer-house' => 'A summer house',
-            'use-projects' => 'A project',
+            'use-home' => 'A red wooden house by a lake',
+            'use-vehicles' => 'A yellow classic car on a cobbled street',
+            'use-boat' => 'A sailboat at sunset',
+            'use-business' => 'A warehouse with stocked pallet racks',
+            'use-projects' => 'Rolled-up building plans',
             'use-something-else' => 'Something else you keep track of',
             'reminders' => 'Upcoming tasks and reminders',
             'product' => 'An overview of several containers and an item',

@@ -6,32 +6,42 @@ import { useTranslations } from '../../composables/useTranslations.js';
 
 /*
  * Användningsområdena, se docs/Design/Landningssida.md § 2 och
- * [[ADR-0119 Startsidan och prissidan]] § 2 och § 8.
+ * [[ADR-0119 Startsidan och prissidan]] § 2 och § 8 samt
+ * § Tillägg 2026-12-11.
  *
  * **Ett område i taget, och ett klick på det valda stänger det.** `open` är
  * nyckeln eller `null`; knapparna är riktiga `<button>`-element med
  * `aria-expanded` och `aria-controls`, så tangentbordet (Enter och blanksteg)
  * och skärmläsaren når dem utan en egen hanterare.
  *
- * **Knapparna är kort med ikonen ovanför etiketten**, efter förlagan
+ * **Korten bär en dekorativ miniatyr ovanför ikon och etikett**, efter förlagan
  * `docs/Design/what-matters.png` och [[ADR-0057 Ikoner och typsnitt]] § 1.
- * Varje kort bär sin roll i `icon`; `UiIcon` ritar den högst tillåtna
- * storleken, 24 px, eftersom komponenten bara har 16, 20 och 24. Det valda
- * kortet har samma `border-success` och `bg-success-soft` som pillret hade
- * förut, men texten står kvar i `text-ink`. Pilen under det valda kortet är
- * en roterad kvadrat med kortets fyllning och kant, `aria-hidden` och bara
- * dekoration — den ritas i CSS och inte som `<svg>`, som `IkonerTest` fäller.
+ * Miniatyren är `use-{område}-thumb.webp` och är dekorativ med `alt=""` och
+ * `aria-hidden="true"`, eftersom etiketten står bredvid och knappen redan har
+ * sitt namn. Under bilden står ikonen och etiketten på en rad; varje kort bär
+ * sin roll i `icon`, och `UiIcon` ritar den högst tillåtna storleken, 24 px,
+ * eftersom komponenten bara har 16, 20 och 24. Det valda kortet har samma
+ * `border-success` och `bg-success-soft` som pillret hade förut, men texten
+ * står kvar i `text-ink`. Pilen under det valda kortet är en roterad kvadrat
+ * med kortets fyllning och kant, `aria-hidden` och bara dekoration — den ritas
+ * i CSS och inte som `<svg>`, som `IkonerTest` fäller. Kortet har ingen
+ * `overflow-hidden`: pilen sticker ut under det och skulle klippas.
  *
  * **Mobilen visar dem som ett band som skrollar i sidled.** Bandet är samma
  * mönster som flikraden i `UiTabs` (issue 151): under `md:` skrollar det i
  * sidled, över `md:` bryter det rader. Undantaget från GenomgangTest är
  * namngivet där, med den här filen och det här skälet.
  *
+ * **Panelen visar samma bild större, till vänster om texten.** Över `md:` står
+ * bilden till vänster och texten till höger; under `md:` står bilden överst.
+ * Alt-texten är beskrivande och kommer ur `landing.images.*`. Listan med
+ * exempel ur förlagan ritas inte (ADR-0119 § Tillägg 2026-12-11).
+ *
+ * **Business ersätter Summer house** och står på samma plats, fjärde.
+ * *Something else* lånar fortfarande Projects bild.
+ *
  * **Länken *Discover Mimers for your …* ritas inte.** Sidorna den pekar på
  * finns inte än (issuen § 2), och en länk till en 404 är sämre än ingen länk.
- *
- * **Bilden är ett område per kort.** *Projects* och *Something else* delar
- * bild enligt briefen § 6; filnamnen följer listan i issuen § 7.
  */
 const { t } = useTranslations();
 
@@ -41,7 +51,7 @@ const USE_CASES = [
     { key: 'home', icon: 'landing-home', image: 'use-home' },
     { key: 'vehicles', icon: 'landing-vehicles', image: 'use-vehicles' },
     { key: 'boat', icon: 'landing-boat', image: 'use-boat' },
-    { key: 'summer_house', icon: 'landing-summer-house', image: 'use-summer-house' },
+    { key: 'business', icon: 'landing-business', image: 'use-business' },
     { key: 'projects', icon: 'landing-projects', image: 'use-projects' },
     { key: 'something_else', icon: 'landing-something-else', image: 'use-projects', alt: 'use-something-else' },
 ];
@@ -70,12 +80,24 @@ function toggle(key) {
                 type="button"
                 :aria-expanded="open === useCase.key"
                 :aria-controls="`use-case-panel-${useCase.key}`"
-                class="relative flex min-h-11 shrink-0 flex-col items-center justify-center gap-1 rounded-card border px-3 py-3 text-body text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-reduce:transition-none md:grow md:basis-0"
+                class="relative flex min-h-11 w-40 shrink-0 flex-col items-stretch gap-2 rounded-card border p-2 text-body text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-reduce:transition-none md:grow md:basis-0"
                 :class="open === useCase.key ? 'border-success bg-success-soft' : 'border-border bg-surface hover:bg-surface-sunken'"
                 @click="toggle(useCase.key)"
             >
-                <UiIcon :name="useCase.icon" :size="24" />
-                <span class="font-semibold">{{ t(`landing.use_cases.items.${useCase.key}.label`) }}</span>
+                <img
+                    :src="`/images/landing/${useCase.image}-thumb.webp`"
+                    alt=""
+                    aria-hidden="true"
+                    width="480"
+                    height="300"
+                    loading="lazy"
+                    decoding="async"
+                    class="aspect-[16/10] w-full rounded-control object-cover"
+                />
+                <span class="flex items-center gap-2 py-1">
+                    <UiIcon :name="useCase.icon" :size="24" />
+                    <span class="font-semibold">{{ t(`landing.use_cases.items.${useCase.key}.label`) }}</span>
+                </span>
 
                 <!--
                     Pilen: en roterad kvadrat vars mitt ligger på kortets
@@ -102,17 +124,18 @@ function toggle(key) {
             :key="useCase.key"
             class="mt-6 grid gap-6 rounded-card border border-border bg-surface p-6 md:grid-cols-2 md:items-center"
         >
+            <LandingImage
+                :name="useCase.image"
+                :alt="t(`landing.images.${useCase.alt ?? useCase.image}`)"
+                extension="webp"
+                :width="1500"
+                :height="1000"
+            />
+
             <div>
                 <h3 class="font-serif text-2xl text-ink">{{ t(`landing.use_cases.items.${useCase.key}.heading`) }}</h3>
                 <p class="mt-3 text-ink-muted">{{ t('landing.use_cases.panel_body') }}</p>
             </div>
-
-            <LandingImage
-                :name="useCase.image"
-                :alt="t(`landing.images.${useCase.alt ?? useCase.image}`)"
-                :width="1200"
-                :height="900"
-            />
         </div>
     </div>
 </template>
