@@ -110,8 +110,8 @@ function ikonRoller(): array
         'landing-home' => 'house',
         'landing-vehicles' => 'car',
         'landing-boat' => 'sailboat',
-        'landing-summer-house' => 'trees',
-        'landing-projects' => 'briefcase',
+        'landing-business' => 'warehouse',
+        'landing-projects' => 'drafting-compass',
         'landing-something-else' => 'heart',
     ];
 }

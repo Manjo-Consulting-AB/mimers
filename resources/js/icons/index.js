@@ -362,17 +362,20 @@ export const icons = {
         ['path', { d: 'M7 22a4 4 0 0 1-4-4 1 1 0 0 1 1-1h16a1 1 0 0 1 1 1 4 4 0 0 1-4 4z' }],
         ['path', { d: 'M9.159 2.46a1 1 0 0 1 1.521-.193l9.977 8.98A1 1 0 0 1 20 13H4a1 1 0 0 1-.824-1.567z' }],
     ],
-    // trees · lucide-static 1.59.0
-    'landing-summer-house': [
-        ['path', { d: 'M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z' }],
-        ['path', { d: 'M7 16v6' }],
-        ['path', { d: 'M13 19v3' }],
-        ['path', { d: 'M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5' }],
+    // warehouse · lucide-static 1.59.0
+    'landing-business': [
+        ['path', { d: 'M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11' }],
+        ['path', { d: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z' }],
+        ['path', { d: 'M6 13h12' }],
+        ['path', { d: 'M6 17h12' }],
     ],
-    // briefcase · lucide-static 1.59.0
+    // drafting-compass · lucide-static 1.59.0
     'landing-projects': [
-        ['path', { d: 'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16' }],
-        ['rect', { width: '20', height: '14', x: '2', y: '6', rx: '2' }],
+        ['path', { d: 'm12.99 6.74 1.93 3.44' }],
+        ['path', { d: 'M19.136 12a10 10 0 0 1-14.271 0' }],
+        ['path', { d: 'm21 21-2.16-3.84' }],
+        ['path', { d: 'm3 21 8.02-14.26' }],
+        ['circle', { cx: '12', cy: '5', r: '2' }],
     ],
     // heart · lucide-static 1.59.0
     'landing-something-else': [

@@ -242,7 +242,7 @@ it('gör användningsområdena till knappar med aria-expanded', function () {
         ->toContain(':aria-controls=')
         ->toContain('@click=');
 
-    foreach (['home', 'vehicles', 'boat', 'summer_house', 'projects', 'something_else'] as $område) {
+    foreach (['home', 'vehicles', 'boat', 'business', 'projects', 'something_else'] as $område) {
         $etikett = trans("ui.landing.use_cases.items.{$område}.label", [], 'en');
         $rubrik = trans("ui.landing.use_cases.items.{$område}.heading", [], 'en');
 
@@ -271,7 +271,7 @@ it('ger varje användningsområde sin ikonroll och ritar den med UiIcon', functi
         'home' => 'landing-home',
         'vehicles' => 'landing-vehicles',
         'boat' => 'landing-boat',
-        'summer_house' => 'landing-summer-house',
+        'business' => 'landing-business',
         'projects' => 'landing-projects',
         'something_else' => 'landing-something-else',
     ];
@@ -351,17 +351,13 @@ it('sammanfattar planerna utan köpknappar och länkar till prissidan', function
 
 /*
  * Klart när: `Bilderna läggs i public/images/landing/ med namnen i listan`
- * (§ 7). Filerna är neutrala platshållare i samma bildförhållande tills Tony
- * levererat de riktiga; varje `<img>` bär en alt-text ur `landing.images.*`.
+ * (§ 7). De övriga sektionerna ritar fortfarande neutrala SVG-platshållare i
+ * samma bildförhållande tills Tony levererat de riktiga; användningsområdenas
+ * riktiga WebP-bilder prövas i provet nedan (M148 · issue #2301).
  */
 it('har en platshållare för varje bild i listan', function () {
     $bilder = [
         'hero',
-        'use-home',
-        'use-vehicles',
-        'use-boat',
-        'use-summer-house',
-        'use-projects',
         'reminders',
         'product',
         'sharing',
@@ -386,4 +382,50 @@ it('har en platshållare för varje bild i listan', function () {
 
     expect($bildkomponent)->toContain(':alt=')
         ->toContain('/images/landing/');
+});
+
+/*
+ * Klart när: `Varje kort under *What matters to you?* ritar sin miniatyr
+ * `-thumb.webp` överst, dekorativ, med ikon och etikett på en rad under` och
+ * `Panelen ritar `use-{område}.webp` till vänster om texten över `md:`, med
+ * alt-text ur `landing.images.*` (M148 · issue #2301 ·
+ * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11).
+ *
+ * Filerna finns sedan #2302 och får inte skapas, skalas eller bytas av det här
+ * provet; det prövar bara att de ligger där, att varje område har en alt-text
+ * och att komponenterna väljer WebP och den dekorativa miniatyren.
+ */
+it('bär användningsområdenas riktiga bilder som WebP', function () {
+    $bilder = ['use-home', 'use-vehicles', 'use-boat', 'use-business', 'use-projects'];
+
+    foreach ($bilder as $bild) {
+        foreach (['.webp', '-thumb.webp'] as $ändelse) {
+            $sokvag = public_path("images/landing/{$bild}{$ändelse}");
+
+            expect(file_exists($sokvag))->toBeTrue("public/images/landing/{$bild}{$ändelse} saknas");
+        }
+
+        $alt = trans("ui.landing.images.{$bild}", [], 'en');
+
+        expect($alt)->not->toBe("ui.landing.images.{$bild}");
+        expect($alt)->not->toBe('');
+    }
+
+    $kort = File::get(resource_path('js/components/landing/UseCases.vue'));
+
+    expect($kort)->toContain('-thumb.webp')
+        ->toContain('alt=""')
+        ->toContain('aria-hidden="true"')
+        ->toContain('extension="webp"');
+
+    expect(File::get(resource_path('js/components/landing/LandingImage.vue')))
+        ->toContain('props.extension');
+
+    expect($kort)->not->toContain('summer_house');
+    expect($kort)->not->toContain('use-summer-house');
+
+    $lang = File::get(lang_path('en/ui.php'));
+
+    expect($lang)->not->toContain('summer_house');
+    expect($lang)->not->toContain('use-summer-house');
 });
