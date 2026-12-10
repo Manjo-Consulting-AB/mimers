@@ -15,6 +15,7 @@ use App\Models\ItemLink;
 use App\Models\ItemTransaction;
 use App\Models\User;
 use App\Support\Access\ItemScope;
+use App\Support\Field\DecimalText;
 use App\Support\ItemLinkText;
 use App\Support\Notification\LocaleResolver;
 use App\Support\Transaction\MinorUnits;
@@ -279,18 +280,11 @@ class BinderBuilder
     }
 
     /**
-     * Talet i pärmens form: decimalsträngen ur servern, med sina onödiga
-     * nollor borta och formatets decimaltecken.
-     *
-     * Regeln är densamma som i `resources/js/components/fields/fieldPresentation.js`
-     * (`formatDecimal()` och `formatSeriesNumber()`) — ett talfält kan vara
-     * ett årtal eller ett serienummer och grupperas därför inte, medan ett
-     * serievärde är ett mätvärde och grupperas när ett format är valt.
-     *
-     * **Siffrorna läses aldrig som `float`.** `DECIMAL(20,6)` är 20
-     * värdesiffror och ryms inte i en double, så strängen delas vid punkten
-     * och heltalsdelen grupperas som sträng. Ett värde som inte är en
-     * decimalsträng skrivs ut som det kom.
+     * Talet i pärmens form: decimalsträngen ur servern genom
+     * `DecimalText::format()` — samma regel som webben
+     * (`resources/js/components/fields/fieldPresentation.js`) och
+     * HTML-exporten använder, så nollorna och decimaltecknet bara finns på
+     * ett ställe i PHP.
      *
      * `$grouping` är `NULL` när värdet inte ska grupperas — för talfältet
      * alltid, för serien när `format_locale` är `NULL`. Pärmens Helvetica
@@ -299,34 +293,7 @@ class BinderBuilder
      */
     private function formatNumber(string $value, string $decimal, ?string $grouping): string
     {
-        $text = trim($value);
-
-        if (preg_match('/^([+-]?)(\d+)(?:\.(\d+))?$/', $text, $match) !== 1) {
-            return $text;
-        }
-
-        $sign = $match[1];
-        $whole = ltrim($match[2], '0');
-        $decimals = rtrim($match[3] ?? '', '0');
-
-        // `"0"` och `"000"` har ett heltal kvar; inledande nollor bort.
-        if ($whole === '') {
-            $whole = '0';
-        }
-
-        if ($grouping !== null && $grouping !== '') {
-            $whole = (string) preg_replace_callback(
-                '/\B(?=(\d{3})+$)/',
-                fn (): string => $grouping,
-                $whole,
-            );
-        }
-
-        $formatted = $decimals === ''
-            ? $sign.$whole
-            : $sign.$whole.$decimal.$decimals;
-
-        return str_replace("\u{202F}", "\u{00A0}", $formatted);
+        return str_replace("\u{202F}", "\u{00A0}", DecimalText::format($value, $decimal, $grouping));
     }
 
     /**
