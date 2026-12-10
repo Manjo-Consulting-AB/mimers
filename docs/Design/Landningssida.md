@@ -56,9 +56,11 @@ Varje sektion ska hållas kort: en tydlig rubrik, högst två korta meningar och
 - Home
 - Vehicles
 - Boat
-- Summer house
+- Business
 - Projects
 - Something else
+
+*Ändrat 2026-12-11: Business ersätter Summer house, och korten och panelen bär bilder. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11.*
 
 Korten ska vara sammanhang/användningsområden, inte funktionskategorier. Vid klick expanderar ett innehåll direkt under korten. Visa ett område åt gången; klick på valt kort stänger det. På mobil ska valen fungera som horisontellt scrollbara chips eller kort.
 
@@ -253,7 +255,7 @@ Det är bättre med en välgjord produktbild än en tom videoplatshållare.
 - Home.
 - Vehicles.
 - Boat.
-- Summer house.
+- Business.
 - Projects / Something else.
 - Eventuell bild för ägarbytessektionen.
 
