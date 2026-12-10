@@ -196,12 +196,13 @@ class BinderBuilder
     }
 
     /**
-     * Pärmens två formatfunktioner — datum och belopp — ur beställarens
+     * Pärmens tre formatfunktioner — datum, belopp och tal — ur beställarens
      * `format_locale` ([[ADR-0114 Format för tal och datum]] § 9).
      *
      * Är formatet `NULL` returneras identitets- och reservformerna: datumet
-     * står som `2026-12-02` och beloppet som `33100.00 SEK`, vilket är
-     * dagens pärm och går att läsa fel i inget land.
+     * står som `2026-12-02`, beloppet som `33100.00 SEK` och talet som
+     * `12.5` (dagens landsneutrala form, men utan de sex decimalerna), vilket
+     * är dagens pärm och går att läsa fel i inget land.
      *
      * Är det satt får PHP taggen med understreck (`sv_SE`), och:
      *
@@ -210,9 +211,11 @@ class BinderBuilder
      *  - **belopp** via `NumberFormatter` med `CURRENCY`. Delningen till
      *    huvudenhet sker bara här, vid presentationen: lagringen är heltal i
      *    minsta enhet, och formatterarens decimaler läses ur samma config som
-     *    `MinorUnits`, så beloppet skrivs med de decimaler det lagras med.
+     *    `MinorUnits`, så beloppet skrivs med de decimaler det lagras med;
+     *  - **tal** via `formatNumber()` med formatets decimaltecken och, när
+     *    flaggan är satt, formatets tusentalsavgränsare.
      *
-     * @return array{date: callable(string): string, amount: callable(int, string): string}
+     * @return array{date: callable(string): string, amount: callable(int, string): string, number: callable(string, bool=): string}
      */
     private function formatter(?string $formatLocale): array
     {
@@ -220,6 +223,7 @@ class BinderBuilder
             return [
                 'date' => fn (string $iso): string => $iso,
                 'amount' => fn (int $minor, string $currency): string => MinorUnits::format($minor, $currency).' '.$currency,
+                'number' => fn (string $value, bool $group = false): string => $this->formatNumber($value, '.', null),
             ];
         }
 
@@ -233,6 +237,11 @@ class BinderBuilder
 
         return [
             'date' => fn (string $iso): string => (string) $dates->format(new DateTimeImmutable($iso, new DateTimeZone('UTC'))),
+            'number' => fn (string $value, bool $group = false): string => $this->formatNumber(
+                $value,
+                (string) $numbers->getSymbol(NumberFormatter::DECIMAL_SEPARATOR_SYMBOL),
+                $group ? (string) $numbers->getSymbol(NumberFormatter::GROUPING_SEPARATOR_SYMBOL) : null,
+            ),
             'amount' => function (int $minor, string $currency) use ($amounts, $numbers): string {
                 $decimals = (int) config('kostnader.minor_units.'.$currency, config('kostnader.default_minor_units', 2));
                 $amounts->setAttribute(NumberFormatter::FRACTION_DIGITS, $decimals);
@@ -267,6 +276,57 @@ class BinderBuilder
                     : $formatted;
             },
         ];
+    }
+
+    /**
+     * Talet i pärmens form: decimalsträngen ur servern, med sina onödiga
+     * nollor borta och formatets decimaltecken.
+     *
+     * Regeln är densamma som i `resources/js/components/fields/fieldPresentation.js`
+     * (`formatDecimal()` och `formatSeriesNumber()`) — ett talfält kan vara
+     * ett årtal eller ett serienummer och grupperas därför inte, medan ett
+     * serievärde är ett mätvärde och grupperas när ett format är valt.
+     *
+     * **Siffrorna läses aldrig som `float`.** `DECIMAL(20,6)` är 20
+     * värdesiffror och ryms inte i en double, så strängen delas vid punkten
+     * och heltalsdelen grupperas som sträng. Ett värde som inte är en
+     * decimalsträng skrivs ut som det kom.
+     *
+     * `$grouping` är `NULL` när värdet inte ska grupperas — för talfältet
+     * alltid, för serien när `format_locale` är `NULL`. Pärmens Helvetica
+     * saknar U+202F, så en sådan avgränsare skrivs som hårt mellanslag
+     * (U+00A0), som i `amount`.
+     */
+    private function formatNumber(string $value, string $decimal, ?string $grouping): string
+    {
+        $text = trim($value);
+
+        if (preg_match('/^([+-]?)(\d+)(?:\.(\d+))?$/', $text, $match) !== 1) {
+            return $text;
+        }
+
+        $sign = $match[1];
+        $whole = ltrim($match[2], '0');
+        $decimals = rtrim($match[3] ?? '', '0');
+
+        // `"0"` och `"000"` har ett heltal kvar; inledande nollor bort.
+        if ($whole === '') {
+            $whole = '0';
+        }
+
+        if ($grouping !== null && $grouping !== '') {
+            $whole = (string) preg_replace_callback(
+                '/\B(?=(\d{3})+$)/',
+                fn (): string => $grouping,
+                $whole,
+            );
+        }
+
+        $formatted = $decimals === ''
+            ? $sign.$whole
+            : $sign.$whole.$decimal.$decimals;
+
+        return str_replace("\u{202F}", "\u{00A0}", $formatted);
     }
 
     /**
@@ -439,7 +499,7 @@ class BinderBuilder
     }
 
     /**
-     * @param  array{date: callable(string): string, amount: callable(int, string): string}  $format
+     * @param  array{date: callable(string): string, amount: callable(int, string): string, number: callable(string, bool=): string}  $format
      */
     private function renderCover(Container $container, FilesystemAdapter $disk, string $tmp, Export $export, array $format): string
     {
@@ -456,7 +516,7 @@ class BinderBuilder
      * Försättsbladet för en pärm om ett enda item: itemets namn och bild, och
      * containerns namn. Saknas itemet (utanför omfånget) står bara containern.
      *
-     * @param  array{date: callable(string): string, amount: callable(int, string): string}  $format
+     * @param  array{date: callable(string): string, amount: callable(int, string): string, number: callable(string, bool=): string}  $format
      */
     private function renderItemCover(Container $container, ?Item $item, FilesystemAdapter $disk, string $tmp, array $format): string
     {
@@ -494,7 +554,7 @@ class BinderBuilder
      * @param  list<string>  $sections
      * @param  array<int, list<array{relation: string, item_id: int}>>  $relatedLinks
      * @param  Collection<int, Item>  $itemsById
-     * @param  array{date: callable(string): string, amount: callable(int, string): string}  $format
+     * @param  array{date: callable(string): string, amount: callable(int, string): string, number: callable(string, bool=): string}  $format
      * @param  list<array{filename: string, type: ?string, size: ?string, url: string, note: ?string}>  $attachments  bilagorna som står som länkar
      */
     private function renderItem(Item $item, int $depth, Container $container, array $sections, array $relatedLinks, $itemsById, ?User $requester, FilesystemAdapter $disk, string $tmp, int $n, array $format, array $attachments = []): string
@@ -577,7 +637,7 @@ class BinderBuilder
                     // [[ADR-0120 Länkar mellan items i fler fält]] § 5).
                     'description' => ItemLinkText::plain($c->description),
                     'supplier' => $c->counterparty,
-                    'quantity' => $c->quantity === null ? null : rtrim(rtrim((string) $c->quantity, '0'), '.'),
+                    'quantity' => $c->quantity === null ? null : $format['number']((string) $c->quantity, true),
                     'amount' => $format['amount']((int) $c->amount, $c->currency),
                     // Bilagornas filnamn skrivs under raden, som text — inte
                     // som länkar (ADR-0109 § Riktning 11).
@@ -593,11 +653,18 @@ class BinderBuilder
             'level' => min($depth + 1, 6),
             'sections' => $sections,
             'notesHtml' => preg_replace('/<img\b[^>]*>/i', '', (string) app(RenderItemNotes::class)->handleForExport($item->notes, $requester)),
-            // Ett eget datumfält lagras som `Y-m-d`; pärmen skriver det i
-            // beställarens format, som alla andra datum (ADR-0114 § 9).
+            // Egna fält: ett datum är `Y-m-d` och ett tal är en decimalsträng
+            // med sex decimaler ur servern (ADR-0089 § Riktning 9). Båda
+            // skrivs i beställarens format, som alla andra datum och tal
+            // (ADR-0114 § 9). Seriens senaste värde är ett mätvärde och
+            // grupperas, till skillnad från talfältet.
             'fields' => array_map(function (array $field) use ($format): array {
                 if ($field['type'] === 'date' && is_string($field['value'])) {
                     $field['value'] = $format['date']($field['value']);
+                } elseif ($field['type'] === 'number' && is_string($field['value'])) {
+                    $field['value'] = $format['number']($field['value']);
+                } elseif ($field['type'] === 'series' && is_array($field['value'])) {
+                    $field['value']['value'] = $format['number']($field['value']['value'], true);
                 }
 
                 return $field;
