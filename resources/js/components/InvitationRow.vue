@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AccessLevelField from './AccessLevelField.vue';
 import UiButton from './UiButton.vue';
+import UiIcon from './UiIcon.vue';
 import UiSelect from './UiSelect.vue';
 import { formatDate } from './accessPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
@@ -39,6 +40,12 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * Felet på nyckeln `invitation` — en rad som hunnit besvaras — står i
  * Sharing.vue ovanför listan: raden felet gäller är borta ur nästa svar.
+ *
+ * **Kortet är hopfällt från början** (issue 2268, beställd av Tony
+ * 2026-12-10). Adressen är kortets titel och det enda som syns när kortet är
+ * hopfällt; knappen fäller ut läsläget eller redigeringen. Läget ägs av
+ * Sharing.vue och kommer in som propp, och `v-show` och inte `v-if` håller
+ * `editing` och formulärets värden vid liv genom en hopfällning.
  */
 const props = defineProps({
     containerUlid: { type: String, required: true },
@@ -50,7 +57,11 @@ const props = defineProps({
     agentAccess: { type: Boolean, default: false },
     agentLevel: { type: String, default: null },
     canManage: { type: Boolean, required: true },
+    /* Kortets utfällningsläge, ägt av Sharing.vue (issue 2268). */
+    expanded: { type: Boolean, default: false },
 });
+
+const emit = defineEmits(['update:expanded']);
 
 const { t } = useTranslations();
 const { formatLocale } = useFormat();
@@ -136,91 +147,113 @@ function save() {
 
 <template>
     <li class="flex flex-col gap-1 rounded-card border border-border bg-surface px-4 py-2 text-body">
-        <span class="font-medium text-ink">{{ invitation.email }}</span>
-
-        <template v-if="! editing">
-            <span class="text-ink">{{ t(`sharing.level.${invitation.level}.label`) }}</span>
-            <span class="text-ink">{{ scope }}</span>
-            <span class="text-ink">{{ t(`sharing.invitations.status.${invitation.status}`) }}</span>
-            <span class="text-meta text-ink-muted">
-                {{ t('sharing.invitations.expires', { date: formatDate(invitation.expires_at, formatLocale) }) }}
-            </span>
-            <span class="text-meta text-ink-muted">
-                {{ t('sharing.invitations.invited_by') }}: {{ inviter }}
-            </span>
-
-            <div v-if="canManage" class="mt-2 flex flex-wrap items-center gap-3">
-                <UiButton variant="quiet" size="compact" @click="openEdit">
-                    {{ t('sharing.invitations.edit') }}
-                </UiButton>
-
-                <Link
-                    :href="url"
-                    method="delete"
-                    as="button"
-                    preserve-scroll
-                    class="inline-flex min-h-11 items-center self-start text-body text-danger underline"
-                >
-                    {{ t('sharing.invitations.revoke') }}
-                </Link>
-            </div>
-        </template>
-
-        <form v-else class="mt-2 flex flex-col gap-3" @submit.prevent="save">
-            <AccessLevelField
-                :id="field('level')"
-                v-model="level"
-                :levels="levels"
-                :error="levelError"
-                :disabled="pending"
+        <!-- Adressen är kortets titel och det enda som syns hopfällt (issue
+             2268). Knappen fäller ut läsläget eller redigeringen. -->
+        <button
+            type="button"
+            :aria-expanded="expanded"
+            :aria-controls="field('body')"
+            class="flex min-h-11 w-full flex-wrap items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            @click="emit('update:expanded', ! expanded)"
+        >
+            <UiIcon
+                name="chevron-down"
+                :size="16"
+                class="h-4 w-4 shrink-0"
+                :class="expanded ? '' : '-rotate-90'"
             />
 
-            <!--
-                Agenttaket står hopfällt (issue 439), efter nivåvalet. Har
-                inbjudan redan en agentnivå fälls ytan ut från början, så att
-                ett satt värde inte göms.
-            -->
-            <details
-                v-if="agentAccess"
-                :open="agentOpen"
-                class="rounded-control border border-border bg-surface"
-            >
-                <summary class="flex min-h-11 cursor-pointer items-center px-3 text-body font-medium text-ink">
-                    {{ t('agents.access_field.summary') }}
-                </summary>
+            <span class="font-medium text-ink">{{ invitation.email }}</span>
+        </button>
 
-                <div class="flex flex-col gap-1 border-t border-border p-3">
-                    <label :for="field('agent_level')" class="text-meta font-medium text-ink">
-                        {{ t('agents.access_field.label') }}
-                    </label>
+        <!-- `v-show` och inte `v-if`: en hopfällning mitt under en redigering
+             ska inte kasta bort formulärets värden (issue 2268). Kortet är
+             därför inget hopfällbart detaljelement — läget ägs av sidan. -->
+        <div :id="field('body')" v-show="expanded" class="flex flex-col gap-1">
+            <template v-if="! editing">
+                <span class="text-ink">{{ t(`sharing.level.${invitation.level}.label`) }}</span>
+                <span class="text-ink">{{ scope }}</span>
+                <span class="text-ink">{{ t(`sharing.invitations.status.${invitation.status}`) }}</span>
+                <span class="text-meta text-ink-muted">
+                    {{ t('sharing.invitations.expires', { date: formatDate(invitation.expires_at, formatLocale) }) }}
+                </span>
+                <span class="text-meta text-ink-muted">
+                    {{ t('sharing.invitations.invited_by') }}: {{ inviter }}
+                </span>
 
-                    <UiSelect
-                        :id="field('agent_level')"
-                        v-model="agentLevel"
-                        :disabled="pending"
-                        class="self-start"
+                <div v-if="canManage" class="mt-2 flex flex-wrap items-center gap-3">
+                    <UiButton variant="quiet" size="compact" @click="openEdit">
+                        {{ t('sharing.invitations.edit') }}
+                    </UiButton>
+
+                    <Link
+                        :href="url"
+                        method="delete"
+                        as="button"
+                        preserve-scroll
+                        class="inline-flex min-h-11 items-center self-start text-body text-danger underline"
                     >
-                        <option value="">{{ t('agents.access_field.none') }}</option>
-                        <option v-for="niva in agentLevels" :key="niva" :value="niva">
-                            {{ t(`sharing.level.${niva}.label`) }}
-                        </option>
-                    </UiSelect>
-
-                    <p class="text-meta text-ink-muted">{{ t('agents.access_field.hint') }}</p>
-
-                    <p v-if="agentError" role="alert" class="text-body text-danger">{{ agentError }}</p>
+                        {{ t('sharing.invitations.revoke') }}
+                    </Link>
                 </div>
-            </details>
+            </template>
 
-            <div class="flex flex-wrap items-center gap-3">
-                <UiButton type="submit" :pending="pending">
-                    {{ pending ? t('common.pending.default') : t('sharing.invitations.save') }}
-                </UiButton>
+            <form v-else class="mt-2 flex flex-col gap-3" @submit.prevent="save">
+                <AccessLevelField
+                    :id="field('level')"
+                    v-model="level"
+                    :levels="levels"
+                    :error="levelError"
+                    :disabled="pending"
+                />
 
-                <UiButton type="button" variant="secondary" :disabled="pending" @click="cancel">
-                    {{ t('sharing.invitations.cancel') }}
-                </UiButton>
-            </div>
-        </form>
+                <!--
+                    Agenttaket står hopfällt (issue 439), efter nivåvalet. Har
+                    inbjudan redan en agentnivå fälls ytan ut från början, så
+                    att ett satt värde inte göms.
+                -->
+                <details
+                    v-if="agentAccess"
+                    :open="agentOpen"
+                    class="rounded-control border border-border bg-surface"
+                >
+                    <summary class="flex min-h-11 cursor-pointer items-center px-3 text-body font-medium text-ink">
+                        {{ t('agents.access_field.summary') }}
+                    </summary>
+
+                    <div class="flex flex-col gap-1 border-t border-border p-3">
+                        <label :for="field('agent_level')" class="text-meta font-medium text-ink">
+                            {{ t('agents.access_field.label') }}
+                        </label>
+
+                        <UiSelect
+                            :id="field('agent_level')"
+                            v-model="agentLevel"
+                            :disabled="pending"
+                            class="self-start"
+                        >
+                            <option value="">{{ t('agents.access_field.none') }}</option>
+                            <option v-for="niva in agentLevels" :key="niva" :value="niva">
+                                {{ t(`sharing.level.${niva}.label`) }}
+                            </option>
+                        </UiSelect>
+
+                        <p class="text-meta text-ink-muted">{{ t('agents.access_field.hint') }}</p>
+
+                        <p v-if="agentError" role="alert" class="text-body text-danger">{{ agentError }}</p>
+                    </div>
+                </details>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <UiButton type="submit" :pending="pending">
+                        {{ pending ? t('common.pending.default') : t('sharing.invitations.save') }}
+                    </UiButton>
+
+                    <UiButton type="button" variant="secondary" :disabled="pending" @click="cancel">
+                        {{ t('sharing.invitations.cancel') }}
+                    </UiButton>
+                </div>
+            </form>
+        </div>
     </li>
 </template>

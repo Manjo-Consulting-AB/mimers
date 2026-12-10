@@ -8,6 +8,7 @@ import ContainerAccessRow from '../../components/ContainerAccessRow.vue';
 import HelpLink from '../../components/HelpLink.vue';
 import InvitationForm from '../../components/InvitationForm.vue';
 import InvitationRow from '../../components/InvitationRow.vue';
+import UiButton from '../../components/UiButton.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import TwoFactorRequirementToggle from '../../components/TwoFactorRequirementToggle.vue';
 import { accessKindLabel, accessScopeLabel, formatDate, granteeLabel } from '../../components/accessPresentation.js';
@@ -72,6 +73,16 @@ defineOptions({
  * medan listan ritas ur `invitations`. Sedan issue 430 bär listan bara
  * obesvarade inbjudningar, och varje rad har *Edit* och *Revoke* för den som
  * får hantera åtkomster — se InvitationRow.vue.
+ *
+ * **Korten är hopfällda från början** (issue 2268, beställd av Tony
+ * 2026-12-10). Varje kort under *People with access* och *Invitations* visar
+ * bara namnet, och läget bor här i `expandedRows`: det lever bara i
+ * komponenten, aldrig i adressen, och överlever radens egna anrop eftersom de
+ * redan har `preserveState: true`. En rad som kommer till efter en
+ * omladdning — en ny inbjudan — är därför hopfälld. Knappen i rubrikraden
+ * fäller ut alla kort eller fäller ihop dem, och texten säger vad ett tryck
+ * gör, som trädets knapp (issue 295). Ägarkortet, listan ur `participants`
+ * och historikens hopfällda avsnitt rörs inte.
  */
 const props = defineProps({
     container: { type: Object, required: true },
@@ -148,6 +159,42 @@ const validAccesses = computed(() => (props.accesses ?? []).filter(isValid));
 const historicalAccesses = computed(() => (props.accesses ?? []).filter((access) => !isValid(access)));
 
 /*
+ * Kortens fäll-läge (issue 2268). Mängden bär nycklarna
+ * `access:<ulid>` och `invitation:<ulid>` och börjar tom — varje kort är
+ * hopfällt när sidan öppnas. Läget bor bara i komponenten och aldrig i
+ * adressen: det är en gest, inte en plats. `setExpanded` byter ut mängden
+ * mot en ny `Set`, för en mutation av den gamla hade inte varit reaktiv.
+ */
+const expandedRows = ref(new Set());
+
+function setExpanded(key, open) {
+    const next = new Set(expandedRows.value);
+
+    if (open) {
+        next.add(key);
+    } else {
+        next.delete(key);
+    }
+
+    expandedRows.value = next;
+}
+
+/* Nycklarna för de kort som går att fälla: giltiga åtkomster och listan av
+ * inbjudningar. Ägarkortet, deltagarlistan och historiken står utanför. */
+const foldableKeys = computed(() => [
+    ...validAccesses.value.map((access) => `access:${access.ulid}`),
+    ...(props.invitations ?? []).map((invitation) => `invitation:${invitation.ulid}`),
+]);
+
+const allExpanded = computed(
+    () => foldableKeys.value.length > 0 && foldableKeys.value.every((key) => expandedRows.value.has(key)),
+);
+
+function toggleAll() {
+    expandedRows.value = allExpanded.value ? new Set() : new Set(foldableKeys.value);
+}
+
+/*
  * Tvåfaktorkravet gäller och mottagaren saknar tvåfaktor: raden märks.
  * `twoFactor.lacking` bär användarnas ULID:er; en kontomottagare märks när
  * någon av dess medlemmar saknar den, vilket servern redan räknat ut i
@@ -168,7 +215,19 @@ const historyDate = (access) =>
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 class="text-2xl font-semibold text-ink">{{ t('sharing.heading') }}</h1>
 
-        <span class="flex items-center">
+        <span class="flex items-center gap-3">
+            <!-- *Expand all* / *Collapse all* (issue 2268). Texten namnger
+                 det trycket GÖR, som trädets knapp (issue 295); knappen ritas
+                 bara när det finns kort att fälla. -->
+            <UiButton
+                v-if="foldableKeys.length > 0"
+                variant="quiet"
+                size="compact"
+                @click="toggleAll"
+            >
+                {{ allExpanded ? t('sharing.collapse_all') : t('sharing.expand_all') }}
+            </UiButton>
+
             <HelpLink context="container.sharing" icon-only class="sm:hidden" />
             <HelpLink context="container.sharing" class="max-sm:hidden" />
         </span>
@@ -228,6 +287,8 @@ const historyDate = (access) =>
                 :agent-access="agentAccess"
                 :agent-level="agentLevels[access.ulid] ?? null"
                 :lacks-two-factor="lacksTwoFactor(access)"
+                :expanded="expandedRows.has(`access:${access.ulid}`)"
+                @update:expanded="(open) => setExpanded(`access:${access.ulid}`, open)"
             />
         </ul>
 
@@ -315,6 +376,8 @@ const historyDate = (access) =>
                 :agent-access="agentAccess"
                 :agent-level="invitationAgentLevels[invitation.ulid] ?? null"
                 :can-manage="can.manage"
+                :expanded="expandedRows.has(`invitation:${invitation.ulid}`)"
+                @update:expanded="(open) => setExpanded(`invitation:${invitation.ulid}`, open)"
             />
         </ul>
 

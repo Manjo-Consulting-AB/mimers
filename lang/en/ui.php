@@ -6816,6 +6816,15 @@ return [
         'title' => 'Sharing',
         'heading' => 'Sharing',
 
+        /*
+         * Issue 2268: the cards under *People with access* and *Invitations*
+         * are folded from the start, and the button names what a press DOES —
+         * *Expand all* while the cards are folded, *Collapse all* when every
+         * card is open. Same rule as the tree's button (issue 295).
+         */
+        'expand_all' => 'Expand all',
+        'collapse_all' => 'Collapse all',
+
         'role' => [
             'owner' => 'Owner',
             'member' => 'Member',
