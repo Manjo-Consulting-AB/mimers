@@ -991,7 +991,11 @@ it('visar senaste värdet med datum och klockslag i exportens sidor', function (
         'timezone' => 'Europe/Stockholm',
     ])->render();
 
-    expect($html)->toContain('2026-09-30 08:00: 1301.000000');
+    // index.html formaterar seriens värde genom DecimalText (issue 2263), så
+    // serverns sex decimaler syns inte; pärmens vy får redan formaterade data
+    // av BinderBuilder och skriver dem som de kom.
+    expect($html)->toContain('2026-09-30 08:00: 1301')
+        ->and($html)->not->toContain('1301.000000');
 
     $binder = view('export.binder.item', [
         'item' => $item,

@@ -76,17 +76,18 @@
                         {{-- Serien visar sitt senaste värde med datum och
                              klockslag i ägarens tidszon (issue 618 ·
                              [[ADR-0115 Seriefält]] § 15). Talet skrivs som
-                             talfältets decimalsträng. --}}
+                             talfältets decimalsträng genom DecimalText, så
+                             serverns sex decimaler inte läcker ut (issue 2263). --}}
                         @if ($field['value'] !== null)
                             <dt>{{ $field['label'] }}</dt>
-                            <dd>{{ \Illuminate\Support\Carbon::parse($field['value']['at'])->setTimezone($timezone)->format('Y-m-d H:i') }}: {{ $field['value']['value'] }}</dd>
+                            <dd>{{ \Illuminate\Support\Carbon::parse($field['value']['at'])->setTimezone($timezone)->format('Y-m-d H:i') }}: {{ \App\Support\Field\DecimalText::format($field['value']['value']) }}</dd>
                         @endif
                     @elseif (is_bool($field['value']))
                         <dt>{{ $field['label'] }}</dt>
                         <dd>{{ __($field['value'] ? 'ui.field.value.yes' : 'ui.field.value.no') }}</dd>
                     @elseif ($field['value'] !== null)
                         <dt>{{ $field['label'] }}</dt>
-                        <dd>{{ $field['value'] }}</dd>
+                        <dd>{{ $field['type'] === 'number' ? \App\Support\Field\DecimalText::format($field['value']) : $field['value'] }}</dd>
                     @endif
                 @endforeach
             </dl>
