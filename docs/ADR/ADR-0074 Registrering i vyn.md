@@ -1,6 +1,6 @@
 # ADR-0074 Registrering i vyn
 
-**Status:** Antagen 2026-11-12 · Ändrar M27 · issue 246 § Beslut 2 för containerns *To do*-flik · Bygger på [[ADR-0054 Inboxen]] § 5 och § 8 · [[ADR-index]]
+**Status:** Antagen 2026-11-12 · Ändrar M27 · issue 246 § Beslut 2 för containerns *To do*-flik · Bygger på [[ADR-0054 Inboxen]] § 5 och § 8 · Tillägg 2026-12-10: platsvalet på Tasks · [[ADR-index]]
 
 Tonys beslut 2026-11-12, efter en genomgång av hur ny information registreras i containerns flikar *Items*, *Documents* och *To do*.
 
@@ -100,3 +100,22 @@ Testarna har framfört, genom Tony 2026-12-01, att uppladdningen på *Documents*
 - **Transaktionens dialog ändras inte.** Den öppnas med ett eget klick, och den får samma klickbara yta och markering eftersom de bor i kön, men behåller *Upload*-knappen.
 
 Rad: *Byggs som issue 582 (#1999) och 583 (#2000) i [[M118 Släppytan som alltid syns]].*
+
+## Tillägg 2026-12-10: platsvalet på Tasks
+
+Tony 2026-12-10, [[M145 Platsvalet på Tasks]]. Två brister i platsvalet från § 4. Listan över containerns items har ingen sökning, så i en container med 200 items måste användaren scrolla i en panel som visar ungefär sex rader. Knappen visar ett värde, *Inbox*, men inte vad värdet betyder. En ny användare ser inte att den avgör vart uppgiften hamnar.
+
+**Tonys beslut (2026-12-10):** listan går att söka i, och raden säger vart uppgiften hamnar.
+
+**Utformat av Claude:**
+
+1. **Sökfältet står i panelen.** Det står överst i den panel som redan finns, under rubriken *Place* och före listan. Itemväljarens dialog (`ItemTargetPicker`) används inte här. Den är modal, och snabbraden ska gå att använda i ett flöde: skriv, välj, Enter (§ 3).
+2. **Sökfältet visas bara när listan är lång,** alltså när containern har fler än 8 items. En kort lista behöver ingen sökning.
+3. **Sökningen filtrerar i minnet** på itemets namn, utan att fråga servern. Matchningen är en skiftlägesokänslig delsträng, samma som i itemväljaren. *Inbox* står alltid överst och filtreras aldrig bort, så att vägen tillbaka till förvalet finns kvar. Ger sökningen ingen träff säger en rad det.
+4. **Tangentbordet räcker hela vägen.** När panelen öppnas och sökfältet visas hamnar fokus i fältet. Pil ned flyttar fokus till första raden, pil upp och ned går mellan raderna, och pil upp från första raden går tillbaka till fältet. Enter i fältet väljer första träffande item när fältet inte är tomt. Ett val tömmer sökningen och lämnar fokus i titelfältet, precis som i dag.
+5. **Platshållaren säger vart uppgiften hamnar:** *Add a task to Inbox…*, eller *Add a task to* följt av itemets namn. Det är där användaren tittar när hen skriver. Samma form gäller på itemets flik (tillägget 2026-11-13), med itemets namn.
+6. **Knappen får ordet *To* och en ikon:** *To* står före platsens namn, och *Inbox* får inkorgsikonen. Ordet visar att knappen är ett val och inte en etikett. Ikonen skiljer inboxen från ett item. Ett item får ingen ikon, för `itemTargets` bär ingen, och servern ändras inte för det här.
+7. **Ingen starkare färg på knappen.** Den hade konkurrerat med *Add*. Det är orden som förklarar.
+8. **Bekräftelsen står kvar som den är.** § 5 säger redan att uppgiften ligger i inboxen och länkar dit, och en uppgift på ett item syns markerad i listan eller får raden om att filtret döljer den.
+
+Rad: *Byggs som issue 681 och 682 i [[M145 Platsvalet på Tasks]].*
