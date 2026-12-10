@@ -104,13 +104,13 @@ it('ger [[-listan till beskrivningen när ett item skapas och redigeras', functi
 
     expect($formular)->toContain('id="description"')
         ->toContain('v-model="form.description"')
-        // Ett enda fält sätter prop: beskrivningen är formulärets enda
-        // textruta.
+        // Beskrivningen sätter prop. Sedan M147 · issue 686 bär
+        // skapandeformulärets anteckningsfält den också
+        // ([[ADR-0068 Itemets sida och skapandet]] § Tillägg 2026-12-10) —
+        // samma fält, samma lista, och raden under som säger skillnaden.
         ->toContain('item-links')
-        ->and(substr_count($formular, 'item-links'))->toBe(1)
-        // Ingen hjälprad om `[[` under fältet (ADR-0120 § 3).
-        ->and($formular)->not->toContain('item.notes.markdown_supported')
-        ->and($formular)->not->toContain('item.notes.link');
+        ->and(substr_count($formular, 'item-links'))->toBe(2)
+        ->and($formular)->toContain('item.notes.markdown_supported');
 
     // Omslaget som bär listan finns sedan issue 2188 (utanför den här
     // rutan); fältet behöver inte bygga den igen.

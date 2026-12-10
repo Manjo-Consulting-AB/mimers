@@ -920,7 +920,7 @@ it('lägger de övriga fälten under More details som är hopfällt från börja
 it('fäller ut More details när servern ger ett fel på ett fält under rubriken', function () {
     $kod = itemformKomponent();
 
-    foreach (['description', 'account'] as $falt) {
+    foreach (['description', 'notes', 'account'] as $falt) {
         expect($kod)->toContain("'{$falt}',");
     }
 
@@ -953,10 +953,14 @@ it('skickar icon och icon_color vid skapandet', function () {
         ->and($item->icon_color)->toBe('blue');
 });
 
-it('har ingen anteckning i skapaformuläret och behåller redigeringens ordning', function () {
+it('har anteckningen i skapaformuläret och behåller redigeringens ordning', function () {
     $kod = itemformKomponent();
 
-    expect($kod)->not->toContain('notes');
+    // Sedan M147 · issue 686 står anteckningen i skapaformuläret, under
+    // beskrivningen ([[ADR-0068 Itemets sida och skapandet]] § Tillägg
+    // 2026-12-10).
+    expect($kod)->toContain("t('item.form.notes')")
+        ->toContain('v-model="form.notes"');
 
     // Redigeringen: ikon, omslag, beskrivningen och sedan fälten. De sex
     // fasta fälten är containerns fält sedan issue 420 och ritas i samma

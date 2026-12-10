@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Scout\Attributes\SearchUsingFullText;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\withoutVite;
 
 /*
  * Issue 96 · Itemet får ett anteckningsfält — se [[ADR-0041 Itemets vy]]
@@ -352,4 +354,31 @@ it('sätter fortfarande inte SearchUsingFullText', function () {
     // skulle `whereFullText` fungera, men sviten delar kod med SQLite-körningen
     // och sökvägen ska vara densamma på båda.
     expect($attribut)->toBeEmpty();
+});
+
+/*
+ * Klart när: ett item som skapas via webben med `notes` får anteckningen
+ * sparad (M147 · issue 686).
+ *
+ * ItemForm.vue skickar `notes` bara när ett item skapas
+ * ([[ADR-0068 Itemets sida och skapandet]] § Tillägg 2026-12-10), och servern
+ * tar emot fältet som förut: `StoreItemRequest` validerar det och
+ * `ItemController::store` skickar det med i `new Item(...)`. Provet går därför
+ * över webbens rutt och inte `/api`, som redan har sina egna prov här ovanför.
+ */
+it('sparar anteckningen när ett item skapas via webben', function () {
+    withoutVite();
+
+    [$konto, $användare] = kontoMedMedlem();
+    $container = Container::factory()->for($konto, 'account')->create();
+
+    actingAs($användare)->post("/containers/{$container->ulid}/items", [
+        'name' => 'Impellern',
+        'account' => $konto->ulid,
+        'notes' => 'Bytte impeller 2024.',
+    ])->assertRedirect();
+
+    $item = Item::query()->where('container_id', $container->id)->sole();
+
+    expect($item->notes)->toBe('Bytte impeller 2024.');
 });
