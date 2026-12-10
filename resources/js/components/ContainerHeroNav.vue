@@ -42,6 +42,11 @@ import { useTranslations } from '../composables/useTranslations.js';
  * ur `HeroStorage`s `on-image`-ton (`border-glass-border bg-glass`). Raden
  * skrollar i sidled när hjälten är smal och menyn inte får plats på en egen
  * rad; 44 px träffyta gäller varje länk (issue 68a § Beslut 3).
+ *
+ * **Länkarna fyller glasets höjd och har samma bredd**, eftersom `<nav>` är en
+ * flexbehållare: `<ul>`, varje `<li>` och varje `<Link>` sträcks genom raden,
+ * så över- och underkanten möter brickornas och lagringskortets, och pillen
+ * byter inte storlek när man byter flik.
  */
 const props = defineProps({
     /*
@@ -69,22 +74,22 @@ const isActive = (tab) => tab.key === activeKey.value;
 <template>
     <nav
         :aria-label="label"
-        class="max-w-full rounded-card border border-glass-border bg-glass p-1"
+        class="flex max-w-full rounded-card border border-glass-border bg-glass p-2"
     >
-        <ul class="flex flex-nowrap gap-1 overflow-x-auto">
-            <li v-for="tab in tabs" :key="tab.key">
+        <ul class="flex min-w-0 flex-1 flex-nowrap gap-1 overflow-x-auto">
+            <li v-for="tab in tabs" :key="tab.key" class="flex">
                 <Link
                     :href="tab.href"
                     :prefetch="['mount', 'hover']"
                     :aria-current="isActive(tab) ? 'page' : null"
-                    class="flex h-full min-h-11 min-w-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-meta font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
+                    class="flex flex-1 min-h-11 min-w-24 flex-col items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 py-2 text-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
                     :class="
                         isActive(tab)
-                            ? 'bg-surface text-accent'
+                            ? 'bg-surface text-accent shadow-card'
                             : 'text-ink-on-accent hover:bg-ink-on-accent/10'
                     "
                 >
-                    <UiIcon :name="tab.icon" :size="20" />
+                    <UiIcon :name="tab.icon" :size="24" />
                     {{ tab.label }}
                 </Link>
             </li>
@@ -95,14 +100,14 @@ const isActive = (tab) => tab.key === activeKey.value;
                 och tooltip. Länken är ingen flik, bär aldrig `aria-current`
                 och förhämtas inte.
             -->
-            <li>
+            <li class="flex">
                 <Link
                     :href="searchHref"
-                    class="flex h-full min-h-11 min-w-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-meta font-medium text-ink-on-accent outline-none hover:bg-ink-on-accent/10 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
+                    class="flex flex-1 min-h-11 min-w-24 flex-col items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 py-2 text-body font-medium text-ink-on-accent outline-none hover:bg-ink-on-accent/10 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
                     :aria-label="t('container.search_in_container')"
                     :title="t('container.search_in_container')"
                 >
-                    <UiIcon name="search" :size="20" />
+                    <UiIcon name="search" :size="24" />
                 </Link>
             </li>
         </ul>
