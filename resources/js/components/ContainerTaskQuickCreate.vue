@@ -1,8 +1,10 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
+import FormField from './FormField.vue';
 import QuickCreate from './QuickCreate.vue';
 import UiIcon from './UiIcon.vue';
+import UiInput from './UiInput.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -33,6 +35,15 @@ import { useTranslations } from '../composables/useTranslations.js';
  * ur den lata propen `itemTargets`, som hämtas första gången panelen öppnas
  * och filtreras på `containerUlid` som `ItemTargetPicker.filterTargets()`.
  * Raderna är råa `<button>` — ett val byter ingen sida.
+ *
+ * **Sökningen i platsvalet** (ADR-0074 § Tillägg 2026-12-10, punkt 1–4): med
+ * fler än åtta items (`SEARCH_FROM`) står ett sökfält mellan rubriken och
+ * listan. Filtret går på itemets namn, skiftlägesokänsligt och i minnet,
+ * medan *Inbox* alltid står kvar överst och aldrig filtreras. Itemväljarens
+ * dialog (`ItemTargetPicker`) används inte: den är modal, och snabbraden ska
+ * gå att använda i ett flöde (tillägget punkt 1). Ett val, Escape eller en
+ * panel som stängs på annat sätt tömmer sökningen, så nästa öppning börjar
+ * tom.
  *
  * **Itemets flik (M58 · issue 1210, ADR-0074 tillägg 2026-11-13).** Med propen
  * `item` är platsen alltid det itemet: ingen platsknapp ritas, och raden
@@ -76,8 +87,36 @@ const options = computed(() => (page.props.itemTargets ?? [])
     .filter((group) => group.container.ulid === props.containerUlid)
     .flatMap((group) => group.items));
 
+/* Sökfältet ritas först när listan är längre än så (tillägget punkt 2). */
+const SEARCH_FROM = 9;
+
+const query = ref('');
+const searchInput = ref(null);
+
+/* Listan filtret ger; med tom nål är den `options` orörd. */
+const filtered = computed(() => {
+    const needle = query.value.trim().toLowerCase();
+
+    if (needle === '') {
+        return options.value;
+    }
+
+    return options.value.filter((option) => option.name.toLowerCase().includes(needle));
+});
+
+/* Sant när sökningen inte gav en enda träff (tillägget punkt 3). */
+const noMatch = computed(() => query.value.trim() !== '' && filtered.value.length === 0);
+
 function onToggle(event) {
-    if (! event.target.open || loaded) {
+    if (! event.target.open) {
+        query.value = '';
+
+        return;
+    }
+
+    if (loaded) {
+        focusSearch();
+
         return;
     }
 
@@ -86,14 +125,76 @@ function onToggle(event) {
 
     router.reload({
         only: ['itemTargets'],
-        onFinish: () => {
+        onFinish: async () => {
             loading.value = false;
+
+            await nextTick();
+            focusSearch();
         },
     });
 }
 
+/* Fokus i sökfältet, när det finns; annars ingenting (tillägget punkt 4). */
+function focusSearch() {
+    if (options.value.length < SEARCH_FROM) {
+        return;
+    }
+
+    (searchInput.value?.$el ?? searchInput.value)?.focus();
+}
+
+/* Radknapparna i panelen i ritad ordning: *Inbox* först. */
+function rowButtons() {
+    return Array.from(placeMenu.value.querySelectorAll('ul button'));
+}
+
+/* Pil ned går till första raden; Enter väljer första träffen. */
+function onSearchKeydown(event) {
+    if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        rowButtons()[0]?.focus();
+
+        return;
+    }
+
+    if (event.key === 'Enter') {
+        event.preventDefault();
+
+        if (query.value.trim() !== '' && filtered.value.length > 0) {
+            choose(filtered.value[0]);
+        }
+    }
+}
+
+/* Pil upp och ned mellan raderna; pil upp från första raden går till fältet. */
+function onListKeydown(event) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+        return;
+    }
+
+    event.preventDefault();
+
+    const buttons = rowButtons();
+    const index = buttons.indexOf(event.target);
+
+    if (event.key === 'ArrowDown') {
+        buttons[index + 1]?.focus();
+
+        return;
+    }
+
+    if (index === 0) {
+        focusSearch();
+
+        return;
+    }
+
+    buttons[index - 1]?.focus();
+}
+
 function choose(item) {
     place.value = item === null ? null : { ulid: item.ulid, name: item.name };
+    query.value = '';
     placeMenu.value.open = false;
     quick.value?.focus();
 }
@@ -186,7 +287,29 @@ defineExpose({ focus: () => quick.value?.focus() });
                     <div class="absolute left-0 z-10 mt-2 w-64 rounded-card border border-border bg-surface p-3 shadow-sm">
                         <p class="text-meta text-ink-subtle">{{ t('todo.create.place') }}</p>
 
-                        <ul class="mt-1 flex max-h-80 flex-col overflow-y-auto">
+                        <!--
+                            Sökfältet står mellan rubriken och listan
+                            (ADR-0074 § Tillägg 2026-12-10, punkt 1–2), och
+                            bara när listan är lång nog att behöva det.
+                        -->
+                        <FormField
+                            v-if="options.length >= SEARCH_FROM"
+                            v-slot="{ describedBy }"
+                            class="mt-1"
+                            :label="t('item.target.search')"
+                            id="container-task-place-search"
+                        >
+                            <UiInput
+                                id="container-task-place-search"
+                                ref="searchInput"
+                                v-model="query"
+                                type="search"
+                                :described-by="describedBy"
+                                @keydown="onSearchKeydown"
+                            />
+                        </FormField>
+
+                        <ul class="mt-1 flex max-h-80 flex-col overflow-y-auto" @keydown="onListKeydown">
                             <li>
                                 <button
                                     type="button"
@@ -204,7 +327,11 @@ defineExpose({ focus: () => quick.value?.focus() });
                                 {{ t('common.pending.default') }}
                             </li>
 
-                            <li v-for="option in options" v-else :key="option.ulid">
+                            <li v-else-if="noMatch" class="px-2 py-2 text-meta text-ink-muted">
+                                {{ t('todo.create.no_match') }}
+                            </li>
+
+                            <li v-for="option in filtered" v-else :key="option.ulid">
                                 <button
                                     type="button"
                                     :aria-current="place?.ulid === option.ulid ? 'true' : undefined"

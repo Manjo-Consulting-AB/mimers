@@ -6626,6 +6626,9 @@ return [
             'place' => 'Place',
             'inbox' => 'Inbox',
             'change' => 'Change…',
+            // Sökningen i platsvalet på Tasks (ADR-0074 § Tillägg 2026-12-10,
+            // punkt 3): raden som säger att sökningen inte gav någon träff.
+            'no_match' => 'No item matches.',
         ],
 
         // The section headings. The key is the group's name, the same words
