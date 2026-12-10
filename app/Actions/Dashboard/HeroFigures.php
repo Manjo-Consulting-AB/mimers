@@ -52,9 +52,9 @@ final class HeroFigures
      * containerlista två gånger. De andra sidorna har ingen sammanfattning och
      * låter actionen hämta den.
      *
-     * @param  array{stats: array{containers: int, tasks: int, overdue: int}, groups: list<array<string, mixed>>}|null  $summaries
+     * @param  array{stats: array{containers: int, tasks: int, overdue: int, inbox: int, next: int}, groups: list<array<string, mixed>>}|null  $summaries
      * @return array{
-     *     stats: array{containers: int, tasks: int, overdue: int},
+     *     stats: array{containers: int, tasks: int, overdue: int, inbox: int, next: int},
      *     costs: array{totals: list<array{currency: string, amount: int, count: int}>}
      * }
      */

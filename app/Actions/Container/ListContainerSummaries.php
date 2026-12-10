@@ -7,6 +7,7 @@ use App\Actions\Schedule\ListTodo;
 use App\Http\Resources\ContainerResource;
 use App\Models\Container;
 use App\Models\Item;
+use App\Models\ScheduleOccurrence;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -39,13 +40,20 @@ use Illuminate\Support\Collection;
  * (se TodoEntryResource), så både kortets tal och brickans underrad räknas ur
  * ett och samma svar.
  *
+ * **Undantaget är brickans två nya tal (M146 · issue 2286).** `inbox` och
+ * `next` kan inte läsas ur `$todo`, för de räknar listor som `$todo` med
+ * `onlyCurrent: true` med flit inte bär. De ställs därför som två `COUNT`
+ * genom App\Actions\Schedule\ListTodo::countList() — samma metod som
+ * `gtdCounts()` använder för *Inbox* — och aldrig som de fem frågorna i
+ * `gtdCounts()`. `overdue` kommer fortfarande ur `$todo`.
+ *
  * **Frågekostnaden är konstant oberoende av antalet containrar** (issue 70
  * § Beslut 2). Containrarna är EN fråga, omfånget värms i ETT anrop genom
  * `ResolveItemScope::forContainers()` — som memoiserar per `{user, container}`
  * och därför aldrig kostar en upplösning per kort — och itemtalen är EN
- * grupperad fråga. Uppgiftstalen kostar noll, för de kommer ur ett svar som
- * redan är hämtat. Ingen egen vandring över itemgrafer byggs: omfånget löses
- * upp av App\Actions\Access\ResolveItemScope och ingen annanstans.
+ * grupperad fråga. De två nya talen är två fasta `COUNT`, oavsett antalet
+ * kort. Ingen egen vandring över itemgrafer byggs: omfånget löses upp av
+ * App\Actions\Access\ResolveItemScope och ingen annanstans.
  *
  * **Grupperingen är ADR-0036:s regel.** En art med minst två containrar får en
  * egen rubrik med artens namn — skrivet ORDAGRANT, för fältet är fritt och har
@@ -64,7 +72,10 @@ use Illuminate\Support\Collection;
  */
 class ListContainerSummaries
 {
-    public function __construct(private readonly ResolveItemScope $resolveItemScope) {}
+    public function __construct(
+        private readonly ResolveItemScope $resolveItemScope,
+        private readonly ListTodo $listTodo,
+    ) {}
 
     /**
      * @param  array{
@@ -73,7 +84,7 @@ class ListContainerSummaries
      *     hasContainers: bool
      * }  $todo  App\Actions\Schedule\ListTodo::handle()s svar, orört
      * @return array{
-     *     stats: array{containers: int, tasks: int, overdue: int},
+     *     stats: array{containers: int, tasks: int, overdue: int, inbox: int, next: int},
      *     groups: list<array{
      *         kind: string|null,
      *         containers: list<array{
@@ -154,6 +165,14 @@ class ListContainerSummaries
                 // Underraden. Grupperingen sker på serverns datum, i ListTodo
                 // — den här filen jämför inget datum själv.
                 'overdue' => count($todo['groups'][ListTodo::GROUP_OVERDUE]),
+                // Brickans underrad (M146 · issue 2286): det användaren har att
+                // bearbeta i inboxen respektive i *Next*, i samma form som
+                // panelens tal. Två `COUNT` genom ListTodo::countList() — aldrig
+                // de fem frågorna i gtdCounts() — och utan växeln, av samma
+                // skäl som `tasks` ovan (ADR-0052 § Uppföljning 2026-12-10
+                // § 6). Inboxen går före *Next* i vyn.
+                'inbox' => $this->listTodo->countList($user, ListTodo::LIST_INBOX),
+                'next' => $this->listTodo->countList($user, ScheduleOccurrence::GTD_NEXT),
             ],
             'groups' => $this->group($containers, $itemCounts, $todoCounts, $locked),
         ];

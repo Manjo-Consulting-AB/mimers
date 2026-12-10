@@ -46,7 +46,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  * ([[ADR-0050 Desktopdesignen]] § 2–3), men de försvann då så fort
  * användaren lämnade översikten — sedan 2026-10-17 ritas de i båda
  * formerna. Talen kommer ur den delade
- * proppen `containerCounts` — `{ items, todos }`, byggd i
+ * proppen `containerCounts` — `{ items, todos, next }`, byggd i
  * App\Http\Middleware\HandleInertiaRequests::containerCounts() (issue 679) —
  * och hjälten läser den själv ur `page.props`. Hjälten frågar alltså ingenting
  * själv om siffrorna: en räkning här hade varit en andra väg till samma tal,
@@ -118,6 +118,24 @@ const props = defineProps({
 const page = usePage();
 
 const counts = computed(() => page.props.containerCounts ?? null);
+
+/*
+ * Uppgiftsbrickans länk (M146 · issue 2286). När talet är 0 och underraden
+ * ritas leder brickan dit raden räknar — containerns *Next* — och annars dit
+ * den alltid lett. `counts` är aldrig null i länken, som bara ritas när
+ * proppen finns.
+ */
+const tasksHref = computed(() => {
+    if ((counts.value?.todos ?? 0) > 0) {
+        return `/containers/${props.container.ulid}/tasks`;
+    }
+
+    if ((counts.value?.next ?? 0) > 0) {
+        return `/containers/${props.container.ulid}/tasks?list=next`;
+    }
+
+    return `/containers/${props.container.ulid}/tasks`;
+});
 
 /*
  * Månadens totaler för containern, ur samma delade props. `null` utanför en
@@ -214,7 +232,7 @@ const { t } = useTranslations();
 
             <Link
                 v-if="counts"
-                :href="`/containers/${container.ulid}/tasks`"
+                :href="tasksHref"
                 class="rounded-card outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
                 <UiStat
@@ -223,7 +241,21 @@ const { t } = useTranslations();
                     :label="t('container.overview.todos')"
                     icon="task"
                     tone="on-image"
-                />
+                >
+                    <!--
+                        Hjältens enda underrad (M146 · issue 2286): containerns
+                        *Next* när den har något, annars ingen rad alls — ingen
+                        tom och ingen med noll. Ingen ikon och ingen
+                        varningsfärg; tonen är glasets, som *Files* / *Text* i
+                        `HeroStorage` (ADR-0052 § Uppföljning 2026-12-10 § 7).
+                    -->
+                    <p
+                        v-if="counts.next > 0"
+                        class="mt-1 text-meta text-ink-on-accent"
+                    >
+                        {{ t('container.overview.next', { count: counts.next }) }}
+                    </p>
+                </UiStat>
             </Link>
 
             <!--

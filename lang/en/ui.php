@@ -3603,6 +3603,10 @@ return [
             // what exists — since issue 697 the count is overdue plus today.
             // The red *Overdue: :count* sub-line is unchanged.
             'todos' => 'Tasks due',
+            // M146 · issue 2286: the hero's single sub-line when the tile is
+            // not zero — the container's *Next*. Not pluralised (issue 52,
+            // decision 4).
+            'next' => ':count next',
 
             /*
              * Panelerna på översikten, se issue 172 · [[ADR-0050
@@ -6459,6 +6463,12 @@ return [
             // (issue 697). The sub-line stays *Overdue: :count*.
             'tasks' => 'Tasks due',
             'overdue' => 'Overdue: :count',
+            // M146 · issue 2286: the tile's single sub-line when nothing is
+            // overdue. Not pluralised — the count is a number and the line is
+            // one line (issue 52, decision 4). The order is the view's:
+            // overdue, then inbox, then next.
+            'inbox' => ':count in inbox',
+            'next' => ':count next',
         ],
 
         // The donut's centre label, see issue 125. The month is the server's

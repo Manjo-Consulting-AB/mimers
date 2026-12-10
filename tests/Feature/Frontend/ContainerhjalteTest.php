@@ -268,12 +268,16 @@ it('länkar itembrickan till itemlistan och uppgiftsbrickan till uppgiftsfliken'
     $hjalte = hjalteHjalten();
 
     expect($hjalte)->toContain('`/containers/${container.ulid}/items`')
-        ->and($hjalte)->toContain('`/containers/${container.ulid}/tasks`');
+        // Sedan M146 (issue 2286) är uppgiftsbrickans adress räknad i skriptet:
+        // `/tasks` när talet är större än 0, annars `?list=next`.
+        ->and($hjalte)->toContain('`/containers/${props.container.ulid}/tasks`');
 
     // Varje bricka omsluts av sin egen `<Link>`, och länken bär fokusringen —
-    // samma klassrad som DashboardStats.vue.
+    // samma klassrad som DashboardStats.vue. Uppgiftsbrickan är inte längre
+    // självstängd sedan M146 (issue 2286): den bär en underrad i sloten, så
+    // taggen matchas med eller utan `/` före `>`.
     preg_match_all(
-        '#<Link\b([^>]*)>\s*<UiStat\b([^>]*)/>#s',
+        '#<Link\b([^>]*)>\s*<UiStat\b([^>]*?)/?>#s',
         $hjalte,
         $träffar,
         PREG_SET_ORDER,

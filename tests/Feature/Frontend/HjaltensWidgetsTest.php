@@ -264,9 +264,9 @@ it('har en standardslot under etiketten och ingen ny propp', function () {
 it('ritar Overdue inuti uppgiftsbrickan och inuti länken till /tasks', function () {
     $brickorna = hjaltwidgetKod('components/DashboardStats.vue');
 
-    preg_match('#<Link\s+href="/tasks"[^>]*>\s*<UiStat\b[^>]*>(.*?)</UiStat>\s*</Link>#s', $brickorna, $träff);
+    preg_match('#<Link\s+:href="tasksHref"[^>]*>\s*<UiStat\b[^>]*>(.*?)</UiStat>\s*</Link>#s', $brickorna, $träff);
 
-    expect($träff)->toHaveCount(2, 'uppgiftsbrickan är ingen <Link> till /tasks med en <UiStat> i');
+    expect($träff)->toHaveCount(2, 'uppgiftsbrickan är ingen <Link> med en <UiStat> i');
 
     $inuti = $träff[1];
 
@@ -399,12 +399,15 @@ it('ger containerns hjälte samma höjdregel med oförändrad ordning och länka
         ->and($uppgifter)->toBeLessThan($kostnader)
         ->and($kostnader)->toBeLessThan($lagring);
 
-    // Länkarna är oförändrade.
+    // Länkarna är oförändrade — adressen räknas i skriptet sedan M146
+    // (issue 2286), men pekar fortfarande på samma flik.
     expect($hjalten)->toContain('`/containers/${container.ulid}/items`')
-        ->and($hjalten)->toContain('`/containers/${container.ulid}/tasks`');
+        ->and($hjalten)->toContain('`/containers/${props.container.ulid}/tasks`');
 
-    // *Open tasks* har ingen underrad.
-    expect($hjalten)->not->toContain('overdue');
+    // *Open tasks* har ingen *Overdue*-rad; den enda underraden är *Next*
+    // (M146 · issue 2286).
+    expect($hjalten)->not->toContain('overdue')
+        ->and($hjalten)->toContain('v-if="counts.next > 0"');
 });
 
 // --- skelettet -------------------------------------------------------------
