@@ -54,6 +54,18 @@ function flikradKod(): string
 }
 
 /**
+ * Regeln för den aktiva fliken, med kommentarer borta.
+ *
+ * Sedan M142 · issue #2243 · [[ADR-0050 Desktopdesignen]] § Uppföljning
+ * 2026-12-09 bor regeln i `activeTab.js` och läses av både `UiTabs.vue` och
+ * hjältens meny. Proven som läser regeln läser därför den filen.
+ */
+function flikradRegel(): string
+{
+    return flikradUtanKommentarer(File::get(resource_path('js/components/activeTab.js')));
+}
+
+/**
  * `<script setup>`-blocket, med kommentarer borta.
  */
 function flikradScript(string $kod): string
@@ -310,10 +322,10 @@ it('har den aktiva fliken i adressen och inte i komponentens tillstånd', functi
     }
 
     // Positivt prov, och det som håller regeln levande: adressen läses i en
-    // `computed` och jämförs med flikarnas egna adresser. Utan den är
-    // `page.url` bara ett namn som nämns i förbigående.
+    // `computed` och jämförs med flikarnas egna adresser. Sedan issue 2243
+    // bor jämförelsen i `activeTab.js`, som `UiTabs` anropar ur sin `computed`.
     expect($script)->toMatch('/computed\(.*?page\.url/s', 'adressen jämförs aldrig med flikarna');
-    expect($script)->toMatch('/tab\.href/', 'flikarnas adresser jämförs aldrig med sidans');
+    expect(flikradRegel())->toMatch('/tab\.href/', 'flikarnas adresser jämförs aldrig med sidans');
 });
 
 /*
@@ -555,16 +567,15 @@ it('dokumentfliken finns i containerns flikrad på sin plats', function () {
  * `href` har samma värde i adressen. Bland de matchande vinner flest matchade
  * parametrar, sedan längst sökväg, sedan den första i listan.
  *
- * Källkodsprov som de andra i filen: regeln bor i en `computed` i komponenten,
- * och ingen rutt renderar flikraden ännu — containerns rad är issue 101 och
- * itemets 102. Det som går att pröva är därför att de två villkoren och
- * rangordningen FINNS i källkoden, och att den gamla regeln inte gör det.
+ * Källkodsprov som de andra i filen: regeln bor sedan issue 2243 i
+ * `activeTab.js` och anropas av både `UiTabs` och hjältens meny. Det som går
+ * att pröva är att de två villkoren och rangordningen FINNS i källkoden, och
+ * att den gamla regeln inte gör det.
  */
 it('håller fliken aktiv när adressen bär både flikens parameter och en främmande', function () {
-    $kod = flikradKod();
-    $script = flikradScript($kod);
+    $script = flikradRegel();
 
-    expect($script)->not->toBe('', 'UiTabs har inget <script setup>');
+    expect($script)->not->toBe('', 'activeTab.js saknas');
 
     // Båda sidorna läses LIKADANT, och det är den ena regeln: adressen och
     // flikens href delas upp i sökväg och parametrar av samma hjälpare. En
@@ -574,7 +585,7 @@ it('håller fliken aktiv när adressen bär både flikens parameter och en främ
 
     $delare = array_values(array_filter(
         $träffar[1],
-        fn (string $namn): bool => str_contains($script, "{$namn}(page.url)")
+        fn (string $namn): bool => str_contains($script, "{$namn}(url)")
             && str_contains($script, "{$namn}(tab.href)"),
     ));
 

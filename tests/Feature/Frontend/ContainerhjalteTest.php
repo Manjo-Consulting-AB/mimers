@@ -151,14 +151,16 @@ it('ritar brickorna i hjälten ur den delade proppen', function () {
         ->and($hjalte)->toMatch('#<UiStat\b[^>]*:value="counts\.todos"#s');
 
     // Brickorna ritas i båda formerna: villkoret är bara talens närvaro.
-    preg_match('#<div\b[^>]*v-if="counts"[^>]*>#s', $hjalte, $träffar);
+    // Sedan issue 2243 ritas raden också när menyen finns, så villkoret är
+    // `counts || tabs` — men brickorna frågar fortfarande bara om `counts`.
+    preg_match('#<div\b[^>]*v-if="counts[^"]*"[^>]*>#s', $hjalte, $träffar);
 
     $brickrad = $träffar[0] ?? '';
 
     expect($brickrad)->not->toBe('', 'brickorna ritas inte ur `counts`');
 
     expect($hjalte)->toMatch(
-        '#<div\b[^>]*v-if="counts"[^>]*>\s*<Link\b.*?<UiStat#s',
+        '#<div\b[^>]*v-if="counts[^"]*"[^>]*>\s*<Link\b.*?<UiStat#s',
         'brickorna står inte inuti brickraden',
     );
 
@@ -211,7 +213,7 @@ it('har toningen och talen i den låga hjälten', function () {
     $ramen = hjalteKod('components/HeroFrame.vue');
 
     expect($ramen)->toContain('bg-linear-to-r')
-        ->and($hjalte)->toContain('v-if="counts"')
+        ->and($hjalte)->toMatch('/v-if="counts[^"]*"/')
         ->and($hjalte)->not->toContain("hero === 'large'\"")
         ->and(substr_count($hjalte, '<UiStat'))
         ->toBe(2, 'hjälten ritar fler taltutor än brickraden');
@@ -686,19 +688,24 @@ it('låter var och en nå inställningssidan under md', function () {
  */
 it('länkar till sökningen med containern vald', function () {
     $hjalte = hjalteHjalten();
+    $meny = hjalteKod('components/ContainerHeroNav.vue');
 
-    expect($hjalte)->toContain('container.search_in_container')
-        ->toContain(':href="`/search?container[]=${container.ulid}`"');
+    // Sedan issue 2243 står förstoringsglaset i hjältens meny och inte i
+    // textspalten: hjälten förmedlar adressen som `search-href`, och menyen
+    // ritar länken.
+    expect($hjalte)->toContain(':search-href="`/search?container[]=${container.ulid}`"')
+        ->and($hjalte)->not->toContain("t('container.search_in_container')");
 
-    preg_match_all('#<Link\b(?:"[^"]*"|\'[^\']*\'|[^>"\'])*?>#s', $hjalte, $träffar);
+    preg_match_all('#<Link\b(?:"[^"]*"|\'[^\']*\'|[^>"\'])*?>#s', $meny, $träffar);
 
     $sok = array_values(array_filter(
         $träffar[0],
-        static fn (string $tagg): bool => str_contains($tagg, '/search?container[]='),
+        static fn (string $tagg): bool => str_contains($tagg, 'searchHref'),
     ));
 
-    expect($sok)->toHaveCount(1, 'hjälten saknar sök-länken');
-    expect($sok[0])->toContain('min-h-11');
+    expect($sok)->toHaveCount(1, 'hjältens meny saknar sök-länken');
+    expect($sok[0])->toContain('min-h-11')
+        ->and($sok[0])->toContain(":aria-label=\"t('container.search_in_container')\"");
 
     $en = require lang_path('en/ui.php');
 

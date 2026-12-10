@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import HeroFrame from './HeroFrame.vue';
 import HeroCosts from './HeroCosts.vue';
 import HeroStorage from './HeroStorage.vue';
+import ContainerHeroNav from './ContainerHeroNav.vue';
 import LinkedText from './LinkedText.vue';
 import UiStat from './UiStat.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -75,6 +76,15 @@ import { useTranslations } from '../composables/useTranslations.js';
  * kostnadsfliken. Formen `large`/`compact` rör bara hjältens höjd, så
  * summeringen ritas likadant på översikten och på de andra flikarna.
  *
+ * **Containerns meny står sist i samma rad** sedan M142 · issue #2243 ·
+ * [[ADR-0050 Desktopdesignen]] § Uppföljning 2026-12-09. Över `md:` bär
+ * hjälten containerns flikar som navigering, och flikraden under hjälten ritas
+ * då inte (se `ContainerLayout.vue`). Menyn får `tabs` från skalet, sitt namn
+ * ur containerns namn och söklänken ur containerns ULID — se
+ * `ContainerHeroNav.vue`. Raden bryter fortfarande, så menyn hamnar under
+ * brickorna när hjälten är smal. Den ritas när `counts` **eller** `tabs` finns:
+ * menyn finns även när talen inte gör det, och tvärtom.
+ *
  * **Namnet är sidans `<h1>`.** Över `md:` är hjälten sidans huvud, och
  * översikten döljer sitt eget huvud där (se resources/js/pages/Containers/
  * Overview.vue) — rubriken ska finnas på varje bredd, och den här raden är den
@@ -97,6 +107,12 @@ const props = defineProps({
     hero: { type: String, required: true },
     /* Containern, ur App\Http\Resources\ContainerResource. */
     container: { type: Object, required: true },
+    /*
+     * Containerns flikar, `{ key, label, href, icon }`, när skalet har dem.
+     * Menyn i hjälten ritas ur dem (M142 · issue #2243); förvalet `null` gör
+     * att en hjälte utan flikar ritar raden som förut.
+     */
+    tabs: { type: Array, default: null },
 });
 
 const page = usePage();
@@ -168,30 +184,22 @@ const { t } = useTranslations();
                     class="[&_a]:underline"
                 />
             </p>
-
-            <!--
-                *Search in this container* (issue 2198 · [[ADR-0121
-                Sökningens omfång och filter]] § 8): öppnar den globala
-                sökningen med den här containern vald. Länken står bland
-                hjältens länkar och bär samma 44 px träffyta som brickorna.
-            -->
-            <Link
-                :href="`/search?container[]=${container.ulid}`"
-                class="mt-3 inline-flex min-h-11 items-center font-medium underline underline-offset-2 hover:no-underline"
-            >
-                {{ t('container.search_in_container') }}
-            </Link>
         </div>
 
         <!--
-            Talen, i båda formerna, bara när den delade proppen finns. Varje taltuta är en länk — samma grepp
+            Talen, i båda formerna, bara när den delade proppen finns — sedan
+            M142 bär varje taltuta sitt eget `v-if="counts"`, för raden ritas
+            även när bara menyen finns. Varje taltuta är en länk — samma grepp
             som dashboardens brickor (issue 654): *Items* till itemlistan,
-            *Open tasks* till uppgiftsfliken. Raden sträcker alla fyra
-            widgetarna — brickorna, `HeroCosts` och `HeroStorage` — till den
-            högsta, så de är lika höga (issue #1651).
+            *Open tasks* till uppgiftsfliken. Raden sträcker alla widgetarna —
+            brickorna, `HeroCosts`, `HeroStorage` och menyen — till den högsta,
+            så de är lika höga (issue #1651). Sedan M142 ritas raden också när
+            bara menyen finns: containerns flikar hör till hjälten även utan
+            tal.
         -->
-        <div v-if="counts" class="mt-2 flex flex-wrap items-stretch gap-4">
+        <div v-if="counts || tabs" class="mt-2 flex flex-wrap items-stretch gap-4">
             <Link
+                v-if="counts"
                 :href="`/containers/${container.ulid}/items`"
                 class="rounded-card outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
@@ -205,6 +213,7 @@ const { t } = useTranslations();
             </Link>
 
             <Link
+                v-if="counts"
                 :href="`/containers/${container.ulid}/tasks`"
                 class="rounded-card outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
@@ -240,6 +249,21 @@ const { t } = useTranslations();
             <HeroStorage
                 v-if="storageQuota?.container"
                 tone="on-image"
+            />
+
+            <!--
+                Containerns meny, sist i raden och efter lagringskortet
+                (M142 · issue #2243 · [[ADR-0050 Desktopdesignen]]
+                § Uppföljning 2026-12-09). Den ritas bara när skalet skickar
+                flikar; brickorna ovan ritas fortfarande bara när `counts`
+                finns. Menyn bryts ned under brickorna eftersom raden är
+                `flex-wrap`.
+            -->
+            <ContainerHeroNav
+                v-if="tabs"
+                :tabs="tabs"
+                :label="container.name"
+                :search-href="`/search?container[]=${container.ulid}`"
             />
         </div>
     </HeroFrame>

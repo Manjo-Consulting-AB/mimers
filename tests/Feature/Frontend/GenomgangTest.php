@@ -462,6 +462,18 @@ it('skrollar ingen sida i sidled', function () {
             continue;
         }
 
+        // **Containerns meny i hjälten är det tredje namngivna undantaget**
+        // (M142 · issue #2243 · [[ADR-0050 Desktopdesignen]] § Uppföljning
+        // 2026-12-09 § 3): menyn bryts ned under brickorna när hjälten är
+        // smal, och får den inte plats på en egen rad skrollar den i sidled,
+        // som flikraden under `md:`. Den ritas bara över `md:`, där hjälten
+        // finns.
+        if ($sokvag === 'components/ContainerHeroNav.vue') {
+            expect($kod)->toMatch('/overflow-x-auto/', 'hjältens meny skrollar inte i sidled');
+
+            continue;
+        }
+
         // En sida som skrollar i sidled är det enklaste provet på att den inte
         // fungerar i en hand. Ett `<code>`-block som skrollade internt är
         // samma fel i miniatyr: det radbryts i stället (`break-all`).
