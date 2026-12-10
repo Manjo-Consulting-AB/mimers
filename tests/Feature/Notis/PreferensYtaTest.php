@@ -104,10 +104,10 @@ it('listan bär inte kanalen webhook', function () {
 
 /*
  * Issue 386 · Kanalen `in_app` i preferensytan ([[ADR-0077 Notislistan i
- * appen]] § 4): en rad per typ och kanal, `in_app` bara för de tre typer som
- * kan ha den, och förvalet påslaget.
+ * appen]] § 4): en rad per typ och kanal, `in_app` bara för de typer som kan
+ * ha den, och förvalet påslaget.
  */
-it('listan bär in_app för de tre typerna, påslagen som förval', function () {
+it('listan bär in_app för typerna med kanalen, påslagen som förval', function () {
     [, , $headers] = preferensYtaKontext();
 
     $inApp = preferensKartaInApp(getJson('/api/me/notification-preferences', $headers));
@@ -120,6 +120,9 @@ it('listan bär in_app för de tre typerna, påslagen som förval', function () 
         Notification::TYPE_RELEASE_PUBLISHED,
         // Issue 589: en betrodd kontakt begär åtkomst.
         Notification::TYPE_TRUSTED_CONTACT_REQUESTED,
+        // Issue 677 · ADR-0077 § Tillägg 2026-12-10: uppgiftsnotiserna i appen.
+        Notification::TYPE_TASK_DUE,
+        Notification::TYPE_TASK_OVERDUE,
     ]);
     foreach ($inApp as $rad) {
         expect($rad['enabled'])->toBeTrue();

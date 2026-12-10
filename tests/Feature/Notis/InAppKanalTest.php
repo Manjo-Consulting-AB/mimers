@@ -138,7 +138,7 @@ it('skriver en in_app-rad med status sent direkt, även under tysta timmar', fun
     expect($inApp->claimed_at)->toBeNull();
 });
 
-it('har in_app avslagen som förval för alla kända typer utom de tre första', function () {
+it('har in_app påslagen som förval för typerna med kanalen och avslagen för resten', function () {
     $user = User::factory()->create();
     $preferences = app(NotificationPreferences::class);
 
@@ -154,6 +154,10 @@ it('har in_app avslagen som förval för alla kända typer utom de tre första',
         Notification::TYPE_RELEASE_PUBLISHED,
         // Issue 589: en betrodd kontakt begär åtkomst, påslagen som förval.
         Notification::TYPE_TRUSTED_CONTACT_REQUESTED,
+        // Issue 677 · ADR-0077 § Tillägg 2026-12-10: uppgiftsnotiserna i
+        // appen, påslagna som förval.
+        Notification::TYPE_TASK_DUE,
+        Notification::TYPE_TASK_OVERDUE,
     ];
 
     foreach ($preferences->types() as $type) {

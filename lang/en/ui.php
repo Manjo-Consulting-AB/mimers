@@ -2460,6 +2460,17 @@ return [
             // its payload, and the two sentences say the same as the email in
             // lang/en/notiser.php: who deleted the container, and why.
             'type' => [
+                /*
+                 * Issue 677 · [[ADR-0077 Notislistan i appen]] § Tillägg
+                 * 2026-12-10: uppgiftsnotiserna i appen. Samma mening som
+                 * klockans (`inbox.task.*`), så klockan och raden säger samma
+                 * sak; datumet kommer färdigt ur datumregeln
+                 * (NotificationRow.vue, useRelativeDate.js).
+                 */
+                'task' => [
+                    'due' => ':title on :item — :date',
+                    'overdue' => ':title on :item — :date',
+                ],
                 // Issue 566, ADR-0106 § Tillägg 2026-11-30: same sentence as
                 // inbox.release.published, so the bell and the row agree.
                 'release' => ['published' => 'Mimers :version is out. See what\'s new.'],

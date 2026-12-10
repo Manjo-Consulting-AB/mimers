@@ -118,9 +118,10 @@ it('renderar Settings/Notifications med varje typ i konstanternas ordning', func
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Settings/Notifications')
-            // Åtta e-postrader och tre `in_app`-rader (issue 386; issue 412:s
-            // `versioning.skipped` är ingen mejltyp och har ingen växel).
-            ->has('preferences', 15)
+            // Tio e-postrader och sju `in_app`-rader (issue 386; issue 412:s
+            // `versioning.skipped` är ingen mejltyp och har ingen växel; issue
+            // 677 gav `task.due` och `task.overdue` kanalen).
+            ->has('preferences', 17)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all()
                 === app(NotificationPreferences::class)->types())
@@ -162,15 +163,18 @@ it('bär kolumnen In app för typerna som har kanalen och ingen växel för de a
                 Notification::TYPE_QUOTA_WARNING,
                 Notification::TYPE_RELEASE_PUBLISHED,
                 Notification::TYPE_TRUSTED_CONTACT_REQUESTED,
+                // Issue 677 · ADR-0077 § Tillägg 2026-12-10.
+                Notification::TYPE_TASK_DUE,
+                Notification::TYPE_TASK_OVERDUE,
             ])->sort()->values()->all())
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_IN_APP)
                 ->every(fn (array $rad) => $rad['enabled'] === true && $rad['is_default'] === true))
             ->where('preferences', fn ($rader) => collect($rader)
-                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 5)
+                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 7)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('type', Notification::TYPE_TASK_DUE)->pluck('channel')->all()
-                === [NotificationDelivery::CHANNEL_EMAIL])
+                === [NotificationDelivery::CHANNEL_EMAIL, NotificationDelivery::CHANNEL_IN_APP])
         );
 
     $vy = file_get_contents(resource_path('js/pages/Settings/Notifications.vue'));
@@ -631,9 +635,10 @@ it('lämnar /api-rutterna oförändrade', function () {
 
     $svar = getJson('/api/me/notification-preferences', $headers)->assertOk();
 
-    // Åtta e-postrader och tre `in_app`-rader (issue 386; issue 412:s
-    // `versioning.skipped` är ingen mejltyp och har ingen växel).
-    expect($svar->json('data'))->toHaveCount(15);
+    // Tio e-postrader och sju `in_app`-rader (issue 386; issue 412:s
+    // `versioning.skipped` är ingen mejltyp och har ingen växel; issue 677 gav
+    // `task.due` och `task.overdue` kanalen).
+    expect($svar->json('data'))->toHaveCount(17);
     expect(collect($svar->json('data'))->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all())
         ->toBe(app(NotificationPreferences::class)->types());
     expect(collect($svar->json('data'))->every(fn (array $rad) => $rad['is_default'] === true))->toBeTrue();

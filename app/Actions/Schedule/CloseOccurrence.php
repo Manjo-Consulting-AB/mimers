@@ -3,6 +3,7 @@
 namespace App\Actions\Schedule;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Notification\MarkTaskRemindersRead;
 use App\Exceptions\Api\ApiException;
 use App\Models\Account;
 use App\Models\AuditLog;
@@ -67,6 +68,7 @@ class CloseOccurrence
     public function __construct(
         private OpenNextOccurrence $openNextOccurrence,
         private RecordAuditEvent $recordAuditEvent,
+        private MarkTaskRemindersRead $markTaskRemindersRead,
     ) {}
 
     /**
@@ -163,6 +165,15 @@ class CloseOccurrence
             // (ADR-0081 § 3). Utan anteckning finns ingen betalare.
             $lockedOccurrence->billed_account_id = ($completionNote !== null && $completionNote !== '') ? $account->id : null;
             MetadataLedger::save($lockedOccurrence);
+
+            // Uppgiftsnotiserna i appen markeras som lästa för ALLA mottagare
+            // ([[ADR-0077 Notislistan i appen]] § Tillägg 2026-12-10, punkt 3):
+            // klockan ska inte påminna om något som redan är gjort. Anropet
+            // ligger efter kontrollerna och inuti transaktionen, så ett nekat
+            // försök (`occurrence.not_open`, `occurrence.blocked`) rör inga
+            // rader, och en stängning som rullas tillbaka tar markeringen med
+            // sig. Det gäller både `completed` och `skipped`.
+            $this->markTaskRemindersRead->handle($lockedOccurrence);
 
             // Raden i händelseloggen (issue 110). `completed` och `skipped` är
             // två handlingar och inte en med en flagga: skillnaden syns i

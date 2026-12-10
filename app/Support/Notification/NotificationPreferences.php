@@ -76,8 +76,10 @@ final class NotificationPreferences
      * Typerna som kan ha kanalen `in_app`, med förvalet för den
      * ([[ADR-0077 Notislistan i appen]] § 4). Den första omgången är
      * `container.deleted`, `transfer.requested` och `quota.warning`, alla
-     * påslagna. `task.due` och `task.overdue` får kanalen senare. En typ som
-     * inte står här har kanalen avslagen och visar ingen växel för den.
+     * påslagna. `task.due` och `task.overdue` fick kanalen i issue 677
+     * ([[ADR-0077 Notislistan i appen]] § Tillägg 2026-12-10), också de
+     * påslagna. En typ som inte står här har kanalen avslagen och visar
+     * ingen växel för den.
      *
      * Det här är den enda listan: inställningssidan och API:et läser den via
      * inAppTypes() och förvalet slås upp härifrån. En typ här som inte står
@@ -91,6 +93,12 @@ final class NotificationPreferences
         Notification::TYPE_QUOTA_WARNING => ['enabled' => true, 'digest' => false],
         Notification::TYPE_TRANSFER_REQUESTED => ['enabled' => true, 'digest' => false],
         Notification::TYPE_CONTAINER_DELETED => ['enabled' => true, 'digest' => false],
+        // Issue 677 · [[ADR-0077 Notislistan i appen]] § Tillägg 2026-12-10 —
+        // uppgiftsnotiserna i appen. E-postens förval är orört: den är
+        // fortfarande på och samlas i veckosammanfattningen, medan appen
+        // visar varje notis för sig.
+        Notification::TYPE_TASK_DUE => ['enabled' => true, 'digest' => false],
+        Notification::TYPE_TASK_OVERDUE => ['enabled' => true, 'digest' => false],
         // Issue 412: ägaren får veta att lagringen är full i appen. Typen
         // står INTE i EMAIL_DEFAULTS och har därför ingen växel på
         // inställningssidan — den är ingen mejltyp (se NO_EMAIL_TYPES).
