@@ -162,6 +162,21 @@ const message = computed(() => {
             : t('notifications.list.type.binder.ready', { container: payload.container });
     }
 
+    /*
+     * Issue 677 · [[ADR-0077 Notislistan i appen]] § Tillägg 2026-12-10:
+     * uppgiftsnotiserna i appen. Meningen är klockans (`inbox.task.*`) och
+     * datumet skrivs av datumregeln, som i notificationPresentation.js —
+     * `payload.date` är en DATE-sträng och `dueDate()` äger orden. Den
+     * generiska params-bagen nedanför bär inte title, item eller date.
+     */
+    if (row.type === 'task.due' || row.type === 'task.overdue') {
+        return t(`notifications.list.type.${row.type}`, {
+            title: payload.title,
+            item: payload.item,
+            date: dueDate(payload.date).text,
+        });
+    }
+
     const key = `notifications.list.type.${row.type}`;
     const text = t(key, {
         container: payload.container,

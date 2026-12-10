@@ -86,7 +86,8 @@ it('samma logiska händelse skapad sextio gånger ger en enda leverans', functio
     }
 
     expect(Notification::query()->count())->toBe(1);
-    expect(NotificationDelivery::query()->where('notification_id', $första->id)->count())->toBe(1);
+    // En leveransrad per påslagen kanal: e-post och, sedan issue 677, appen.
+    expect(NotificationDelivery::query()->where('notification_id', $första->id)->count())->toBe(2);
 });
 
 it('en andra notis med samma dedupe_key returnerar den befintliga raden', function () {
@@ -109,7 +110,8 @@ it('en andra notis med samma dedupe_key returnerar den befintliga raden', functi
 
     expect($andra->id)->toBe($första->id);
     expect(Notification::query()->count())->toBe(1);
-    expect(NotificationDelivery::query()->count())->toBe(1);
+    // E-post och `in_app` — dedupliceringen gäller kanalerna oförändrat.
+    expect(NotificationDelivery::query()->count())->toBe(2);
 });
 
 it('notiser utan dedupe_key dedupliceras inte', function () {

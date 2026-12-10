@@ -63,12 +63,17 @@ it('en preferensrad går före förvalet', function () {
 
 it('en avstängd kanal ger ingen leveransrad', function () {
     [$account, $user] = preferensKontext();
-    NotificationPreference::factory()->create([
-        'user_id' => $user->id,
-        'type' => Notification::TYPE_TASK_DUE,
-        'channel' => NotificationDelivery::CHANNEL_EMAIL,
-        'enabled' => false,
-    ]);
+
+    // Båda kanalerna avstängda: sedan issue 677 är `in_app` påslagen som
+    // förval för uppgiftspåminnelsen, så e-postraden är inte längre den enda.
+    foreach ([NotificationDelivery::CHANNEL_EMAIL, NotificationDelivery::CHANNEL_IN_APP] as $kanal) {
+        NotificationPreference::factory()->create([
+            'user_id' => $user->id,
+            'type' => Notification::TYPE_TASK_DUE,
+            'channel' => $kanal,
+            'enabled' => false,
+        ]);
+    }
 
     $notis = app(CreateNotification::class)->handle(
         type: Notification::TYPE_TASK_DUE,
@@ -76,18 +81,23 @@ it('en avstängd kanal ger ingen leveransrad', function () {
         user: $user,
     );
 
-    // Beslut 6: e-posten är avstängd och ingen annan kanal frågas här.
+    // Beslut 6: ingen kanal är påslagen, så ingen leveransrad skapas.
     expect(NotificationDelivery::query()->where('notification_id', $notis->id)->count())->toBe(0);
 });
 
 it('en notis utan leveransrad skapas ändå', function () {
     [$account, $user] = preferensKontext();
-    NotificationPreference::factory()->create([
-        'user_id' => $user->id,
-        'type' => Notification::TYPE_TASK_DUE,
-        'channel' => NotificationDelivery::CHANNEL_EMAIL,
-        'enabled' => false,
-    ]);
+
+    // Båda kanalerna avstängda — se föregående prov om varför `in_app` också
+    // måste stängas av sedan issue 677.
+    foreach ([NotificationDelivery::CHANNEL_EMAIL, NotificationDelivery::CHANNEL_IN_APP] as $kanal) {
+        NotificationPreference::factory()->create([
+            'user_id' => $user->id,
+            'type' => Notification::TYPE_TASK_DUE,
+            'channel' => $kanal,
+            'enabled' => false,
+        ]);
+    }
 
     $notis = app(CreateNotification::class)->handle(
         type: Notification::TYPE_TASK_DUE,
@@ -189,18 +199,24 @@ it('migreringen raderar preferensrader för inbjudningstypen', function () {
 /*
  * Issue 386 · Kanalen `in_app` som förval ([[ADR-0077 Notislistan i appen]] § 4).
  */
-it('in_app är påslagen som förval för de tre första typerna och avslagen för resten', function () {
+it('in_app är påslagen som förval för typerna med kanalen och avslagen för resten', function () {
     $user = User::factory()->create();
     $preferences = app(NotificationPreferences::class);
 
-    foreach ([Notification::TYPE_CONTAINER_DELETED, Notification::TYPE_TRANSFER_REQUESTED, Notification::TYPE_QUOTA_WARNING] as $typ) {
+    foreach ([
+        Notification::TYPE_CONTAINER_DELETED,
+        Notification::TYPE_TRANSFER_REQUESTED,
+        Notification::TYPE_QUOTA_WARNING,
+        // Issue 677 · ADR-0077 § Tillägg 2026-12-10: uppgiftsnotiserna i
+        // appen fick kanalen, påslagen som förval.
+        Notification::TYPE_TASK_DUE,
+        Notification::TYPE_TASK_OVERDUE,
+    ] as $typ) {
         expect($preferences->isEnabled($user, $typ, NotificationDelivery::CHANNEL_IN_APP))->toBeTrue($typ);
         expect($preferences->digest($user, $typ, NotificationDelivery::CHANNEL_IN_APP))->toBeFalse($typ);
     }
 
     foreach ([
-        Notification::TYPE_TASK_DUE,
-        Notification::TYPE_TASK_OVERDUE,
         Notification::TYPE_LOAN_DUE,
         Notification::TYPE_ACCOUNT_INACTIVE,
         'future.type',
