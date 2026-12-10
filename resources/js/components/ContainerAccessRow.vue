@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AccessLevelField from './AccessLevelField.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
+import UiIcon from './UiIcon.vue';
 import UiSelect from './UiSelect.vue';
 import { accessScopeLabel, granteeLabel } from './accessPresentation.js';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -79,6 +80,13 @@ import { useTranslations } from '../composables/useTranslations.js';
  * och ett fryst ägarkonto som får 403 på PATCH får den förklaringen i en rad
  * på sidan i stället — se `sharing.frozen` i Sharing.vue. `:disabled` här
  * betyder "ett anrop pågår", inte "du får inte".
+ *
+ * **Kortet är hopfällt från början** (issue 2268, beställd av Tony
+ * 2026-12-10). Namnknappen överst visar bara namnet — och
+ * tvåfaktorvarningen, som hör till namnet — och fäller ut resten. Läget ägs
+ * av Sharing.vue och inte av raden: `expanded` kommer in som propp, och
+ * `v-show` och inte `v-if` håller radens egna värden och fältfel vid liv
+ * genom en hopfällning.
  */
 const props = defineProps({
     containerUlid: { type: String, required: true },
@@ -91,7 +99,11 @@ const props = defineProps({
     agentLevel: { type: String, default: null },
     /* Kravet gäller och mottagaren saknar tvåfaktor (issue 450). */
     lacksTwoFactor: { type: Boolean, default: false },
+    /* Kortets utfällningsläge, ägt av Sharing.vue (issue 2268). */
+    expanded: { type: Boolean, default: false },
 });
+
+const emit = defineEmits(['update:expanded']);
 
 const { t } = useTranslations();
 
@@ -317,117 +329,142 @@ function remove() {
 
 <template>
     <li class="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
-        <!-- Namnet är radens titel och står först; omfånget under det. En
-             person med två åtkomster får två rader med samma namn, och det
-             är meningen — det är två olika omfång, inte två personer. -->
-        <div class="flex flex-col gap-1">
+        <!-- Namnet är kortets titel och radens enda synliga del när kortet är
+             hopfällt (issue 2268). En person med två åtkomster får två rader
+             med samma namn, och det är meningen — det är två olika omfång,
+             inte två personer. Tvåfaktorvarningen hör till namnet och står
+             kvar här; omfånget hör till kroppen. -->
+        <button
+            type="button"
+            :aria-expanded="expanded"
+            :aria-controls="field('body')"
+            class="flex min-h-11 w-full flex-wrap items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            @click="emit('update:expanded', ! expanded)"
+        >
+            <UiIcon
+                name="chevron-down"
+                :size="16"
+                class="h-4 w-4 shrink-0"
+                :class="expanded ? '' : '-rotate-90'"
+            />
+
             <span class="text-body font-medium text-ink">{{ granteeLabel(t, granteeNames, access) }}</span>
             <span v-if="lacksTwoFactor" class="text-meta font-medium text-warning">{{ t('sharing.two_factor.lacking') }}</span>
+        </button>
+
+        <!-- `v-show` och inte `v-if`: radens egna värden, statusraden och
+             fältfelen ska överleva en hopfällning (issue 2268). Kortet kan
+             därför inte vara ett hopfällbart detaljelement — läget ägs av
+             sidan. -->
+        <div :id="field('body')" v-show="expanded" class="flex flex-col gap-3">
             <span class="text-meta text-ink-muted">{{ accessScopeLabel(t, itemNames, access) }}</span>
-        </div>
 
-        <AccessLevelField
-            :id="field('level')"
-            :model-value="level"
-            :levels="levels"
-            :error="levelError"
-            :disabled="pending"
-            @update:model-value="saveLevel"
-        />
+            <AccessLevelField
+                :id="field('level')"
+                :model-value="level"
+                :levels="levels"
+                :error="levelError"
+                :disabled="pending"
+                @update:model-value="saveLevel"
+            />
 
-        <!--
-            Agenttaket står hopfällt (issue 439), efter nivåvalet. Ett satt
-            värde fälls ut från början: en nivå som redan gäller ska inte
-            gömmas bakom en sammanfattning.
-        -->
-        <details
-            v-if="agentAccess"
-            :open="agentOpen"
-            class="rounded-control border border-border bg-surface"
-        >
-            <summary class="flex min-h-11 cursor-pointer items-center px-3 text-body font-medium text-ink">
-                {{ t('agents.access_field.summary') }}
-            </summary>
+            <!--
+                Agenttaket står hopfällt (issue 439), efter nivåvalet. Ett satt
+                värde fälls ut från början: en nivå som redan gäller ska inte
+                gömmas bakom en sammanfattning.
+            -->
+            <details
+                v-if="agentAccess"
+                :open="agentOpen"
+                class="rounded-control border border-border bg-surface"
+            >
+                <summary class="flex min-h-11 cursor-pointer items-center px-3 text-body font-medium text-ink">
+                    {{ t('agents.access_field.summary') }}
+                </summary>
 
-            <div class="flex flex-col gap-1 border-t border-border p-3">
-                <label :for="field('agent_level')" class="text-meta font-medium text-ink">
-                    {{ t('agents.access_field.label') }}
+                <div class="flex flex-col gap-1 border-t border-border p-3">
+                    <label :for="field('agent_level')" class="text-meta font-medium text-ink">
+                        {{ t('agents.access_field.label') }}
+                    </label>
+
+                    <UiSelect
+                        :id="field('agent_level')"
+                        :model-value="agentLevel ?? ''"
+                        :disabled="pending"
+                        class="self-start"
+                        @update:model-value="saveAgentLevel"
+                    >
+                        <option value="">{{ t('agents.access_field.none') }}</option>
+                        <option v-for="level in agentLevels" :key="level" :value="level">{{ t(`sharing.level.${level}.label`) }}</option>
+                    </UiSelect>
+
+                    <p class="text-meta text-ink-muted">{{ t('agents.access_field.hint') }}</p>
+
+                    <p v-if="agentSaved" role="status" class="text-meta text-ink-subtle">{{ t('agents.access_field.saved') }}</p>
+
+                    <p v-if="agentError" role="alert" class="text-body text-danger">{{ agentError }}</p>
+                </div>
+            </details>
+
+            <div v-if="hasExpiry" class="flex flex-col gap-1">
+                <label :for="field('expires_at')" class="text-meta font-medium text-ink">
+                    {{ t('sharing.accesses.expires_at') }}
                 </label>
 
-                <UiSelect
-                    :id="field('agent_level')"
-                    :model-value="agentLevel ?? ''"
+                <input
+                    :id="field('expires_at')"
+                    v-model="expiresAt"
                     :disabled="pending"
-                    class="self-start"
-                    @update:model-value="saveAgentLevel"
+                    :aria-describedby="expiryError ? `${field('expires_at')}-error` : undefined"
+                    type="date"
+                    :min="tomorrow"
+                    class="min-h-11 self-start rounded-control border border-border bg-surface px-2 text-body text-ink disabled:opacity-50"
+                    @change="saveExpiry"
                 >
-                    <option value="">{{ t('agents.access_field.none') }}</option>
-                    <option v-for="level in agentLevels" :key="level" :value="level">{{ t(`sharing.level.${level}.label`) }}</option>
-                </UiSelect>
 
-                <p class="text-meta text-ink-muted">{{ t('agents.access_field.hint') }}</p>
+                <p class="text-meta text-ink-muted">{{ t('sharing.accesses.expires_fixed') }}</p>
 
-                <p v-if="agentSaved" role="status" class="text-meta text-ink-subtle">{{ t('agents.access_field.saved') }}</p>
-
-                <p v-if="agentError" role="alert" class="text-body text-danger">{{ agentError }}</p>
+                <p
+                    v-if="expiryError"
+                    :id="`${field('expires_at')}-error`"
+                    role="alert"
+                    class="text-body text-danger"
+                >
+                    {{ expiryError }}
+                </p>
             </div>
-        </details>
 
-        <div v-if="hasExpiry" class="flex flex-col gap-1">
-            <label :for="field('expires_at')" class="text-meta font-medium text-ink">
-                {{ t('sharing.accesses.expires_at') }}
-            </label>
-
-            <input
-                :id="field('expires_at')"
-                v-model="expiresAt"
-                :disabled="pending"
-                :aria-describedby="expiryError ? `${field('expires_at')}-error` : undefined"
-                type="date"
-                :min="tomorrow"
-                class="min-h-11 self-start rounded-control border border-border bg-surface px-2 text-body text-ink disabled:opacity-50"
-                @change="saveExpiry"
-            >
-
-            <p class="text-meta text-ink-muted">{{ t('sharing.accesses.expires_fixed') }}</p>
-
-            <p
-                v-if="expiryError"
-                :id="`${field('expires_at')}-error`"
-                role="alert"
-                class="text-body text-danger"
-            >
-                {{ expiryError }}
-            </p>
-        </div>
-
-        <!-- Statusraden: valet sparades, och här står vad som hände. Beskedet
-             bär `role="status"`; fältfelen bär `role="alert"` där de hör. -->
-        <p v-if="status" role="status" class="text-meta text-ink-subtle">
-            {{ t('sharing.accesses.updated') }}
-        </p>
-
-        <!--
-            *Remove access* står sist på raden och skild från behörighetsvalen
-            med en avdelare och luft (issue 439): borttagningen är en annan
-            sorts handling än att välja nivå, och ska inte läsas som ett val
-            bland de andra. Den röda formen och bekräftelsedialogen står kvar.
-        -->
-        <div class="mt-1 flex flex-col gap-2 border-t border-border pt-3">
-            <!-- Borttagningen gick inte igenom. Felet bär `role="alert"` och
-                 står på raden, dit blicken redan är — dialogen är stängd. -->
-            <p v-if="removeError" role="alert" class="text-body text-danger">
-                {{ removeError }}
+            <!-- Statusraden: valet sparades, och här står vad som hände.
+                 Beskedet bär `role="status"`; fältfelen bär `role="alert"`
+                 där de hör. -->
+            <p v-if="status" role="status" class="text-meta text-ink-subtle">
+                {{ t('sharing.accesses.updated') }}
             </p>
 
-            <button
-                type="button"
-                :disabled="revoking"
-                class="inline-flex min-h-11 items-center self-start rounded-control border border-danger px-3 text-body font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
-                @click="openRemove($event.currentTarget)"
-            >
-                {{ t('sharing.accesses.remove') }}
-            </button>
+            <!--
+                *Remove access* står sist på raden och skild från
+                behörighetsvalen med en avdelare och luft (issue 439):
+                borttagningen är en annan sorts handling än att välja nivå,
+                och ska inte läsas som ett val bland de andra. Den röda formen
+                och bekräftelsedialogen står kvar.
+            -->
+            <div class="mt-1 flex flex-col gap-2 border-t border-border pt-3">
+                <!-- Borttagningen gick inte igenom. Felet bär `role="alert"`
+                     och står på raden, dit blicken redan är — dialogen är
+                     stängd. -->
+                <p v-if="removeError" role="alert" class="text-body text-danger">
+                    {{ removeError }}
+                </p>
+
+                <button
+                    type="button"
+                    :disabled="revoking"
+                    class="inline-flex min-h-11 items-center self-start rounded-control border border-danger px-3 text-body font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
+                    @click="openRemove($event.currentTarget)"
+                >
+                    {{ t('sharing.accesses.remove') }}
+                </button>
+            </div>
         </div>
 
         <UiConfirmDialog
