@@ -1,6 +1,6 @@
 # ADR-0077 Notislistan i appen
 
-**Status:** Antagen 2026-11-14 · Bygger vidare på [[Notiser]] § Grundprincipen och [[ADR-0050 Desktopdesignen]] § 1 (toppraden) · [[ADR-index]]
+**Status:** Antagen 2026-11-14 · Bygger vidare på [[Notiser]] § Grundprincipen och [[ADR-0050 Desktopdesignen]] § 1 (toppraden) · Tillägg 2026-12-10: uppgiftsnotiserna i appen · [[ADR-index]]
 
 Tonys beslut 2026-11-14, efter förslaget i GitHub #1238.
 
@@ -54,3 +54,14 @@ Följer med i den delade proppen, så att klockan alltid visar rätt utan ett ex
 - [[Notiser]] beskriver kanalen, `read_at`, undantaget från tysta timmar och gallringen.
 - Bygget ligger i [[M60 Notislistan i appen]] (383–386).
 - Kön och veckosammanfattningen rör aldrig `in_app`-raderna, eftersom de redan filtrerar på `email`.
+
+## Tillägg 2026-12-10 — uppgiftsnotiserna i appen
+
+Tonys beslut 2026-12-10, [[M143 Uppgiftsnotiserna i appen]]. Fullföljer § 4, som sade att `task.due` och `task.overdue` skulle få kanalen senare.
+
+En användare som stänger av mejlen eller låter dem samlas i veckosammanfattningen ska ändå kunna se i appen att en uppgift förfaller. Raderna i listan är också vad en framtida mobilapp läser, genom `GET /api/notifications`.
+
+1. **`task.due` och `task.overdue` har kanalen `in_app`, påslagen som förval.** Varje typ får växeln *In app* under notisinställningarna, som de andra typerna med kanalen. E-postens förval ändras inte: den är fortfarande på och samlas i veckosammanfattningen. Sammanfattningen är alltså mejlet, och appen visar varje notis för sig, som § 4 tänkte sig. Kanalen följer [[Notiser]] § Vem får en uppgiftsnotis, så den som bara når itemet på `read` eller `create` får ingen rad.
+2. **Raden skrivs när notisen skapas**, som för de andra typerna i kanalen (§ 1). Tysta timmar gäller inte (§ 6). Den leder till uppgiftens item, med samma uppslag som i dag.
+3. **En stängd uppgift markerar sina rader som lästa.** När en förekomst bockas av eller hoppas över får alla olästa `in_app`-rader för förekomstens `task.due` och `task.overdue` ett `read_at`, för varje mottagare och inte bara den som stängde. Klockan ska inte påminna om något som redan är gjort. Raderna står kvar i listan och gallras efter 90 dagar som andra (§ 5). En återöppnad förekomst gör dem inte olästa igen. Mejlen och veckosammanfattningen påverkas inte.
+4. **Pushnotiser till en mobilapp är en senare kanal.** Den blir en adapter bredvid `email` och `in_app` med egna rader i `notification_delivery` och ett eget beslut. Det här tillägget lägger bara till typerna i den lista som redan finns.
