@@ -77,7 +77,7 @@ const isActive = (tab) => tab.key === activeKey.value;
                     :href="tab.href"
                     :prefetch="['mount', 'hover']"
                     :aria-current="isActive(tab) ? 'page' : null"
-                    class="flex min-h-11 min-w-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-meta font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    class="flex h-full min-h-11 min-w-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-meta font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
                     :class="
                         isActive(tab)
                             ? 'bg-surface text-accent'
@@ -98,7 +98,7 @@ const isActive = (tab) => tab.key === activeKey.value;
             <li>
                 <Link
                     :href="searchHref"
-                    class="flex min-h-11 min-w-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-meta font-medium text-ink-on-accent outline-none hover:bg-ink-on-accent/10 focus-visible:ring-2 focus-visible:ring-focus"
+                    class="flex h-full min-h-11 min-w-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-meta font-medium text-ink-on-accent outline-none hover:bg-ink-on-accent/10 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
                     :aria-label="t('container.search_in_container')"
                     :title="t('container.search_in_container')"
                 >
