@@ -9,9 +9,10 @@
  * marginal. Nu delas den i två skarvar som körs som varsin Composer-process:
  * den långsammaste tog 149 s, alltså 151 s marginal.
  *
- * Filen låser två saker: att tidsgränsen inte stängs av eller höjs, och att
- * sviten fortfarande är delad. Utan delningen går marginalen förlorad tyst,
- * eftersom Composer först dödar processen när sviten redan vuxit.
+ * Filen låser tre saker: att tidsgränsen är exakt 900 s, att den inte stängs
+ * av, och att sviten fortfarande är delad. 300 s räckte inte under last på
+ * agentmaskinen: en grön svit dödades och kön läste det som rött
+ * (ADR-0107 § Riktning 6). Gränsen är ändlig så att en hängd process dödas.
  *
  * Läser composer.json som JSON, samma grepp som PhpversionTest.
  */
@@ -47,8 +48,8 @@ it('stänger inte av Composer:s tidsgräns i testskriptet', function () {
         ->not->toContain('Composer\\Config::disableProcessTimeout');
 });
 
-// vakt: standardvärdet gäller redan på basen — provet hindrar att det höjs i smyg.
-it('behåller Composer:s standardtidsgräns', function () {
+// ADR-0107 § Riktning 6: ändlig, men med marginal för en belastad agentmaskin.
+it('sätter Composer:s tidsgräns till exakt 900 sekunder', function () {
     /** @var array{config?: array{process-timeout?: int}} $komposer */
     $komposer = json_decode(
         file_get_contents(dirname(__DIR__, 3).'/composer.json'),
@@ -57,5 +58,5 @@ it('behåller Composer:s standardtidsgräns', function () {
         JSON_THROW_ON_ERROR,
     );
 
-    expect($komposer['config']['process-timeout'] ?? 300)->toBe(300);
+    expect($komposer['config']['process-timeout'] ?? null)->toBe(900);
 });
