@@ -599,7 +599,10 @@ function toggleProgress() {
                      använda. Listväljaren ritas inte för en rad i inboxen
                      (ADR-0054 § 5): den har ingen lista än, och servern nekar
                      bytet med `occurrence.in_inbox`. Växeln står kvar — att
-                     påbörja en obearbetad uppgift är tillåtet. -->
+                     påbörja en obearbetad uppgift är tillåtet. **Växelns text
+                     säger vad ett tryck gör** (issue 2281): av bär den *Mark
+                     in progress* och på *In progress*, så den vita knappen
+                     läses som en handling och inte som en status. -->
                 <template v-if="! isDone && entry.can.update">
                     <select
                         v-if="! inInbox"
@@ -623,7 +626,7 @@ function toggleProgress() {
                         :class="inProgress ? 'border-accent bg-accent-soft text-accent' : 'border-border text-ink-muted'"
                         @click="toggleProgress"
                     >
-                        {{ t('todo.in_progress') }}
+                        {{ inProgress ? t('todo.in_progress') : t('todo.mark_in_progress') }}
                     </button>
                 </template>
 
