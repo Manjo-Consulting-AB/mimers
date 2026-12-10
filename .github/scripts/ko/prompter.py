@@ -51,17 +51,38 @@ GRANSKNINGSSCHEMA = {
         "utlatande": {"type": "string", "description": "Vad du granskade och varför du kom fram till utfallet."},
         "fynd": {"type": "array", "items": {"type": "string"},
                  "description": "Konkreta fynd implementeraren kan åtgärda utan att fråga."},
+        "iakttagelser": {"type": "array", "items": {"type": "string"},
+                         "description": "Det du noterat som inte är fynd. Påverkar inte utfallet. Får vara tom."},
         "fragor": {"type": "array", "items": {
             "type": "object",
             "properties": {"fraga": {"type": "string"}, "svar": {"type": "string"},
                            "kraver_arkitekt": {"type": "boolean"}},
             "required": ["fraga", "svar", "kraver_arkitekt"]}},
     },
-    "required": ["utfall", "utlatande", "fynd", "fragor"],
+    "required": ["utfall", "utlatande", "fynd", "iakttagelser", "fragor"],
 }
 
 
-def granska(issue_kropp, diff, pr_kropp, arkitektsvar):
+_OMGRANSKNINGSREGEL = """
+
+=== DETTA ÄR EN OMGRANSKNING ===
+PR:en har granskats förut. Pröva om de förra fynden är åtgärdade och om ändringen sedan
+förra granskningen bär något nytt fel. Hela diffen står med för sammanhangets skull.
+Ett fynd får ge `omtag` bara om (a) ett förra fynd inte är åtgärdat, eller (b) felet ligger
+i en rad som ändrats sedan förra granskningen. Andra nya iakttagelser skriver du i
+`iakttagelser`. De påverkar inte utfallet. Ett säkerhetsfel eller risk för dataförlust i
+oförändrad kod ger `eskalera`, inte `omtag`."""
+
+
+def granska(issue_kropp, diff, pr_kropp, arkitektsvar, forra_fynd="", delta=None):
+    """`delta` är diffen sedan förra granskningen; är den None granskas allt."""
+    forra, regel = "", ""
+    if delta is not None:
+        forra = ("\n\n=== FÖRRA GRANSKNINGENS FYND ===\n"
+                 f"{forra_fynd or '(förra granskningen lämnade inga fynd)'}"
+                 "\n\n=== ÄNDRAT SEDAN FÖRRA GRANSKNINGEN ===\n"
+                 f"{delta or '(inga ändrade rader)'}")
+        regel = _OMGRANSKNINGSREGEL
     tidigare = f"\n\n=== ARKITEKTENS SVAR I TRÅDEN ===\n{arkitektsvar}" if arkitektsvar else ""
     las = omfangsruta.avsnitt(issue_kropp, "Läs").strip() or "(issuen har ingen läslista)"
     return f"""Granska PR:en nedan mot issuen, som är kontraktet. Lita inte på PR-beskrivningens
@@ -77,7 +98,7 @@ redogörelse för vad koden gör - läs diffen. Ändra inga filer.
 {pr_kropp}
 
 === DIFFEN ===
-{diff}{tidigare}
+{diff}{forra}{tidigare}
 
 === SÅ HÄR GRANSKAR DU ===
 0. Öppna och läs varje dokument i läslistan innan du bedömer något. Du står i repot: en
@@ -96,12 +117,14 @@ redogörelse för vad koden gör - läs diffen. Ändra inga filer.
    eller läslistan, och alltid när implementeraren ber om undantag från omfångsrutan. Två
    sorters filer är inte en undantagsbegäran: ett befintligt prov som namnger en fil i
    'In scope', och i läget `spårad` en fil deklarerad under 'Utanför rutan:'.
+6. Det du noterar som inte är ett fynd, till exempel något som issuens egna föreskrifter ger
+   upphov till, skriver du i `iakttagelser` (tom lista om inget). De påverkar inte utfallet.
 
 Utfall:
 - `godkänd`: inga fynd kvar.
 - `omtag`: fynd som implementeraren kan åtgärda i koden. Lista dem i `fynd`.
 - `eskalera`: något kräver ett arkitekturbeslut som varken issuen eller läslistan ger.
-- `issue-fel`: issuen säger emot sig själv eller går inte att genomföra som skriven."""
+- `issue-fel`: issuen säger emot sig själv eller går inte att genomföra som skriven.{regel}"""
 
 
 ARKITEKTSCHEMA = {

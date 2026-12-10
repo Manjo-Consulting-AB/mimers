@@ -19,7 +19,8 @@ MAX_FYND = 20000
 def nytt(byggare):
     return {"byggare": byggare, "varv": 0, "varv_tak": len(modellkedja(byggare)),
             "granskad_sha": "", "utfall": "", "fynd": "", "fynd_kalla": "", "arkitekt_fragad": False,
-            "fragor_till_arkitekt": "", "omkord_sha": "", "omfang_fragad_sha": ""}
+            "fragor_till_arkitekt": "", "omkord_sha": "", "omfang_fragad_sha": "",
+            "forra_granskning_sha": "", "forra_fynd": ""}
 
 
 def tolka(kommentarer):
@@ -40,7 +41,8 @@ def las(pr_nummer):
 
 def text(t):
     """Kommentarens kropp: markören med JSON först, sedan en läsbar rad."""
-    t = {**t, "fynd": (t.get("fynd") or "")[-MAX_FYND:]}
+    t = {**t, "fynd": (t.get("fynd") or "")[-MAX_FYND:],
+         "forra_fynd": (t.get("forra_fynd") or "")[-MAX_FYND:]}
     rad = (f"Granskad: `{(t['granskad_sha'] or '-')[:8]}` ({t['utfall'] or 'inte än'}) · "
            f"åtgärdsvarv {t['varv']}/{t['varv_tak']} · "
            f"arkitekten {'frågad' if t['arkitekt_fragad'] else 'inte frågad'}"
