@@ -193,7 +193,9 @@ it('ritar hjältens meny efter lagringskortet i samma rad', function () {
 it('skickar flikarna, ikonerna och den dolda flikraden till hjälten', function () {
     $skal = containermenyKod('layouts/ContainerLayout.vue');
 
-    expect($skal)->toContain(':tabs="tabs"')
+    $hjalte = containermenyTaggar($skal, 'ContainerHero')[0] ?? '';
+
+    expect($hjalte)->toContain(':tabs="tabs"')
         ->and($skal)->toContain('icon: TAB_ICONS[tab.key]');
 
     foreach ([
