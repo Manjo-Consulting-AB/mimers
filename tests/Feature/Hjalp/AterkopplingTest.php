@@ -413,6 +413,12 @@ it('sparar valen direkt och kommentaren med Save', function () {
 
     expect($kod)->not->toMatch('/v-model="comment"[^>]*@(change|input|blur)/');
 
+    // Issue #2305: ett lyckat Save kvitteras med Saved, och knappen väntar
+    // medan anropet pågår.
+    expect($kod)->toContain("t('help.feedback.saved')")
+        ->toContain('role="status"')
+        ->toContain(':pending="savingComment"');
+
     // Textfältet ritas bara för en inloggad; gästen får länken i stället.
     expect($kod)->toContain('v-if="loggedIn"')
         ->toContain('usePage().props.auth?.user')
@@ -438,7 +444,7 @@ it('ritas före Previous och Next på artikelsidan', function () {
  */
 it('har de nya nycklarna under help.feedback i ui.php', function () {
     foreach ([
-        'question', 'yes', 'no', 'thanks', 'comment_label', 'save', 'privacy',
+        'question', 'yes', 'no', 'thanks', 'comment_label', 'save', 'saved', 'privacy',
         'login_to_comment',
         'reasons.unclear', 'reasons.incomplete', 'reasons.outdated',
         'reasons.incorrect', 'reasons.missing',
@@ -451,6 +457,7 @@ it('har de nya nycklarna under help.feedback i ui.php', function () {
 
     // Orden ur issuen, ordagrant.
     expect(Lang::get('ui.help.feedback.question', [], 'en'))->toBe('Was this helpful?')
+        ->and(Lang::get('ui.help.feedback.saved', [], 'en'))->toBe('Saved')
         ->and(Lang::get('ui.help.feedback.reasons.unclear', [], 'en'))->toBe('Hard to understand')
         ->and(Lang::get('ui.help.feedback.reasons.incomplete', [], 'en'))->toBe('Something is missing')
         ->and(Lang::get('ui.help.feedback.reasons.outdated', [], 'en'))->toBe("It's out of date")

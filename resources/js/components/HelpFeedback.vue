@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import UiButton from './UiButton.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -12,7 +12,9 @@ import { useTranslations } from '../composables/useTranslations.js';
  * klickas, och orsaken sparas när den väljs. Kommentaren sparas bara när
  * *Save* trycks (Tonys regel: val sparas direkt, text med Save). Valt svar
  * visas som valt och kan ändras — ett nytt Ja eller Nej uppdaterar samma rad,
- * eftersom servern känner igen artikeln i sessionen.
+ * eftersom servern känner igen artikeln i sessionen. Efter ett lyckat *Save*
+ * står *Saved* bredvid knappen tills texten ändras eller svaret byts (issue
+ * #2305) — utan den kvittensen såg knappen ut att inte göra någonting.
  *
  * **Raden får sin ULID ur svaret.** Första Ja/Nej ger `201` med radens
  * `ulid`; det är den orsaken och kommentaren sedan `PATCH`ar. Ett andra
@@ -59,6 +61,13 @@ const comment = ref('');
 const ulid = ref(null);
 const error = ref(null);
 const savingComment = ref(false);
+/* Sant efter ett lyckat Save, tills texten ändras eller svaret byts. */
+const commentSaved = ref(false);
+
+/* En ändrad text är inte sparad längre — kvittensen går, utan lyssnare på fältet. */
+watch(comment, () => {
+    commentSaved.value = false;
+});
 
 const commentId = `help-feedback-comment-${props.articleId}`;
 
@@ -129,6 +138,7 @@ async function chooseHelpful(value) {
     };
 
     helpful.value = value;
+    commentSaved.value = false;
 
     if (value) {
         reason.value = null;
@@ -176,7 +186,9 @@ async function saveComment() {
     savingComment.value = true;
 
     try {
-        await send(`/help/feedback/${ulid.value}`, 'PATCH', { comment: comment.value });
+        const data = await send(`/help/feedback/${ulid.value}`, 'PATCH', { comment: comment.value });
+
+        commentSaved.value = data !== null;
     } finally {
         savingComment.value = false;
     }
@@ -247,14 +259,19 @@ async function saveComment() {
 
                 <p class="mt-1 text-meta text-ink-subtle">{{ t('help.feedback.privacy') }}</p>
 
-                <UiButton
-                    type="button"
-                    class="mt-2"
-                    :disabled="savingComment"
-                    @click="saveComment"
-                >
-                    {{ t('help.feedback.save') }}
-                </UiButton>
+                <div class="mt-2 flex items-center gap-2">
+                    <UiButton
+                        type="button"
+                        :pending="savingComment"
+                        @click="saveComment"
+                    >
+                        {{ t('help.feedback.save') }}
+                    </UiButton>
+
+                    <span v-if="commentSaved" role="status" class="text-meta text-ink-muted">
+                        {{ t('help.feedback.saved') }}
+                    </span>
+                </div>
             </div>
 
             <Link

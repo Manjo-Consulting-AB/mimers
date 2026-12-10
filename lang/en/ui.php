@@ -7562,6 +7562,7 @@ return [
             ],
             'comment_label' => 'Anything we should add or fix? (optional)',
             'save' => 'Save',
+            'saved' => 'Saved',
             'privacy' => 'Your comment is stored for 90 days.',
             'login_to_comment' => 'Log in to add a comment',
             'error' => [
