@@ -159,14 +159,43 @@ it('har texten för en sökning i platsvalet utan träff', function () {
     expect(Lang::get('ui.todo.create.no_match', [], 'en'))->toBe('No item matches.');
 });
 
-it('summary visar Inbox eller itemets namn, och raderna bär aria-current', function () {
+it('summary visar To, inkorgsikonen och Inbox eller itemets namn, och raderna bär aria-current', function () {
     $kod = snabbradKod('js/components/ContainerTaskQuickCreate.vue');
 
+    $summary = substr(
+        $kod,
+        (int) strpos($kod, '<summary'),
+        (int) strpos($kod, '</summary>') - (int) strpos($kod, '<summary'),
+    );
+
+    $to = (int) strpos($summary, "t('todo.create.to')");
+    $ikon = (int) strpos($summary, 'name="inbox"');
+    $namn = (int) strpos($summary, '<span class="max-w-40 truncate">');
+
+    expect($summary)->toContain("t('todo.create.to')")
+        ->and($summary)->toContain('name="inbox"')
+        ->and($summary)->toContain("place === null ? t('todo.create.inbox') : place.name");
+
+    // Ordningen: *To*, inkorgsikonen, namnet.
+    expect($to)->toBeLessThan($ikon);
+    expect($ikon)->toBeLessThan($namn);
+
     expect($kod)->toContain('<summary')
-        ->and($kod)->toContain("place === null ? t('todo.create.inbox') : place.name")
         ->and($kod)->toContain(":aria-current=\"place === null ? 'true' : undefined\"")
         ->and($kod)->toContain(":aria-current=\"place?.ulid === option.ulid ? 'true' : undefined\"")
         ->and($kod)->toContain('name="chevron-down"');
+});
+
+it('platshållaren namnger platsen: itemet först, sedan valet, sedan Inbox', function () {
+    $kod = snabbradKod('js/components/ContainerTaskQuickCreate.vue');
+
+    expect($kod)->toContain("const placeName = computed(() => props.item?.name ?? place.value?.name ?? t('todo.create.inbox'))")
+        ->and($kod)->toContain("t('container.tasks.quick.placeholder', { place: placeName })");
+
+    expect((int) strpos($kod, 'props.item?.name'))
+        ->toBeLessThan((int) strpos($kod, 'place.value?.name'));
+
+    expect(trans('ui.todo.create.to', [], 'en'))->toBe('To');
 });
 
 it('Escape stänger panelen och fokus går till summary', function () {
@@ -214,7 +243,7 @@ it('ger snabbraden fältets ord ur katalogen', function () {
     $kod = snabbradKod('js/components/ContainerTaskQuickCreate.vue');
 
     expect($kod)->toContain("t('container.tasks.quick.label')")
-        ->and($kod)->toContain("t('container.tasks.quick.placeholder')")
+        ->and($kod)->toContain("t('container.tasks.quick.placeholder', { place: placeName })")
         ->and($kod)->toContain("t('container.tasks.quick.submit')")
         ->and($kod)->toContain(':error="form.errors.title ?? null"');
 });
@@ -258,7 +287,7 @@ it('en POST mot itemets schedules med gtd_list waiting omdirigerar till fliken',
 it('har de fyra nycklarna container.tasks.quick.*', function () {
     $texter = [
         'label' => 'New task title',
-        'placeholder' => 'Add a task…',
+        'placeholder' => 'Add a task to :place…',
         'submit' => 'Add',
         'hidden' => 'The task was added, but the current tab or filter hides it.',
     ];
@@ -266,4 +295,7 @@ it('har de fyra nycklarna container.tasks.quick.*', function () {
     foreach ($texter as $nyckel => $text) {
         expect(Lang::get("ui.container.tasks.quick.{$nyckel}", [], 'en'))->toBe($text);
     }
+
+    expect(Lang::get('ui.container.tasks.quick.placeholder', ['place' => 'Inbox'], 'en'))
+        ->toBe('Add a task to Inbox…');
 });
