@@ -6589,8 +6589,12 @@ return [
         'back_to_inbox' => 'Back to Inbox',
 
         // Växeln på raden (issue 236): statusen `in_progress`, det frivilliga
-        // mellantillståndet mellan `open` och avbockad (ADR-0052 § 1).
+        // mellantillståndet mellan `open` och avbockad (ADR-0052 § 1). Texten
+        // växlar med tillståndet (issue 2281): när växeln är av bär knappen
+        // `mark_in_progress` — vad ett tryck gör — och när den är på
+        // `in_progress`, statusen den står i.
         'in_progress' => 'In progress',
+        'mark_in_progress' => 'Mark in progress',
 
         // Radens `…`-meny (M28 · issue 784): det tillgängliga namnet på
         // menyknappen, samma ord som `inbox.page.row_menu`. Menyns enda rad är
