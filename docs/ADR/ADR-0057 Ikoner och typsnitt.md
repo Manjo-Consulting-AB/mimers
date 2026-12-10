@@ -1,6 +1,6 @@
 # ADR-0057 Ikoner och typsnitt
 
-**Status:** Antagen 2026-10-17 · Ändrar [[ADR-0042 Designsystemet]] på två punkter: typskalans `title` och antalet kärnkomponenter · Kompletterad av [[ADR-0060 Itemets ikon]]: itemets ikon väljs ur hela Lucide och ritas av `ItemIcon`, den slutna listan gäller gränssnittet · Bygger vidare på [[ADR-0050 Desktopdesignen]] · [[ADR-index]]
+**Status:** Antagen 2026-10-17 · Ändrar [[ADR-0042 Designsystemet]] på två punkter: typskalans `title` och antalet kärnkomponenter · Kompletterad av [[ADR-0060 Itemets ikon]]: itemets ikon väljs ur hela Lucide och ritas av `ItemIcon`, den slutna listan gäller gränssnittet · Bygger vidare på [[ADR-0050 Desktopdesignen]] · Tillägg 2026-12-10: mörkare glas · [[ADR-index]]
 
 ## Kontext
 
@@ -73,7 +73,7 @@ ADR-0042 sade `title` 15px **halvfet**. Det ändras till 15px **medelfet** (500)
 | Roll | Värde | Var den syns |
 |---|---|---|
 | `--shadow-card` | `0 1px 2px rgb(15 23 42 / 0.04), 0 2px 6px rgb(15 23 42 / 0.04)` | Varje `UiCard` |
-| `--color-glass` | `rgb(255 255 255 / 0.12)` | Taltutan och knapparna ovanpå hjältens bild |
+| `--color-glass` | `rgb(11 31 53 / 0.65)` | Taltutan och knapparna ovanpå hjältens bild — mörk sedan 2026-12-10, se tillägget |
 | `--color-glass-border` | `rgb(255 255 255 / 0.28)` | Kanten runt samma ytor |
 | `--color-success-soft` | `#ecfdf3` | Ikonrutan i tonen `success` |
 | `--color-warning-soft` | `#fff7ed` | Ikonrutan i tonen `warning` |
@@ -111,3 +111,14 @@ Beslutet går att ändra billigt. Växer listan förbi ett åttiotal roller och 
 **Inter från Google Fonts.** Valdes bort enligt beslut 4.
 
 **En `icon`-propp på varje kärnkomponent.** Valdes bort. Kortet och listraden skulle få en propp var och en egen uppfattning om storlek och placering. Med `UiIcon` i sloten finns uppfattningen på ett ställe.
+
+## Tillägg 2026-12-10 — mörkare glas
+
+Tonys beslut 2026-12-10, [[M144 Mörkare glas i hjälten]]. Ändrar värdet för `--color-glass` i § 6.
+
+Glaset var vitt på 12 %, och texten på det är vit. Över en ljus del av bilden blev ytan nästan vit och texten svår att läsa. Det syntes först i containerns meny i hjälten ([[ADR-0050 Desktopdesignen]] § Uppföljning 2026-12-09), som står längre ut över bilden än talen, men felet gäller varje yta på glaset.
+
+1. **`--color-glass` blir `rgb(11 31 53 / 0.65)`**, alltså `--color-shell` på 65 %. Även över en helt vit bild ger det en kontrast på minst 4,5:1 mot vit text, AA för brödtext. Över den täta delen av toningen syns ytan knappt, så där är det kanten som avgränsar den.
+2. **`--color-glass-border` står kvar**, vitt på 28 %. Den är det som skiljer ytan från en mörk bakgrund.
+3. **Tokenen byts, inte ytorna.** Varje yta som ritar `bg-glass` blir mörk på en gång: brickorna, kostnadssummeringen, lagringskortet, containerns meny, dashboardens hjälte och donuten där. Ingen komponent får en egen ton, för då hade glaset blivit två.
+4. **Ingen oskärpa bakom glaset.** `backdrop-blur` gör bilden lugnare men inte mörkare, så den hjälper inte kontrasten. Den hade också krävt en klass på varje yta.
