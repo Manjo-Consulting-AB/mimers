@@ -63,7 +63,7 @@
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
-            "npm install",
+            "npm ci",
             "npm run build"
         ],
         "dev": [
