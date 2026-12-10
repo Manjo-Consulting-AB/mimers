@@ -107,3 +107,36 @@ it('gör bara https:// och www.-adresser till länkar som öppnas i en ny flik',
     expect($html)->toContain('target="_blank"');
     expect($html)->toMatch('/rel="[^"]*noopener/');
 });
+
+/*
+ * ADR-0066 § 1 lovar att anteckningen ritas "med radbrytningarna kvar".
+ * CommonMark ritar annars en mjuk brytning som ett `\n`, som webbläsaren
+ * visar som ett mellanslag. Ett Enter ska bli en ny rad — ett nytt stycke
+ * ska fortfarande bli ett nytt stycke, och en hård brytning ska inte bli två.
+ */
+it('ritar en enkel radbrytning som en ny rad i samma stycke', function () {
+    $html = (new RenderItemNotes)->handle("rad ett\nrad två");
+
+    expect($html)->toContain("<p>rad ett<br />\nrad två</p>");
+});
+
+it('låter ett nytt stycke bli två stycken utan radbrytning', function () {
+    $html = (new RenderItemNotes)->handle("a\n\nb");
+
+    expect($html)->toContain('<p>a</p>');
+    expect($html)->toContain('<p>b</p>');
+    expect($html)->not->toContain('<br />');
+});
+
+it('ritar en enkel radbrytning som en ny rad också i pärmen', function () {
+    $html = (new RenderItemNotes)->handleForExport("rad ett\nrad två");
+
+    expect($html)->toContain('rad ett<br />');
+    expect($html)->toContain('rad två');
+});
+
+it('låter en hård brytning bli en enda radbrytning', function () {
+    $html = (new RenderItemNotes)->handle("rad ett  \nrad två");
+
+    expect(substr_count((string) $html, '<br />'))->toBe(1);
+});

@@ -28,6 +28,10 @@ use League\CommonMark\Renderer\NodeRendererInterface;
  * **Osäkra länkar blir inga länkar.** `allow_unsafe_links: false` gör att en
  * `javascript:`-adress renderas som text och aldrig som `href`.
  *
+ * **En enkel radbrytning blir `<br />`.** `renderer: soft_break` gör att ett
+ * Enter i texten ritas som en ny rad och inte som ett mellanslag, enligt
+ * [[ADR-0066 Itemets anteckning]] § 1.
+ *
  * **Externa länkar öppnas i en ny flik** med `rel="noopener noreferrer
  * nofollow"`, så att en anteckning inte kan använda sidan som mellanhand.
  *
@@ -74,6 +78,9 @@ class RenderItemNotes
         $converter = new GithubFlavoredMarkdownConverter([
             'html_input' => 'escape',
             'allow_unsafe_links' => false,
+            'renderer' => [
+                'soft_break' => "<br />\n",
+            ],
             'external_link' => [
                 'internal_hosts' => [],
                 'open_in_new_window' => true,
