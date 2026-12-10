@@ -637,7 +637,7 @@ class BinderBuilder
                     // [[ADR-0120 Länkar mellan items i fler fält]] § 5).
                     'description' => ItemLinkText::plain($c->description),
                     'supplier' => $c->counterparty,
-                    'quantity' => $c->quantity === null ? null : $format['number']((string) $c->quantity),
+                    'quantity' => $c->quantity === null ? null : $format['number']((string) $c->quantity, true),
                     'amount' => $format['amount']((int) $c->amount, $c->currency),
                     // Bilagornas filnamn skrivs under raden, som text — inte
                     // som länkar (ADR-0109 § Riktning 11).

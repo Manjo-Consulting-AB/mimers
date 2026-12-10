@@ -498,6 +498,42 @@ it('en transaktion med quantity 10.5 visar antalet 10,5 för sv-SE', function ()
         ->and(view('export.binder.item', $data)->render())->toContain('10,5');
 });
 
+it('en transaktion med quantity 1500.5 grupperas som i webben', function (?string $locale, string $förväntat) {
+    [$account, $user, $container] = pdfFormatKontext($locale);
+
+    $item = pdfFormatItem($container, $account, $user);
+
+    ItemTransaction::factory()->create([
+        'item_id' => $item->id,
+        'container_id' => $container->id,
+        'currency' => 'SEK',
+        'kind' => ItemTransaction::KIND_EXPENSE,
+        'amount' => 100000,
+        'quantity' => '1500.5',
+        'incurred_on' => '2026-12-02',
+        'created_by_user_id' => $user->id,
+        'created_by_account_id' => $account->id,
+    ]);
+
+    $spion = pdfFormatSpion();
+    pdfFormatKör(pdfFormatRad($container, $user));
+
+    $data = pdfFormatDel($spion, 'export.binder.item');
+    $antal = $data['costs']['rows'][0]['quantity'];
+
+    expect($antal)->toBe($förväntat);
+
+    // Pärmens Helvetica saknar U+202F; formatet ger U+00A0.
+    expect($antal)->not->toContain("\u{202F}");
+
+    expect(view('export.binder.item', $data)->render())->toContain($förväntat);
+})->with([
+    'sv-SE' => ['sv-SE', "1\u{00A0}500,5"],
+    // Utan format grupperas antalet inte heller — den landsneutrala formen.
+    'utan format' => [null, '1500.5'],
+    'en-US' => ['en-US', '1,500.5'],
+]);
+
 it('ett värde med 20 värdesiffror skrivs med alla siffror kvar', function () {
     [$account, $user, $container] = pdfFormatKontext('en-US');
 
