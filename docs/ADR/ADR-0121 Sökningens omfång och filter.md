@@ -1,6 +1,6 @@
 # ADR-0121 Sökningens omfång och filter
 
-**Status:** Antagen 2026-12-08 · Ordningen ändrad av [[ADR-0122 Relevans i sökningen]] · [[ADR-index]]
+**Status:** Antagen 2026-12-08 · Ordningen ändrad av [[ADR-0122 Relevans i sökningen]] · § 8:s länk är ett förstoringsglas i hjältens meny sedan [[ADR-0050 Desktopdesignen]] § Uppföljning 2026-12-09 · [[ADR-index]]
 
 ## Kontext
 
