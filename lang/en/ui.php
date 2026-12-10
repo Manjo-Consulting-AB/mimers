@@ -5295,10 +5295,14 @@ return [
         'form' => [
             'name' => 'Name',
             'description' => 'Description',
+            // M147 · issue 686: the note stands under the description when an
+            // item is created ([[ADR-0068 Itemets sida och skapandet]]
+            // § Tillägg 2026-12-10). The edit form has no field — the note is
+            // written in its own box on the item's overview.
+            'notes' => 'Notes',
             // Issue 338. The heading of the collapsed section of the create
             // form that holds every field but name, place, category, tags and
-            // icon. The note is not in the form at all: it is written in its
-            // own box on the item's overview.
+            // icon. The note stands under the description at creation (M147).
             'more_details' => 'More details',
             'manufacturer' => 'Manufacturer',
             'model' => 'Model',

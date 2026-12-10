@@ -247,24 +247,42 @@ it('låter en läsare se anteckningen utan fält', function () {
 });
 
 /*
- * Klart när: varken *Edit item* eller *New item* har ett fält för anteckningen,
- * och formuläret skickar inte `notes`.
+ * Klart när: skapaformuläret har fältet *Notes* under *Description*, och
+ * redigeringen skickar inte `notes`.
  *
- * Anteckningen skrivs i sin egen ruta på översikten (ADR-0066 § 9). Sedan issue
- * 338 ([[ADR-0068 Itemets sida och skapandet]] § 8) saknar också skapaformuläret
- * fältet, och orden `item.form.notes` är borta ur katalogen.
+ * Anteckningen står i skapaformuläret sedan M147 · issue 686
+ * ([[ADR-0068 Itemets sida och skapandet]] § Tillägg 2026-12-10). Nyckeln
+ * finns bara när `item === null`: i redigeringen hade formulärets text skrivit
+ * över det som anteckningsrutan sparat av sig själv ([[ADR-0066 Itemets
+ * anteckning]] § 9).
  */
-it('ritar inget anteckningsfält i itemformuläret och skickar inte notes', function () {
+it('ritar anteckningsfältet under beskrivningen vid skapandet men aldrig i redigeringen', function () {
     $form = anteckningsrutaKod('components/ItemForm.vue');
 
-    expect($form)->not->toContain("t('item.form.notes')")
-        ->and($form)->not->toContain('form.notes')
-        ->and($form)->not->toContain('name="notes"')
-        ->and($form)->not->toContain('notes: ');
+    expect($form)->toContain("t('item.form.notes')")
+        ->and($form)->toContain('v-model="form.notes"')
+        ->and($form)->toContain("...(props.item === null ? { notes: '' } : {})");
+
+    // Fältet står efter beskrivningens fält och inuti sin egen gren för
+    // skapandet — samma `v-if` som gör att redigeringen aldrig får nyckeln.
+    $beskrivning = strpos($form, 'id="description"');
+    $anteckning = strpos($form, "t('item.form.notes')");
+
+    expect($beskrivning)->not->toBeFalse()
+        ->and($anteckning)->not->toBeFalse()
+        ->and($anteckning)->toBeGreaterThan($beskrivning);
+
+    $oppning = strrpos(substr($form, 0, $anteckning), '<template v-if="item === null">');
+    $stangning = strpos($form, '</template>', $anteckning);
+
+    expect($oppning)->not->toBeFalse()
+        ->and($stangning)->not->toBeFalse()
+        ->and($oppning)->toBeLessThan($anteckning)
+        ->and($stangning)->toBeGreaterThan($anteckning);
 
     $en = require lang_path('en/ui.php');
 
-    expect($en['item']['form'])->not->toHaveKey('notes');
+    expect($en['item']['form']['notes'])->toBe('Notes');
 });
 
 /*

@@ -59,11 +59,13 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * FormRequesten kräver — ingen egen datumtolkning i JavaScript, och ingen
  * `maxlength` på `description`, som är TEXT och inte har någon längdregel.
  *
- * **Anteckningen finns inte i formuläret** (M42 · issue 325 ·
- * [[ADR-0066 Itemets anteckning]] § 9, och sedan issue 338
- * [[ADR-0068 Itemets sida och skapandet]] § 8). Den skrivs i sin egen ruta på
- * itemets översikt, och formuläret skickar aldrig `notes`: två textfält bredvid
- * varandra gjorde skillnaden mot beskrivningen otydlig. `StoreItemRequest` och
+ * **Anteckningen står i skapaformuläret sedan M147** ([[ADR-0068 Itemets sida
+ * och skapandet]] § Tillägg 2026-12-10). Fältet ligger under beskrivningen i
+ * *More details*, och raden under det säger vad som skiljer anteckningen från
+ * beskrivningen: Markdown i stället för vanlig text ([[ADR-0066 Itemets
+ * anteckning]] § 9). Redigeringen skickar aldrig `notes`: nyckeln finns bara
+ * när `item === null`, annars hade formulärets text skrivit över det som
+ * anteckningsrutan sparat av sig själv. `StoreItemRequest` och
  * `UpdateItemRequest` tar fortfarande emot fältet, så `/api` fungerar som förut.
  *
  * **Skapandet har två nivåer** (issue 338 · [[ADR-0068 Itemets sida och
@@ -247,6 +249,14 @@ const foldedFields = computed(() => incomingFields.value.filter((field) => ! has
 const fields = {
     name: props.item?.name ?? '',
     description: props.item?.description ?? '',
+    /*
+     * Anteckningen (M147 · [[ADR-0068 Itemets sida och skapandet]] § Tillägg
+     * 2026-12-10): nyckeln finns bara när ett item skapas. I redigeringen
+     * saknas den, så formulärets text aldrig skriver över det som
+     * anteckningsrutan sparat av sig själv ([[ADR-0066 Itemets anteckning]]
+     * § 9).
+     */
+    ...(props.item === null ? { notes: '' } : {}),
     category: props.item?.category ?? null,
     tags: props.item?.tags?.map((tag) => tag.ulid) ?? [],
     /*
@@ -476,6 +486,7 @@ function removeIcon() {
  */
 const detailFields = [
     'description',
+    'notes',
     'account',
 ];
 const detailsOpen = ref(false);
@@ -1131,12 +1142,12 @@ function submit() {
         </template>
 
         <!--
-            Beskrivningen och de övriga fälten (issue 338 · [[ADR-0068 Itemets
-            sida och skapandet]] § 8). Vid skapandet står de i en `<details>`
-            med rubriken *More details*, hopfälld från början och utfälld av
-            sig själv vid ett serverfel på något av dem. I redigeringen är
-            omslaget ett `display: contents`-element: fälten ligger direkt i
-            formuläret i dagens ordning, och ingen rubrik ritas.
+            Beskrivningen, anteckningen och de övriga fälten (issue 338 ·
+            [[ADR-0068 Itemets sida och skapandet]] § 8). Vid skapandet står de
+            i en `<details>` med rubriken *More details*, hopfälld från början
+            och utfälld av sig själv vid ett serverfel på något av dem. I
+            redigeringen är omslaget ett `display: contents`-element: fälten
+            ligger direkt i formuläret i dagens ordning, och ingen rubrik ritas.
         -->
         <component
             :is="item === null ? 'details' : 'div'"
@@ -1173,6 +1184,32 @@ function submit() {
                         item-links
                     />
                 </FormField>
+
+                <!--
+                    Anteckningen i skapaformuläret (M147 · [[ADR-0068 Itemets
+                    sida och skapandet]] § Tillägg 2026-12-10). Samma fält och
+                    samma `[[`-lista som beskrivningen; raden under fältet bär
+                    skillnaden — anteckningen är Markdown, beskrivningen är
+                    vanlig text. Bara vid skapandet: redigeringen skickar
+                    aldrig `notes` ([[ADR-0066 Itemets anteckning]] § 9).
+                -->
+                <template v-if="item === null">
+                    <FormField
+                        v-slot="{ describedBy }"
+                        :label="t('item.form.notes')"
+                        id="notes"
+                        :error="form.errors.notes"
+                    >
+                        <UiTextarea
+                            id="notes"
+                            v-model="form.notes"
+                            :described-by="describedBy"
+                            name="notes"
+                            item-links
+                        />
+                        <p class="mt-2 text-meta text-ink-muted">{{ t('item.notes.markdown_supported') }}</p>
+                    </FormField>
+                </template>
 
                 <!--
                     De egna fälten utan värde (issue 419), hopfällda som
