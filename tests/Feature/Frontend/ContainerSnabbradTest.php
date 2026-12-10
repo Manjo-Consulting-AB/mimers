@@ -177,8 +177,8 @@ it('summary visar To, inkorgsikonen och Inbox eller itemets namn, och raderna bÃ
         ->and($summary)->toContain("place === null ? t('todo.create.inbox') : place.name");
 
     // Ordningen: *To*, inkorgsikonen, namnet.
-    expect($to)->toBeLessThan($ikon)
-        ->toBeLessThan($namn);
+    expect($to)->toBeLessThan($ikon);
+    expect($ikon)->toBeLessThan($namn);
 
     expect($kod)->toContain('<summary')
         ->and($kod)->toContain(":aria-current=\"place === null ? 'true' : undefined\"")
