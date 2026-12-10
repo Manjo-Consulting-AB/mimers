@@ -34,7 +34,7 @@ Startlistan är rollerna som containerns översikt, flikraden, hjälten och sido
 
 **Containerns art får ingen ikon.** `kind` är fritt ([[ADR-0036 Containerns art]]). Bildens båt, husvagn och hus förutsätter en uppräkning som inte finns, och en ikon gissad ur fritext ger fel bild åt den som skrev något eget. Varje container ritas med `container`.
 
-**Startsidans användningsområden har egna roller (Tony 2026-12-08).** Knapparna under *What matters to you?* på startsidan bär en ikon var, efter förlagan `docs/Design/what-matters.png`. Rollerna är `landing-home` (`house`), `landing-vehicles` (`car`), `landing-boat` (`sailboat`), `landing-summer-house` (`trees`), `landing-projects` (`briefcase`) och `landing-something-else` (`heart`). De hör till startsidan och ritar aldrig en container: stycket ovan gäller fortfarande, och `kind` får ingen ikon. `landing-home` och `dashboard` är samma Lucide-ikon under två roller, så att den ena kan bytas utan den andra.
+**Startsidans användningsområden har egna roller (Tony 2026-12-08).** Knapparna under *What matters to you?* på startsidan bär en ikon var, efter förlagan `docs/Design/what-matters.png`. Rollerna är `landing-home` (`house`), `landing-vehicles` (`car`), `landing-boat` (`sailboat`), `landing-business` (`warehouse`), `landing-projects` (`drafting-compass`) och `landing-something-else` (`heart`). De hör till startsidan och ritar aldrig en container: stycket ovan gäller fortfarande, och `kind` får ingen ikon. `landing-home` och `dashboard` är samma Lucide-ikon under två roller, så att den ena kan bytas utan den andra. *Ändrat 2026-12-11: Business ersätter Summer house och Projects bär drafting-compass, se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11.*
 
 ### 2. En nionde kärnkomponent: `UiIcon`
 

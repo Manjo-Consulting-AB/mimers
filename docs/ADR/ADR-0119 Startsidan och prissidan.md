@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -84,3 +84,19 @@ Paddles granskning kräver en sajt som visar vad som säljs och till vilket pris
 - `tests/Feature/SkeletonTest.php` slutar vänta sig att en gäst på `/` skickas till `/login`.
 - Paddle-milstolpen skrivs när avtalet är signerat. Den tar `?plan=` från registreringen, Pro-knapparnas mål, *Manage billing* och synken till `subscription`.
 - Bilderna levereras av Tony. Tills de finns står en neutral platshållare i samma format, så att layouten inte flyttar sig.
+
+## Tillägg 2026-12-11 — användningsområdena får bilder, och Business ersätter Summer house
+
+Tonys beslut 2026-12-10, [[M148 Användningsområdena med bilder]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen. Gäller avsnittet *02 – Use cases* i [[Landningssida]].
+
+Korten under *What matters to you?* bar bara en ikon och en etikett, och panelen visade en platshållare. Förlagan visar ett foto på varje kort och samma foto större i panelen. Tony vill också att ett område visar hur Mimers hjälper ett företag, både internt och mot kunder och leverantörer, och fritidshuset rymdes redan i *Home*.
+
+1. **Business ersätter Summer house (Tony 2026-12-10).** Nyckeln är `business`, etiketten *Business* och rubriken följer mallen: *Everything about your business. In one place.* Ordningen är Home, Vehicles, Boat, Business, Projects, Something else.
+2. **Varje kort bär en miniatyr överst (Tony 2026-12-10).** Under bilden står ikonen och etiketten på samma rad, som i förlagan. Miniatyren är dekorativ: `alt=""` och `aria-hidden="true"`, eftersom etiketten står bredvid och knappen redan har sitt namn. Pilen mot panelen och valet med `border-success` och `bg-success-soft` gäller som förut.
+3. **Panelen visar samma bild större, till vänster om texten (Tony 2026-12-10).** Över `md:` står bilden till vänster och texten till höger; under `md:` står bilden överst. Bilden har sin alt-text ur `landing.images.*`. Listan med exempel till höger i förlagan (*Home – 128 items* …) ritas inte (Tony 2026-12-10: copy och allt extra väntar).
+4. **Bilderna (Tony 2026-12-10).** Home är stugan från `/login`, Vehicles den gula bilen, Boat båten från `/login`, Business ett lager med pallställ och Projects rullade ritningar. *Something else* lånar Projects bilder tills Tony valt en egen. Tony har rättigheterna till alla fem.
+5. **Två filer per område (utformat av Claude).** `public/images/landing/use-{område}.webp` är panelens bild i 3:2, högst 1500 pixlar bred. `use-{område}-thumb.webp` är kortets miniatyr, 480 × 300 (16:10). Taket räcker för en panel som är halva sidans bredd på en skärm med dubbel täthet. Home och Boat är 752 och 896 pixlar breda, eftersom originalen från `/login` inte är större. Filerna ersätter platshållarna `use-*.svg`, och de övriga sektionernas platshållare står kvar.
+6. **Ikonerna (utformat av Claude).** Business får rollen `landing-business` (`warehouse`), som bilden. Projects byter `briefcase` mot `drafting-compass`, som ritningarna: en portfölj läses som företag bredvid Business. `landing-summer-house` (`trees`) tas bort.
+7. **Texten väntar till nästa runda (Tony 2026-12-10).** Panelens brödtext är fortfarande gemensam. Utkasten per område — en liten rubrik, en rubrik och en brödtext — står i M148 och är underlag, inte beslut.
+
+Rad: *Byggs som issue 688 (#2301) i [[M148 Användningsområdena med bilder]].*
