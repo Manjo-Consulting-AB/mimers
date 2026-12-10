@@ -234,6 +234,147 @@ it('ger sidan för nytt schema samma låga hjälte som redigeringen', function (
 });
 
 /*
+ * Klart när: `<nav>` bär `flex`, `<ul>` bär `min-w-0`, `flex-1` och
+ * `overflow-x-auto`, och varje `<li>` bär `flex`.
+ *
+ * Radens `items-stretch` i `ContainerHero.vue` sträcker `<nav>`, men ett block
+ * sträcker inte sina barn. Med `<nav>` som flexbehållare sträcks `<ul>`, varje
+ * `<li>` och varje länk med, så länkarna fyller glasets höjd. `min-w-0` på
+ * `<ul>` gör att `overflow-x-auto` fortfarande kan verka när menyn inte får
+ * plats.
+ */
+it('låter menyn fylla glasets höjd genom att göra nav till en flexbehållare', function () {
+    $mall = containermenyMall(containermenyKod('components/ContainerHeroNav.vue'));
+
+    $nav = containermenyTaggar($mall, 'nav')[0] ?? '';
+
+    expect($nav)->toMatch('/\bclass="flex\b/');
+
+    $ul = containermenyTaggar($mall, 'ul')[0] ?? '';
+
+    expect($ul)->toContain('min-w-0')
+        ->and($ul)->toContain('flex-1')
+        ->and($ul)->toContain('overflow-x-auto');
+
+    $li = containermenyTaggar($mall, 'li');
+
+    expect($li)->not->toBeEmpty();
+
+    foreach ($li as $tagg) {
+        expect($tagg)->toContain('flex');
+    }
+
+    expect($mall)->not->toContain('h-full');
+});
+
+/*
+ * Klart när: varje `<Link>` i menyn, förstoringsglaset inräknat, bär
+ * `flex-1`, `min-w-24`, `min-h-11` och `rounded-control`, och ingen bär
+ * `h-full`, `min-w-16` eller `rounded-md`.
+ *
+ * `min-w-24` gör länkarna lika breda och `flex-1` fyller `<li>`; pillen byter
+ * då inte storlek när man byter flik. `min-h-11` är 44 px träffyta (issue 68a
+ * § Beslut 3).
+ */
+it('ger varje länk samma mått, förstoringsglaset inräknat', function () {
+    $meny = containermenyKod('components/ContainerHeroNav.vue');
+    $mall = containermenyMall($meny);
+
+    $lankar = containermenyTaggar($mall, 'Link');
+
+    // Fliklänkarna och förstoringsglaset.
+    expect($lankar)->toHaveCount(2);
+
+    foreach ($lankar as $tagg) {
+        expect($tagg)->toContain('flex-1')
+            ->and($tagg)->toContain('min-w-24')
+            ->and($tagg)->toContain('min-h-11')
+            ->and($tagg)->toContain('rounded-control');
+    }
+
+    expect($meny)->not->toContain('h-full');
+    expect($meny)->not->toContain('min-w-16');
+    expect($meny)->not->toContain('rounded-md');
+});
+
+/*
+ * Klart när: varje `UiIcon` i menyn har `:size="24"`, och filen innehåller
+ * inte `:size="20"`.
+ *
+ * Ikonen är 24 px som i brickorna, så menyn har samma tyngd som korten
+ * bredvid.
+ */
+it('ritar ikonerna i 24 px, som korten bredvid', function () {
+    $meny = containermenyKod('components/ContainerHeroNav.vue');
+    $mall = containermenyMall($meny);
+
+    $ikoner = containermenyTaggar($mall, 'UiIcon');
+
+    expect($ikoner)->not->toBeEmpty();
+
+    foreach ($ikoner as $tagg) {
+        expect($tagg)->toContain(':size="24"');
+    }
+
+    expect($meny)->not->toContain(':size="20"');
+});
+
+/*
+ * Klart när: flikarnas länkar bär `text-body` och `gap-2`, och filen
+ * innehåller inte `text-meta`.
+ *
+ * Etiketten är 14 px i stället för 12 px, och avståndet mellan ikon och
+ * etikett är `gap-2`.
+ */
+it('ger etiketten text-body och gap-2 mellan ikon och etikett', function () {
+    $meny = containermenyKod('components/ContainerHeroNav.vue');
+    $mall = containermenyMall($meny);
+
+    $flikar = array_values(array_filter(
+        containermenyTaggar($mall, 'Link'),
+        static fn (string $tagg): bool => str_contains($tagg, ':href="tab.href"'),
+    ));
+
+    expect($flikar)->toHaveCount(1);
+    expect($flikar[0])->toContain('text-body')
+        ->and($flikar[0])->toContain('gap-2');
+
+    expect($meny)->not->toContain('text-meta');
+});
+
+/*
+ * Klart när: glaset bär `p-2` och fortfarande `border-glass-border bg-glass
+ * rounded-card`.
+ *
+ * Den inre luften blir 8 px i stället för 4 px; tonen är orörd
+ * ([[ADR-0057 Ikoner och typsnitt]] § 6).
+ */
+it('ger glaset p-2 och behåller tonen', function () {
+    $mall = containermenyMall(containermenyKod('components/ContainerHeroNav.vue'));
+
+    $nav = containermenyTaggar($mall, 'nav')[0] ?? '';
+
+    expect($nav)->toContain('p-2')
+        ->and($nav)->toContain('border-glass-border')
+        ->and($nav)->toContain('bg-glass')
+        ->and($nav)->toContain('rounded-card');
+});
+
+/*
+ * Klart när: den aktiva länkens klasser innehåller `bg-surface text-accent
+ * shadow-card`.
+ *
+ * Radien och skuggan är projektets tokens i stället för `rounded-md`; de
+ * inaktiva länkarna bär samma `rounded-control`, så hovringsytan har samma
+ * form.
+ */
+it('markerar den aktiva länken med projektets radie och skugga', function () {
+    $meny = containermenyKod('components/ContainerHeroNav.vue');
+
+    expect($meny)->toContain("'bg-surface text-accent shadow-card'");
+});
+
+/*
  * Klart när: `container.search_in_container` och `container.nav.*` har samma
  * värden som före ändringen. Servern och `lang/` rörs inte av issuen — menyn
  * läser bara de nycklar som redan finns.
