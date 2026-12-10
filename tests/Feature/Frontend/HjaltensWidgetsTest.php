@@ -370,8 +370,9 @@ it('staplar två valutor i HeroCosts och låter radens höjd följa den högsta'
 it('ger containerns hjälte samma höjdregel med oförändrad ordning och länkar', function () {
     $hjalten = hjaltwidgetKod('components/ContainerHero.vue');
 
-    // Raden bär `v-if="counts"` före `class`, så klasserna läses ur taggen.
-    preg_match('#<div\b([^>]*v-if="counts"[^>]*)>#s', $hjalten, $rad);
+    // Raden bär `v-if="counts || tabs"` före `class` sedan issue 2243, så
+    // klasserna läses ur taggen.
+    preg_match('#<div\b([^>]*v-if="counts[^"]*"[^>]*)>#s', $hjalten, $rad);
     preg_match('/class="([^"]*)"/', $rad[1] ?? '', $klass);
 
     $raden = $klass[1] ?? null;

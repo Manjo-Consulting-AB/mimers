@@ -43,6 +43,12 @@ import { useTranslations } from '../composables/useTranslations.js';
  * Listan bor i containerSections.js; en ny flik är en ny rad där och ingen
  * ändring här.
  *
+ * **Sedan M142 står containerns meny i hjälten över `md:`** (issue #2243 ·
+ * [[ADR-0050 Desktopdesignen]] § Uppföljning 2026-12-09). Flikraden under
+ * hjälten döljs då (`md:hidden`), så den kan inte förväxlas med itemets egen
+ * meny; under `md:` står den kvar som förut, och radens `Inställningar` efter
+ * den likaså.
+ *
  * **Den aktiva fliken läses ur adressen och inte här.** `UiTabs` jämför
  * `page.url` med flikarnas egna href, så den här filen håller inget tillstånd
  * och ingen jämförelse: en flik man kan länka till är en flik man kan dela
@@ -194,11 +200,29 @@ const canUpdateCover = computed(() => props.can?.update === true);
 const heading = computed(() => props.container.name);
 
 /*
- * Flikarna i den form `UiTabs` vill ha: `{ key, label, href, count }`. `count`
- * är `null` och inte `0`: ingen av flikarna bär ett tal i bilden, och en nolla
- * hade varit ett påstående om innehållet som den här layouten inte har gjort
- * (issue 100). Servern räknar talen, och den som en dag vill visa ett skickar
- * in det.
+ * Flikarnas ikoner, se M142 · issue #2243 · [[ADR-0050 Desktopdesignen]]
+ * § Uppföljning 2026-12-09. Menyn i hjälten ritar en ikon över varje etikett,
+ * och namnen är rollnamn ur `resources/js/icons/index.js` — aldrig Lucides
+ * egna (`item`, inte `package`), samma regel som `UiIcon` bär. `UiTabs` bryr
+ * sig inte om fältet: flikraden under `md:` ritar bara etiketten.
+ */
+const TAB_ICONS = {
+    overview: 'overview',
+    items: 'item',
+    documents: 'documents',
+    tasks: 'tasks',
+    costs: 'cost',
+    history: 'history',
+    settings: 'settings',
+};
+
+/*
+ * Flikarna i den form `UiTabs` vill ha: `{ key, label, href, count, icon }`.
+ * `count` är `null` och inte `0`: ingen av flikarna bär ett tal i bilden, och
+ * en nolla hade varit ett påstående om innehållet som den här layouten inte
+ * har gjort (issue 100). Servern räknar talen, och den som en dag vill visa
+ * ett skickar in det. `icon` läses ur tabellen ovan och används bara av
+ * hjältens meny.
  */
 const tabs = computed(() =>
     containerTabs.map((tab) => ({
@@ -206,6 +230,7 @@ const tabs = computed(() =>
         label: t(`container.nav.${tab.key}`),
         href: tab.href(props.container.ulid),
         count: null,
+        icon: TAB_ICONS[tab.key],
     })),
 );
 </script>
@@ -287,6 +312,7 @@ const tabs = computed(() =>
                 class="hidden md:mb-4 md:block"
                 :hero="hero"
                 :container="container"
+                :tabs="tabs"
             />
 
             <!-- Namnraden, på varje sida utan hjälte. Under `md:` bär den
@@ -295,7 +321,19 @@ const tabs = computed(() =>
                  skärmläsare som läser fel. -->
             <p v-else class="hidden px-3 py-2 font-medium text-title md:block">{{ heading }}</p>
 
-            <UiTabs :tabs="tabs" :label="heading" prefetch-on-mount />
+            <!--
+                Flikraden under `md:` (M142 · issue #2243 · [[ADR-0050
+                Desktopdesignen]] § Uppföljning 2026-12-09). Över `md:` ritas
+                den inte: containerns meny står då i hjälten, så raden kan inte
+                förväxlas med itemets egen meny. Under `md:` ändras ingenting —
+                där finns ingen hjälte, och raden är vägen vidare.
+            -->
+            <UiTabs
+                :tabs="tabs"
+                :label="heading"
+                :class="hero ? 'md:hidden' : null"
+                prefetch-on-mount
+            />
 
             <!--
                 Under `md:` ritas ingen hjälte, och *Inställningar* lämnade
