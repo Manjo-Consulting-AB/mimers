@@ -45,6 +45,11 @@ import { useTranslations } from '../composables/useTranslations.js';
  * panel som stängs på annat sätt tömmer sökningen, så nästa öppning börjar
  * tom.
  *
+ * **Platshållaren och knappen säger vart uppgiften hamnar** (ADR-0074 §
+ * Tillägg 2026-12-10, punkt 5–8): platshållaren är *Add a task to* följt av
+ * platsens namn (`placeName`, som på itemets flik är itemet), och summaryn
+ * inleder med ordet *To* — med inkorgsikonen bredvid när platsen är inboxen.
+ *
  * **Itemets flik (M58 · issue 1210, ADR-0074 tillägg 2026-11-13).** Med propen
  * `item` är platsen alltid det itemet: ingen platsknapp ritas, och raden
  * postar till itemets `schedules` med samma data som när ett item väljs.
@@ -106,6 +111,10 @@ const filtered = computed(() => {
 
 /* Sant när sökningen inte gav en enda träff (tillägget punkt 3). */
 const noMatch = computed(() => query.value.trim() !== '' && filtered.value.length === 0);
+
+/* Platsens namn i platshållaren (tillägget punkt 5): itemets flik är itemet,
+ * annars det valda itemet, annars inboxen. */
+const placeName = computed(() => props.item?.name ?? place.value?.name ?? t('todo.create.inbox'));
 
 function onToggle(event) {
     if (! event.target.open) {
@@ -267,7 +276,7 @@ defineExpose({ focus: () => quick.value?.focus() });
             ref="quick"
             v-model="form.title"
             :label="t('container.tasks.quick.label')"
-            :placeholder="t('container.tasks.quick.placeholder')"
+            :placeholder="t('container.tasks.quick.placeholder', { place: placeName })"
             :submit-label="t('container.tasks.quick.submit')"
             :processing="form.processing"
             :error="form.errors.title ?? null"
@@ -279,6 +288,10 @@ defineExpose({ focus: () => quick.value?.focus() });
                         class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control border border-border bg-surface px-3 text-meta font-medium text-ink hover:bg-surface-sunken"
                         :aria-label="`${t('todo.create.place')}: ${place === null ? t('todo.create.inbox') : place.name}`"
                     >
+                        <span class="text-ink-muted">{{ t('todo.create.to') }}</span>
+
+                        <UiIcon v-if="place === null" name="inbox" :size="16" class="size-4 shrink-0" />
+
                         <span class="max-w-40 truncate">{{ place === null ? t('todo.create.inbox') : place.name }}</span>
 
                         <UiIcon name="chevron-down" :size="20" class="size-5 shrink-0" />

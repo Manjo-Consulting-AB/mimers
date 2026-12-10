@@ -4071,7 +4071,10 @@ return [
             'shortcuts' => 'Shortcuts',
             'quick' => [
                 'label' => 'New task title',
-                'placeholder' => 'Add a task…',
+                // `:place` is *Inbox* or the item's name: the placeholder says
+                // where the task lands ([[ADR-0074 Registrering i vyn]]
+                // § Tillägg 2026-12-10, punkt 5).
+                'placeholder' => 'Add a task to :place…',
                 'submit' => 'Add',
                 'hidden' => 'The task was added, but the current tab or filter hides it.',
             ],
@@ -6625,6 +6628,9 @@ return [
             'title' => 'New task',
             'place' => 'Place',
             'inbox' => 'Inbox',
+            // Ordet *To* före platsens namn i platsknappen på Tasks
+            // (ADR-0074 § Tillägg 2026-12-10, punkt 6).
+            'to' => 'To',
             'change' => 'Change…',
             // Sökningen i platsvalet på Tasks (ADR-0074 § Tillägg 2026-12-10,
             // punkt 3): raden som säger att sökningen inte gav någon träff.
