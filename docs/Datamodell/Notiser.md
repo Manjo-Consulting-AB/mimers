@@ -86,6 +86,8 @@ UNIQUE `(user_id, type, channel)`. Saknad rad = förvalt värde i kod.
 
 **Veckosammanfattning är standard för uppgiftspåminnelser.** Produkten är extremt säsongsbetonad — i april förfaller allting samtidigt, och tjugo separata mejl på en förmiddag ger en avprenumeration istället för en betalande kund.
 
+**Uppgiftspåminnelserna syns också i appen.** `task.due` och `task.overdue` har kanalen `in_app`, påslagen som förval, medan e-posten är veckosammanfattningen. När förekomsten stängs, alltså bockas av eller hoppas över, får dess olästa `in_app`-rader ett `read_at` för alla mottagare. Se [[ADR-0077 Notislistan i appen]] § Tillägg 2026-12-10.
+
 ## Tysta timmar och tidszon
 
 `available_at` sätts när notisen skapas, utifrån mottagarens `quiet_hours_start`, `quiet_hours_end` och `timezone` (se [[Konton och åtkomst]]). Kön plockar aldrig rader vars `available_at` ligger i framtiden.
