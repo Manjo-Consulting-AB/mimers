@@ -74,7 +74,7 @@ it('har skuggan, glaset och de tre mjuka tonerna i @theme', function () {
 
     $värden = [
         '--shadow-card' => '0 1px 2px rgb(15 23 42 / 0.04), 0 2px 6px rgb(15 23 42 / 0.04)',
-        '--color-glass' => 'rgb(255 255 255 / 0.12)',
+        '--color-glass' => 'rgb(11 31 53 / 0.65)',
         '--color-glass-border' => 'rgb(255 255 255 / 0.28)',
         '--color-success-soft' => '#ecfdf3',
         '--color-warning-soft' => '#fff7ed',
