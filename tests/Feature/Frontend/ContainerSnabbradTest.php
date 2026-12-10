@@ -116,11 +116,47 @@ it('platsvalet är en details med absolut panel, Inbox först och containerns it
 
     // Inbox före itemraderna, och raderna är knappar, inte länkar.
     expect(strpos($kod, "t('todo.create.inbox')", (int) strpos($kod, '<ul')))
-        ->toBeLessThan(strpos($kod, 'v-for="option in options"'))
+        ->toBeLessThan(strpos($kod, 'v-for="option in filtered"'))
         ->and($kod)->not->toContain('<Link')
         ->and(substr_count($kod, '<button'))->toBe(2)
         ->and(substr_count($kod, 'type="button"'))->toBe(2)
         ->and(substr_count($kod, 'min-h-11'))->toBeGreaterThanOrEqual(3);
+});
+
+it('visar sökfältet i platsvalet först när containern har fler än åtta items', function () {
+    $kod = snabbradKod('js/components/ContainerTaskQuickCreate.vue');
+
+    expect($kod)->toContain('SEARCH_FROM = 9')
+        ->and($kod)->toContain('v-if="options.length >= SEARCH_FROM"')
+        ->and($kod)->toContain('type="search"')
+        ->and($kod)->toContain("t('item.target.search')")
+        ->and($kod)->toContain('toLowerCase().includes(');
+});
+
+it('filtrerar bara itemraderna, med Inbox kvar överst och en rad när inget matchar', function () {
+    $kod = snabbradKod('js/components/ContainerTaskQuickCreate.vue');
+
+    expect(strpos($kod, "t('todo.create.inbox')", (int) strpos($kod, '<ul')))
+        ->toBeLessThan(strpos($kod, 'v-for="option in filtered"'))
+        ->and($kod)->toContain("t('todo.create.no_match')");
+});
+
+it('flyttar fokus mellan fältet och raderna med piltangenterna och tömmer sökningen vid ett val', function () {
+    $kod = snabbradKod('js/components/ContainerTaskQuickCreate.vue');
+
+    expect($kod)->toContain("'ArrowDown'")
+        ->and($kod)->toContain("'ArrowUp'")
+        ->and($kod)->toContain('preventDefault()')
+        ->and($kod)->toContain("querySelectorAll('ul button')");
+
+    // Tömningen står i `choose()`, inte bara i `onToggle()`.
+    $choose = substr($kod, (int) strpos($kod, 'function choose(item)'), 200);
+
+    expect($choose)->toContain("query.value = ''");
+});
+
+it('har texten för en sökning i platsvalet utan träff', function () {
+    expect(Lang::get('ui.todo.create.no_match', [], 'en'))->toBe('No item matches.');
 });
 
 it('summary visar Inbox eller itemets namn, och raderna bär aria-current', function () {
