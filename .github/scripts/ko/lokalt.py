@@ -7,7 +7,7 @@ import tempfile
 import time
 
 from . import git
-from .konfig import BAS_ROD_FIL, BAS_ROD_PAUS, BYGGKALLOR, WORKTREE_BASE
+from .konfig import BAS_ROD_FIL, COMPOSER, BAS_ROD_PAUS, BYGGKALLOR, WORKTREE_BASE
 from .proc import kor, utskrift
 
 LED_ANALYS, LED_BYGGE, LED_TESTER, LED_ROTT = "phpstan", "bygge", "tester", "rott-pa-basen"
@@ -34,15 +34,15 @@ def bygget_ar_inaktuellt(rot):
 def grind(cwd):
     """Pint (rättar), PHPStan, frontendbygget om det är inaktuellt, sviten och
     rott-pa-basen.sh. Returnerar (gron, led, utskrift)."""
-    kor(["composer", "fix"], cwd=cwd, check=False)
-    res = kor(["composer", "analyse"], cwd=cwd, check=False)
+    kor([*COMPOSER, "fix"], cwd=cwd, check=False)
+    res = kor([*COMPOSER, "analyse"], cwd=cwd, check=False)
     if res.returncode:
         return False, LED_ANALYS, utskrift(res)
     if bygget_ar_inaktuellt(cwd):
         res = kor(["npm", "run", "build"], cwd=cwd, check=False)
         if res.returncode:
             return False, LED_BYGGE, utskrift(res)
-    res = kor(["composer", "test"], cwd=cwd, check=False)
+    res = kor([*COMPOSER, "test"], cwd=cwd, check=False)
     if res.returncode:
         return False, LED_TESTER, utskrift(res)
     return _rott_pa_basen(cwd)
@@ -81,7 +81,7 @@ def sviten_rod_pa_basen(cwd):
     try:
         if bygget_ar_inaktuellt(cwd):
             kor(["npm", "run", "build"], cwd=cwd, check=False)
-        res = kor(["composer", "test"], cwd=cwd, check=False)
+        res = kor([*COMPOSER, "test"], cwd=cwd, check=False)
     finally:
         git.git(["stash", "pop", "-q"], cwd)
     text = utskrift(res)

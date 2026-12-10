@@ -8,7 +8,7 @@ import re
 import time
 
 from . import agent, ci, gh, git, kropp, lokalt, prompter, steg, tillstand
-from .konfig import (ARKITEKTSVAR_MARKOR, BYGGFORSOK, modellkedja, GODKAND, IN_PROGRESS,
+from .konfig import (ARKITEKTSVAR_MARKOR, COMPOSER, BYGGFORSOK, modellkedja, GODKAND, IN_PROGRESS,
                      KO_MARKOR, NAMN, NEEDS_HUMAN)
 from .proc import kapa, kor, notis
 
@@ -381,7 +381,7 @@ def kor_issue(issue):
     wt = git.worktree(gren, finns_pa_origin=bool(pr_nr))
     try:
         print(f"--> composer setup i {wt}")
-        kor(["composer", "setup"], cwd=wt)
+        kor([*COMPOSER, "setup"], cwd=wt)
         if not pr_nr:
             pr_nr = bygg(issue, wt, valj_byggare(issue["etiketter"]), gren)
         if pr_nr:
