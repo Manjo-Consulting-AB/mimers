@@ -68,6 +68,13 @@ def bas(cwd):
     return git(["merge-base", "HEAD", "origin/main"], cwd).stdout.strip()
 
 
+def diff_sedan(cwd, sha):
+    """Diffen från `sha` till HEAD, eller None när den inte går att ta fram
+    (sha:n finns inte i worktreen efter en force-push eller rebase)."""
+    res = git(["diff", f"{sha}..HEAD"], cwd, check=False)
+    return res.stdout if res.returncode == 0 else None
+
+
 def ocommittat(cwd):
     """Sant om arbetsträdet har ändringar. Agenterna får inte committa (se
     agent.py), så det här är hela frågan "gjorde agenten något"."""

@@ -4,6 +4,7 @@
     python3 .github/scripts/test_ko.py
 """
 import os
+import subprocess
 import sys
 from datetime import datetime, timezone
 
@@ -82,6 +83,11 @@ _, tillbaka = tillstand.tolka([{"id": 7, "body": "annat"}, {"id": 9, "body": til
 fall("tillstånd tur och retur", tillbaka, t)
 fall("kommentaren bär ingen -->", tillstand.text(t).count("-->"), 1)
 fall("okänd tråd", tillstand.tolka([{"id": 1, "body": "hej"}]), (None, None))
+fall("nytt tillstånd har förra granskningen",
+     (tillstand.nytt("sonnet")["forra_granskning_sha"], tillstand.nytt("sonnet")["forra_fynd"]), ("", ""))
+_, gammalt = tillstand.tolka([{"id": 3, "body": f'{tillstand.MARKOR}{{"byggare": "sonnet", "varv": 1}} -->'}])
+fall("gammalt tillstånd utan fälten läses",
+     (gammalt["varv"], gammalt["forra_granskning_sha"], gammalt["forra_fynd"]), (1, "", ""))
 
 # --- trådläsning ---------------------------------------------------------
 tråd = [{"body": "### Gammal notis"}, {"body": "Fråga del 1"}, {"body": "Fråga del 2"}]
@@ -129,6 +135,16 @@ fall("ersatt behåller uppgiften", "## Uppgiften" in ersatt3 and "Gör X." in er
 granskning = prompter.granska(ISSUE, "diff", "kropp", "")
 fall("granskaren får läslistan", "=== LÄSLISTAN ===\n[[ADR-0106 Ändringsloggen]] Riktning 4" in granskning, True)
 fall("granskaren ska öppna dokumenten", "Öppna och läs varje dokument i läslistan" in granskning, True)
+fall("schemat kräver iakttagelser", "iakttagelser" in prompter.GRANSKNINGSSCHEMA["required"], True)
+fall("första granskningen får regeln om iakttagelser", "skriver du i `iakttagelser`" in granskning, True)
+OMGRANSKNING = ("=== FÖRRA GRANSKNINGENS FYND ===", "=== ÄNDRAT SEDAN FÖRRA GRANSKNINGEN ===",
+                "Ett fynd får ge `omtag` bara om")
+fall("första granskningen saknar omgranskningsavsnitten", [s in granskning for s in OMGRANSKNING], [False] * 3)
+fall("utan delta ändrar förra fynd inget", prompter.granska(ISSUE, "diff", "kropp", "", "1. x", None), granskning)
+omgranskning = prompter.granska(ISSUE, "diff", "kropp", "", "1. Provet saknas.", "delta-raden")
+fall("omgranskningen får avsnitten och regeln", [s in omgranskning for s in OMGRANSKNING], [True] * 3)
+fall("omgranskningen får fynd, delta och hela diffen",
+     all(s in omgranskning for s in ("1. Provet saknas.", "delta-raden", "=== DIFFEN ===\ndiff")), True)
 
 # --- CI-fynd -------------------------------------------------------------
 fall("tomt CI säger det", "Inget gick att läsa" in ci.fynd({"steg": set(), "rader": [], "loggar": []}), True)
@@ -264,6 +280,80 @@ def test_lintfel_stoppar_inte_bygget():
     fall("lintfel sätter ingen needs-human", NEEDS_HUMAN in etiketter, False)
     fall("lintfel tar inte bort in-progress", bort, [])
 
+
+# --- granskningen och omgranskningen -------------------------------------
+
+def _granska(t, head, svar, delta="delta-raden"):
+    """Kör flode.granska() utan processanrop. Returnerar (prompten, kommentaren,
+    sha:erna som deltat begärdes för)."""
+    prompter_, spar, begarda = [], [], []
+    gamla = (flode.agent.usage_ok, flode.agent.fraga, flode.gh.ta_bort_etikett, flode.gh.satt_etikett,
+             flode.gh.kommentarer, flode.gh.diff, flode.granskningsspar.posta_spar, flode.git.git)
+
+    def fraga(modell, prompt, cwd, schema):
+        prompter_.append(prompt)
+        return {"utlatande": "Granskat.", "fynd": [], "iakttagelser": [], "fragor": [], **svar}
+
+    def git_(args, cwd, check=True):
+        begarda.append(args[-1])
+        return subprocess.CompletedProcess(args, 128 if delta is None else 0, delta or "", "")
+
+    try:
+        flode.agent.usage_ok = lambda: True
+        flode.agent.fraga = fraga
+        flode.gh.ta_bort_etikett = flode.gh.satt_etikett = lambda n, e: None
+        flode.gh.kommentarer = lambda n: []
+        flode.gh.diff = lambda n: "hela-diffen"
+        flode.granskningsspar.posta_spar = lambda pr, utfall, vem, text, repo: spar.append(text)
+        flode.git.git = git_
+        flode.granska({"nummer": 1, "head": head, "kropp": ""}, {"kropp": ISSUE}, t, ROT)
+    finally:
+        (flode.agent.usage_ok, flode.agent.fraga, flode.gh.ta_bort_etikett, flode.gh.satt_etikett,
+         flode.gh.kommentarer, flode.gh.diff, flode.granskningsspar.posta_spar, flode.git.git) = gamla
+    return prompter_[0], spar[0], begarda
+
+
+def test_iakttagelser_paverkar_inte_utfallet():
+    t = t_()
+    _, kommentar, _ = _granska(t, "h1", {"utfall": "godkänd", "iakttagelser": ["Fokusringen klipps."]})
+    fall("iakttagelser ger godkänd", t["utfall"], "godkänd")
+    fall("iakttagelser blir inga fynd", (t["fynd"], t["forra_fynd"]), ("", ""))
+    fall("iakttagelserna står under egen rubrik",
+         "**Iakttagelser (påverkar inte utfallet)**\n- Fokusringen klipps." in kommentar, True)
+    _, kommentar, _ = _granska(t_(), "h1", {"utfall": "omtag", "fynd": ["F."], "iakttagelser": ["I."]})
+    fall("iakttagelserna står efter fynden",
+         -1 < kommentar.find("**Fynd**") < kommentar.find("**Iakttagelser"), True)
+
+
+def test_omgranskningen_far_forra_fynd_och_delta():
+    t = t_()
+    prompt, _, begarda = _granska(t, "h1", {"utfall": "omtag", "fynd": ["Provet saknas."]})
+    fall("första granskningen begär inget delta", begarda, [])
+    fall("första granskningen saknar delta-avsnitt", "=== ÄNDRAT SEDAN" in prompt, False)
+    fall("granskningen sparar head och fynd",
+         (t["forra_granskning_sha"], t["forra_fynd"]), ("h1", "1. Provet saknas."))
+    t["granskad_sha"], t["fynd"] = "", ""  # som efter ett åtgärdsvarv
+    prompt, kommentar, begarda = _granska(t, "h2", {"utfall": "godkänd"})
+    fall("deltat tas från förra sha:n", begarda, ["h1..HEAD"])
+    fall("förra fynden i prompten", "=== FÖRRA GRANSKNINGENS FYND ===\n1. Provet saknas." in prompt, True)
+    fall("deltat i prompten", "=== ÄNDRAT SEDAN FÖRRA GRANSKNINGEN ===\ndelta-raden" in prompt, True)
+    fall("ingen rad om saknad sha", "force-push" in kommentar, False)
+    fall("godkänd nollar förra fynden", (t["forra_granskning_sha"], t["forra_fynd"]), ("h2", ""))
+    prompt, _, begarda = _granska(t, "h2", {"utfall": "godkänd"})
+    fall("samma head granskas i sin helhet", (begarda, "=== ÄNDRAT SEDAN" in prompt), ([], False))
+
+
+def test_misslyckat_delta_granskar_allt():
+    t = t_(forra_granskning_sha="borta123", forra_fynd="1. x")
+    prompt, kommentar, _ = _granska(t, "h2", {"utfall": "godkänd"}, delta=None)
+    fall("utan delta inga omgranskningsavsnitt", [s in prompt for s in OMGRANSKNING], [False] * 3)
+    fall("utan delta skickas hela diffen", "=== DIFFEN ===\nhela-diffen" in prompt, True)
+    fall("kommentaren säger att allt granskades", "`borta123` går inte att jämföra med" in kommentar, True)
+
+
+test_iakttagelser_paverkar_inte_utfallet()
+test_omgranskningen_far_forra_fynd_och_delta()
+test_misslyckat_delta_granskar_allt()
 
 if FEL:
     print("\n".join(FEL))

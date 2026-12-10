@@ -330,8 +330,15 @@ def granska(pr, issue, t, wt):
         raise Paus("usage-fönstret")
     gh.ta_bort_etikett(pr["nummer"], GODKAND)
     arkitektsvar = senaste_arkitektsvar(gh.kommentarer(pr["nummer"]))
+    forra_sha, delta, utan_delta = t["forra_granskning_sha"], None, ""
+    if forra_sha and forra_sha != pr["head"]:
+        delta = git.diff_sedan(wt, forra_sha)
+        if delta is None:
+            utan_delta = (f"Förra granskningens commit `{forra_sha[:8]}` går inte att jämföra med "
+                          "(force-push eller rebase), så hela diffen granskades på nytt.")
     g = agent.fraga("sonnet", prompter.granska(issue["kropp"], gh.diff(pr["nummer"]), pr["kropp"],
-                                               arkitektsvar), wt, prompter.GRANSKNINGSSCHEMA)
+                                               arkitektsvar, t["forra_fynd"], delta),
+                    wt, prompter.GRANSKNINGSSCHEMA)
     fynd = "\n".join(f"{i}. {f}" for i, f in enumerate(g["fynd"], 1))
     till_ark = [q for q in g["fragor"] if q["kraver_arkitekt"]]
     t["granskad_sha"], t["utfall"] = pr["head"], g["utfall"]
@@ -340,12 +347,19 @@ def granska(pr, issue, t, wt):
         + [f"Fråga: {q['fraga']}\nGranskarens bedömning: {q['svar']}" for q in till_ark])
     if g["utfall"] == "omtag":
         t["fynd"], t["fynd_kalla"] = fynd or g["utlatande"], "granskning"
+    t["forra_granskning_sha"] = pr["head"]
+    t["forra_fynd"] = (fynd or g["utlatande"]) if g["utfall"] == "omtag" else ""
     if g["utfall"] == "godkänd":
         gh.satt_etikett(pr["nummer"], GODKAND)
 
     delar = [g["utlatande"].strip()]
+    if utan_delta:
+        delar.append(utan_delta)
     if fynd:
         delar.append(f"**Fynd**\n{fynd}")
+    if g["iakttagelser"]:
+        delar.append("**Iakttagelser (påverkar inte utfallet)**\n"
+                     + "\n".join(f"- {i}" for i in g["iakttagelser"]))
     if g["fragor"]:
         delar.append("**Frågor och antaganden — hanterade**\n" + "\n".join(
             f"- {q['fraga']} → {q['svar']}{' _(till arkitekten)_' if q['kraver_arkitekt'] else ''}"
