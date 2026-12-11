@@ -105,6 +105,15 @@ export function notificationMessage(t, notification, formatDate) {
                 date: formatDate(payload.date),
             });
 
+        // ADR-0123 § 13: någon annan gjorde dig ansvarig. Inget datum i
+        // meningen — den säger vem som tilldelade och vad.
+        case 'task.assigned':
+            return t('inbox.task.assigned', {
+                assigned_by: payload.assigned_by,
+                title: payload.title,
+                item: payload.item,
+            });
+
         case 'loan.due':
             return t('inbox.loan.due', {
                 item: payload.item,

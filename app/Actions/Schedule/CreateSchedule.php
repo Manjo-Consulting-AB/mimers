@@ -3,6 +3,7 @@
 namespace App\Actions\Schedule;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Notification\NotifyTaskAssigned;
 use App\Exceptions\Api\ApiException;
 use App\Models\AuditLog;
 use App\Models\Item;
@@ -42,6 +43,7 @@ class CreateSchedule
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly OpenNextOccurrence $openNextOccurrence,
         private readonly ListAssignableUsers $assignableUsers,
+        private readonly NotifyTaskAssigned $notifyTaskAssigned,
     ) {}
 
     /**
@@ -96,6 +98,11 @@ class CreateSchedule
             };
 
             MetadataLedger::save($schedule);
+
+            // Den ansvarige får veta att uppgiften är hennes, i samma
+            // transaktion ([[ADR-0123 Ansvarig för en uppgift]] § 13). Utan
+            // ansvarig händer ingenting; actionen prövar det själv.
+            $this->notifyTaskAssigned->handle($schedule, $actor);
 
             $this->recordAuditEvent->handle(
                 action: AuditLog::ACTION_SCHEDULE_CREATED,

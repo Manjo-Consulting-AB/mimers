@@ -3,6 +3,7 @@
 namespace App\Actions\Schedule;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Notification\NotifyTaskAssigned;
 use App\Exceptions\Api\ApiException;
 use App\Models\AuditLog;
 use App\Models\Item;
@@ -101,6 +102,7 @@ class UpdateSchedule
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly OpenNextOccurrence $openNextOccurrence,
         private readonly ListAssignableUsers $assignableUsers,
+        private readonly NotifyTaskAssigned $notifyTaskAssigned,
     ) {}
 
     /**
@@ -152,6 +154,17 @@ class UpdateSchedule
 
         DB::transaction(function () use ($schedule, $actor, $meta, $reactivated, $dueChanged, $leadChanged): void {
             MetadataLedger::save($schedule);
+
+            // Den ansvarige får veta att uppgiften är hennes, i samma
+            // transaktion ([[ADR-0123 Ansvarig för en uppgift]] § 13). Bara
+            // när kolumnen faktiskt ändrades till en person: en PATCH som
+            // lämnar henne orörd ger ingen notis, och varken att ta bort
+            // ansvaret eller nollställningen i ReleaseUnreachableAssignees
+            // ger någon (§ 8 och § 13). Actionen prövar själv både null och
+            // att man tilldelar sig själv.
+            if ($schedule->wasChanged('assignee_user_id') && $schedule->assignee_user_id !== null) {
+                $this->notifyTaskAssigned->handle($schedule, $actor);
+            }
 
             if ($meta !== null) {
                 $this->recordAuditEvent->handle(

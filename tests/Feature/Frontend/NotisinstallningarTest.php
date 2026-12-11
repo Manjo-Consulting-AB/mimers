@@ -118,16 +118,30 @@ it('renderar Settings/Notifications med varje typ i konstanternas ordning', func
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Settings/Notifications')
-            // Tio e-postrader och sju `in_app`-rader (issue 386; issue 412:s
-            // `versioning.skipped` är ingen mejltyp och har ingen växel; issue
-            // 677 gav `task.due` och `task.overdue` kanalen).
-            ->has('preferences', 17)
+            // Elva e-postrader och åtta `in_app`-rader (issue 386; issue
+            // 412:s `versioning.skipped` är ingen mejltyp och har ingen
+            // växel; issue 677 gav `task.due` och `task.overdue` kanalen;
+            // ADR-0123 § 13 gav `task.assigned` båda).
+            ->has('preferences', 19)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all()
                 === app(NotificationPreferences::class)->types())
             // Första ledet är konstantordningen, inte en sortering: `task.due`
             // deklareras före `task.overdue` i App\Models\Notification.
             ->where('preferences.0.type', Notification::TYPE_TASK_DUE)
+            // ADR-0123 § 13: den nya typen står direkt efter `task.overdue`.
+            ->where('preferences', function ($rader): bool {
+                $typer = collect($rader)
+                    ->where('channel', NotificationDelivery::CHANNEL_EMAIL)
+                    ->pluck('type')
+                    ->values()
+                    ->all();
+
+                $efter = array_search(Notification::TYPE_TASK_OVERDUE, $typer, true);
+
+                return $efter !== false
+                    && ($typer[$efter + 1] ?? null) === Notification::TYPE_TASK_ASSIGNED;
+            })
         );
 });
 
@@ -166,12 +180,14 @@ it('bär kolumnen In app för typerna som har kanalen och ingen växel för de a
                 // Issue 677 · ADR-0077 § Tillägg 2026-12-10.
                 Notification::TYPE_TASK_DUE,
                 Notification::TYPE_TASK_OVERDUE,
+                // ADR-0123 § 13.
+                Notification::TYPE_TASK_ASSIGNED,
             ])->sort()->values()->all())
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_IN_APP)
                 ->every(fn (array $rad) => $rad['enabled'] === true && $rad['is_default'] === true))
             ->where('preferences', fn ($rader) => collect($rader)
-                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 7)
+                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 8)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('type', Notification::TYPE_TASK_DUE)->pluck('channel')->all()
                 === [NotificationDelivery::CHANNEL_EMAIL, NotificationDelivery::CHANNEL_IN_APP])
@@ -635,10 +651,11 @@ it('lämnar /api-rutterna oförändrade', function () {
 
     $svar = getJson('/api/me/notification-preferences', $headers)->assertOk();
 
-    // Tio e-postrader och sju `in_app`-rader (issue 386; issue 412:s
+    // Elva e-postrader och åtta `in_app`-rader (issue 386; issue 412:s
     // `versioning.skipped` är ingen mejltyp och har ingen växel; issue 677 gav
-    // `task.due` och `task.overdue` kanalen).
-    expect($svar->json('data'))->toHaveCount(17);
+    // `task.due` och `task.overdue` kanalen; ADR-0123 § 13 gav
+    // `task.assigned` båda).
+    expect($svar->json('data'))->toHaveCount(19);
     expect(collect($svar->json('data'))->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all())
         ->toBe(app(NotificationPreferences::class)->types());
     expect(collect($svar->json('data'))->every(fn (array $rad) => $rad['is_default'] === true))->toBeTrue();

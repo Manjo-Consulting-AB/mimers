@@ -131,6 +131,12 @@ class ProcessInboxTask
                 $this->updateSchedule->handle($moved, $actor, $assignee, $assigneeGiven);
             }
 
+            // Bearbetningen med en ansvarig är en tilldelning som alla andra
+            // ([[ADR-0123 Ansvarig för en uppgift]] § 13): den ansvarige får
+            // veta det. Det sker i UpdateSchedule ovan, när den ser
+            // kolumnändringen — ett inbox-schema har aldrig en ansvarig
+            // (§ 12), så ändringen syns alltid där. Ingen notis anropas här:
+            // två anrop med var sin `now()`-sekund hade gett två rader.
             $open = $moved->openOccurrence()->first();
 
             if ($open !== null) {
