@@ -5,6 +5,7 @@ namespace App\Actions\Account;
 use App\Actions\Attachment\PurgeAttachment;
 use App\Actions\Audit\RecordAuditEvent;
 use App\Actions\Notification\CreateNotification;
+use App\Actions\Schedule\ReleaseUnreachableAssignees;
 use App\Actions\Trash\PurgeContainer;
 use App\Actions\Usage\TransferBilling;
 use App\Models\Account;
@@ -247,10 +248,35 @@ class DeleteAccount
             // (issue 9a § Beslut 3), så den blockerar ingenting — men en
             // åtkomst till ett konto som inte finns ska inte ligga kvar.
             // Åtkomsterna på kontots egna containers tog PurgeContainer ovan.
+            //
+            // Container-ULID:erna läses FÖRE raderingen (ADR-0123 § 8): när
+            // raderna är borta är det bara de här containrarna som kan bära en
+            // ansvarig som kontots medlemmar inte längre når. Kontots egna
+            // containers är redan gallrade och står inte i listan.
+            $releasedContainerIds = Container::withTrashed()
+                ->where('account_id', '!=', $accountId)
+                ->whereIn('id', DB::table('container_access')
+                    ->where('grantee_type', 'account')
+                    ->where('grantee_id', $accountId)
+                    ->select('container_id'))
+                ->pluck('id');
+
             DB::table('container_access')
                 ->where('grantee_type', 'account')
                 ->where('grantee_id', $accountId)
                 ->delete();
+
+            // Sist i transaktionen (ADR-0123 § 8): en ansvarig som nådde
+            // containern genom kontots rad kan inte längre vara ansvarig när
+            // raden är borta. Anropet ligger efter raderingen, eftersom
+            // prövningen läser samma `container_access`-rader.
+            foreach ($releasedContainerIds as $containerId) {
+                $released = Container::withTrashed()->find($containerId);
+
+                if ($released !== null) {
+                    app(ReleaseUnreachableAssignees::class)->handle($released);
+                }
+            }
 
             // calendar_feed behöver ingen egen rad här (issue 36a § Beslut
             // 7): feederna på kontots EGNA containers togs av PurgeContainer

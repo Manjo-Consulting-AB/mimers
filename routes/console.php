@@ -30,6 +30,7 @@ use App\Console\PurgesExpiredExports;
 use App\Console\PurgesExpiredStoredFiles;
 use App\Console\PurgesExpiredTrash;
 use App\Console\ReconcilesUsageCounters;
+use App\Console\ReleasesUnreachableAssignees;
 use App\Console\ReportsAbuseSignals;
 use App\Console\ReportsHelpUsage;
 use App\Console\SendsWeeklyDigest;
@@ -217,6 +218,24 @@ Schedule::call(fn () => app(ReportsAbuseSignals::class)->handle())
 Schedule::call(fn () => app(GeneratesTaskNotifications::class)->handle())
     ->everyFifteenMinutes()
     ->name('generate-task-notifications');
+
+/*
+ * Issue 2309 · M149 · Svepet över ansvariga som tappat `write` — se
+ * App\Console\ReleasesUnreachableAssignees och [[ADR-0123 Ansvarig för en
+ * uppgift]] § 8. De actions som tar bort någons åtkomst nollställer
+ * ansvaret direkt i sin egen transaktion; det här svepet fångar det ingen
+ * action ser, främst en gästrad vars `expires_at` passerats. En utgången
+ * gäst kan alltså vara ansvarig i högst en timme, och under den tiden får
+ * hon ingen påminnelse eftersom nivågrinden i § 7 stoppar henne.
+ *
+ * `Schedule::call(...)`, ALDRIG `Schedule::command(...)` eller
+ * `->runInBackground()` — båda går via Symfony Process/proc_open, som bara
+ * används där en ADR beslutat det, se AGENTS.md § Subprocesser i
+ * driftmiljön och kommentaren för magic link-gallringen ovan.
+ */
+Schedule::call(fn () => app(ReleasesUnreachableAssignees::class)->handle())
+    ->hourly()
+    ->name('release-unreachable-assignees');
 
 /*
  * Issue 34b · Kvotvarningarna: konton som passerat 80 % eller 100 % av

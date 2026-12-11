@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Actions\Schedule;
+
+use App\Actions\Access\ResolveItemScope;
+use App\Models\Container;
+use App\Models\ContainerAccess;
+use App\Models\Item;
+use App\Models\User;
+use App\Support\Access\AccessLevel;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Vilka som får vara ansvariga för en uppgift — [[ADR-0123 Ansvarig för en
+ * uppgift]] § 4, och § 12 för inboxen.
+ *
+ * Regeln är densamma som för att bocka av uppgiften: personen ska nå itemet
+ * på minst `write`. Grinden är `App\Actions\Access\ResolveItemScope`, samma
+ * som App\Console\GeneratesTaskNotifications använder, så de två ytorna
+ * aldrig kan säga olika saker om vem som kan stänga en uppgift.
+ *
+ * Kandidaterna är ägarkontots användare, användaren bakom varje GILTIG
+ * `user`-rad i `container_access` och användarna i kontot bakom varje giltig
+ * `account`-rad. Giltigheten läses ur `ContainerAccess::scopeValid()` och
+ * formuleras inte om här — två formuleringar av "giltig" glider isär (se
+ * modellens docblock). En kandidat som bara har `read` eller `create`, eller
+ * vars rad är avgränsad till ett annat item, faller på grinden.
+ *
+ * En inbox har ingen ansvarig (§ 12): den ligger på personens eget
+ * inbox-item, och där finns ingen annan att lämna uppgiften till.
+ *
+ * Memon i ResolveItemScope töms efter varje anrop. `handle()` löser omfånget
+ * för varje kandidat; utan `flush()` skulle svaren från olika personer bäras
+ * vidare, och en nattlig genomgång över hela tabellen skulle hålla dem alla
+ * samtidigt. Anropet står i `finally`, så ett kastat fel inte lämnar memon
+ * kvar heller.
+ */
+class ListAssignableUsers
+{
+    public function __construct(
+        private readonly ResolveItemScope $scopes,
+    ) {}
+
+    /**
+     * Personerna som får vara ansvariga för en uppgift på $item, sorterade på
+     * `name` och sedan `id`.
+     *
+     * @return Collection<int, User>
+     */
+    public function handle(Item $item): Collection
+    {
+        $container = $item->container;
+
+        if ($container === null || $container->isInbox()) {
+            return new Collection;
+        }
+
+        try {
+            return $this->candidates($container)
+                ->filter(fn (User $user): bool => $this->scopes
+                    ->forContainers($user, [$container->id])[$container->id]
+                    ->allows($item->id, AccessLevel::WRITE))
+                ->values();
+        } finally {
+            $this->scopes->flush();
+        }
+    }
+
+    /**
+     * Samma prövning för en person — den fråga
+     * App\Actions\Schedule\ReleaseUnreachableAssignees ställer per schema.
+     */
+    public function allows(Item $item, User $user): bool
+    {
+        $container = $item->container;
+
+        if ($container === null || $container->isInbox()) {
+            return false;
+        }
+
+        try {
+            return $this->scopes
+                ->forContainers($user, [$container->id])[$container->id]
+                ->allows($item->id, AccessLevel::WRITE);
+        } finally {
+            $this->scopes->flush();
+        }
+    }
+
+    /**
+     * Kandidaterna innan grinden prövas: ägarkontots användare, de giltiga
+     * `user`-radernas användare och användarna i kontona bakom de giltiga
+     * `account`-raderna. Sorteringen står här och inte efter filtreringen,
+     * så att ordningen är densamma oavsett vem som faller.
+     *
+     * @return Collection<int, User>
+     */
+    private function candidates(Container $container): Collection
+    {
+        $accesses = ContainerAccess::query()
+            ->where('container_id', $container->id)
+            ->valid()
+            ->get(['grantee_type', 'grantee_id']);
+
+        /** @var list<int> $accountIds */
+        $accountIds = [(int) $container->account_id];
+
+        /** @var list<int> $userIds */
+        $userIds = [];
+
+        foreach ($accesses as $access) {
+            if ($access->grantee_type === 'user') {
+                $userIds[] = (int) $access->grantee_id;
+
+                continue;
+            }
+
+            $accountIds[] = (int) $access->grantee_id;
+        }
+
+        $accountIds = array_values(array_unique($accountIds));
+
+        foreach (DB::table('account_user')->whereIn('account_id', $accountIds)->pluck('user_id') as $id) {
+            $userIds[] = (int) $id;
+        }
+
+        return User::query()
+            ->whereIn('id', array_values(array_unique($userIds)))
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+    }
+}

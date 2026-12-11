@@ -74,6 +74,14 @@ class SendToInbox
             }
 
             $moved->default_gtd_list = null;
+
+            // ADR-0123 § 12: inboxen har ingen ansvarig, och det här är den
+            // ena av två vägar som nollställer fältet direkt utan prövning.
+            // App\Actions\Schedule\MoveSchedule har redan kört
+            // ReleaseUnreachableAssignees för målcontainern — det här sätter
+            // fältet på den modellinstans som sparas, så raden är null även
+            // om flytten inte såg något att nollställa.
+            $moved->assignee_user_id = null;
             $moved->save();
 
             return $moved;
