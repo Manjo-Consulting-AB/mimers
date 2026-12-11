@@ -27,4 +27,4 @@ GitHub #2328. En ny komponent `Stories.vue` ritar de fyra korten mellan sektione
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
 **Användartext:** —
 Startsidan är av i produktion, [[ADR-0119 Startsidan och prissidan]] § 11.
-**Beror på:** 695, berättelsernas text i GitHub-issuen, bildernas PR
+**Beror på:** 695, 698 i [[M151 Panelerna för användningsområdena]], berättelsernas text i GitHub-issuen, bildernas PR
