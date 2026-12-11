@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import UiIcon from '../UiIcon.vue';
 import LandingImage from './LandingImage.vue';
+import VehiclesProof from './proofs/VehiclesProof.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 /*
@@ -32,10 +33,13 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * sidled, över `md:` bryter det rader. Undantaget från GenomgangTest är
  * namngivet där, med den här filen och det här skälet.
  *
- * **Panelen visar samma bild större, till vänster om texten.** Över `md:` står
- * bilden till vänster och texten till höger; under `md:` står bilden överst.
- * Alt-texten är beskrivande och kommer ur `landing.images.*`. Listan med
- * exempel ur förlagan ritas inte (ADR-0119 § Tillägg 2026-12-11).
+ * **Panelen bär liten rubrik, rubrik, krok och ett bevis ur `PROOFS`.** Bevisen
+ * ritas av komponenterna under `components/landing/proofs/` och varierar per
+ * område. Panelerna står i samma rutnätscell, och de som inte är valda är
+ * `invisible`: ytan blir den högsta panelens, och sidan nedanför hoppar inte
+ * vid flikbyte. `invisible` tar dem ur tillgänglighetsträdet och fokusordningen
+ * men lämnar målet för `aria-controls` kvar. *Something else* väntar utan liten
+ * rubrik och bevis (ADR-0119 § Tillägg 2026-12-11 (3)).
  *
  * **Business ersätter Summer house** och står på samma plats, fjärde.
  * *Something else* lånar fortfarande Projects bild.
@@ -48,13 +52,17 @@ const { t } = useTranslations();
 const open = ref(null);
 
 const USE_CASES = [
-    { key: 'home', icon: 'landing-home', image: 'use-home' },
-    { key: 'vehicles', icon: 'landing-vehicles', image: 'use-vehicles' },
-    { key: 'boat', icon: 'landing-boat', image: 'use-boat' },
-    { key: 'business', icon: 'landing-business', image: 'use-business' },
-    { key: 'projects', icon: 'landing-projects', image: 'use-projects' },
+    { key: 'home', icon: 'landing-home', image: 'use-home', eyebrow: true },
+    { key: 'vehicles', icon: 'landing-vehicles', image: 'use-vehicles', eyebrow: true },
+    { key: 'boat', icon: 'landing-boat', image: 'use-boat', eyebrow: true },
+    { key: 'business', icon: 'landing-business', image: 'use-business', eyebrow: true },
+    { key: 'projects', icon: 'landing-projects', image: 'use-projects', eyebrow: true },
     { key: 'something_else', icon: 'landing-something-else', image: 'use-projects', alt: 'use-something-else' },
 ];
+
+const PROOFS = {
+    vehicles: VehiclesProof,
+};
 
 function toggle(key) {
     open.value = open.value === key ? null : key;
@@ -114,27 +122,35 @@ function toggle(key) {
         </div>
 
         <!--
-            Panelen ligger direkt under bandet. `v-show` och inte `v-if`: målet
-            i `aria-controls` ska finnas också när panelen är stängd.
+            Panelerna ligger direkt under bandet, staplade i samma rutnätscell.
+            De som inte är valda är `invisible` i stället för `v-show`, så att
+            ytan blir den högsta panelens: målet i `aria-controls` finns kvar
+            också när panelen inte syns.
         -->
-        <div
-            v-for="useCase in USE_CASES"
-            v-show="open === useCase.key"
-            :id="`use-case-panel-${useCase.key}`"
-            :key="useCase.key"
-            class="mt-6 grid gap-6 rounded-card border border-border bg-surface p-6 md:grid-cols-2 md:items-center"
-        >
-            <LandingImage
-                :name="useCase.image"
-                :alt="t(`landing.images.${useCase.alt ?? useCase.image}`)"
-                extension="webp"
-                :width="1500"
-                :height="1000"
-            />
+        <div v-show="open !== null" class="mt-6 grid">
+            <div
+                v-for="useCase in USE_CASES"
+                :id="`use-case-panel-${useCase.key}`"
+                :key="useCase.key"
+                class="col-start-1 row-start-1 grid gap-6 rounded-card border border-border bg-surface p-6 md:grid-cols-2 md:items-center"
+                :class="open === useCase.key ? '' : 'invisible'"
+            >
+                <LandingImage
+                    :name="useCase.image"
+                    :alt="t(`landing.images.${useCase.alt ?? useCase.image}`)"
+                    extension="webp"
+                    :width="1500"
+                    :height="1000"
+                />
 
-            <div>
-                <h3 class="font-serif text-2xl text-ink">{{ t(`landing.use_cases.items.${useCase.key}.heading`) }}</h3>
-                <p class="mt-3 text-ink-muted">{{ t('landing.use_cases.panel_body') }}</p>
+                <div>
+                    <p v-if="useCase.eyebrow" class="text-meta font-semibold uppercase tracking-widest text-success">
+                        {{ t(`landing.use_cases.items.${useCase.key}.eyebrow`) }}
+                    </p>
+                    <h3 class="mt-2 font-serif text-2xl text-ink">{{ t(`landing.use_cases.items.${useCase.key}.heading`) }}</h3>
+                    <p class="mt-3 text-ink-muted">{{ t(`landing.use_cases.items.${useCase.key}.hook`) }}</p>
+                    <component :is="PROOFS[useCase.key]" v-if="PROOFS[useCase.key]" class="mt-6" />
+                </div>
             </div>
         </div>
     </div>
