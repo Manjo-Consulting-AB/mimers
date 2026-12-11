@@ -3062,37 +3062,68 @@ return [
             'secondary_cta' => 'See how it works',
         ],
 
-        // 02 – Use cases. Ett område i taget; panelen är kort och visar ett
-        // konkret scenario. Länken *Discover Mimers for your …* ritas inte,
-        // eftersom de sidorna inte finns än (issuen § 2).
+        // 02 – Use cases. Ett område i taget. Varje område har en liten rubrik,
+        // en rubrik och en krok, och bevisen ritas av komponenterna under
+        // components/landing/proofs/. *Something else* väntar utan liten rubrik
+        // och bevis ([[ADR-0119 Startsidan och prissidan]]
+        // § Tillägg 2026-12-11 (3)). Länken *Discover Mimers for your …* ritas
+        // inte, eftersom de sidorna inte finns än (issuen § 2).
         'use_cases' => [
             'heading' => 'What matters to you?',
             'intro' => 'Explore how Mimers can fit into your world.',
-            'panel_body' => 'Keep the documents, details, costs, schedules and records related to it together.',
             'items' => [
                 'home' => [
                     'label' => 'Home',
-                    'heading' => 'Everything about your home. In one place.',
+                    'eyebrow' => 'Your home, always in order',
+                    'heading' => 'Know your home. Take care of it.',
+                    'hook' => 'When did you last change the filter? Where\'s the dishwasher receipt? Is the warranty still valid?',
                 ],
                 'vehicles' => [
                     'label' => 'Vehicles',
-                    'heading' => 'Everything about your vehicles. In one place.',
+                    'eyebrow' => 'Your vehicle, fully documented',
+                    'heading' => 'Know your vehicle. Keep it running.',
+                    'hook' => 'When is the next service due? Where\'s the receipt for the tyres?',
+                    'proof' => [
+                        'history' => [
+                            'title' => 'The full history',
+                            'body' => 'Every service, repair and owner, ready to hand over when you sell.',
+                        ],
+                        'service' => [
+                            'title' => 'Service on time',
+                            'body' => 'Reminders before the next service, inspection or tyre change.',
+                        ],
+                        'papers' => [
+                            'title' => 'Papers in one place',
+                            'body' => 'Registration, insurance, warranties and receipts.',
+                        ],
+                        'costs' => [
+                            'title' => 'What it really costs',
+                            'body' => 'Fuel, repairs and running costs over time.',
+                        ],
+                    ],
                 ],
                 'boat' => [
                     'label' => 'Boat',
-                    'heading' => 'Everything about your boat. In one place.',
+                    'eyebrow' => 'Your boat, season by season',
+                    'heading' => 'Ready for the season, every season.',
+                    'hook' => 'When was the impeller last changed? Are the flares still in date? What did winter storage cost last year?',
                 ],
                 'business' => [
                     'label' => 'Business',
-                    'heading' => 'Everything about your business. In one place.',
+                    'eyebrow' => 'Your business, shared right',
+                    'heading' => 'Everyone sees what they need. Nothing more.',
+                    'hook' => 'Does the new colleague have access? Has the supplier got the latest drawings? When does the consultant\'s access end?',
                 ],
                 'projects' => [
                     'label' => 'Projects',
-                    'heading' => 'Everything about your projects. In one place.',
+                    'eyebrow' => 'Your project, every cost counted',
+                    'heading' => 'From the first sketch to the final invoice.',
+                    'hook' => 'What has the bathroom cost so far? Where\'s the plumber\'s invoice? Where are the drawings?',
                 ],
                 'something_else' => [
                     'label' => 'Something else',
                     'heading' => 'Everything about the things you care about. In one place.',
+                    'hook' => 'Keep the documents, details, costs, schedules and records related to it together.',
                 ],
             ],
         ],

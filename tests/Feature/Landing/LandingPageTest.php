@@ -316,10 +316,11 @@ it('ritar korten med ikonen ovanför etiketten och en pil under det valda', func
     expect($kod)->toContain('pb-4');
 
     // Det valda kortet har samma toner som pillret hade, men ingen
-    // text-success: etiketten står kvar i text-ink.
+    // text-success: etiketten står kvar i text-ink. Provet mäter kortet och
+    // inte hela filen, sedan panelens lilla rubrik bär text-success.
     expect($kortet)->toContain('border-success bg-success-soft');
 
-    expect($kod)->not->toContain('text-success');
+    expect($kortet)->not->toContain('text-success');
 
     // Pilen ritas bara för det valda kortet, som dekoration, med CSS — en
     // roterad kvadrat, aldrig en handskriven <svg>.
@@ -428,4 +429,78 @@ it('bär användningsområdenas riktiga bilder som WebP', function () {
 
     expect($lang)->not->toContain('summer_house');
     expect($lang)->not->toContain('use-summer-house');
+});
+
+/*
+ * Klart när: `Panelerna för Home, Vehicles, Boat, Business och Projects visar
+ * liten rubrik, rubrik och krok ur tabellen; ingen av dem säger *In one
+ * place*`, `*Something else* visar sin rubrik och den tidigare brödtexten, utan
+ * liten rubrik och bevis`, `panel_body finns inte kvar` och `Panelerna står i
+ * samma rutnätscell, de icke valda är invisible` (M151 · issue #2331 ·
+ * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (3)).
+ */
+it('ger varje panel en egen text och en plats för sitt bevis', function () {
+    $kod = landningsKod('components/landing/UseCases.vue');
+    $lang = File::get(lang_path('en/ui.php'));
+
+    foreach (['home', 'vehicles', 'boat', 'business', 'projects'] as $område) {
+        $liten = trans("ui.landing.use_cases.items.{$område}.eyebrow", [], 'en');
+        $rubrik = trans("ui.landing.use_cases.items.{$område}.heading", [], 'en');
+        $krok = trans("ui.landing.use_cases.items.{$område}.hook", [], 'en');
+
+        expect($liten)->not->toBe("ui.landing.use_cases.items.{$område}.eyebrow")
+            ->and($liten)->not->toBe('')
+            ->and($rubrik)->not->toBe("ui.landing.use_cases.items.{$område}.heading")
+            ->and($rubrik)->not->toBe('')
+            ->and($rubrik)->not->toContain('In one place')
+            ->and($krok)->not->toBe("ui.landing.use_cases.items.{$område}.hook")
+            ->and($krok)->not->toBe('');
+    }
+
+    $rubrik = trans('ui.landing.use_cases.items.something_else.heading', [], 'en');
+    $krok = trans('ui.landing.use_cases.items.something_else.hook', [], 'en');
+
+    expect($rubrik)->not->toBe('ui.landing.use_cases.items.something_else.heading')
+        ->and($rubrik)->not->toBe('')
+        ->and($krok)->toBe('Keep the documents, details, costs, schedules and records related to it together.')
+        ->and(trans('ui.landing.use_cases.items.something_else.eyebrow', [], 'en'))
+        ->toBe('ui.landing.use_cases.items.something_else.eyebrow');
+
+    expect($lang)->not->toContain('panel_body');
+    expect($kod)->not->toContain('panel_body');
+
+    expect($kod)->toContain('col-start-1 row-start-1')
+        ->toContain("'invisible'")
+        ->toContain('v-show="open !== null"')
+        ->toContain('<component :is="PROOFS[useCase.key]"')
+        ->toContain('vehicles: VehiclesProof');
+});
+
+/*
+ * Klart när: `Vehicles panel ritar rutnätet 2 × 2 ur VehiclesProof.vue med de
+ * fyra punkterna` (M151 · issue #2331). Beviset är vanlig text och läses av
+ * skärmläsaren; de fyra punkterna hämtar sina ord ur språkfilen.
+ */
+it('ritar Vehicles bevis som ett rutnät med fyra punkter', function () {
+    $sokvag = resource_path('js/components/landing/proofs/VehiclesProof.vue');
+
+    expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/VehiclesProof.vue saknas');
+
+    $kod = landningsKod('components/landing/proofs/VehiclesProof.vue');
+
+    expect($kod)->toContain('<ul')
+        ->toContain('history')
+        ->toContain('service')
+        ->toContain('papers')
+        ->toContain('costs');
+
+    foreach (['history', 'service', 'papers', 'costs'] as $nyckel) {
+        $titel = trans("ui.landing.use_cases.items.vehicles.proof.{$nyckel}.title", [], 'en');
+        $innehall = trans("ui.landing.use_cases.items.vehicles.proof.{$nyckel}.body", [], 'en');
+
+        expect($titel)->not->toBe("ui.landing.use_cases.items.vehicles.proof.{$nyckel}.title")
+            ->and($titel)->not->toBe('')
+            ->and($innehall)->not->toBe("ui.landing.use_cases.items.vehicles.proof.{$nyckel}.body")
+            ->and($innehall)->not->toBe('');
+    }
 });
