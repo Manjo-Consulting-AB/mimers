@@ -48,7 +48,9 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * (ADR-0119 § Tillägg 2026-12-11 (4)).
  *
  * **Business ersätter Summer house** och står på samma plats, fjärde.
- * *Something else* lånar fortfarande Projects bild.
+ * *Something else* har en egen bild sedan M152: en skål spaghetti med
+ * köttbullar ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (4)
+ * punkt 6).
  *
  * **Länken *Discover Mimers for your …* ritas inte.** Sidorna den pekar på
  * finns inte än (issuen § 2), och en länk till en 404 är sämre än ingen länk.
@@ -63,7 +65,7 @@ const USE_CASES = [
     { key: 'boat', icon: 'landing-boat', image: 'use-boat', eyebrow: true },
     { key: 'business', icon: 'landing-business', image: 'use-business', eyebrow: true },
     { key: 'projects', icon: 'landing-projects', image: 'use-projects', eyebrow: true },
-    { key: 'something_else', icon: 'landing-something-else', image: 'use-projects', alt: 'use-something-else', eyebrow: true },
+    { key: 'something_else', icon: 'landing-something-else', image: 'use-something-else', eyebrow: true },
 ];
 
 const PROOFS = {
