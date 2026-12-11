@@ -3210,8 +3210,35 @@ return [
                 ],
                 'something_else' => [
                     'label' => 'Something else',
-                    'heading' => 'Everything about the things you care about. In one place.',
-                    'hook' => 'Keep the documents, details, costs, schedules and records related to it together.',
+                    'eyebrow' => 'Your thing, your way',
+                    'heading' => 'If you can name it, Mimers can keep it.',
+                    'hook' => 'A recipe collection, a dog, a home network. Same tools, your structure.',
+                    'ideas' => [
+                        'recipes' => [
+                            'title' => 'Recipes',
+                            'line' => 'Your cookbook, with photos and notes in the margin.',
+                        ],
+                        'pets' => [
+                            'title' => 'Pets',
+                            'line' => 'Vet visits, vaccinations and the next reminder.',
+                        ],
+                        'network' => [
+                            'title' => 'Network',
+                            'line' => 'Devices, configs and where everything lives.',
+                        ],
+                        'finances' => [
+                            'title' => 'Finances',
+                            'line' => 'Income and costs across everything you own.',
+                        ],
+                        'travel' => [
+                            'title' => 'Travel',
+                            'line' => 'Bookings, passports and packing lists.',
+                        ],
+                        'studies' => [
+                            'title' => 'Studies',
+                            'line' => 'Notes and sources, subject by subject.',
+                        ],
+                    ],
                 ],
             ],
         ],

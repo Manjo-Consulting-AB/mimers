@@ -6,6 +6,7 @@ import BoatProof from './proofs/BoatProof.vue';
 import BusinessProof from './proofs/BusinessProof.vue';
 import HomeProof from './proofs/HomeProof.vue';
 import ProjectsProof from './proofs/ProjectsProof.vue';
+import SomethingElseProof from './proofs/SomethingElseProof.vue';
 import VehiclesProof from './proofs/VehiclesProof.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 
@@ -42,8 +43,9 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * område. Panelerna står i samma rutnätscell, och de som inte är valda är
  * `invisible`: ytan blir den högsta panelens, och sidan nedanför hoppar inte
  * vid flikbyte. `invisible` tar dem ur tillgänglighetsträdet och fokusordningen
- * men lämnar målet för `aria-controls` kvar. *Something else* väntar utan liten
- * rubrik och bevis (ADR-0119 § Tillägg 2026-12-11 (3)).
+ * men lämnar målet för `aria-controls` kvar. *Something else* bär sex förslag
+ * som länkar till sitt avsnitt på `/use-cases`
+ * (ADR-0119 § Tillägg 2026-12-11 (4)).
  *
  * **Business ersätter Summer house** och står på samma plats, fjärde.
  * *Something else* lånar fortfarande Projects bild.
@@ -61,7 +63,7 @@ const USE_CASES = [
     { key: 'boat', icon: 'landing-boat', image: 'use-boat', eyebrow: true },
     { key: 'business', icon: 'landing-business', image: 'use-business', eyebrow: true },
     { key: 'projects', icon: 'landing-projects', image: 'use-projects', eyebrow: true },
-    { key: 'something_else', icon: 'landing-something-else', image: 'use-projects', alt: 'use-something-else' },
+    { key: 'something_else', icon: 'landing-something-else', image: 'use-projects', alt: 'use-something-else', eyebrow: true },
 ];
 
 const PROOFS = {
@@ -70,6 +72,7 @@ const PROOFS = {
     boat: BoatProof,
     business: BusinessProof,
     projects: ProjectsProof,
+    something_else: SomethingElseProof,
 };
 
 function toggle(key) {
