@@ -113,6 +113,14 @@ function ikonRoller(): array
         'landing-business' => 'warehouse',
         'landing-projects' => 'drafting-compass',
         'landing-something-else' => 'heart',
+        // Something elses förslag på startsidan (M152 · issue #2340 ·
+        // [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (4)).
+        'landing-recipes' => 'chef-hat',
+        'landing-pets' => 'paw-print',
+        'landing-network' => 'network',
+        'landing-finances' => 'wallet',
+        'landing-travel' => 'plane',
+        'landing-studies' => 'graduation-cap',
     ];
 }
 

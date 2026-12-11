@@ -434,10 +434,11 @@ it('bär användningsområdenas riktiga bilder som WebP', function () {
 /*
  * Klart när: `Panelerna för Home, Vehicles, Boat, Business och Projects visar
  * liten rubrik, rubrik och krok ur tabellen; ingen av dem säger *In one
- * place*`, `*Something else* visar sin rubrik och den tidigare brödtexten, utan
- * liten rubrik och bevis`, `panel_body finns inte kvar` och `Panelerna står i
- * samma rutnätscell, de icke valda är invisible` (M151 · issue #2331 ·
- * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (3)).
+ * place*`, `*Something else* bär liten rubrik, rubrik och krok enligt
+ * tabellen`, `panel_body finns inte kvar` och `Panelerna står i samma
+ * rutnätscell, de icke valda är invisible` (M151 · issue #2331 och M152 ·
+ * issue #2340 · [[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-11 (3) och (4)).
  */
 it('ger varje panel en egen text och en plats för sitt bevis', function () {
     $kod = landningsKod('components/landing/UseCases.vue');
@@ -457,14 +458,17 @@ it('ger varje panel en egen text och en plats för sitt bevis', function () {
             ->and($krok)->not->toBe('');
     }
 
+    $liten = trans('ui.landing.use_cases.items.something_else.eyebrow', [], 'en');
     $rubrik = trans('ui.landing.use_cases.items.something_else.heading', [], 'en');
     $krok = trans('ui.landing.use_cases.items.something_else.hook', [], 'en');
 
-    expect($rubrik)->not->toBe('ui.landing.use_cases.items.something_else.heading')
-        ->and($rubrik)->not->toBe('')
-        ->and($krok)->toBe('Keep the documents, details, costs, schedules and records related to it together.')
-        ->and(trans('ui.landing.use_cases.items.something_else.eyebrow', [], 'en'))
-        ->toBe('ui.landing.use_cases.items.something_else.eyebrow');
+    expect($liten)->toBe('Your thing, your way')
+        ->and($rubrik)->toBe('If you can name it, Mimers can keep it.')
+        ->and($rubrik)->not->toContain('In one place')
+        ->and($krok)->toBe('A recipe collection, a dog, a home network. Same tools, your structure.');
+
+    // Liten rubrik ritas bara när posten bär `eyebrow: true`.
+    expect($kod)->toMatch("/key:\\s*'something_else'[^}]*eyebrow:\\s*true/");
 
     expect($lang)->not->toContain('panel_body');
     expect($kod)->not->toContain('panel_body');
@@ -707,4 +711,52 @@ it('ritar Projects bevis som fyra kostnadsposter med summa', function () {
 
     expect($kod)->not->toContain('budget');
     expect(File::get(lang_path('en/ui.php')))->not->toContain('budget');
+});
+
+/*
+ * Klart när: `Panelen för Something else visar sex kort som länkar till
+ * /use-cases#<nyckel>`; `Varje kort är en länk … och har en synlig fokusring`;
+ * `komponenten bär ingen aria-hidden`; `Sex nya ikonroller i ikonlistan` och
+ * `Ingen text står i komponenten` (M152 · issue #2340 ·
+ * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (4)). Korten är
+ * riktiga länkar, till skillnad från bevisen i Tillägg (3), och ritas utan
+ * knappar, fält eller handskriven <svg>; texten hämtas ur `lang/en/ui.php`.
+ */
+it('ritar Something else som sex förslag med länkar till /use-cases', function () {
+    $sokvag = resource_path('js/components/landing/proofs/SomethingElseProof.vue');
+
+    expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/SomethingElseProof.vue saknas');
+
+    $kod = landningsKod('components/landing/proofs/SomethingElseProof.vue');
+
+    expect($kod)->toContain('/use-cases#')
+        ->toContain('focus-visible:ring-2')
+        ->toContain('min-h-11')
+        ->toMatch('/<a\b/');
+
+    expect($kod)->not->toContain('aria-hidden');
+    expect($kod)->not->toContain('<button');
+    expect($kod)->not->toContain('<input');
+    expect($kod)->not->toContain('<svg');
+
+    expect(landningsKod('components/landing/UseCases.vue'))
+        ->toContain('something_else: SomethingElseProof');
+
+    $nycklar = ['recipes', 'pets', 'network', 'finances', 'travel', 'studies'];
+
+    foreach ($nycklar as $nyckel) {
+        $titel = trans("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.title", [], 'en');
+        $rad = trans("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.line", [], 'en');
+
+        expect($titel)->not->toBe("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.title")
+            ->and($titel)->not->toBe('')
+            ->and($rad)->not->toBe("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.line")
+            ->and($rad)->not->toBe('');
+    }
+
+    $ikoner = landningsKod('icons/index.js');
+
+    foreach (['landing-recipes', 'landing-pets', 'landing-network', 'landing-finances', 'landing-travel', 'landing-studies'] as $roll) {
+        expect($ikoner)->toContain("'{$roll}':");
+    }
 });
