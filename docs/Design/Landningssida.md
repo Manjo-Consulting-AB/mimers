@@ -68,7 +68,7 @@ Korten ska vara sammanhang/användningsområden, inte funktionskategorier. Vid k
 
 ![[what-matters.png]]
 
-*Ändrat 2026-12-11: panelerna för Home, Vehicles, Boat, Business och Projects har egen text och ett eget bevis, och mallen nedan gäller bara Something else tills vidare. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (3).*
+*Ändrat 2026-12-11: alla sex panelerna har egen text. Home, Vehicles, Boat, Business och Projects har var sitt bevis, och Something else har sex förslag som länkar till `/use-cases`. Mallen nedan gäller inte längre. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (3) och (4).*
 
 **Expanderat innehåll – copy-mall:**
 - Rubrik: Everything about your [home/boat/vehicle/project]. In one place.

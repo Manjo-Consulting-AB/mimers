@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -154,3 +154,35 @@ Alla sex panelerna bar samma mall, *Everything about your … In one place.*, oc
 8. **Something else väntar (Tony 2026-12-11).** Fliken behåller rubriken *Everything about the things you care about. In one place.* och den tidigare brödtexten, utan liten rubrik och utan bevis, tills Tony bestämt hur den ska se ut.
 
 Rad: *Byggs som issue 698–702 (#2331–#2335) i [[M151 Panelerna för användningsområdena]].*
+
+## Tillägg 2026-12-11 (4) — Something else blir förslag med en sida bakom
+
+Tonys beslut 2026-12-11, [[M152 Förslagen i Something else]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen. Tillägget ersätter punkt 8 i Tillägg 2026-12-11 (3) och lånet av Projects bild i punkt 4 i Tillägg 2026-12-11.
+
+De andra fem flikarna svarar på frågan vad man äger. *Something else* är till för det som inte passar där, men med den allmänna meningen *Everything about the things you care about* sade fliken inget om vad det kunde vara.
+
+1. **Fliken blir en samling förslag (Tony 2026-12-11).** Panelen visar sex kort. Varje kort är ett område som Mimers klarar, och varje kort länkar vidare till en beskrivning av konceptet. Förslagen är Tonys: Recipes, Pets, Network, Finances, Travel och Studies. Finanser håller, eftersom Mimers har både kostnader och inkomster ([[ADR-0102 Transaktioner på items]]).
+2. **Texterna (utformat av Claude, Tony 2026-12-11).** Engelska med brittisk stavning, som resten av sidan:
+
+| Del | Text |
+|---|---|
+| Liten rubrik | Your thing, your way |
+| Rubrik | If you can name it, Mimers can keep it. |
+| Krok | A recipe collection, a dog, a home network. Same tools, your structure. |
+
+| Kort | Rad |
+|---|---|
+| Recipes | Your cookbook, with photos and notes in the margin. |
+| Pets | Vet visits, vaccinations and the next reminder. |
+| Network | Devices, configs and where everything lives. |
+| Finances | Income and costs across everything you own. |
+| Travel | Bookings, passports and packing lists. |
+| Studies | Notes and sources, subject by subject. |
+
+3. **Korten beskriver konceptet och är riktiga länkar (Tony 2026-12-11).** Bevisen i Tillägg 2026-12-11 (3) är bilder av gränssnittet. Korten här visar ingen påhittad data. De är vägar vidare, och därför nås de med tangentbordet och bär inte `aria-hidden`. Punkt 4 i (3) gäller alltså inte för dem. Ikonerna är Lucides chef-hat, paw-print, network, wallet, plane och graduation-cap, som nya roller i ikonlistan ([[ADR-0057 Ikoner och typsnitt]] § 1).
+4. **En gemensam sida, `/use-cases` (Tony 2026-12-11).** Varje kort pekar på sitt avsnitt på samma sida: `/use-cases#recipes`, `#pets`, `#network`, `#finances`, `#travel` och `#studies`. Länkarna fungerar från första dagen, och en enda sida går fort att skriva. Delas sidan senare upp i egna sidor byts bara länkmålen. Den har samma form som informationssidorna `/about` och `/privacy`: titeln står i `info.use-cases`, texten i `lang/en/pages/use-cases.md`, och ankarna skrivs ut i rubrikerna med `{#…}`.
+5. **Sidan byggs med platshållare (Tony 2026-12-11).** Varje avsnitt får rubrik, ankare och en platshållarrad. Tony skriver texterna och lägger in bilder och riktig data ur Mimers efteråt.
+6. **Bilden (Tony 2026-12-11).** Fliken får en egen bild: en skål spaghetti med köttbullar. Tony har licensen. Bilden ligger i två storlekar, `use-something-else.webp` (1500×1000) och `use-something-else-thumb.webp` (480×300). Alt-texten är *A bowl of spaghetti with meatballs*.
+7. **Sidan ligger inte bakom flaggan (utformat av Claude).** `/use-cases` är en informationssida som `/about` och nås utan `pricing.landing_enabled`. Så länge startsidan är avstängd länkar inget dit.
+
+Rad: *Byggs som issue 704–706 (#2339–#2341) i [[M152 Förslagen i Something else]].*
