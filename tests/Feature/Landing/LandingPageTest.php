@@ -553,3 +553,54 @@ it('ritar Home bevis som två kort med uppgifter och item', function () {
             ->and($text)->not->toBe('');
     }
 });
+
+/*
+ * Klart när: `Boat-panelen visar fyra säsonger, vårens tre uppgifter bockade,
+ * och *You are here* på sommaren med en grön linje ovanför`; `Roten bär
+ * aria-hidden="true", och komponenten har ingen knapp, länk, <input> eller
+ * <svg>`; `Ingen text står i komponenten; allt kommer ur lang/en/ui.php`
+ * (M151 · issue #2333 · [[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-11 (3)). Beviset är dekorativt och ritas bara med
+ * designsystemets klasser och UiIcon; texten hämtas ur språkfilen.
+ */
+it('ritar Boat bevis som fyra säsonger med uppgifter och You are here', function () {
+    $sokvag = resource_path('js/components/landing/proofs/BoatProof.vue');
+
+    expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/BoatProof.vue saknas');
+
+    $kod = landningsKod('components/landing/proofs/BoatProof.vue');
+
+    expect($kod)->toContain('aria-hidden="true"')
+        ->toContain('<ol')
+        ->toContain('current: true')
+        ->toContain('lg:grid-cols-4');
+
+    expect($kod)->not->toContain('<button');
+    expect($kod)->not->toContain('<a ');
+    expect($kod)->not->toContain('<input');
+    expect($kod)->not->toContain('<svg');
+
+    expect(landningsKod('components/landing/UseCases.vue'))->toContain('boat: BoatProof');
+
+    $nycklar = [
+        'current',
+        'seasons.spring',
+        'seasons.summer',
+        'seasons.autumn',
+        'seasons.winter',
+        'tasks.antifouling',
+        'tasks.engine',
+        'tasks.launch',
+        'tasks.safety',
+        'tasks.haul_out',
+        'tasks.winterise',
+        'tasks.storage',
+    ];
+
+    foreach ($nycklar as $nyckel) {
+        $text = trans("ui.landing.use_cases.items.boat.proof.{$nyckel}", [], 'en');
+
+        expect($text)->not->toBe("ui.landing.use_cases.items.boat.proof.{$nyckel}")
+            ->and($text)->not->toBe('');
+    }
+});

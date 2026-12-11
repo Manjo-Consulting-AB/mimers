@@ -3134,6 +3134,24 @@ return [
                     'eyebrow' => 'Your boat, season by season',
                     'heading' => 'Ready for the season, every season.',
                     'hook' => 'When was the impeller last changed? Are the flares still in date? What did winter storage cost last year?',
+                    'proof' => [
+                        'current' => 'You are here',
+                        'seasons' => [
+                            'spring' => 'Spring',
+                            'summer' => 'Summer',
+                            'autumn' => 'Autumn',
+                            'winter' => 'Winter',
+                        ],
+                        'tasks' => [
+                            'antifouling' => 'Antifouling',
+                            'engine' => 'Engine service',
+                            'launch' => 'Launch · 12 May',
+                            'safety' => 'Check the safety gear',
+                            'haul_out' => 'Haul out',
+                            'winterise' => 'Winterise the engine',
+                            'storage' => 'Winter storage',
+                        ],
+                    ],
                 ],
                 'business' => [
                     'label' => 'Business',
