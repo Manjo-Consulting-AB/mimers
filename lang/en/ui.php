@@ -3185,6 +3185,28 @@ return [
                     'eyebrow' => 'Your project, every cost counted',
                     'heading' => 'From the first sketch to the final invoice.',
                     'hook' => 'What has the bathroom cost so far? Where\'s the plumber\'s invoice? Where are the drawings?',
+                    'proof' => [
+                        'title' => 'Bathroom renovation',
+                        'total' => '€5,820',
+                        'costs' => [
+                            'plumber' => [
+                                'label' => 'Plumber',
+                                'amount' => '€2,850',
+                            ],
+                            'tiles' => [
+                                'label' => 'Tiles',
+                                'amount' => '€1,640',
+                            ],
+                            'electrician' => [
+                                'label' => 'Electrician',
+                                'amount' => '€1,120',
+                            ],
+                            'drawings' => [
+                                'label' => 'Drawings',
+                                'amount' => '€210',
+                            ],
+                        ],
+                    ],
                 ],
                 'something_else' => [
                     'label' => 'Something else',

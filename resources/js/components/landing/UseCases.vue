@@ -5,6 +5,7 @@ import LandingImage from './LandingImage.vue';
 import BoatProof from './proofs/BoatProof.vue';
 import BusinessProof from './proofs/BusinessProof.vue';
 import HomeProof from './proofs/HomeProof.vue';
+import ProjectsProof from './proofs/ProjectsProof.vue';
 import VehiclesProof from './proofs/VehiclesProof.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 
@@ -68,6 +69,7 @@ const PROOFS = {
     vehicles: VehiclesProof,
     boat: BoatProof,
     business: BusinessProof,
+    projects: ProjectsProof,
 };
 
 function toggle(key) {

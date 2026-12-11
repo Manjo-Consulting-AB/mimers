@@ -654,3 +654,57 @@ it('ritar Business bevis som en åtkomstlista med tre personer', function () {
             ->and($text)->not->toBe('');
     }
 });
+
+/*
+ * Klart när: `Projects-panelen visar *Bathroom renovation* med summan €5,820
+ * och fyra poster som staplar, den längsta för rörmokaren`; `Roten bär
+ * aria-hidden="true", och komponenten har ingen knapp, länk, <input> eller
+ * <svg>`; `Ingen text står i komponenten; allt kommer ur lang/en/ui.php`
+ * (M151 · issue #2335 · [[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-11 (3)). Beviset är dekorativt och ritas bara med
+ * designsystemets klasser och UiIcon; texten hämtas ur språkfilen, och
+ * eftersom Mimers inte räknar någon planerad kostnad nämns ingen sådan.
+ */
+it('ritar Projects bevis som fyra kostnadsposter med summa', function () {
+    $sokvag = resource_path('js/components/landing/proofs/ProjectsProof.vue');
+
+    expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/ProjectsProof.vue saknas');
+
+    $kod = landningsKod('components/landing/proofs/ProjectsProof.vue');
+
+    expect($kod)->toContain('aria-hidden="true"')
+        ->toContain('w-full')
+        ->toContain('w-7/12')
+        ->toContain('w-5/12')
+        ->toContain('w-1/12');
+
+    expect($kod)->not->toContain('<button');
+    expect($kod)->not->toContain('<a ');
+    expect($kod)->not->toContain('<input');
+    expect($kod)->not->toContain('<svg');
+
+    expect(landningsKod('components/landing/UseCases.vue'))->toContain('projects: ProjectsProof');
+
+    $nycklar = [
+        'title',
+        'total',
+        'costs.plumber.label',
+        'costs.plumber.amount',
+        'costs.tiles.label',
+        'costs.tiles.amount',
+        'costs.electrician.label',
+        'costs.electrician.amount',
+        'costs.drawings.label',
+        'costs.drawings.amount',
+    ];
+
+    foreach ($nycklar as $nyckel) {
+        $text = trans("ui.landing.use_cases.items.projects.proof.{$nyckel}", [], 'en');
+
+        expect($text)->not->toBe("ui.landing.use_cases.items.projects.proof.{$nyckel}")
+            ->and($text)->not->toBe('');
+    }
+
+    expect($kod)->not->toContain('budget');
+    expect(File::get(lang_path('en/ui.php')))->not->toContain('budget');
+});
