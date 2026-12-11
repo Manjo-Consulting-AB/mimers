@@ -132,6 +132,58 @@ it('hoppar över en planrad som saknas när utrymmet ändras', function () {
         ->and(Plan::where('code', 'pro')->firstOrFail()->planLimit('storage_bytes'))->toBe(5 * 1024 * 1024 * 1024);
 });
 
+/*
+ * Issue #2303: `max_file_bytes` sattes först till 100 MB i
+ * create_plan_table.php och rättades sedan i samma migration (PR #160), så
+ * redan migrerade databaser behöll 100 MB — och pro_plus-varianterna ärvde
+ * talet. Provet sätter felet och ser att bara den nyckeln skrivs om.
+ */
+it('sätter de fyra Pro-planernas största fil till 64 MB utan att röra något annat', function () {
+    $mb = 1024 * 1024;
+    $migration = require database_path('migrations/2026_12_11_000000_set_pro_max_file_to_64_mb.php');
+    $koder = ['pro', 'pro_plus', 'pro_founder', 'pro_plus_founder'];
+    $planer = fn () => Plan::whereIn('code', $koder)
+        ->get()
+        ->mapWithKeys(fn (Plan $plan) => [$plan->code => [
+            'price' => $plan->price_amount,
+            'limits' => $plan->limits,
+        ]])
+        ->all();
+
+    foreach (Plan::whereIn('code', $koder)->get() as $plan) {
+        $plan->update(['limits' => [
+            ...$plan->limits,
+            'max_file_bytes' => 100 * $mb,
+            'framtida_nyckel' => 7,
+        ]]);
+    }
+
+    $free = Plan::where('code', 'free')->firstOrFail()->limits;
+    $fore = $planer();
+
+    $migration->up();
+    $efter = $planer();
+
+    $vantat = $fore;
+    foreach ($koder as $kod) {
+        $vantat[$kod]['limits']['max_file_bytes'] = 64 * $mb;
+    }
+
+    expect($efter)->toEqual($vantat)
+        ->and($efter['pro']['limits']['framtida_nyckel'])->toBe(7)
+        ->and(Plan::where('code', 'free')->firstOrFail()->limits)->toEqual($free);
+});
+
+it('hoppar över en planrad som saknas när största filen ändras', function () {
+    $migration = require database_path('migrations/2026_12_11_000000_set_pro_max_file_to_64_mb.php');
+    Plan::where('code', 'pro_plus_founder')->delete();
+
+    $migration->up();
+
+    expect(Plan::where('code', 'pro_plus_founder')->exists())->toBeFalse()
+        ->and(Plan::where('code', 'pro_plus')->firstOrFail()->planLimit('max_file_bytes'))->toBe(64 * 1024 * 1024);
+});
+
 it('priset är minsta valutaenhet plus valutakod', function () {
     $free = Plan::where('code', 'free')->firstOrFail();
     $pro = Plan::where('code', 'pro')->firstOrFail();
