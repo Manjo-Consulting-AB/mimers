@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -118,3 +118,39 @@ Flikarna under *What matters to you?* säger vad man kan hålla koll på. Sidan 
 9. **Egna sidor per berättelse är en senare milstolpe.** Fördjupningen under `/stories/{nyckel}` skrivs när berättelserna finns; inget länkar dit nu.
 
 Rad: *Byggs som issue 696 (#2328) i [[M150 Berättelser från verkligheten]].*
+
+## Tillägg 2026-12-11 (3) — panelerna får egen text och ett eget bevis
+
+Tonys beslut 2026-12-11, [[M151 Panelerna för användningsområdena]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen. Gäller panelen under korten i avsnittet *02 – Use cases* i [[Landningssida]], och tar vid där punkt 3 och 7 i Tillägg 2026-12-11 lät texten och *allt extra* vänta.
+
+Alla sex panelerna bar samma mall, *Everything about your … In one place.*, och samma brödtext. Klickade man mellan flikarna byttes bara ett ord, och ögat såg ingen skillnad. Textkolumnen bredvid bilden var dessutom till hälften tom.
+
+1. **Varje panel har en egen text (Tony 2026-12-11).** En liten rubrik i versaler, en rubrik och en krok. Kroken är konkreta frågor som en ägare faktiskt ställer sig, och beviset under svarar på dem. Mallen och den gemensamma brödtexten `panel_body` utgår för Home, Vehicles, Boat, Business och Projects. Rubrikerna har medvetet olika form, så att serien inte blir en ny mall.
+2. **Texterna (Tony 2026-12-11).** Engelska med brittisk stavning, som resten av sidan:
+
+   | Flik | Liten rubrik | Rubrik | Krok |
+   |---|---|---|---|
+   | Home | Your home, always in order | Know your home. Take care of it. | When did you last change the filter? Where's the dishwasher receipt? Is the warranty still valid? |
+   | Vehicles | Your vehicle, fully documented | Know your vehicle. Keep it running. | When is the next service due? Where's the receipt for the tyres? |
+   | Boat | Your boat, season by season | Ready for the season, every season. | When was the impeller last changed? Are the flares still in date? What did winter storage cost last year? |
+   | Business | Your business, shared right | Everyone sees what they need. Nothing more. | Does the new colleague have access? Has the supplier got the latest drawings? When does the consultant's access end? |
+   | Projects | Your project, every cost counted | From the first sketch to the final invoice. | What has the bathroom cost so far? Where's the plumber's invoice? Where are the drawings? |
+
+3. **Varje panel bär ett eget bevis ur Mimers, med en egen form (Tony 2026-12-11).** Ramen är densamma — bilden till vänster, liten rubrik, rubrik och krok på samma plats — men beviset under kroken skiljer sig, så att ögat ser att något hände när fliken byttes. Varje bevis visar en egen förmåga, så att den som klickar igenom flikarna har fått en rundtur i produkten utan en funktionslista:
+
+   | Flik | Bevis | Förmåga |
+   |---|---|---|
+   | Home | Två kort: *Coming up* med tre uppgifter, och itemet *Dishwasher* med kvitto, garanti och manual | Uppgifter och dokument på itemet |
+   | Vehicles | Ett rutnät 2 × 2 med ikon, rubrik och en rad: *The full history*, *Service on time*, *Papers in one place*, *What it really costs* | Historik, påminnelser, dokument, kostnader |
+   | Boat | Säsongerna *Spring*, *Summer*, *Autumn* och *Winter* med sina uppgifter, och *You are here* på sommaren | Scheman över året |
+   | Business | Åtkomstlistan för hyllplatsen *Rack B3 · Spare pumps*: en kollega som redigerar, en leverantör som läser och en konsult vars åtkomst tar slut | Åtkomst på itemnivå och gäståtkomst med slutdatum |
+   | Projects | Kostnaderna för *Bathroom renovation* per post, som staplar med summan och en ikon för kvittot | Kostnader och rapporten per item |
+
+   Bevisen byggs som komponenter av designsystemets klasser och texten i `lang/`, inte som bilder (Tony 2026-12-11): de blir skarpa i alla upplösningar, går att översätta och följer designen när den ändras.
+4. **Bevisen är påhittade men trovärdiga, och visar bara det som finns (utformat av Claude).** Inga platshållare som *Task 1*. Namnen är påhittade, och företaget i Business är *Fjordlund Pumps*. Projects visar ingen budget, eftersom Mimers inte har någon. Home, Boat, Business och Projects är bilder av gränssnittet och dekorativa: roten bär `aria-hidden="true"`, och de har inga knappar, länkar eller fält, eftersom kroken redan säger samma sak i text. Vehicles rutnät är vanlig text och läses av skärmläsaren.
+5. **Bevisen får visa det som ingår i Pro (Tony 2026-12-11).** Vehicles lovar att historiken lämnas över vid en försäljning, som är ägarbytet; Business visar tre delningar, där Free har en per container; Projects visar en kostnadsrapport. Lydelsen står kvar, och fördjupningssidorna förklarar vilken plan som krävs. Det ersätter förbehållet för Vehicles i M148:s utkast.
+6. **Panelens fot (Tony 2026-12-11).** Berättelselänken ur Tillägg 2026-12-11 (2) står sist i textkolumnen, under en linje. Länken *Explore everything Mimers can do for your …* till fördjupningssidorna ritas först när sidorna finns, och står då i samma fot. En panel utan länk har ingen fot.
+7. **Panelerna står på samma yta (utformat av Claude).** Bevisen har olika höjd, och med `v-show` hade sidan nedanför hoppat vid varje flikbyte. Panelerna staplas därför i samma rutnätscell, och de som inte är valda är `invisible`: ytan blir den högsta panelens, och bara innehållet byts. `invisible` tar dem ur tillgänglighetsträdet och fokusordningen, och målet för `aria-controls` finns kvar. Priset är att bilderna i alla paneler hämtas när den första öppnas.
+8. **Something else väntar (Tony 2026-12-11).** Fliken behåller rubriken *Everything about the things you care about. In one place.* och den tidigare brödtexten, utan liten rubrik och utan bevis, tills Tony bestämt hur den ska se ut.
+
+Rad: *Byggs som issue 698–702 (#2331–#2335) i [[M151 Panelerna för användningsområdena]].*
