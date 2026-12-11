@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import UiIcon from '../UiIcon.vue';
 import LandingImage from './LandingImage.vue';
+import HomeProof from './proofs/HomeProof.vue';
 import VehiclesProof from './proofs/VehiclesProof.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 
@@ -61,6 +62,7 @@ const USE_CASES = [
 ];
 
 const PROOFS = {
+    home: HomeProof,
     vehicles: VehiclesProof,
 };
 
