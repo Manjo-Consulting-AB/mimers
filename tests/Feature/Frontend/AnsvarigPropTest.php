@@ -63,21 +63,30 @@ function ansvarigpropMiljo(): array
 }
 
 /**
- * En partiell omladdning av just `assignableUsers`, som klienten gör den.
+ * En partiell omladdning, som klienten gör den.
  *
  * Versionsheadern är den samma middleware skulle svara med — ett anrop med
  * fel version är 409, och det är inte det här provet handlar om.
+ *
+ * `$komponent` är null när förfrågan saknar `X-Inertia-Partial-Component`, och
+ * `$data` är den kommaseparerade listan klienten ber om — Inertia filtrerar
+ * bara proppar när komponentheadern matchar sidan som renderas.
  */
-function ansvarigpropSvar(User $anvandare, string $url, string $komponent): TestResponse
+function ansvarigpropSvar(User $anvandare, string $url, ?string $komponent, string $data = 'assignableUsers'): TestResponse
 {
     app()->forgetScopedInstances();
 
-    return actingAs($anvandare)->get($url, [
+    $headers = [
         'X-Inertia' => 'true',
         'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create('/')),
-        'X-Inertia-Partial-Component' => $komponent,
-        'X-Inertia-Partial-Data' => 'assignableUsers',
-    ])->assertOk();
+        'X-Inertia-Partial-Data' => $data,
+    ];
+
+    if ($komponent !== null) {
+        $headers['X-Inertia-Partial-Component'] = $komponent;
+    }
+
+    return actingAs($anvandare)->get($url, $headers)->assertOk();
 }
 
 /**
@@ -172,6 +181,48 @@ it('bearbetningen ur inboxen följer det valda itemet och lämnar inboxen tom', 
     $tom = ansvarigpropSvar($owner, "/inbox?item={$inbox->ulid}", 'Inbox/Index');
 
     expect($tom->json('props.assignableUsers'))->toBe([]);
+});
+
+/*
+ * Proppen `item` öppnas aldrig av en header.
+ *
+ * En klient kan be om `assignableUsers,item`, och Inertia filtrerar bara
+ * proppar när `X-Inertia-Partial-Component` matchar sidan som renderas. Utan
+ * samma villkor som sidladdningen ställer — itemet och containern finns, inte
+ * inbox, och `create` på itemet — hade en utomstående fått itemets och
+ * containerns namn, och ett item vars container är mjukraderad hade gett 500.
+ */
+it('en läsare får ett tomt item och en tom lista, inte namnen', function () {
+    [, , , $container, $item] = ansvarigpropMiljo();
+
+    $lasare = User::factory()->create();
+    beviljaAccess($container, $lasare, 'read', 'member');
+
+    $svar = ansvarigpropSvar($lasare, "/tasks/create?item={$item->ulid}", 'Tasks/Create', 'assignableUsers,item');
+
+    expect($svar->json('props.item'))->toBeNull()
+        ->and($svar->json('props.assignableUsers'))->toBe([]);
+
+    $kropp = $svar->getContent();
+
+    expect(str_contains($kropp, 'Motorn'))->toBeFalse()
+        ->and(str_contains($kropp, $container->name))->toBeFalse();
+});
+
+it('en utomstående utan Partial-Component-header får varken item eller lista', function () {
+    [, , , $container, $item] = ansvarigpropMiljo();
+
+    $utomstaende = User::factory()->create();
+
+    $svar = ansvarigpropSvar($utomstaende, "/tasks/create?item={$item->ulid}", null, 'assignableUsers');
+
+    expect($svar->json('props.item'))->toBeNull()
+        ->and($svar->json('props.assignableUsers'))->toBe([]);
+
+    $kropp = $svar->getContent();
+
+    expect(str_contains($kropp, 'Motorn'))->toBeFalse()
+        ->and(str_contains($kropp, $container->name))->toBeFalse();
 });
 
 // --- skrivningarna --------------------------------------------------------

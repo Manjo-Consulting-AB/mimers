@@ -98,6 +98,16 @@ class TaskCreateController extends Controller
                 abort_if($item->container->isInbox(), 404);
 
                 Gate::authorize('create', $item);
+            } elseif (! $this->reachesItemPage($request, $item)) {
+                // Proppen `item` får aldrig öppnas av en header. Inertia
+                // filtrerar bara proppar när `X-Inertia-Partial-Component`
+                // matchar sidan som renderas, och klienten kan be om
+                // `assignableUsers,item` — eller utelämna komponentheadern
+                // helt. Utan samma villkor som sidladdningen ställer hade den
+                // partiella vägen förbi `abort_if` och `create` läckt itemets
+                // och containerns namn till en utomstående, och ett item vars
+                // container är mjukraderad hade gett 500 i proppen.
+                $item = null;
             }
         }
 
@@ -126,6 +136,26 @@ class TaskCreateController extends Controller
 
         return is_string($partial)
             && in_array('assignableUsers', array_map('trim', explode(',', $partial)), true);
+    }
+
+    /**
+     * Klarar användaren samma villkor som en sidladdning ställer? Itemet och
+     * containern ska finnas, platsen ska inte vara inboxen och användaren ska
+     * ha `create` på itemet.
+     *
+     * Bara den partiella vägen använder svaret: där blir ett nej en tom
+     * `item`-propp i stället för sidladdningens 404 eller 403, så att en
+     * header inte kan öppna proppen.
+     */
+    private function reachesItemPage(Request $request, ?Item $item): bool
+    {
+        $user = $request->user();
+
+        return $item !== null
+            && $item->container !== null
+            && ! $item->container->isInbox()
+            && $user !== null
+            && Gate::forUser($user)->allows('create', $item);
     }
 
     /**
