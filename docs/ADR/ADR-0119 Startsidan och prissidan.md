@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -100,3 +100,21 @@ Korten under *What matters to you?* bar bara en ikon och en etikett, och panelen
 7. **Texten väntar till nästa runda (Tony 2026-12-10).** Panelens brödtext är fortfarande gemensam. Utkasten per område — en liten rubrik, en rubrik och en brödtext — står i M148 och är underlag, inte beslut.
 
 Rad: *Byggs som issue 688 (#2301) i [[M148 Användningsområdena med bilder]].*
+
+## Tillägg 2026-12-11 (2) — berättelserna i *From real life*
+
+Tonys beslut 2026-12-11, [[M150 Berättelser från verkligheten]]. Det som står som *utformat av Claude* har Tony godkänt som väg, inte i detalj.
+
+Flikarna under *What matters to you?* säger vad man kan hålla koll på. Sidan saknar belägg för att riktiga människor gör det. Tony föreslog att fliken *Something else* blir *From real life* med användarnas berättelser, som en karusell som kan fördjupas och breddas när fler berättelser kommer in.
+
+1. **Berättelserna blir en egen sektion, inte en flik (utformat av Claude).** Flikarna svarar på frågan vad man äger. Berättelserna är en annan sorts innehåll, och de flesta hör till en befintlig flik: huset till Home, båten till Boat, företaget till Business. *Something else* står kvar som flik för det som inte passar någon annanstans.
+2. **Sektionen står mellan 08 och 09 (utformat av Claude).** Den heter *08b – From real life* i [[Landningssida]], har `data-section="stories"` och ankaret `#stories`, och står nära priserna, där belägg gör mest nytta. Sidan har därmed elva sektioner.
+3. **Fyra berättelser till en början (Tony 2026-12-11).** I ordning: `house` (en användare som lagt in allt om sitt hus och sitt nätverk), `boat` (en båtägare med båten och alla delsystem), `business` (Gentlemen of Sweden, som driver sitt företag i Mimers) och `pets` (en kund som ser till att hennes husdjur mår bra).
+4. **Ett rutnät, inte en karusell (utformat av Claude).** Med fyra berättelser syns alla på en gång: en kolumn på mobil, två från `sm:` och fyra från `lg:`. En karusell döljer allt utom det första kortet. Frågan tas upp igen när berättelserna blir fler än åtta.
+5. **Kortet (utformat av Claude).** Varje berättelse är ett `<figure>` med en bild, en rad om vem det är, en siffra som gör det konkret, ett citat i `<blockquote>` och namnet i `<figcaption>`. All text kommer ur `landing.stories.*` i `lang/en/ui.php`.
+6. **Flikarna länkar till berättelsen (utformat av Claude).** Panelen för Home, Boat, Business och Something else får en länk under brödtexten till sin berättelse (`house`, `boat`, `business` respektive `pets`) via ankaret `#story-{nyckel}`. Vehicles och Projects har ingen berättelse ännu och ingen länk.
+7. **Samtycke (Tony 2026-12-11).** Tony har samtycke från samtliga medverkande att använda det underlag de lämnar. Privatpersoner står med förnamn eller det namn de själva valt; företag står med sitt namn. Skärmbilder granskas så att adresser, serienummer och kvitton inte syns. Är en berättelse grundarens egen står det på kortet.
+8. **Innehållet och bilderna levereras av Tony.** Bilderna är `public/images/landing/story-{nyckel}.webp`, 3:2, 960 × 640, och läggs in i en egen PR utan kod, som #2302. Siffrorna ska stämma på publiceringsdagen ([[Landningssida]] § 7).
+9. **Egna sidor per berättelse är en senare milstolpe.** Fördjupningen under `/stories/{nyckel}` skrivs när berättelserna finns; inget länkar dit nu.
+
+Rad: *Byggs som issue 696 (#2328) i [[M150 Berättelser från verkligheten]].*
