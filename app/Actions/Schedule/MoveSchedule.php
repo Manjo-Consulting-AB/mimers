@@ -59,6 +59,7 @@ class MoveSchedule
     public function __construct(
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly ReleaseTaskReminders $releaseTaskReminders,
+        private readonly ReleaseUnreachableAssignees $releaseUnreachableAssignees,
     ) {}
 
     public function handle(Schedule $schedule, Item $target, User $actor): Schedule
@@ -146,6 +147,12 @@ class MoveSchedule
                     meta: ['direction' => 'in'],
                 );
             }
+
+            // Sist i transaktionen (ADR-0123 § 8): målitemet kan ha andra som
+            // når det, och den ansvarige kanske inte längre gör det. Anropet
+            // gäller MÅLETS container — källcontainern har inte fått någon ny
+            // uppgift, och de scheman som står kvar där rörs inte.
+            $this->releaseUnreachableAssignees->handle($target->container);
 
             return $rad;
         });

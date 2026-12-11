@@ -3,6 +3,7 @@
 namespace App\Actions\Item;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Schedule\ReleaseUnreachableAssignees;
 use App\Exceptions\Api\ApiException;
 use App\Models\AuditLog;
 use App\Models\Item;
@@ -46,7 +47,10 @@ use Illuminate\Support\Facades\DB;
  */
 class MoveItem
 {
-    public function __construct(private readonly RecordAuditEvent $recordAuditEvent) {}
+    public function __construct(
+        private readonly RecordAuditEvent $recordAuditEvent,
+        private readonly ReleaseUnreachableAssignees $releaseUnreachableAssignees,
+    ) {}
 
     /**
      * Den förälder flytten utgår från, för anroparens behörighetsprövning:
@@ -151,6 +155,12 @@ class MoveItem
                     'to' => $toParent?->ulid,
                 ],
             );
+
+            // Sist i transaktionen (ADR-0123 § 8): en itemavgränsad åtkomst
+            // når itemet och dess ättlingar, så flytten kan ha tagit itemet
+            // ur någons omfång — eller lagt det tillbaka i det. Prövningen
+            // görs mot grafen EFTER flytten.
+            $this->releaseUnreachableAssignees->handle($item->container);
         });
     }
 

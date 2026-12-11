@@ -3,9 +3,11 @@
 namespace App\Actions\Access;
 
 use App\Actions\Notification\NotifyAccessLeft;
+use App\Actions\Schedule\ReleaseUnreachableAssignees;
 use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Mottagaren lämnar en container själv (issue 1529 · M75): ALLA hennes
@@ -27,6 +29,7 @@ class LeaveContainer
     public function __construct(
         private readonly RevokeContainerAccess $revokeContainerAccess,
         private readonly NotifyAccessLeft $notifyAccessLeft,
+        private readonly ReleaseUnreachableAssignees $releaseUnreachableAssignees,
     ) {}
 
     public function handle(User $user, Container $container): void
@@ -42,9 +45,23 @@ class LeaveContainer
             return;
         }
 
-        foreach ($rows as $row) {
-            $this->revokeContainerAccess->handle($user, $container, $row);
-        }
+        // Återkallelserna och nollställningen i EN transaktion: sidan 3–5 i
+        // ADR-0123 § 8 kräver att nollställningen ligger sist i samma
+        // transaktion som ändringen. Utan den här ramen kunde en
+        // `schedule.save()` gå igenom utan sin revisionsrad om
+        // RecordAuditEvent fallerade. RevokeContainerAccess öppnar en egen
+        // transaktion — den blir en nästlad savepoint i den här.
+        DB::transaction(function () use ($rows, $user, $container): void {
+            foreach ($rows as $row) {
+                $this->revokeContainerAccess->handle($user, $container, $row);
+            }
+
+            // ADR-0123 § 8: personen kan inte längre vara ansvarig. Varje
+            // återkallelse ovan anropar redan nollställningen i sin
+            // transaktion; det här sista anropet fångar rader som lämnats
+            // kvar av en avbruten eller redan död åtkomst.
+            $this->releaseUnreachableAssignees->handle($container);
+        });
 
         $this->notifyAccessLeft->handle($container, $user);
     }

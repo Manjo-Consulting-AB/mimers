@@ -4,6 +4,7 @@ namespace App\Actions\OwnershipTransfer;
 
 use App\Actions\Agent\SetContainerAgentRules;
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Schedule\ReleaseUnreachableAssignees;
 use App\Actions\Trash\PurgeContent;
 use App\Actions\Usage\AdjustUsage;
 use App\Exceptions\Api\ApiException;
@@ -73,6 +74,10 @@ use Illuminate\Support\Facades\DB;
  */
 class AcceptOwnershipTransfer
 {
+    public function __construct(
+        private readonly ReleaseUnreachableAssignees $releaseUnreachableAssignees,
+    ) {}
+
     /**
      * @param  string|null  $via  Vem som verkställer bytet, när det inte är
      *                            en vanlig accept: `estate_case` för
@@ -155,7 +160,16 @@ class AcceptOwnershipTransfer
             // flyttas säljarens försäkringsbrevs-bilagor till köparens kvot,
             // och köparen nekas för byte hon aldrig får (Beslut 4). Är
             // `excluded_item_ids` tom skapas ingen container alls.
-            $this->lyftUtBehallnaItems($transfer, $container, $fromAccount);
+            $behallnaContainer = $this->lyftUtBehallnaItems($transfer, $container, $fromAccount);
+
+            // ADR-0123 § 8: den nya containern ägs av säljaren och har inga
+            // åtkomstrader, så en ansvarig som nådde ett undantaget item
+            // genom en grant tappar `write` redan här. Utan anropet stod hon
+            // kvar till timsvepet, trots att § 8 kräver nollställning i
+            // samma transaktion.
+            if ($behallnaContainer !== null) {
+                $this->releaseUnreachableAssignees->handle($behallnaContainer);
+            }
 
             // Issue 1048: papperskorgen töms efter utlyftet och FÖRE bytena
             // räknas — PurgeContent::item() raderar ett slängt items levande
@@ -248,6 +262,12 @@ class AcceptOwnershipTransfer
             if ($transfer->retain_access_level !== null) {
                 $this->skapaKvarhallAtkomst($transfer);
             }
+
+            // ADR-0123 § 8: alla åtkomster återkallades ovan och en eventuell
+            // kvarhållen åtkomst har precis skapats. Den som varken är kvar i
+            // det nya ägarkontot eller behöll `write` genom den kvarhållna
+            // raden kan inte längre vara ansvarig.
+            $this->releaseUnreachableAssignees->handle($container);
 
             // Beslut 9: tolv månader Pro till mottagarkontot — en gång per
             // mottagande konto (issue 49/Beslut 3). Nekar spärren lämnas
@@ -509,16 +529,19 @@ class AcceptOwnershipTransfer
      * säljare som hunnit nedgraderas mellan initiering och accept skulle
      * annars blockera en accept köparen inte kan påverka, och containern är redan
      * initierad av ett Pro-konto.
+     *
+     * Returnerar den nya containern, eller `null` när inget lyftes ut — så
+     * att accepten kan nollställa ansvariga även där (ADR-0123 § 8).
      */
     private function lyftUtBehallnaItems(
         OwnershipTransfer $transfer,
         Container $container,
         Account $fromAccount,
-    ): void {
+    ): ?Container {
         $excludedUlids = $transfer->excluded_item_ids ?? [];
 
         if ($excludedUlids === []) {
-            return;
+            return null;
         }
 
         // ULID:erna validerades mot containern vid initieringen (39a § Beslut
@@ -532,7 +555,7 @@ class AcceptOwnershipTransfer
             ->get();
 
         if ($behallna->isEmpty()) {
-            return;
+            return null;
         }
 
         // Beslut 10: ny container ägd av säljaren, samma `kind` som
@@ -571,6 +594,8 @@ class AcceptOwnershipTransfer
         // Beslut 10: säljarens räknare ökar med ett här, och nettoförändringen
         // blir noll när Beslut 7 dragit av ursprungscontainern.
         (new AdjustUsage)->handle($fromAccount->id, containersDelta: +1);
+
+        return $behallnaContainer;
     }
 
     /**

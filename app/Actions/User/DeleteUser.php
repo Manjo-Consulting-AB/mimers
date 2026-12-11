@@ -71,8 +71,10 @@ use Illuminate\Support\Facades\DB;
  * 2. varje konto där personen är enda medlem raderas med DeleteAccount,
  * 3. personen lämnar övriga konton,
  * 4. författarkolumnerna mot `user` nollställs (ADR-0045 § Beslut 2): item,
- *    attachment, schedule_occurrence, item_transaction, container_access och
- *    export. Raderna är någon annans innehåll och står kvar, utan avsändare,
+ *    attachment, schedule_occurrence, item_transaction, container_access,
+ *    export och `schedule.assignee_user_id` ([[ADR-0123 Ansvarig för en
+ *    uppgift]] § 8). Raderna är någon annans innehåll och står kvar, utan
+ *    avsändare,
  * 5. personens egna rader raderas,
  * 5b. personens inbox raderas ([[ADR-0054 Inboxen]] § 9) — den är hennes
  *    och blir inte kvar i ett personkonto som står kvar med andra medlemmar,
@@ -537,6 +539,12 @@ class DeleteUser
             'item_transaction' => 'created_by_user_id',
             'container_access' => 'granted_by_user_id',
             'export' => 'requested_by_user_id',
+            // ADR-0123 § 8: den ansvarige kan inte längre vara ansvarig när
+            // personen raderas. Kolumnen nollställs här, bland
+            // författarkolumnerna och före `user`-raden — annars hade
+            // RESTRICT-nyckeln på `schedule.assignee_user_id` fällt
+            // raderingen.
+            'schedule' => 'assignee_user_id',
         ] as $table => $column) {
             DB::table($table)
                 ->where($column, $userId)

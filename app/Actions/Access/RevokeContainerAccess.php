@@ -3,6 +3,7 @@
 namespace App\Actions\Access;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Schedule\ReleaseUnreachableAssignees;
 use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Container;
@@ -36,6 +37,7 @@ class RevokeContainerAccess
     public function __construct(
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly ReleaseOrphanedBilling $releaseOrphanedBilling,
+        private readonly ReleaseUnreachableAssignees $releaseUnreachableAssignees,
     ) {}
 
     /**
@@ -115,6 +117,12 @@ class RevokeContainerAccess
                     $this->releaseOrphanedBilling->handle($account, $container);
                 }
             }
+
+            // Sist i transaktionen (ADR-0123 § 8): den som förlorade `write`
+            // genom återkallelsen kan inte längre vara ansvarig. Anropet står
+            // utanför `if`-satsen, så en andra återkallelse av en redan död
+            // rad också städar en ansvarig som blivit onåbar av ett annat skäl.
+            $this->releaseUnreachableAssignees->handle($container);
         });
     }
 

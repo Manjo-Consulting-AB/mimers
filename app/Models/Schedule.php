@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Inga förekomster skapas här — den enda vägen in är
  * App\Actions\Schedule\OpenNextOccurrence (issue 22 § Beslut 3).
  */
-#[Fillable(['title', 'notes', 'recurrence_type', 'interval_unit', 'interval_count', 'anchor_date', 'lead_days', 'is_active', 'default_gtd_list'])]
+#[Fillable(['title', 'notes', 'recurrence_type', 'interval_unit', 'interval_count', 'anchor_date', 'lead_days', 'is_active', 'default_gtd_list', 'assignee_user_id'])]
 #[RouteKey('ulid')]
 class Schedule extends Model
 {
@@ -120,6 +120,23 @@ class Schedule extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
+    }
+
+    /**
+     * Den ansvarige — en person, aldrig ett konto eller en agent, se
+     * [[ADR-0123 Ansvarig för en uppgift]] § 1 och 3. `NULL` betyder att
+     * uppgiften saknar ansvarig och att påminnelserna går till alla som kan
+     * bocka av den (§ 7). Fältet sitter på schemat och följer därför med
+     * nästa förekomst av en återkommande uppgift (§ 2).
+     *
+     * Relationen läses av App\Actions\Schedule\ReleaseUnreachableAssignees
+     * och, från issue 691 och framåt, av API:et och notiserna.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assignee_user_id');
     }
 
     /**

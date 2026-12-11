@@ -3,6 +3,7 @@
 namespace App\Actions\Access;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Schedule\ReleaseUnreachableAssignees;
 use App\Exceptions\Api\ApiException;
 use App\Models\Account;
 use App\Models\AuditLog;
@@ -57,7 +58,10 @@ class UpdateContainerAccess
      */
     private const VALUE_FIELDS = ['level', 'expires_at'];
 
-    public function __construct(private readonly RecordAuditEvent $recordAuditEvent) {}
+    public function __construct(
+        private readonly RecordAuditEvent $recordAuditEvent,
+        private readonly ReleaseUnreachableAssignees $releaseUnreachableAssignees,
+    ) {}
 
     /**
      * Kastar `ApiException` (`container_access.revoked`, 422) när raden är
@@ -143,6 +147,11 @@ class UpdateContainerAccess
                     'kind' => $access->kind,
                 ], $changes),
             );
+
+            // Sist i transaktionen (ADR-0123 § 8): en sänkt nivå kan ha tagit
+            // bort `write`, och då kan den ansvarige inte längre stänga
+            // uppgiften.
+            $this->releaseUnreachableAssignees->handle($container);
         });
 
         return $access;
