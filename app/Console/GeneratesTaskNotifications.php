@@ -37,6 +37,15 @@ use Throwable;
  * följa. Ägarkontots medlemmar passerar grinden utan undantag: regel 1 ger
  * dem `unrestricted(DELETE)`, och `delete` klarar `write`.
  *
+ * Ovanpå nivågrinden ligger en ANSVARIG-GRIND (ADR-0123 § 7): har
+ * uppgiften en ansvarig går påminnelsen bara till henne. Grinden ersätter
+ * inte nivågrinden utan läggs efter den, och ordningen är medveten: en
+ * ansvarig som inte längre når `write` får ingen påminnelse, och de andra
+ * får heller ingen så länge hon står som ansvarig. Timsvepet
+ * (App\Console\ReleasesUnreachableAssignees) nollställer henne inom en
+ * timme, och då går påminnelserna till alla igen. Utan ansvarig är
+ * urvalet oförändrat.
+ *
  * Grinden ställs per FÖREKOMST, men omfånget löses i ETT batchat anrop:
  * `forContainers()` för förekomsternas containers, en gång per användare,
  * och svaret indexeras per container. Ett `handle()` per förekomst hade gett
@@ -138,6 +147,15 @@ class GeneratesTaskNotifications
         $occurrences = $occurrences->filter(
             fn (ScheduleOccurrence $occurrence): bool => $scopes[$occurrence->schedule->item->container_id]
                 ->allows($occurrence->schedule->item->id, AccessLevel::WRITE),
+        );
+
+        // Ansvarig-grinden EFTER nivågrinden (ADR-0123 § 7): en ansvarig som
+        // tappat `write` stoppas redan ovan, och hennes kolumner nollställs av
+        // timsvepet. Filtret rör inte urvalet i scopeTodoFor(): uppgiften syns
+        // i allas todo-lista, men bara den ansvarige påminns.
+        $occurrences = $occurrences->filter(
+            fn (ScheduleOccurrence $occurrence): bool => $occurrence->schedule->assignee_user_id === null
+                || $occurrence->schedule->assignee_user_id === $user->id,
         );
 
         foreach ($occurrences as $occurrence) {
