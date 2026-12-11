@@ -397,7 +397,7 @@ it('har en platshållare för varje bild i listan', function () {
  * och att komponenterna väljer WebP och den dekorativa miniatyren.
  */
 it('bär användningsområdenas riktiga bilder som WebP', function () {
-    $bilder = ['use-home', 'use-vehicles', 'use-boat', 'use-business', 'use-projects'];
+    $bilder = ['use-home', 'use-vehicles', 'use-boat', 'use-business', 'use-projects', 'use-something-else'];
 
     foreach ($bilder as $bild) {
         foreach (['.webp', '-thumb.webp'] as $ändelse) {
@@ -412,6 +412,9 @@ it('bär användningsområdenas riktiga bilder som WebP', function () {
         expect($alt)->not->toBe('');
     }
 
+    expect(trans('ui.landing.images.use-something-else', [], 'en'))
+        ->toBe('A bowl of spaghetti with meatballs');
+
     $kort = File::get(resource_path('js/components/landing/UseCases.vue'));
 
     expect($kort)->toContain('-thumb.webp')
@@ -424,6 +427,14 @@ it('bär användningsområdenas riktiga bilder som WebP', function () {
 
     expect($kort)->not->toContain('summer_house');
     expect($kort)->not->toContain('use-summer-house');
+
+    // **Ingen flik lånar en annan fliks bild.** Varje post i USE_CASES bär sin
+    // egen `image`; Something else pekar inte längre på Projects ritningar
+    // ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (4) punkt 6).
+    $antal = preg_match_all("/image:\\s*'([^']+)'/", landningsKod('components/landing/UseCases.vue'), $träffar);
+
+    expect($antal)->toBe(6)
+        ->and($träffar[1])->toBe(array_values(array_unique($träffar[1])));
 
     $lang = File::get(lang_path('en/ui.php'));
 

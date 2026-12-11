@@ -3338,7 +3338,7 @@ return [
             'use-boat' => 'A sailboat at sunset',
             'use-business' => 'A warehouse with stocked pallet racks',
             'use-projects' => 'Rolled-up building plans',
-            'use-something-else' => 'Something else you keep track of',
+            'use-something-else' => 'A bowl of spaghetti with meatballs',
             'reminders' => 'Upcoming tasks and reminders',
             'product' => 'An overview of several containers and an item',
             'sharing' => 'Sharing with permissions',
