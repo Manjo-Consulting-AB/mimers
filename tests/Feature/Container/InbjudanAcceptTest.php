@@ -40,6 +40,9 @@ use function Pest\Laravel\postJson;
  * - mottagaren måste ha verifierat sin e-post för att acceptera
  * - en annan användare kan inte acceptera någon annans inbjudan
  * - accept skapar en member-access med inbjudans level
+ * - accept för över access_expires_at till åtkomsten
+ * - accept utan access_expires_at ger ingen utgång
+ * - ett passerat access_expires_at nekas som invitation.not_pending
  * - accept sätter granted_by till den som bjöd in
  * - accept ger mottagaren behörighet direkt
  * - accept svarar med containern
@@ -400,4 +403,50 @@ it('accepterar med den nivå som gäller när raden låses, inte nivån som läs
 
     expect($access->level)->toBe('read')
         ->and($invitation->fresh()->status)->toBe('accepted');
+});
+
+/*
+ * Issue 707 · M153: inbjudans `access_expires_at` är ögats slutdatum och
+ * förs över till `container_access.expires_at` vid accept
+ * ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 2).
+ */
+it('accept för över inbjudans access_expires_at till åtkomsten', function () {
+    $container = Container::factory()->for(Account::factory()->create(), 'account')->create();
+    $datum = now()->addMonth()->startOfSecond();
+    [, $rawToken] = inbjudanMedToken($container, 'ny@exempel.se', ['access_expires_at' => $datum]);
+    [, $headers] = mottagare('ny@exempel.se');
+
+    postJson('/api/invitations/accept', ['token' => $rawToken], $headers)->assertOk();
+
+    expect(ContainerAccess::query()->sole()->expires_at->toDateTimeString())->toBe($datum->toDateTimeString());
+});
+
+it('accept utan access_expires_at ger ingen utgång', function () {
+    $container = Container::factory()->for(Account::factory()->create(), 'account')->create();
+    [, $rawToken] = inbjudanMedToken($container, 'ny@exempel.se');
+    [, $headers] = mottagare('ny@exempel.se');
+
+    postJson('/api/invitations/accept', ['token' => $rawToken], $headers)->assertOk();
+
+    expect(ContainerAccess::query()->sole()->expires_at)->toBeNull();
+});
+
+it('ett passerat access_expires_at nekas som invitation.not_pending', function () {
+    $container = Container::factory()->for(Account::factory()->create(), 'account')->create();
+    [$invitation, $rawToken] = inbjudanMedToken($container, 'ny@exempel.se');
+    [, $headers] = mottagare('ny@exempel.se');
+
+    // Inbjudans egen TTL är fortfarande framåt; det är ÅTKOMSTENS datum som
+    // passerat. Sätts direkt i databasen eftersom rutten aldrig producerar
+    // en pending rad med ett förflutet access_expires_at.
+    Invitation::query()->whereKey($invitation->getKey())->update(['access_expires_at' => now()->subDay()]);
+
+    $response = postJson('/api/invitations/accept', ['token' => $rawToken], $headers);
+
+    $response->assertStatus(422);
+    expect($response->json('error.code'))->toBe('invitation.not_pending')
+        ->and(ContainerAccess::query()->count())->toBe(0)
+        // Undantaget rullar tillbaka accepterandet: raden är fortfarande
+        // obesvarad, precis som en inbjudan som inte längre är pending.
+        ->and($invitation->fresh()->status)->toBe('pending');
 });

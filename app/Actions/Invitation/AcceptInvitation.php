@@ -10,6 +10,7 @@ use App\Models\ContainerAccess;
 use App\Models\Invitation;
 use App\Models\Item;
 use App\Models\User;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -94,6 +95,17 @@ class AcceptInvitation
 
             $container = $invitation->container;
 
+            // access_expires_at är när ÅTKOMSTEN dras in, inte när inbjudan
+            // går ut ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt
+            // 2). Har datumet passerat nekas inbjudan som en utgången rad:
+            // samma kod — `invitation.not_pending` — och samma plats i
+            // transaktionen som statuskontrollen ovan, och ingen
+            // `container_access` skapas. Undantaget rullar tillbaka
+            // `accepted`-uppdateringen, så raden ligger kvar `pending`.
+            if ($invitation->access_expires_at !== null && $invitation->access_expires_at->isPast()) {
+                throw ApiException::make('invitation.not_pending', [], 422);
+            }
+
             // § Beslut 8 punkt 2: finns redan en GILTIG åtkomst — samma
             // villkor som App\Policies\ContainerPolicy prövar, via
             // ContainerAccess::scopeValidFor() så de två aldrig glider
@@ -113,15 +125,19 @@ class AcceptInvitation
                 ->exists();
 
             if (! $harRedanAtkomst) {
-                $this->createAccess($invitation, $user);
+                $access = $this->createAccess($invitation, $user);
+            } else {
+                $access = null;
             }
 
             // `invitation.accepted` i samma transaktion (issue 111,
             // [[ADR-0043 Tre loggar]] § Händelseloggen). Raden skrivs på BÅDA
             // grenarna: inbjudan är accepterad även när mottagaren redan hade
             // en giltig åtkomst — det är handlingen, inte accessraden, som
-            // loggas. `meta` bär nivån och itemets ULID, aldrig adressen
-            // (issue 40 § Beslut 10).
+            // loggas. `meta` bär nivån, itemets ULID och, när den nya raden
+            // har ett slutdatum, `expires_at` i samma ISO 8601-form som
+            // App\Actions\Access\UpdateContainerAccess använder — aldrig
+            // adressen (issue 40 § Beslut 10).
             //
             // `withTrashed()`: en itemsinbjudan kan ha mjukraderats mellan
             // utskicket och accepten, och raden ska då bära sitt item och inte
@@ -138,10 +154,14 @@ class AcceptInvitation
                 item: $item,
                 subjectType: 'invitation',
                 subjectUlid: $invitation->ulid,
-                meta: [
+                meta: array_merge([
                     'item' => $item?->ulid,
                     'level' => $invitation->level,
-                ],
+                ], $access?->expires_at === null ? [] : [
+                    // Samma värdeform som App\Actions\Access\UpdateContainerAccess
+                    // använder för `expires_at` i `meta.values`: ISO 8601.
+                    'expires_at' => $access->expires_at->format(DateTimeInterface::ATOM),
+                ]),
             );
 
             // § Beslut 11: ett `read_only` ägarkonto hindrar INTE accept.
@@ -154,10 +174,15 @@ class AcceptInvitation
 
     /**
      * Raden får exakt värdena i § Beslut 9: `kind = 'member'` (en inbjuden
-     * person är permanent och individuell — `managed` är en organisation
-     * och `guest` är tidsbegränsad, båda beviljas direkt via 9b:s yta),
-     * `expires_at = null` av samma skäl, och `granted_by_user_id` pekar på
-     * den som DELEGERADE, inte på den som klickade.
+     * person är fortfarande en medlem och individuell — `managed` är en
+     * organisation och `guest` är tidsbegränsad, båda beviljas direkt via
+     * 9b:s yta), och `granted_by_user_id` pekar på den som DELEGERADE, inte
+     * på den som klickade.
+     *
+     * `expires_at` är inbjudans `access_expires_at`: ägaren kan ha satt ett
+     * slutdatum redan när hon bjöd in, och mottagaren blir då medlem MED det
+     * datumet ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 1–2).
+     * `null` betyder tills vidare, precis som förut.
      *
      * `container_id`, `item_id` och `granted_by_user_id` sätts explicit på
      * instansen — de är medvetet uteslutna ur
@@ -166,14 +191,14 @@ class AcceptInvitation
      * container-bred inbjudan ger en container-bred rad, och nivån följer med
      * oförändrad.
      */
-    private function createAccess(Invitation $invitation, User $user): void
+    private function createAccess(Invitation $invitation, User $user): ContainerAccess
     {
         $access = new ContainerAccess([
             'grantee_type' => 'user',
             'grantee_id' => $user->id,
             'level' => $invitation->level,
             'kind' => 'member',
-            'expires_at' => null,
+            'expires_at' => $invitation->access_expires_at,
         ]);
         // Ägarens tak för medlemmens agenter följer med inbjudan (issue 401,
         // [[ADR-0087 MCP-server för agenter]] Riktning 6). Utanför
@@ -183,5 +208,7 @@ class AcceptInvitation
         $access->item_id = $invitation->item_id;
         $access->granted_by_user_id = $invitation->invited_by_user_id;
         $access->save();
+
+        return $access;
     }
 }

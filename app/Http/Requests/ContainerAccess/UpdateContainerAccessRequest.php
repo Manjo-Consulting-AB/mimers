@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\ContainerAccess;
 
+use App\Models\ContainerAccess;
 use App\Support\Access\AccessLevel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,12 @@ use Illuminate\Validation\Validator;
  *
  * Ingen `required` på någotdera: en `PATCH` med bara `level` ska lämna
  * `expires_at` orörd, och tvärtom. Ett `expires_at: null` i kroppen rensar
- * utgången — `nullable` kortsluter `after:now`.
+ * utgången — `nullable` kortsluter `after:now` — och är tillåtet på
+ * `member`- och `managed`-rader. **En `guest`-rad är undantaget:** formen
+ * kräver att en gäst har ett slutdatum, så `expires_at: null` på en gästrad
+ * avvisas av `withValidator()` med ett fältfel ([[ADR-0003 Åtkomstmodell]]
+ * § Tillägg 2026-12-11 punkt 3). Regeln gäller både `/api` och webben, som
+ * delar den här klassen.
  *
  * Att raden redan är återkallad eller utgången är inte ett fältfel utan ett
  * tillståndsfel, och prövas i kontrollern (422
@@ -69,6 +75,13 @@ class UpdateContainerAccessRequest extends FormRequest
      * Ett fält utanför WRITABLE är ett 422 även när det inte har en egen
      * namngiven regel ovan. Fält som redan har ett fel hoppas över, så ett
      * `item` i kroppen rapporteras en gång (av `prohibited`) och inte två.
+     *
+     * Samma krok bär gästens undantag: `expires_at: null` på en `guest`-rad
+     * är ett fältfel på `expires_at`, eftersom en gäst utan utgång motsäger
+     * formen ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 3).
+     * Kontrollen ligger här och inte i en regel eftersom den beror på raden
+     * rutten bär, inte bara på kroppen — och den gäller `/api` och webben
+     * lika, som delar requesten.
      */
     public function withValidator(Validator $validator): void
     {
@@ -79,6 +92,17 @@ class UpdateContainerAccessRequest extends FormRequest
                 }
 
                 $validator->errors()->add($field, 'validation.prohibited');
+            }
+
+            $access = $this->route('access');
+
+            if (
+                $access instanceof ContainerAccess
+                && $access->kind === 'guest'
+                && $this->exists('expires_at')
+                && $this->input('expires_at') === null
+            ) {
+                $validator->errors()->add('expires_at', 'validation.failed');
             }
         });
     }

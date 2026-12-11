@@ -401,3 +401,67 @@ it('expires_at i det förflutna avvisas', function () {
     $response->assertStatus(422);
     expect($response->json('error.code'))->toBe('validation.failed');
 });
+
+/*
+ * Issue 707 · M153: en member- och en managed-rad kan få ett slutdatum, få
+ * det flyttat och få det borttaget med `null`. Gästen behåller sin regel: en
+ * gäst utan utgång motsäger formen, så `null` avvisas — men datumet går att
+ * flytta ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 1–3).
+ */
+it('en member-rad kan få, flytta och ta bort expires_at', function () {
+    [$account, , $headers] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+    $access = beviljaAccess($container, User::factory()->create(), 'read', 'member');
+    $första = now()->addMonth()->toDateString();
+    $andra = now()->addMonths(2)->toDateString();
+
+    patchJson("/api/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $första], $headers)
+        ->assertOk();
+    expect($access->fresh()->expires_at->toDateString())->toBe($första);
+
+    patchJson("/api/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $andra], $headers)
+        ->assertOk();
+    expect($access->fresh()->expires_at->toDateString())->toBe($andra);
+
+    patchJson("/api/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => null], $headers)
+        ->assertOk();
+    expect($access->refresh()->expires_at)->toBeNull();
+});
+
+it('en managed-rad kan få, flytta och ta bort expires_at', function () {
+    [$account, , $headers] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+    $access = beviljaAccess($container, Account::factory()->create(), 'read', 'managed');
+    $första = now()->addMonth()->toDateString();
+    $andra = now()->addMonths(2)->toDateString();
+
+    patchJson("/api/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $första], $headers)
+        ->assertOk();
+    expect($access->fresh()->expires_at->toDateString())->toBe($första);
+
+    patchJson("/api/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $andra], $headers)
+        ->assertOk();
+    expect($access->fresh()->expires_at->toDateString())->toBe($andra);
+
+    patchJson("/api/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => null], $headers)
+        ->assertOk();
+    expect($access->refresh()->expires_at)->toBeNull();
+});
+
+it('en guest-rad avvisar expires_at null men kan få datumet flyttat', function () {
+    [$account, , $headers] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+    $access = beviljaAccess($container, User::factory()->create(), 'read', 'guest', expiresAt: now()->addWeek());
+
+    $svar = patchJson("/api/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => null], $headers);
+
+    $svar->assertStatus(422);
+    expect($svar->json('error.code'))->toBe('validation.failed')
+        ->and($svar->json('error.data.fields'))->toHaveKey('expires_at');
+    expect($access->fresh()->expires_at)->not->toBeNull();
+
+    $nytt = now()->addMonth()->toDateString();
+    patchJson("/api/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $nytt], $headers)
+        ->assertOk();
+    expect($access->fresh()->expires_at->toDateString())->toBe($nytt);
+});
