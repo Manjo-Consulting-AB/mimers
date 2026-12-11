@@ -319,7 +319,7 @@ De fyra åtkomstformerna utöver ägarskap. En rad per beviljad åtkomst — och
 | level | VARCHAR(20) | `read` \| `create` \| `write` \| `delete`. En ladder, inte fria flaggor |
 | kind | VARCHAR(20) | `member` \| `managed` \| `guest` |
 | agent_level | VARCHAR(20) NULL | Ägarens tak för medlemmens agenter, på samma ladder och aldrig högre än `level`. `NULL` = inga av medlemmens agenter når containern. [[ADR-0087 MCP-server för agenter]] Riktning 6 |
-| expires_at | TIMESTAMP NULL | Satt för `guest`. Utgången access nekas i kod, raderas av städjobb. |
+| expires_at | TIMESTAMP NULL | Krävs för `guest` och går inte att ta bort där. Valfritt för `member` och `managed`, och `NULL` betyder tills vidare. Se [[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11. Utgången access nekas i kod, raderas av städjobb. |
 | granted_by_user_id | FK NULL | `NULL` när personen raderats |
 | revoked_at | TIMESTAMP NULL | |
 
@@ -342,6 +342,7 @@ Delning med någon som inte har konto.
 | token_hash | CHAR(64) | SHA-256 av token. Klartexten skickas i mejlet och lagras aldrig. |
 | status | VARCHAR(20) | `pending` \| `accepted` \| `rejected` \| `expired` \| `revoked` |
 | expires_at | TIMESTAMP | |
+| access_expires_at | TIMESTAMP NULL | När åtkomsten ska dras in, inte när inbjudan går ut. Förs över till `container_access.expires_at` vid accept. `NULL` = tills vidare. Se [[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 |
 | invited_by_user_id | FK NULL | `NULL` när personen raderats |
 
 `revoked` är avsändarens ånger — inbjudan drogs tillbaka innan den besvarades, typiskt för att den skickades till fel adress. Raden raderas aldrig; utestående och tillbakadragna inbjudningar är underlaget för [[ADR-0017 Missbruksvektorer]] och M9.
