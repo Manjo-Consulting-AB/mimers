@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\InvitationNotification;
 use App\Support\Access\AccessLevel;
 use App\Support\Plan\Entitlements;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -80,13 +81,20 @@ class CreateInvitation
      * @param  string|null  $agentLevel  Ägarens tak för den inbjudnas agenter
      *                                   (issue 408, ADR-0087 Riktning 6). `null` = ingen
      *                                   agentåtkomst. Aldrig högre än `$level`.
+     * @param  Carbon|null  $accessExpiresAt  När ÅTKOMSTEN dras in, inte när
+     *                                        inbjudan går ut. `null` = tills
+     *                                        vidare. Förs över till
+     *                                        `container_access.expires_at` i
+     *                                        App\Actions\Invitation\AcceptInvitation
+     *                                        ([[ADR-0003 Åtkomstmodell]] § Tillägg
+     *                                        2026-12-11 punkt 2).
      *
      * @throws ApiException 422 `invitation.already_pending`, 422
      *                      `invitation.agent_level_too_high`, 403
      *                      `quota.shared_users_exceeded`, 403
      *                      `quota.pending_invitations_exceeded`.
      */
-    public function handle(User $inviter, Container $container, string $email, string $level, ?Item $item, ?string $agentLevel = null): Invitation
+    public function handle(User $inviter, Container $container, string $email, string $level, ?Item $item, ?string $agentLevel = null, ?Carbon $accessExpiresAt = null): Invitation
     {
         if ($agentLevel !== null && AccessLevel::rank($agentLevel) > AccessLevel::rank($level)) {
             throw ApiException::make('invitation.agent_level_too_high', ['level' => $level, 'agent_level' => $agentLevel], 422);
@@ -121,7 +129,7 @@ class CreateInvitation
         // lagras aldrig, se klassens docblock.
         $rawToken = Str::random(self::TOKEN_LENGTH);
 
-        $invitation = DB::transaction(function () use ($inviter, $container, $email, $level, $item, $rawToken, $agentLevel): Invitation {
+        $invitation = DB::transaction(function () use ($inviter, $container, $email, $level, $item, $rawToken, $agentLevel, $accessExpiresAt): Invitation {
             $invitation = new Invitation([
                 'email' => $email,
                 'level' => $level,
@@ -134,6 +142,8 @@ class CreateInvitation
             $invitation->token_hash = hash('sha256', $rawToken);
             $invitation->status = 'pending';
             $invitation->expires_at = now()->addDays(Invitation::TTL_DAYS);
+            // Inbjudans egen TTL ovan; det här är när åtkomsten dras in.
+            $invitation->access_expires_at = $accessExpiresAt;
             $invitation->invited_by_user_id = $inviter->id;
             $invitation->save();
 

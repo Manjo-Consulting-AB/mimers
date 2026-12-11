@@ -94,6 +94,7 @@ class ContainerInvitationController extends Controller
                 $request->validated('level'),
                 $item,
                 $agentLevel,
+                $request->date('access_expires_at'),
             );
         } catch (ApiException $e) {
             throw ValidationException::withMessages([$this->field($e->errorCode()) => $translator->message($e)]);

@@ -110,6 +110,7 @@ class ContainerInvitationController extends Controller
             $request->validated('email'),
             $request->validated('level'),
             $item,
+            accessExpiresAt: $request->date('access_expires_at'),
         );
 
         $invitation->setAttribute('invited_by_ulid', $request->user()->ulid);

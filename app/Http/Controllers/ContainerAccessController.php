@@ -53,12 +53,14 @@ class ContainerAccessController extends Controller
      * delningssidan.
      *
      * Kroppen får bära `level` och `expires_at` och ingenting annat —
-     * `UpdateContainerAccessRequest` nekar allt övrigt med 422. Vyn skickar
-     * `level` alltid och `expires_at` bara på en rad som redan har ett: en
-     * `member`-rad får ingen "sätt utgång"-yta, och webbytan erbjuder ingen
-     * väg att tömma ett befintligt datum (arkitektsvaret § 3). Ett datum i
-     * det förflutna fastnar på `after:now` och blir ett vanligt fältfel
-     * under `errors.expires_at` — ingen `ApiErrorTranslator`, det är ingen
+     * `UpdateContainerAccessRequest` nekar allt övrigt med 422. Sedan issue
+     * 709 skickar webben BÅDA: `member`- och `managed`-rader har en
+     * datumväljare som sätter, flyttar och tar bort utgången (ett tomt fält
+     * skickas som `null`), och `guest`-radens datum går att flytta men inte
+     * tömma. Ett `expires_at: null` på en gästrad avvisas därför av den
+     * delade requesten med ett fältfel under `errors.expires_at` — samma
+     * svar som `/api` får. Ett datum i det förflutna fastnar på `after:now`
+     * och blir ett vanligt fältfel, ingen `ApiErrorTranslator`, det är ingen
      * domänfelkod.
      *
      * `manageAccess()` auktoriserar, samma grind som `/api`:s `PATCH` och

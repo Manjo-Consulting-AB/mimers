@@ -38,6 +38,9 @@ class InvitationFactory extends Factory
             'token_hash' => hash('sha256', Str::random(64)),
             'status' => Invitation::STATUSES[0],
             'expires_at' => now()->addDays(Invitation::TTL_DAYS),
+            // När åtkomsten dras in, inte när inbjudan går ut. Standard är
+            // tills vidare ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11).
+            'access_expires_at' => null,
             'invited_by_user_id' => User::factory(),
         ];
     }

@@ -88,9 +88,15 @@ class UpdateContainerAccess
      *                                            UpdateContainerAccessRequest.
      *                                            Ett `expires_at: null` rensar
      *                                            utgången och är tillåtet på
-     *                                            `/api`; webbytan skickar
-     *                                            aldrig det (§ Beslut 3 i
-     *                                            arkitektsvaret).
+     *                                            `member`- och `managed`-rader,
+     *                                            både på `/api` och från
+     *                                            webben sedan issue 709. En
+     *                                            `guest`-rad kan aldrig tömma
+     *                                            sitt datum — requesten
+     *                                            avvisar det med ett fältfel
+     *                                            innan actionen nås
+     *                                            ([[ADR-0003 Åtkomstmodell]]
+     *                                            § Tillägg 2026-12-11 punkt 3).
      * @param  User  $actor  Den som ändrar; blir `user_id` på loggraden.
      *
      * @throws ApiException

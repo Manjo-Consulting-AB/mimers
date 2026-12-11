@@ -32,6 +32,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * App\Http\Controllers\Api\ContainerInvitationController, aldrig via
  * massildelning (issue 10a § Beslut 15). Kvar som `#[Fillable]` blir
  * `email` och `level`, precis de två fält klienten skickar.
+ *
+ * `access_expires_at` sätts också explicit på instansen av
+ * App\Actions\Invitation\CreateInvitation, av samma skäl: fältet är
+ * när ÅTKOMSTEN dras in och förs över till `container_access.expires_at`
+ * vid accept ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 2),
+ * till skillnad från `expires_at` som är inbjudans egen TTL.
  */
 #[Fillable(['email', 'level'])]
 #[Hidden(['token_hash'])]
@@ -83,6 +89,7 @@ class Invitation extends Model
     {
         return [
             'expires_at' => 'datetime',
+            'access_expires_at' => 'datetime',
         ];
     }
 

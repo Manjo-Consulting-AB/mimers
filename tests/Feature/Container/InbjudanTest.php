@@ -8,7 +8,9 @@ use App\Models\Invitation;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
@@ -48,6 +50,11 @@ use function Pest\Laravel\postJson;
  * - listningen gör inte en fråga per rad
  * - en ogiltig e-postadress avvisas
  * - en ogiltig level avvisas
+ * - en inbjudan med access_expires_at sparar värdet och resursen bär det
+ * - ett access_expires_at i dag eller tidigare avvisas
+ * - utan access_expires_at är kolumnen NULL
+ * - webbens inbjudan tar emot access_expires_at, avvisar ett passerat datum
+ *   och lämnar kolumnen NULL när fältet saknas
  */
 
 it('ägarkontots medlem kan bjuda in en e-postadress', function () {
@@ -395,4 +402,107 @@ it('en ogiltig level avvisas', function () {
     expect($response->json('error.code'))->toBe('validation.failed');
     expect($response->json('error.data.fields.level.0.code'))->toBe('validation.in');
     expect(DB::table('invitation')->count())->toBe(0);
+});
+
+/*
+ * Issue 707 · M153: `access_expires_at` är när ÅTKOMSTEN dras in, inte när
+ * inbjudan går ut ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 2).
+ * Kolumnen är `NULL` för rader som inte fick ett datum, och ett datum i dag
+ * eller tidigare avvisas.
+ */
+it('en inbjudan med access_expires_at sparar värdet och resursen bär det', function () {
+    [$account, , $headers] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+    $datum = now()->addMonth()->toDateString();
+
+    $response = postJson("/api/containers/{$container->ulid}/invitations", [
+        'email' => 'ny@exempel.se',
+        'level' => 'read',
+        'access_expires_at' => $datum,
+    ], $headers);
+
+    $response->assertCreated();
+    expect($response->json('data.access_expires_at'))->toStartWith($datum);
+
+    $inbjudan = Invitation::query()->where('email', 'ny@exempel.se')->firstOrFail();
+    expect($inbjudan->access_expires_at->toDateString())->toBe($datum);
+});
+
+it('ett access_expires_at i dag eller tidigare avvisas', function () {
+    [$account, , $headers] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+
+    $response = postJson("/api/containers/{$container->ulid}/invitations", [
+        'email' => 'ny@exempel.se',
+        'level' => 'read',
+        'access_expires_at' => now()->toDateString(),
+    ], $headers);
+
+    $response->assertStatus(422);
+    expect($response->json('error.code'))->toBe('validation.failed');
+    expect($response->json('error.data.fields.access_expires_at.0.code'))->toBe('validation.after');
+    expect(DB::table('invitation')->count())->toBe(0);
+});
+
+it('utan access_expires_at är kolumnen NULL', function () {
+    [$account, , $headers] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+
+    postJson("/api/containers/{$container->ulid}/invitations", [
+        'email' => 'ny@exempel.se',
+        'level' => 'read',
+    ], $headers)->assertCreated();
+
+    expect(Invitation::query()->where('email', 'ny@exempel.se')->sole()->access_expires_at)->toBeNull();
+});
+
+/*
+ * Webbens POST delar StoreInvitationRequest med `/api`, så reglerna är
+ * desamma; det som prövas här är att kontrollern skickar vidare värdet.
+ */
+it('webbens inbjudan sparar access_expires_at', function () {
+    Notification::fake();
+
+    [$account, $user] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+    $datum = now()->addMonth()->toDateString();
+
+    actingAs($user)->post("/containers/{$container->ulid}/invitations", [
+        'email' => 'ny@exempel.se',
+        'level' => 'read',
+        'access_expires_at' => $datum,
+    ])->assertRedirect();
+
+    $inbjudan = Invitation::query()->where('email', 'ny@exempel.se')->firstOrFail();
+    expect($inbjudan->access_expires_at->toDateString())->toBe($datum);
+});
+
+it('webbens inbjudan avvisar ett passerat access_expires_at', function () {
+    Notification::fake();
+
+    [$account, $user] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+
+    $response = actingAs($user)->post("/containers/{$container->ulid}/invitations", [
+        'email' => 'ny@exempel.se',
+        'level' => 'read',
+        'access_expires_at' => now()->subDay()->toDateString(),
+    ]);
+
+    $response->assertSessionHasErrors('access_expires_at');
+    expect(DB::table('invitation')->count())->toBe(0);
+});
+
+it('webbens inbjudan lämnar kolumnen NULL när access_expires_at saknas', function () {
+    Notification::fake();
+
+    [$account, $user] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+
+    actingAs($user)->post("/containers/{$container->ulid}/invitations", [
+        'email' => 'ny@exempel.se',
+        'level' => 'read',
+    ])->assertRedirect();
+
+    expect(Invitation::query()->where('email', 'ny@exempel.se')->sole()->access_expires_at)->toBeNull();
 });

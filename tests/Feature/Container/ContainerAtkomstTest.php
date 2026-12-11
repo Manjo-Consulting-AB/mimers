@@ -4,6 +4,7 @@ use App\Models\Account;
 use App\Models\Container;
 use App\Models\User;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
@@ -186,4 +187,66 @@ it('listningen tar inte med containers vars access är återkallad eller utgång
 
     $response->assertOk();
     expect($response->json('data'))->toHaveCount(0);
+});
+
+/*
+ * Issue 707 · M153: webbens PATCH delar UpdateContainerAccessRequest med
+ * `/api`, så en member- och en managed-rad kan få ett slutdatum, få det
+ * flyttat och få det borttaget med `null` även här. En guest-rad avvisar
+ * `null` — formen kräver ett slutdatum — men datumet går att flytta
+ * ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 1–3).
+ */
+it('webben låter en member-rad få, flytta och ta bort expires_at', function () {
+    [$account, $user] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+    $access = beviljaAccess($container, User::factory()->create(), 'read', 'member');
+    $första = now()->addMonth()->toDateString();
+    $andra = now()->addMonths(2)->toDateString();
+
+    actingAs($user)->patch("/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $första])
+        ->assertRedirect();
+    expect($access->fresh()->expires_at->toDateString())->toBe($första);
+
+    actingAs($user)->patch("/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $andra])
+        ->assertRedirect();
+    expect($access->fresh()->expires_at->toDateString())->toBe($andra);
+
+    actingAs($user)->patch("/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => null])
+        ->assertRedirect();
+    expect($access->refresh()->expires_at)->toBeNull();
+});
+
+it('webben låter en managed-rad få, flytta och ta bort expires_at', function () {
+    [$account, $user] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+    $access = beviljaAccess($container, Account::factory()->create(), 'read', 'managed');
+    $första = now()->addMonth()->toDateString();
+    $andra = now()->addMonths(2)->toDateString();
+
+    actingAs($user)->patch("/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $första])
+        ->assertRedirect();
+    expect($access->fresh()->expires_at->toDateString())->toBe($första);
+
+    actingAs($user)->patch("/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $andra])
+        ->assertRedirect();
+    expect($access->fresh()->expires_at->toDateString())->toBe($andra);
+
+    actingAs($user)->patch("/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => null])
+        ->assertRedirect();
+    expect($access->refresh()->expires_at)->toBeNull();
+});
+
+it('webben avvisar expires_at null på en guest-rad men flyttar datumet', function () {
+    [$account, $user] = kontoMedMedlem();
+    $container = Container::factory()->for($account, 'account')->create();
+    $access = beviljaAccess($container, User::factory()->create(), 'read', 'guest', expiresAt: now()->addWeek());
+
+    actingAs($user)->patch("/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => null])
+        ->assertSessionHasErrors('expires_at');
+    expect($access->fresh()->expires_at)->not->toBeNull();
+
+    $nytt = now()->addMonth()->toDateString();
+    actingAs($user)->patch("/containers/{$container->ulid}/accesses/{$access->ulid}", ['expires_at' => $nytt])
+        ->assertRedirect();
+    expect($access->fresh()->expires_at->toDateString())->toBe($nytt);
 });

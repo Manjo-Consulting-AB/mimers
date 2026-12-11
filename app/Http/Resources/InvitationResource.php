@@ -32,6 +32,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * `Carbon`, se ADR-0022 Testramverk och statisk analys § Konsekvenser och
  * ContainerAccessResource som dokumenterar samma sak.
  *
+ * `access_expires_at` är det andra datumet: när ÅTKOMSTEN dras in, inte när
+ * inbjudan går ut ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 2).
+ * Det är castat på samma sätt och blir ISO 8601 eller `null` — `null` betyder
+ * tills vidare, som på `container_access.expires_at`.
+ *
  * `invited_by_ulid` läses däremot fortfarande via `getAttribute()`: den
  * finns inte som kolumn eller cast alls, bara satt i minnet av
  * kontrollern, så `@mixin` känner inte igen den — flaggan ovan hjälper
@@ -62,6 +67,7 @@ class InvitationResource extends JsonResource
                 ? 'expired'
                 : $this->status,
             'expires_at' => $this->expires_at->toIso8601String(),
+            'access_expires_at' => $this->access_expires_at?->toIso8601String(),
             'invited_by' => $this->resource->getAttribute('invited_by_ulid'),
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
