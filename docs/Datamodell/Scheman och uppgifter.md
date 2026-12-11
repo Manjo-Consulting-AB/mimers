@@ -27,10 +27,11 @@ Noll eller flera per item. En livflotte har både treårig service och ett certi
 | lead_days | SMALLINT UNSIGNED | Hur många dagar före förfallet påminnelsen skickas. Uppgiften syns i listorna oavsett. |
 | is_active | BOOLEAN | Pausad utan att raderas |
 | default_gtd_list | VARCHAR(10) NULL | `next` \| `someday` — förvalet för en ny förekomst. Sätts när uppgiften skapas på ett item eller bearbetas ur inboxen; null när schemat ligger i inboxen, se [[ADR-0054 Inboxen]] § 5 |
+| assignee_user_id | FK → user NULL | Den ansvarige: en person som når itemet på minst `write`. `NULL` = ingen ansvarig, förvalet. Följer med till nästa förekomst och nollställs när personen inte längre kan stänga uppgiften. Se [[ADR-0123 Ansvarig för en uppgift]] |
 | billed_account_id | FK → account | Kontot som betalar för radens byte mot kvoten. Se [[Planer och kvoter]] § usage_counter |
 | deleted_at | | |
 
-Index: `(item_id, deleted_at)`.
+Index: `(item_id, deleted_at)`, `(assignee_user_id)`.
 
 ### De två återkommandetyperna
 

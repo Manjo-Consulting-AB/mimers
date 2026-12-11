@@ -14,6 +14,8 @@ Det finns fyra utgångar: **e-post**, **ICS-kalenderfeed**, **webhooks** och **`
 
 En uppgiftsnotis går till den som kan bocka av uppgiften: mottagaren når itemet på minst `write`. Ägarkontots medlemmar når hela pärmen på `delete` och får därför allt som förut.
 
+**Har uppgiften en ansvarig** (`schedule.assignee_user_id`) går påminnelsen bara till den ansvarige, och bara så länge hon når itemet på `write`. De andra ser uppgiften i todo-listan men påminns inte om den. Utan ansvarig gäller stycket ovan oförändrat. ICS-feeden och webhooks påverkas inte. Se [[ADR-0123 Ansvarig för en uppgift]] § 7.
+
 En delegerad mottagare får notiser om de items hennes grant når på `write` eller `delete`, itemets ättlingar inräknade, och aldrig en rad som nämner ett item hon inte når. Med bara `read` eller `create` får hon ingen uppgiftsnotis alls — uppgiften syns i hennes todo-lista när hon loggar in, men produkten påminner henne inte om den. Detsamma gäller en container-bred grant: `write` ger påminnelser, `read` ger inga.
 
 Kvotvarningar är kontots och inte pärmens och går bara till ägarkontots `owner` och `admin`, aldrig till en delegerad mottagare oavsett omfång. Utlåningsnotiser går bara till ägarkontots medlemmar.
@@ -30,7 +32,7 @@ Outboxen. Vad som hänt, till vem.
 | user_id | FK NULL | Mottagare. NULL för rena webhook-händelser till ett konto. |
 | account_id | FK | |
 | container_id | FK NULL | |
-| type | VARCHAR(60) | `task.due`, `task.overdue`, `loan.due`, `quota.warning`, `transfer.requested`, `account.inactive`, `container.deleted`, `agent.connected`, `agent.deleted`, `agent.access_lost`, `binder.ready` (till beställaren, bara i appen, se [[ADR-0091 PDF-pärmen]] Beslut 9), `versioning.skipped` (till containerns ägare i appen, en gång per container och dygn när en version inte fick plats i kvoten, se [[ADR-0088 Versionshistorik för items]] Riktning 3), `access.left` (till ägarkontots ägare när en mottagare lämnat en container, bara i appen, se [[ADR-0003 Åtkomstmodell]] tillägget 2026-11-22), `release.published` (till varje aktiv användare när en version med en post i `resources/changelog/` rullas ut, bara i appen, se [[ADR-0106 Ändringsloggen]] § Tillägg 2026-11-30) |
+| type | VARCHAR(60) | `task.due`, `task.overdue`, `loan.due`, `quota.warning`, `transfer.requested`, `account.inactive`, `container.deleted`, `agent.connected`, `agent.deleted`, `agent.access_lost`, `binder.ready` (till beställaren, bara i appen, se [[ADR-0091 PDF-pärmen]] Beslut 9), `versioning.skipped` (till containerns ägare i appen, en gång per container och dygn när en version inte fick plats i kvoten, se [[ADR-0088 Versionshistorik för items]] Riktning 3), `access.left` (till ägarkontots ägare när en mottagare lämnat en container, bara i appen, se [[ADR-0003 Åtkomstmodell]] tillägget 2026-11-22), `release.published` (till varje aktiv användare när en version med en post i `resources/changelog/` rullas ut, bara i appen, se [[ADR-0106 Ändringsloggen]] § Tillägg 2026-11-30), `task.assigned` (till den som blir ansvarig för en uppgift, i appen och som mejl direkt, se [[ADR-0123 Ansvarig för en uppgift]] § 13) |
 | subject_type, subject_id | | Vad notisen handlar om — oftast en `schedule_occurrence` |
 | payload | JSON | Data för mallen. **Ingen färdig text.** Renderas per kanal och språk vid leverans. |
 | dedupe_key | VARCHAR(191) UNIQUE NULL | Hindrar dubbletter när minutcronen kör om |
@@ -44,6 +46,8 @@ Index: `(user_id, created_at)`.
 `access.left` går bara i appen, till ägarkontots ägare, och har ingen mejlkanal och ingen växel. `payload` bär containern och personens namn, aldrig en e-postadress.
 
 `release.published` går bara i appen till varje aktiv användare, alltså en med verifierad e-postadress som är medlem i minst ett konto med status `active`. `account_id` är det första aktiva kontot där användaren är medlem, `container_id` och `subject` är `NULL`, och `payload` bär bara `version`. Typen går att stänga av. Se [[ADR-0106 Ändringsloggen]] § Tillägg 2026-11-30.
+
+`task.assigned` går till den som blir ansvarig för en uppgift, när någon annan sätter henne som ansvarig. Den går i appen och som mejl direkt, båda påslagna och med en växel under inställningarna. Ingen rad skapas när man tilldelar sig själv eller när ansvaret tas bort. `subject` är schemat, och `payload` bär uppgiftens titel, itemets och containerns namn och namnet på den som tilldelade, aldrig en e-postadress. Se [[ADR-0123 Ansvarig för en uppgift]] § 13.
 
 Tre typer gäller agenter, [[ADR-0087 MCP-server för agenter]] Riktning 14. `agent.connected` går till användaren som mejl när en ny agent ansluts, och kan inte stängas av eller samlas i `digest`. `agent.deleted` går till agentens användare, och till containerns ägare när det är någon annan, i appen och som mejl; notisen i appen kan inte stängas av eftersom den släpper raderingstaket, mejlet kan det. `agent.access_lost` går till medlemmar vars agenter tappar åtkomst när en ägare nedgraderar, en gång per ägare.
 
