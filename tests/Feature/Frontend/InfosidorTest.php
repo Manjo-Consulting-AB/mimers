@@ -45,7 +45,7 @@ use function Pest\Laravel\withoutVite;
  * `help-content`, ska rita i `var(--text-body)` som förut.
  */
 
-it('renderar Info för var och en av de fem sidorna för en gäst', function (string $sida) {
+it('renderar Info för var och en av de åtta sidorna för en gäst', function (string $sida) {
     withoutVite();
 
     $svar = get('/'.$sida)
@@ -56,7 +56,7 @@ it('renderar Info för var och en av de fem sidorna för en gäst', function (st
         );
 
     expect((string) $svar->inertiaProps()['body'])->not->toBe('');
-})->with(['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy']);
+})->with(['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'use-cases']);
 
 it('renderar Info också för en inloggad användare', function () {
     withoutVite();
@@ -70,6 +70,38 @@ it('renderar Info också för en inloggad användare', function () {
         );
 });
 
+it('renderar /use-cases med ingressen och de sex ankarna i ordning', function () {
+    withoutVite();
+
+    $svar = get('/use-cases')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Info')
+            ->where('page', 'use-cases')
+        );
+
+    $body = (string) $svar->inertiaProps()['body'];
+
+    $position = -1;
+
+    foreach (['recipes', 'pets', 'network', 'finances', 'travel', 'studies'] as $ankare) {
+        $nu = strpos($body, 'id="'.$ankare.'"');
+
+        expect($nu)->toBeInt("body saknar id=\"{$ankare}\"");
+
+        $nu = (int) $nu;
+
+        expect($nu)->toBeGreaterThan($position, "ankaret #{$ankare} står före det förra");
+
+        $position = $nu;
+    }
+
+    $beskrivning = (string) trans('ui.info.use-cases.description', [], 'en');
+
+    expect($beskrivning)->not->toBe('')
+        ->and($beskrivning)->not->toBe('ui.info.use-cases.description');
+});
+
 it('har en titel för varje sida och en platshållartext', function () {
     $titlar = [
         'about' => 'About Mimers',
@@ -79,6 +111,7 @@ it('har en titel för varje sida och en platshållartext', function () {
         'dpa' => 'Data Processing Agreement',
         'security' => 'Security',
         'refund-policy' => 'Refund policy',
+        'use-cases' => 'Use cases',
         'help' => 'Help',
     ];
 
@@ -89,8 +122,8 @@ it('har en titel för varje sida och en platshållartext', function () {
     expect(trans('ui.info.placeholder', [], 'en'))->toBe('This page is coming soon.');
 });
 
-it('namnger rutterna info.about, info.privacy, info.terms, info.subprocessors, info.dpa, info.security, info.refund-policy och info.help', function () {
-    foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'help'] as $sida) {
+it('namnger rutterna info.about, info.privacy, info.terms, info.subprocessors, info.dpa, info.security, info.refund-policy, info.use-cases och info.help', function () {
+    foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'use-cases', 'help'] as $sida) {
         expect(route('info.'.$sida, [], false))->toBe('/'.$sida);
     }
 });
