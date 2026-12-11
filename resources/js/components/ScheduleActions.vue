@@ -14,20 +14,21 @@ import { useTranslations } from '../composables/useTranslations.js';
  * (`context="edit"`); den bröts ut ur Schedules/Show.vue så att de två
  * sidorna inte får två kopior att hålla lika.
  *
- * **Raden bär bara navigeringen**, med villkoren oförändrade:
- * - `show`: *Back* och *Edit*.
- * - `edit`: *Back* och *Back to the task*. Ingen *Edit* — man står redan där.
+ * **Raden bär navigeringen och menyknappen**, med villkoren oförändrade:
+ * - `show`: *Back*, *Edit* och *More*.
+ * - `edit`: *Back*, *Back to the task* och *More*. Ingen *Edit* — man står
+ *   redan där.
  *
  * De handlingar som ändrar uppgiften — *Pause* / *Resume*, *Move…*, *Back to
- * Inbox* och *Delete* — ligger i ⋯-menyn (ScheduleActionMenu.vue), som står
- * sist i raden. Villkoren och rutterna är desamma som när knapparna stod
- * bredvid.
+ * Inbox* och *Delete* — ligger i menyn (ScheduleActionMenu.vue). Villkoren och
+ * rutterna är desamma som när knapparna stod bredvid.
  *
  * **Navigeringen är knappar sedan issue 616 § 5.** *Back*, *Edit* och *Back to
  * the task* ritas som `UiButton` med `variant="secondary"` och `href` — länken
- * och knappen ser likadana ut, och ⋯-menyn står för sig till höger i en rad
- * med `justify-between`. `@click.capture` ligger kvar på knapparna, så att
- * `guardLink()` fortfarande fångar klicket före Inertias egen hanterare.
+ * och knappen ser likadana ut. Sedan issue 2324 står menyknappen *More* sist i
+ * samma rad som navigeringen, i stället för för sig till höger; raden bryts
+ * inte. `@click.capture` ligger kvar på knapparna, så att `guardLink()`
+ * fortfarande fångar klicket före Inertias egen hanterare.
  *
  * **Osparade ändringar.** När `dirty` är sann öppnas först
  * `UiConfirmDialog` med `inline_create.discard.*` (issue 356), samma fråga
@@ -238,41 +239,39 @@ function onDestroy(trigger) {
 </script>
 
 <template>
-    <!-- Navigeringen till vänster, ⋯-menyn till höger (issue 616 § 5).
-         `flex-wrap` håller raden inom 375 px: knapparna bryter i stället för
-         att skrolla i sidled. -->
-    <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-4">
-            <UiButton
-                variant="secondary"
-                :href="back"
-                @click.capture="guardLink($event, back)"
-            >
-                {{ t('item.schedule.back_to_list') }}
-            </UiButton>
+    <!-- Navigeringen och *More* i samma rad (issue 2324). Menyknappen står
+         sist, direkt efter *Back* och *Edit* / *Back to the task*; raden bryts
+         inte, så att menyns högerkant ryms vid 375 px. -->
+    <div class="mt-4 flex items-center gap-3">
+        <UiButton
+            variant="secondary"
+            :href="back"
+            @click.capture="guardLink($event, back)"
+        >
+            {{ t('item.schedule.back_to_list') }}
+        </UiButton>
 
-            <UiButton
-                v-if="context === 'show' && can.update"
-                variant="secondary"
-                :href="editHref"
-                @click.capture="guardLink($event, editHref)"
-            >
-                {{ t('item.schedule.edit') }}
-            </UiButton>
+        <UiButton
+            v-if="context === 'show' && can.update"
+            variant="secondary"
+            :href="editHref"
+            @click.capture="guardLink($event, editHref)"
+        >
+            {{ t('item.schedule.edit') }}
+        </UiButton>
 
-            <UiButton
-                v-if="context === 'edit'"
-                variant="secondary"
-                :href="taskHref"
-                @click.capture="guardLink($event, taskHref)"
-            >
-                {{ t('item.schedule.back_to_task') }}
-            </UiButton>
-        </div>
+        <UiButton
+            v-if="context === 'edit'"
+            variant="secondary"
+            :href="taskHref"
+            @click.capture="guardLink($event, taskHref)"
+        >
+            {{ t('item.schedule.back_to_task') }}
+        </UiButton>
 
-        <!-- Handlingarna som ändrar uppgiften (issue 612): ⋯-menyn står
-             för sig sist i raden. Villkoren och rutterna är desamma som
-             knapparna hade här bredvid. -->
+        <!-- Handlingarna som ändrar uppgiften (issue 612): More-knappen står
+             sist i raden, direkt efter navigeringen. Villkoren och rutterna är
+             desamma som knapparna hade här bredvid. -->
         <ScheduleActionMenu
             :can-update="can.update"
             :can-delete="can.delete"

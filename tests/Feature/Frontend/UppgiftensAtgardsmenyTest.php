@@ -97,6 +97,38 @@ it('ritar ingen ⋯-knapp när användaren varken får pausa eller radera', func
         ->toContain("t('item.schedule.actions_menu')");
 });
 
+/*
+ * Issue 2324: menyknappen är en textknapp med *More* och en nedåtpil, och
+ * står sist i samma rad som navigeringen — inte en ikonknapp för sig till
+ * höger.
+ */
+it('ritar More-knappen som en textknapp med pil', function () {
+    $meny = atgardsmenyKod('js/components/ScheduleActionMenu.vue');
+
+    // Utlösaren visar texten *More* och en nedåtpil i stället för ⋯-ikonen.
+    preg_match('/<button\b[^>]*ref="toggle"[^>]*>(.*?)<\/button>/s', $meny, $utlosare);
+    expect($utlosare)->not->toBeEmpty('More-knappen saknas i ScheduleActionMenu.vue');
+    expect($utlosare[0])->toContain("t('item.schedule.more')");
+    expect($utlosare[0])->toContain('name="chevron-down"');
+    expect($utlosare[0])->not->toContain('name="more"');
+
+    // Knappens synliga text är dess namn; menytan behåller `aria-label`.
+    preg_match('/<button\b[^>]*ref="toggle"[^>]*>/s', $meny, $knapp);
+    expect($knapp)->not->toBeEmpty();
+    expect($knapp[0])->not->toContain('aria-label');
+    expect($knapp[0])->toContain('border border-border bg-surface text-ink');
+
+    // Roten flyttar inte längre knappen till radens högerkant.
+    preg_match('/<div\b[^>]*ref="root"[^>]*>/s', $meny, $rot);
+    expect($rot)->not->toBeEmpty('Menyknappens rot saknas i ScheduleActionMenu.vue');
+    expect($rot[0])->not->toContain('ml-auto');
+
+    // Menyn hänger under knappen och sträcker sig åt vänster.
+    preg_match('/<div\b[^>]*ref="menu"[^>]*>/s', $meny, $yta);
+    expect($yta)->not->toBeEmpty('Menyns yta saknas i ScheduleActionMenu.vue');
+    expect($yta[0])->toContain('absolute right-0');
+});
+
 it('beter sig som ItemActionMenu: roller, Escape, pilar och klick utanför', function () {
     $meny = atgardsmenyKod('js/components/ScheduleActionMenu.vue');
 
@@ -187,6 +219,10 @@ it('visar Paused och paused_note på redigeringssidan för ett pausat schema', f
 
 it('har nyckeln item.schedule.actions_menu', function () {
     expect(Lang::get('ui.item.schedule.actions_menu', [], 'en'))->toBe('More actions');
+});
+
+it('har nyckeln item.schedule.more', function () {
+    expect(Lang::get('ui.item.schedule.more', [], 'en'))->toBe('More');
 });
 
 /*
