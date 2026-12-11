@@ -214,6 +214,12 @@ it('ger en rad när en uppgift bearbetas ur inboxen med en ansvarig', function (
         'anchor_date' => '2026-09-02',
     ]);
 
+    // Klockan fryst i beforeEach gör att två anrop inom samma transaktion får
+    // samma dedupe-nyckel och dubbletten försvinner. Här går klockan framåt
+    // när första raden skrivs, så en andra notis hade fått en egen sekund —
+    // provet kräver därför att bearbetningen bara skapar EN rad.
+    Notification::created(fn () => Carbon::setTestNow(now()->addSecond()));
+
     $bearbetad = app(ProcessInboxTask::class)->handle(
         $schema,
         $mål,

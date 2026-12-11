@@ -2,7 +2,6 @@
 
 namespace App\Actions\Inbox;
 
-use App\Actions\Notification\NotifyTaskAssigned;
 use App\Actions\Schedule\MoveSchedule;
 use App\Actions\Schedule\OpenNextOccurrence;
 use App\Actions\Schedule\UpdateSchedule;
@@ -75,7 +74,6 @@ class ProcessInboxTask
         private readonly MoveSchedule $moveSchedule,
         private readonly OpenNextOccurrence $openNextOccurrence,
         private readonly UpdateSchedule $updateSchedule,
-        private readonly NotifyTaskAssigned $notifyTaskAssigned,
     ) {}
 
     /**
@@ -135,15 +133,10 @@ class ProcessInboxTask
 
             // Bearbetningen med en ansvarig är en tilldelning som alla andra
             // ([[ADR-0123 Ansvarig för en uppgift]] § 13): den ansvarige får
-            // veta det. UpdateSchedule ovan ser samma kolumnändring och
-            // anropar samma action; båda anropen ligger i den här
-            // transaktionen och delar därför dedupe-nyckel till sekunden, så
-            // CreateNotification returnerar den första raden (§ 13:
-            // "en dubbelpostning ger en rad").
-            if ($assigneeGiven) {
-                $this->notifyTaskAssigned->handle($moved, $actor);
-            }
-
+            // veta det. Det sker i UpdateSchedule ovan, när den ser
+            // kolumnändringen — ett inbox-schema har aldrig en ansvarig
+            // (§ 12), så ändringen syns alltid där. Ingen notis anropas här:
+            // två anrop med var sin `now()`-sekund hade gett två rader.
             $open = $moved->openOccurrence()->first();
 
             if ($open !== null) {
