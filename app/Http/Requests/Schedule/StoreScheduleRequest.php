@@ -77,6 +77,12 @@ class StoreScheduleRequest extends FormRequest
             // issue 235 § Beslut 4). Väljs `next` eller `someday` sätts
             // schemats förval direkt; `waiting` och `inbox` blir aldrig förval.
             'gtd_list' => ['sometimes', Rule::in(ScheduleOccurrence::GTD_LISTS)],
+            // Den ansvarige som en användares ULID ([[ADR-0123 Ansvarig för
+            // en uppgift]] § 5 och § 10), eller `null`/utelämnad för ingen.
+            // Uppslaget och prövningen görs av App\Actions\Schedule\
+            // CreateSchedule; regeln delas med PATCH genom
+            // ScheduleFieldRules.
+            'assignee' => ['nullable', 'string'],
         ];
     }
 }

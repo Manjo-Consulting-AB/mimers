@@ -234,6 +234,26 @@ class ListTodo
     public const FILTER_SORT = 'sort';
 
     /**
+     * Ansvarigfiltret ([[ADR-0123 Ansvarig för en uppgift]] § 11). Värdena
+     * är `me` — uppgifter där jag är ansvarig — och `none` — uppgifter utan
+     * ansvarig. Utelämnad eller okänd betyder alla, som `normalizeStatus()`
+     * gör för statusen: ett okänt värde tillämpas inte.
+     *
+     * Namnet står här av samma skäl som de andra filterkonstanterna.
+     */
+    public const FILTER_ASSIGNEE = 'assignee';
+
+    /**
+     * Se `FILTER_ASSIGNEE`.
+     */
+    public const ASSIGNEE_ME = 'me';
+
+    /**
+     * Se `FILTER_ASSIGNEE`.
+     */
+    public const ASSIGNEE_NONE = 'none';
+
+    /**
      * Sorteringens förval (Beslut 1): `due_at` stigande — samma ordning
      * listan alltid haft.
      */
@@ -1088,7 +1108,7 @@ class ListTodo
      *     completed: list<array<string, mixed>>,
      *     list: string|null,
      *     hasContainers: bool,
-     *     filters: array{container: string|null, gtd: string|null, status: string|null, sort: string},
+     *     filters: array{container: string|null, gtd: string|null, status: string|null, assignee: string|null, sort: string},
      *     containers: list<array{ulid: string, name: string}>,
      *     previous: string|null,
      *     next: string|null
@@ -1128,12 +1148,15 @@ class ListTodo
             ? $this->normalizeStatus($request->query(self::FILTER_STATUS))
             : null;
 
+        $assignee = $this->normalizeAssignee($request->query(self::FILTER_ASSIGNEE));
+
         $sort = $this->normalizeSort($request->query(self::FILTER_SORT));
 
         $filters = [
             self::FILTER_CONTAINER => $container,
             self::FILTER_GTD => $gtd,
             self::FILTER_STATUS => $status,
+            self::FILTER_ASSIGNEE => $assignee,
             self::FILTER_SORT => $sort,
         ];
 
@@ -1178,7 +1201,7 @@ class ListTodo
         // ordning (issue 134, issue 123). Filtren är villkor ovanpå urvalet,
         // precis som containerns avgränsning (Beslut 1): åtkomsten formuleras
         // alltjämt i `scopeTodoFor()`, aldrig här.
-        $query = $this->occurrences($user, $accountIds, $list === null ? null : false, list: $list, gtd: $gtd, status: $status, containerUlid: $container);
+        $query = $this->occurrences($user, $accountIds, $list === null ? null : false, list: $list, gtd: $gtd, status: $status, containerUlid: $container, assignee: $assignee);
 
         // `whereDate()` och inte en rå kolumnjämförelse, av samma skäl som
         // `scopeTodoFor()` väljer det: `due_at` är en DATE-kolumn, men värdet
@@ -1352,10 +1375,11 @@ class ListTodo
         ?string $gtd = null,
         ?string $status = null,
         ?string $containerUlid = null,
+        ?string $assignee = null,
     ): Builder {
         $query = ScheduleOccurrence::query()
             ->todoFor($user, $accountIds)
-            ->with(['schedule.item.category', 'schedule.item.container.account']);
+            ->with(['schedule.assignee', 'schedule.item.category', 'schedule.item.container.account']);
 
         if ($list !== null && in_array($list, ScheduleOccurrence::GTD_LISTS, true)) {
             $query->inGtdList($list);
@@ -1419,6 +1443,12 @@ class ListTodo
         if ($status !== null) {
             $query->where('status', $status);
         }
+
+        // Ansvarigfiltret ([[ADR-0123 Ansvarig för en uppgift]] § 11) är
+        // samma sorts villkor som containern, listan och statusen: ett
+        // `where` ovanpå urvalet, aldrig ett urval bredvid det. Värdet är
+        // redan prövat av `normalizeAssignee()`.
+        $this->applyAssigneeFilter($query, $assignee, $user);
 
         if ($maintenanceOnly) {
             $query->whereHas('schedule', fn (Builder $query) => $query->whereIn(
@@ -1525,7 +1555,7 @@ class ListTodo
 
         return ScheduleOccurrence::query()
             ->where('status', ScheduleOccurrence::STATUS_COMPLETED)
-            ->with(['schedule.item.category', 'schedule.item.container.account'])
+            ->with(['schedule.assignee', 'schedule.item.category', 'schedule.item.container.account'])
             ->whereHas('schedule', function (Builder $query) use ($unrestrictedContainers, $scopedItemIds, $maintenanceOnly): void {
                 // Det begränsade omfånget är en `whereIn` mot itemens
                 // löpnummer — och en TOM lista betyder "når ingenting", aldrig
@@ -1681,6 +1711,42 @@ class ListTodo
     private function normalizeStatus(mixed $value): ?string
     {
         return is_string($value) && in_array($value, ScheduleOccurrence::ACTIVE_STATUSES, true) ? $value : null;
+    }
+
+    /**
+     * Ansvarigfiltret ur adressen ([[ADR-0123 Ansvarig för en uppgift]]
+     * § 11): `me`, `none` eller `null`. Normaliseringen följer
+     * `normalizeStatus()` — ett okänt värde blir `null` och tillämpas inte,
+     * så en klistrad adress ger listan och inte ett fel.
+     *
+     * Publik därför att `GET /api/todo` ställer samma fråga som `/tasks` och
+     * ska tolka värdet på samma sätt, utan en andra formulering av det.
+     */
+    public function normalizeAssignee(mixed $value): ?string
+    {
+        return is_string($value) && in_array($value, [self::ASSIGNEE_ME, self::ASSIGNEE_NONE], true) ? $value : null;
+    }
+
+    /**
+     * Lägger ansvarigfiltret på en fråga — den ENDA formuleringen.
+     *
+     * **`me`** är schemats `assignee_user_id = inloggad användare` (§ 11), och
+     * **`none`** är `IS NULL`. Ansvarig sitter på schemat (§ 2), så villkoret
+     * går genom relationen och aldrig mot en kolumn på förekomsten.
+     * `null` lägger ingenting på — filtret tillämpades inte.
+     *
+     * Publik av samma skäl som `normalizeAssignee()`: `/api/todo` anropar
+     * den, så webbens lista och API:et inte kan formulera `me` olika.
+     *
+     * @param  Builder<ScheduleOccurrence>  $query
+     */
+    public function applyAssigneeFilter(Builder $query, ?string $assignee, User $user): void
+    {
+        if ($assignee === self::ASSIGNEE_ME) {
+            $query->whereHas('schedule', fn (Builder $query) => $query->where('assignee_user_id', $user->id));
+        } elseif ($assignee === self::ASSIGNEE_NONE) {
+            $query->whereHas('schedule', fn (Builder $query) => $query->whereNull('assignee_user_id'));
+        }
     }
 
     /**

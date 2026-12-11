@@ -32,6 +32,12 @@ final class ScheduleFieldRules
      * Fälten reglerna i `rules()` gäller, i den ordning de skrivs. Anropare
      * som ska föra vidare bara det klienten skickade filtrerar på listan.
      *
+     * `assignee` står med flit UTANFÖR listan: det är en användares ULID och
+     * ingen kolumn. Den som för vidare kolumnerna till `fill()` ska inte bära
+     * med den — uppslaget och prövningen mot itemets `write` görs av
+     * App\Actions\Schedule\CreateSchedule, UpdateSchedule och
+     * App\Actions\Inbox\ProcessInboxTask, som skriver `assignee_user_id`.
+     *
      * @var list<string>
      */
     public const FIELDS = [
@@ -81,6 +87,14 @@ final class ScheduleFieldRules
                 'date_format:Y-m-d',
             ],
             'lead_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
+            // Den ansvarige som en användares ULID, eller `null` för att ta
+            // bort henne ([[ADR-0123 Ansvarig för en uppgift]] § 5 och § 10).
+            // En saknad nyckel lämnar fältet orört. Varken uppslaget eller
+            // prövningen bor här: actions ger
+            // `schedule.assignee_not_eligible` för en okänd ULID och för en
+            // person som inte når itemet på `write` — samma fel för båda, så
+            // svaret inte röjer om en adress finns (§ 12).
+            'assignee' => ['sometimes', 'nullable', 'string'],
         ];
     }
 

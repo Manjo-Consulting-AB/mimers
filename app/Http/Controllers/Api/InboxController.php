@@ -224,6 +224,8 @@ class InboxController extends Controller
             $request->validated('gtd_list'),
             $request->validated('due_at'),
             $request->scheduleFields(),
+            $request->validated('assignee'),
+            $request->has('assignee'),
         ));
     }
 

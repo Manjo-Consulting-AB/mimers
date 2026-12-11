@@ -169,7 +169,7 @@ class TodoController extends Controller
      *
      * @param  array{
      *     list: string|null,
-     *     filters: array{container: string|null, gtd: string|null, status: string|null, sort: string}
+     *     filters: array{container: string|null, gtd: string|null, status: string|null, assignee: string|null, sort: string}
      * }  $todo
      * @return array<string, string>
      */
@@ -177,7 +177,7 @@ class TodoController extends Controller
     {
         $query = $todo['list'] === null ? [] : ['list' => $todo['list']];
 
-        foreach ([ListTodo::FILTER_CONTAINER, ListTodo::FILTER_GTD, ListTodo::FILTER_STATUS] as $namn) {
+        foreach ([ListTodo::FILTER_CONTAINER, ListTodo::FILTER_GTD, ListTodo::FILTER_STATUS, ListTodo::FILTER_ASSIGNEE] as $namn) {
             if ($todo['filters'][$namn] !== null) {
                 $query[$namn] = $todo['filters'][$namn];
             }

@@ -1,5 +1,21 @@
 [
     {
+        "name": "assignees_list",
+        "parameters": {
+            "item": {
+                "type": "string"
+            }
+        },
+        "required": [
+            "item"
+        ],
+        "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "readOnlyHint": true
+        }
+    },
+    {
         "name": "attachments_delete",
         "parameters": {
             "attachment": {
@@ -540,6 +556,12 @@
             "anchor_date": {
                 "type": "string"
             },
+            "assignee": {
+                "type": [
+                    "string",
+                    "null"
+                ]
+            },
             "due_at": {
                 "type": "string"
             },
@@ -1029,6 +1051,12 @@
             "anchor_date": {
                 "type": "string"
             },
+            "assignee": {
+                "type": [
+                    "string",
+                    "null"
+                ]
+            },
             "gtd_list": {
                 "type": "string"
             },
@@ -1116,6 +1144,12 @@
         "parameters": {
             "anchor_date": {
                 "type": "string"
+            },
+            "assignee": {
+                "type": [
+                    "string",
+                    "null"
+                ]
             },
             "default_gtd_list": {
                 "type": "string"

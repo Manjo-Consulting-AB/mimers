@@ -59,6 +59,14 @@ class TodoEntryResource extends JsonResource
             'visible_from' => $this->visible_from?->toDateString(),
             'status' => $this->status,
             'gtd_list' => $this->gtd_list,
+            // Den ansvarige som `{ulid, name}` eller `null`
+            // ([[ADR-0123 Ansvarig för en uppgift]] § 10). Ansvarig sitter på
+            // schemat (§ 2), så raden läser den genom relationen — laddad i
+            // förväg av listningarna. Aldrig e-postadressen.
+            'assignee' => $this->schedule->assignee === null ? null : [
+                'ulid' => $this->schedule->assignee->ulid,
+                'name' => $this->schedule->assignee->name,
+            ],
             'overdue' => $this->resource->isActive()
                 && $this->due_at !== null
                 && $this->due_at->lessThan($this->today($request)),

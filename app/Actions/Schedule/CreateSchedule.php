@@ -3,6 +3,7 @@
 namespace App\Actions\Schedule;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Exceptions\Api\ApiException;
 use App\Models\AuditLog;
 use App\Models\Item;
 use App\Models\Schedule;
@@ -40,6 +41,7 @@ class CreateSchedule
     public function __construct(
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly OpenNextOccurrence $openNextOccurrence,
+        private readonly ListAssignableUsers $assignableUsers,
     ) {}
 
     /**
@@ -56,12 +58,20 @@ class CreateSchedule
      *                                *Waiting* valdes (ADR-0054 § 5). Ligger
      *                                itemet i en inbox blir båda null: en
      *                                obearbetad uppgift har ingen lista.
+     * @param  string|null  $assignee  Den ansvariges ULID
+     *                                 ([[ADR-0123 Ansvarig för en uppgift]]
+     *                                 § 5), eller null för ingen. Prövas mot
+     *                                 itemets `write` av `resolveAssignee()`.
+     *                                 Ett inbox-item ger samma fel som ett
+     *                                 omöjligt val: `ListAssignableUsers` svarar
+     *                                 `false` för en inbox (§ 12).
      */
-    public function handle(Item $item, User $actor, Schedule $schedule, ?string $gtdList = null): Schedule
+    public function handle(Item $item, User $actor, Schedule $schedule, ?string $gtdList = null, ?string $assignee = null): Schedule
     {
-        DB::transaction(function () use ($item, $actor, $schedule, $gtdList): void {
+        DB::transaction(function () use ($item, $actor, $schedule, $gtdList, $assignee): void {
             $schedule->item_id = $item->id;
             $schedule->billed_account_id = Payer::idFor($actor, $item->container);
+            $schedule->assignee_user_id = $this->resolveAssignee($item, $assignee);
 
             // Listan och förvalet (ADR-0054 § 5, M27 · issue 244).
             //
@@ -107,5 +117,31 @@ class CreateSchedule
         });
 
         return $schedule;
+    }
+
+    /**
+     * ULID:n blir en person, eller 422 — [[ADR-0123 Ansvarig för en uppgift]]
+     * § 5 och § 12.
+     *
+     * **En okänd ULID och en person utan `write` ger samma fel.** Koden är
+     * `schedule.assignee_not_eligible` och `data` är tom, så svaret inte
+     * avslöjar om adressen finns hos någon annan. Prövningen är
+     * `ListAssignableUsers::allows()`, samma grind som `ReleaseUnreachable-
+     * Assignees` och listan över möjliga använder, så de tre ytorna aldrig
+     * säger olika saker.
+     */
+    private function resolveAssignee(Item $item, ?string $assignee): ?int
+    {
+        if ($assignee === null) {
+            return null;
+        }
+
+        $user = User::query()->where('ulid', $assignee)->first();
+
+        if ($user === null || ! $this->assignableUsers->allows($item, $user)) {
+            throw ApiException::make('schedule.assignee_not_eligible', [], 422);
+        }
+
+        return (int) $user->id;
     }
 }

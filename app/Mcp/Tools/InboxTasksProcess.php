@@ -76,6 +76,7 @@ class InboxTasksProcess extends McpTool
             'interval_count' => $schema->integer()->description('Number of interval_unit between occurrences.')->min(1),
             'anchor_date' => $schema->string()->description('The first due date, YYYY-MM-DD; required for fixed and interval.'),
             'lead_days' => $schema->integer()->description('Days of warning before the due date.')->min(0)->max(365),
+            'assignee' => $schema->string()->description('The ULID of the person responsible on the target item, from assignees_list. Omit for none; an agent can never be the assignee.')->nullable(),
         ];
     }
 
@@ -127,6 +128,11 @@ class InboxTasksProcess extends McpTool
                     Rule::prohibitedIf(fn (): bool => $request->has('anchor_date')),
                 ],
                 ...$rules,
+                // Den ansvarige prövas mot MÅLITEMETS `write` i
+                // ProcessInboxTask, sedan flytten skett ([[ADR-0123 Ansvarig
+                // för en uppgift]] § 12). Fältet är en ULID och går inte
+                // genom `fill()`.
+                'assignee' => ['sometimes', 'nullable', 'string'],
             ],
         )->validate();
 
@@ -151,12 +157,18 @@ class InboxTasksProcess extends McpTool
             $fields['gtd_list'] ?? ScheduleOccurrence::GTD_NEXT,
             $fields['due_at'] ?? null,
             $scheduleFields,
+            $fields['assignee'] ?? null,
+            $request->has('assignee'),
         ));
 
         return Response::structured([
             'ulid' => $moved->ulid,
             'title' => $moved->title,
             'item' => $target->ulid,
+            'assignee' => $moved->assignee === null ? null : [
+                'ulid' => $moved->assignee->ulid,
+                'name' => $moved->assignee->name,
+            ],
         ]);
     }
 

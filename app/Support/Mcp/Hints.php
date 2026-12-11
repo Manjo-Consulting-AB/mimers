@@ -23,6 +23,7 @@ final class Hints
         'inbox.not_enabled' => 'The user has not switched this agent on in their inbox. Ask the user to do it on /settings/agents.',
         'schedule.not_in_inbox' => 'The task is not in the user\'s inbox; it may already have been processed. Call inbox_get or occurrences_list again.',
         'schedule.not_a_valid_target' => 'The target cannot be an inbox. Choose an item in one of the user\'s containers.',
+        'schedule.assignee_not_eligible' => 'The assignee must be a person with write access to the item. Use assignees_list to see who can be assigned.',
         'attachment.not_in_inbox' => 'One or more attachments are not in the user\'s inbox; nothing was moved. Call inbox_get again.',
         'agent.rate_limited' => 'Too many requests. Wait retry_after_seconds before calling again.',
         'agent.delete_limit' => 'The agent has reached its limit for deletions. Stop deleting and tell the user.',

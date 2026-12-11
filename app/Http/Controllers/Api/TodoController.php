@@ -60,10 +60,22 @@ class TodoController extends Controller
         $user = $request->user();
         $accountIds = $user->accounts->pluck('id')->values()->all();
 
-        $occurrences = ScheduleOccurrence::query()
+        $query = ScheduleOccurrence::query()
             ->todoFor($user, $accountIds)
             ->when($listTodo->onlyCurrent($user), fn (Builder $query) => $query->dueTodayOrEarlier($user))
-            ->with(['schedule.item.container'])
+            ->with(['schedule.assignee', 'schedule.item.container']);
+
+        // Ansvarigfiltret ([[ADR-0123 Ansvarig för en uppgift]] § 11) läses
+        // och tillämpas med samma metoder som `/tasks`, så de två ytorna svarar
+        // likadant på `?assignee=me` och `?assignee=none`. Ett okänt värde
+        // normaliseras till null och filtrerar inte.
+        $listTodo->applyAssigneeFilter(
+            $query,
+            $listTodo->normalizeAssignee($request->query(ListTodo::FILTER_ASSIGNEE)),
+            $user,
+        );
+
+        $occurrences = $query
             ->orderBy('due_at')
             ->orderBy('ulid')
             ->get();

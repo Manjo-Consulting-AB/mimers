@@ -50,6 +50,7 @@ class SchedulesUpdate extends McpTool
             'lead_days' => $schema->integer()->description('Days of warning before the due date.')->min(0)->max(365),
             'is_active' => $schema->boolean()->description('Whether the rule is active.'),
             'default_gtd_list' => $schema->string()->description('The list new occurrences start in, or null for none.'),
+            'assignee' => $schema->string()->description('The ULID of the person responsible, from assignees_list, or null to remove. Omit to leave it unchanged. An agent can never be the assignee.')->nullable(),
         ];
     }
 
@@ -90,7 +91,19 @@ class SchedulesUpdate extends McpTool
             'lead_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
             'is_active' => ['sometimes', 'boolean'],
             'default_gtd_list' => ['sometimes', 'nullable', Rule::in(Schedule::DEFAULT_GTD_LISTS)],
+            // Den ansvarige som en ULID, eller null för att ta bort henne; en
+            // saknad nyckel lämnar fältet orört ([[ADR-0123 Ansvarig för en
+            // uppgift]] § 5). Uppslaget och prövningen ger
+            // `schedule.assignee_not_eligible` i actionen.
+            'assignee' => ['sometimes', 'nullable', 'string'],
         ]);
+
+        // `assignee` går inte genom `fill()`: det är en ULID som actionen slår
+        // upp mot itemets `write`. En saknad nyckel lämnar den ansvarige
+        // orörd, medan `null` tar bort henne.
+        $assignee = $fields['assignee'] ?? null;
+        $assigneeGiven = $request->has('assignee');
+        unset($fields['assignee']);
 
         $schedule->fill($fields);
 
@@ -104,12 +117,18 @@ class SchedulesUpdate extends McpTool
         $this->writeAsAgent(fn () => app(UpdateSchedule::class)->handle(
             $schedule,
             $agent->user,
+            $assignee,
+            $assigneeGiven,
         ));
 
         return Response::structured([
             'ulid' => $schedule->ulid,
             'title' => $schedule->title,
             'item' => $item->ulid,
+            'assignee' => $schedule->assignee === null ? null : [
+                'ulid' => $schedule->assignee->ulid,
+                'name' => $schedule->assignee->name,
+            ],
         ]);
     }
 

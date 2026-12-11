@@ -328,9 +328,13 @@ class InboxController extends Controller
                 $request->validated('gtd_list'),
                 $request->validated('due_at'),
                 $request->scheduleFields(),
+                $request->validated('assignee'),
+                $request->has('assignee'),
             );
         } catch (ApiException $e) {
-            throw ValidationException::withMessages(['schedule' => $translator->message($e)]);
+            throw ValidationException::withMessages([
+                $e->errorCode() === 'schedule.assignee_not_eligible' ? 'assignee' : 'schedule' => $translator->message($e),
+            ]);
         }
 
         return back()->with('status', 'schedule-processed');
