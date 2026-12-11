@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Head, usePage } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import AppHero from '../../components/AppHero.vue';
 import ItemTargetPicker from '../../components/ItemTargetPicker.vue';
@@ -52,6 +52,12 @@ const props = defineProps({
     item: { type: Object, default: null },
     /* Den relativa adressen att gå tillbaka till, eller null för `/tasks`. */
     returnUrl: { type: String, default: null },
+    /*
+     * De möjliga ansvariga för det valda itemet ([[ADR-0123 Ansvarig för en
+     * uppgift]] § 4). Tom när platsen är inboxen. Sidan hämtar listan på nytt
+     * med en partiell omladdning när itemet byts — se `watch` nedan.
+     */
+    assignableUsers: { type: Array, default: () => [] },
 });
 
 const { t } = useTranslations();
@@ -60,6 +66,20 @@ const page = usePage();
 
 /* Platsen: itemet, eller null för inboxen. */
 const place = ref(props.item);
+
+/*
+ * De möjliga ansvariga följer platsen ([[ADR-0123 Ansvarig för en uppgift]]
+ * § 5). Itemet kan bytas i formuläret, så listan hämtas på nytt med en
+ * partiell omladdning — samma grepp som `ContainerTaskQuickCreate.vue` laddar
+ * `itemTargets` med. Tom `item` betyder inboxen, och där finns ingen att
+ * lämna uppgiften till (§ 12), så listan blir tom.
+ */
+watch(place, () => {
+    router.reload({
+        only: ['assignableUsers'],
+        data: { item: place.value?.ulid ?? '' },
+    });
+});
 
 const pickerOpen = ref(false);
 const pickerTrigger = ref(null);
@@ -154,6 +174,7 @@ function onTargetChosen(item) {
             :create-url="createUrl"
             :return-url="returnUrl ?? '/tasks'"
             :show-list="place !== null"
+            :assignable-users="assignableUsers"
         />
     </div>
 

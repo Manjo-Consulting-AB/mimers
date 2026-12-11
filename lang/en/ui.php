@@ -1632,6 +1632,12 @@ return [
             // code is reachable from a hand-made request and from /api
             // (issue 247).
             'not_a_valid_target' => 'Choose an item outside the inbox as the target.',
+
+            // M149 · issue 693 · [[ADR-0123 Ansvarig för en uppgift]] § 5:
+            // the person chosen as assignee does not reach the item on
+            // `write`. The code is shared by create, change and processing,
+            // and on the web it becomes a field error on `assignee`.
+            'assignee_not_eligible' => "That person can't be assigned. They need edit access to the item.",
         ],
 
         // Issue 65b decision 5: the feature gate. `Entitlements::assertFeature()`
@@ -6101,6 +6107,15 @@ return [
                 'lead_days' => 'days before due date',
                 'lead_days_hint' => 'You get a notification this many days before the task is due. The task shows in your lists either way.',
 
+                // M149 · issue 693 · [[ADR-0123 Ansvarig för en uppgift]] § 5:
+                // the assignee selector. `assignee_none` is the first choice —
+                // the field's `null`, an unmade choice and not an empty field.
+                // `assignee_you` marks the logged-in person so that a
+                // list of names is readable as *Name (you)*.
+                'assignee' => 'Assigned to',
+                'assignee_none' => 'No one',
+                'assignee_you' => ':name (you)',
+
                 // Sammanfattningen (§ 5). Regeln kommer ur
                 // `item.schedule.recurrence.*` — samma mening som uppgiftens
                 // sida visar — och raderna nedan säger vad typen gör med
@@ -6631,6 +6646,12 @@ return [
         // försvinnande.
         'blocked' => 'Blocked',
 
+        // M149 · issue 693 · [[ADR-0123 Ansvarig för en uppgift]] § 10: the
+        // assignee's own name on the row's sub-line, when it is the logged-in
+        // person. TodoRow and the item's task list (ScheduleListSection)
+        // read the same key.
+        'assignee_you' => 'You',
+
         // M27 · issue 246: knappen som skapar en uppgift utanför ett item, och
         // formuläret den leder till. `todo.new` är knappens ord på alla tre
         // ytorna (itemets flik, containerns flik och `/tasks`); `todo.create.*`
@@ -6713,6 +6734,13 @@ return [
             'status' => 'Status',
             'all_statuses' => 'All statuses',
             'status_open' => 'Open',
+            // M149 · issue 693 · [[ADR-0123 Ansvarig för en uppgift]] § 11:
+            // the fourth filter. The values are stable codes (`me`, `none`);
+            // an empty choice means no filter, like *All lists* above.
+            'assignee' => 'Assignee',
+            'assignee_anyone' => 'Anyone',
+            'assignee_me' => 'Mine',
+            'assignee_none' => 'Unassigned',
             'sort' => 'Sort',
             'sort_due_asc' => 'Due date ↑',
             'sort_due_desc' => 'Due date ↓',

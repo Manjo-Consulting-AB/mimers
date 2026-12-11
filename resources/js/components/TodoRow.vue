@@ -167,6 +167,25 @@ const { t } = useTranslations();
 const { dueDate, eventDate } = useRelativeDate();
 
 /*
+ * Den inloggade, så att hennes eget namn skrivs *You* på underraden
+ * ([[ADR-0123 Ansvarig för en uppgift]] § 10). Samma delade propp som
+ * `showHref` nedan läser `page.url` ur.
+ */
+const page = usePage();
+const currentUserUlid = page.props.auth?.user?.ulid ?? null;
+
+/* Den ansvarige som underraden visar, eller `null` när uppgiften saknar en. */
+const assigneeName = computed(() => {
+    const assignee = props.entry.assignee;
+
+    if (! assignee) {
+        return null;
+    }
+
+    return assignee.ulid === currentUserUlid ? t('todo.assignee_you') : assignee.name;
+});
+
+/*
  * Förfallodagen ur datumregeln (issue 104): relativ inom gränsen, absolut
  * bortom den. `entry.overdue` är serverns fält och går in i regeln — raden
  * räknar aldrig försenat själv, och `due.relative` säger att meningen redan
@@ -271,7 +290,6 @@ const scheduleHref = computed(
 /* Länken till uppgiftens sida bär ytan användaren står på som `?return=`
    (issue 1158). `scheduleHref` förblir utan querysträng: förekomst- och
    flyttadresserna byggs av den. */
-const page = usePage();
 const showHref = computed(() => `${scheduleHref.value}?return=${encodeURIComponent(page.url)}`);
 
 const form = useForm({ account: props.entry.account });
@@ -666,6 +684,22 @@ function toggleProgress() {
                             {{ entry.container.name }}
                         </Link>
                     </template>
+                </template>
+
+                <!--
+                    Den ansvarige ([[ADR-0123 Ansvarig för en uppgift]]
+                    § 10): namnet står på underraden efter platsen, med en
+                    personikon. Är det den inloggade står *You*. Uppgiften
+                    utan ansvarig ritar ingenting, som de andra tomma fälten
+                    på raden.
+                -->
+                <template v-if="entry.assignee">
+                    <span aria-hidden="true">·</span>
+
+                    <span class="inline-flex items-center gap-1.5">
+                        <UiIcon name="share" :size="16" class="h-4 w-4 shrink-0" />
+                        {{ assigneeName }}
+                    </span>
                 </template>
             </p>
 

@@ -9,6 +9,7 @@ use App\Actions\Inbox\ProcessInboxTask;
 use App\Actions\Inbox\ResolveInbox;
 use App\Actions\Schedule\CreateSchedule;
 use App\Actions\Schedule\DeleteSchedule;
+use App\Actions\Schedule\ListAssignableUsers;
 use App\Actions\Schedule\ListTodo;
 use App\Actions\Usage\CountFeatureUse;
 use App\Exceptions\Api\ApiException;
@@ -22,6 +23,7 @@ use App\Http\Resources\ScheduleResource;
 use App\Models\Attachment;
 use App\Models\Item;
 use App\Models\Schedule;
+use App\Models\User;
 use App\Support\Files\FileOrigin;
 use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Plan\Entitlements;
@@ -78,7 +80,7 @@ class InboxController extends Controller
      * **Tomma listor utan en inbox** (ADR-0054 § 1): sidan skapar den inte,
      * och en användare som ännu inte fångat något möts av de tomma lägena.
      */
-    public function index(Request $request, ListTodo $listTodo, ResolveInbox $resolveInbox): Response
+    public function index(Request $request, ListTodo $listTodo, ResolveInbox $resolveInbox, ListAssignableUsers $assignableUsers): Response
     {
         $user = $request->user();
         $inbox = $resolveInbox->existing($user);
@@ -104,6 +106,14 @@ class InboxController extends Controller
              * `ListTodo` förblir orörda (ADR-0054 tillägget 2026-12-06).
              */
             'scheduleFields' => $this->scheduleFields($request, $tasks),
+            /*
+             * De möjliga ansvariga för bearbetningens målitem
+             * ([[ADR-0123 Ansvarig för en uppgift]] § 5). Formuläret byter
+             * item med målväljaren och hämtar listan med en partiell
+             * omladdning; den här sidan har inget item förvalt, så listan är
+             * tom till dess att ett mål väljs.
+             */
+            'assignableUsers' => $this->assignableUserRows($request, $assignableUsers),
             'attachments' => AttachmentResource::collection($attachments)->resolve($request),
             // Bilagans ULID → de varianter som finns, och flaggan för inline
             // leverans — samma två proppar som dokumentfliken, så miniatyren
@@ -490,6 +500,49 @@ class InboxController extends Controller
         }
 
         return back()->with('status', 'inbox-attachments-deleted');
+    }
+
+    /**
+     * Personerna som får vara ansvariga för det valda målitemet, i propform
+     * `[{ulid, name}]` ([[ADR-0123 Ansvarig för en uppgift]] § 4 och § 12).
+     *
+     * Itemets ULID läses ur frågan: bearbetningssteget byter item med
+     * målväljaren och hämtar listan med en partiell omladdning. Användaren
+     * ska nå itemet på `write` — samma grind som att stänga uppgiften — och
+     * en `read`- eller `create`-mottagare får en tom lista i stället för ett
+     * fel. Är platsen inboxen, eller saknas ett item, är listan tom.
+     *
+     * @return list<array{ulid: string, name: string}>
+     */
+    private function assignableUserRows(Request $request, ListAssignableUsers $assignableUsers): array
+    {
+        $ulid = $request->query('item');
+
+        if (! is_string($ulid) || $ulid === '') {
+            return [];
+        }
+
+        $item = Item::query()
+            ->with(['container:id,ulid,name,account_id,inbox_user_id', 'container.account'])
+            ->where('ulid', $ulid)
+            ->first();
+
+        $user = $request->user();
+
+        if (
+            $item === null
+            || $item->container === null
+            || $item->container->isInbox()
+            || $user === null
+            || ! Gate::forUser($user)->allows('update', $item)
+        ) {
+            return [];
+        }
+
+        return $assignableUsers->handle($item)
+            ->map(fn (User $person): array => ['ulid' => $person->ulid, 'name' => $person->name])
+            ->values()
+            ->all();
     }
 
     /**

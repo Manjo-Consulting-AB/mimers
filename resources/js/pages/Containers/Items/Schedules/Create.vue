@@ -32,6 +32,8 @@ defineOptions({
 defineProps({
     container: { type: Object, required: true },
     item: { type: Object, required: true },
+    /* De möjliga ansvariga, ur App\Actions\Schedule\ListAssignableUsers (ADR-0123 § 4). */
+    assignableUsers: { type: Array, default: () => [] },
 });
 
 const { t } = useTranslations();
@@ -55,5 +57,6 @@ const { t } = useTranslations();
         class="mt-8"
         :container-ulid="container.ulid"
         :item-ulid="item.ulid"
+        :assignable-users="assignableUsers"
     />
 </template>

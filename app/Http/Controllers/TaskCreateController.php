@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Schedule\ListAssignableUsers;
 use App\Models\Item;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -54,10 +56,16 @@ class TaskCreateController extends Controller
     /**
      * GET /tasks/create — 200. Formuläret, med platsen förvald ur `?item=`.
      */
-    public function create(Request $request): Response
+    public function create(Request $request, ListAssignableUsers $assignableUsers): Response
     {
         $item = null;
         $ulid = $request->query('item');
+
+        // En partiell omladdning av `assignableUsers` är ingen sidladdning
+        // ([[ADR-0123 Ansvarig för en uppgift]] § 5). Formuläret byter item
+        // och frågar bara efter de möjliga ansvariga; då ska en `read`-rad ge
+        // en tom lista och inte en 403, som en vanlig sidladdning hade gett.
+        $partial = $this->asksForAssignableUsers($request);
 
         if (is_string($ulid) && $ulid !== '') {
             // Globalt uppslag med flit: sidan ligger utanför containerfamiljen,
@@ -74,20 +82,23 @@ class TaskCreateController extends Controller
                 ->where('ulid', $ulid)
                 ->first();
 
-            // Objektet först, grinden sedan (samma ordning som
-            // ScheduleController::move()) — och två 404:or innan grinden.
-            // En ULID utan träff, och ett item vars container är mjukraderad:
-            // den eager-laddade raden blir null, och ett senare
-            // `$item->container->ulid` hade kastat och gett 500.
-            abort_if($item === null || $item->container === null, 404);
+            if (! $partial) {
+                // Objektet först, grinden sedan (samma ordning som
+                // ScheduleController::move()) — och två 404:or innan grinden.
+                // En ULID utan träff, och ett item vars container är
+                // mjukraderad: den eager-laddade raden blir null, och ett
+                // senare `$item->container->ulid` hade kastat och gett 500.
+                abort_if($item === null || $item->container === null, 404);
 
-            // Inboxen nås bara genom sina egna ytor (ADR-0054 § 2), och
-            // App\Actions\Item\ListCreatableItems listar den aldrig. Ägaren FÅR
-            // skapa på sitt inbox-item — det är därför grinden inte räcker —
-            // så platsen nekas som 404, samma svar som en ULID utan träff.
-            abort_if($item->container->isInbox(), 404);
+                // Inboxen nås bara genom sina egna ytor (ADR-0054 § 2), och
+                // App\Actions\Item\ListCreatableItems listar den aldrig. Ägaren
+                // FÅR skapa på sitt inbox-item — det är därför grinden inte
+                // räcker — så platsen nekas som 404, samma svar som en ULID
+                // utan träff.
+                abort_if($item->container->isInbox(), 404);
 
-            Gate::authorize('create', $item);
+                Gate::authorize('create', $item);
+            }
         }
 
         return Inertia::render('Tasks/Create', [
@@ -97,7 +108,54 @@ class TaskCreateController extends Controller
                 'container' => ['ulid' => $item->container->ulid, 'name' => $item->container->name],
             ],
             'returnUrl' => self::safeReturn($request->query('return')),
+            // De möjliga ansvariga för det valda itemet. Tom när platsen är
+            // inboxen, och tom när användaren bara når itemet på `read` — då
+            // ritas fältet inte ([[ADR-0123 Ansvarig för en uppgift]] § 1
+            // och § 12).
+            'assignableUsers' => $this->assignableUserRows($request, $item, $assignableUsers),
         ]);
+    }
+
+    /**
+     * Frågar den här förfrågan bara efter `assignableUsers`? Inertia skickar
+     * de partiella nycklarna i `X-Inertia-Partial-Data`, kommaseparerade.
+     */
+    private function asksForAssignableUsers(Request $request): bool
+    {
+        $partial = $request->header('X-Inertia-Partial-Data');
+
+        return is_string($partial)
+            && in_array('assignableUsers', array_map('trim', explode(',', $partial)), true);
+    }
+
+    /**
+     * Personerna som får vara ansvariga för $item, i propform
+     * `[{ulid, name}]` ([[ADR-0123 Ansvarig för en uppgift]] § 4).
+     *
+     * Samma grind som att stänga uppgiften: användaren ska nå itemet på
+     * `write`. En `read`- eller `create`-mottagare får en tom lista i stället
+     * för ett fel, så den partiella omladdningen aldrig svarar 403.
+     *
+     * @return list<array{ulid: string, name: string}>
+     */
+    private function assignableUserRows(Request $request, ?Item $item, ListAssignableUsers $assignableUsers): array
+    {
+        $user = $request->user();
+
+        if (
+            $item === null
+            || $item->container === null
+            || $item->container->isInbox()
+            || $user === null
+            || ! Gate::forUser($user)->allows('update', $item)
+        ) {
+            return [];
+        }
+
+        return $assignableUsers->handle($item)
+            ->map(fn (User $person): array => ['ulid' => $person->ulid, 'name' => $person->name])
+            ->values()
+            ->all();
     }
 
     /**
