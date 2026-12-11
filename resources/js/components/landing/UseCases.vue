@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import UiIcon from '../UiIcon.vue';
 import LandingImage from './LandingImage.vue';
 import BoatProof from './proofs/BoatProof.vue';
+import BusinessProof from './proofs/BusinessProof.vue';
 import HomeProof from './proofs/HomeProof.vue';
 import VehiclesProof from './proofs/VehiclesProof.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -66,6 +67,7 @@ const PROOFS = {
     home: HomeProof,
     vehicles: VehiclesProof,
     boat: BoatProof,
+    business: BusinessProof,
 };
 
 function toggle(key) {
