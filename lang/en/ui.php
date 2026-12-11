@@ -7545,6 +7545,10 @@ return [
             'title' => 'Refund policy',
             'description' => 'How to get your money back for Mimers Pro and Pro+.',
         ],
+        'use-cases' => [
+            'title' => 'Use cases',
+            'description' => 'Recipes, pets, networks and more: ideas for what you can keep track of in Mimers.',
+        ],
         'help' => [
             'title' => 'Help',
             'subtitle' => 'Answers to common questions about Mimers.',
