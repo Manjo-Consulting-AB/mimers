@@ -504,3 +504,52 @@ it('ritar Vehicles bevis som ett rutnät med fyra punkter', function () {
             ->and($innehall)->not->toBe('');
     }
 });
+
+/*
+ * Klart när: `Home-panelen visar *Coming up* med tre uppgifter, den sista gjord
+ * och genomstruken, och *Dishwasher* med kvitto, garanti och manual`; `Roten
+ * bär aria-hidden="true", och komponenten har ingen knapp, länk, <input> eller
+ * <svg>`; `Ingen text står i komponenten; allt kommer ur lang/en/ui.php`
+ * (M151 · issue #2332 · [[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-11 (3)). Beviset är dekorativt och ritas bara med
+ * designsystemets klasser och UiIcon; texten hämtas ur språkfilen.
+ */
+it('ritar Home bevis som två kort med uppgifter och item', function () {
+    $sokvag = resource_path('js/components/landing/proofs/HomeProof.vue');
+
+    expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/HomeProof.vue saknas');
+
+    $kod = landningsKod('components/landing/proofs/HomeProof.vue');
+
+    expect($kod)->toContain('aria-hidden="true"')
+        ->toContain('line-through')
+        ->toContain('rounded-full border-2');
+
+    expect($kod)->not->toContain('<button');
+    expect($kod)->not->toContain('<a ');
+    expect($kod)->not->toContain('<input');
+    expect($kod)->not->toContain('<svg');
+
+    expect(landningsKod('components/landing/UseCases.vue'))->toContain('home: HomeProof');
+
+    $nycklar = [
+        'tasks.title',
+        'tasks.items.filter.title',
+        'tasks.items.filter.when',
+        'tasks.items.gutters.title',
+        'tasks.items.gutters.when',
+        'tasks.items.heat_pump.title',
+        'tasks.items.heat_pump.when',
+        'item.title',
+        'item.details.receipt',
+        'item.details.warranty',
+        'item.details.manual',
+    ];
+
+    foreach ($nycklar as $nyckel) {
+        $text = trans("ui.landing.use_cases.items.home.proof.{$nyckel}", [], 'en');
+
+        expect($text)->not->toBe("ui.landing.use_cases.items.home.proof.{$nyckel}")
+            ->and($text)->not->toBe('');
+    }
+});

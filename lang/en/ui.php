@@ -3077,6 +3077,33 @@ return [
                     'eyebrow' => 'Your home, always in order',
                     'heading' => 'Know your home. Take care of it.',
                     'hook' => 'When did you last change the filter? Where\'s the dishwasher receipt? Is the warranty still valid?',
+                    'proof' => [
+                        'tasks' => [
+                            'title' => 'Coming up',
+                            'items' => [
+                                'filter' => [
+                                    'title' => 'Change the ventilation filter',
+                                    'when' => 'In 3 days',
+                                ],
+                                'gutters' => [
+                                    'title' => 'Clean the gutters',
+                                    'when' => 'Next week',
+                                ],
+                                'heat_pump' => [
+                                    'title' => 'Service the heat pump',
+                                    'when' => 'Done in June',
+                                ],
+                            ],
+                        ],
+                        'item' => [
+                            'title' => 'Dishwasher',
+                            'details' => [
+                                'receipt' => 'Receipt attached',
+                                'warranty' => 'Warranty until March 2028',
+                                'manual' => 'Manual (PDF)',
+                            ],
+                        ],
+                    ],
                 ],
                 'vehicles' => [
                     'label' => 'Vehicles',
