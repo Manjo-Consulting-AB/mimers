@@ -21,10 +21,15 @@ import { useTranslations } from '../composables/useTranslations.js';
  * `before`) skickas aldrig med, för ett filterbyte är en ANNAN fråga och börjar
  * därför på första sidan.
  *
- * **Komponenten filtrerar ingenting.** Den skickar fyra värden till servern och
+ * **Komponenten filtrerar ingenting.** Den skickar fem värden till servern och
  * ritar det svar den får tillbaka; ingen rad sållas här. Servern äger urvalet —
  * `scopeTodoFor()` och ingenting annat — och ett filter som sållade i klienten
  * hade gett en lista som visade något annat än panelens tal.
+ *
+ * **Ansvarigfiltret är det fjärde** ([[ADR-0123 Ansvarig för en uppgift]]
+ * § 11): *Anyone* utan filter, *Mine* (`me`) och *Unassigned* (`none`). Det
+ * följer de andra filtren — värdet läses ur `filters.assignee`, skickas som
+ * `assignee`, och *Clear filters* tömmer det.
  *
  * **Filtret som fliken redan bestämmer ritas inte** (Beslut 2): listväljaren på
  * *Inbox*, *Next*, *Waiting*, *Someday* och *Done*, statusväljaren på *In
@@ -80,6 +85,7 @@ const showStatus = computed(() => !['in_progress', 'done'].includes(props.list))
 const container = ref('');
 const gtd = ref('');
 const status = ref('');
+const assignee = ref('');
 const sort = ref(props.filters.sort);
 
 /*
@@ -95,6 +101,7 @@ watch(
         container.value = filters.container ?? '';
         gtd.value = filters.gtd ?? '';
         status.value = filters.status ?? '';
+        assignee.value = filters.assignee ?? '';
         sort.value = filters.sort;
     },
     { immediate: true, deep: true },
@@ -135,6 +142,10 @@ function apply() {
         params.status = status.value;
     }
 
+    if (assignee.value !== '') {
+        params.assignee = assignee.value;
+    }
+
     if (sort.value !== 'due_asc') {
         params.sort = sort.value;
     }
@@ -166,6 +177,11 @@ function chooseStatus(value) {
     apply();
 }
 
+function chooseAssignee(value) {
+    assignee.value = value;
+    apply();
+}
+
 function chooseSort(value) {
     sort.value = value;
     apply();
@@ -179,6 +195,7 @@ const hasFilters = computed(
     () => props.filters.container !== null
         || props.filters.gtd !== null
         || props.filters.status !== null
+        || props.filters.assignee !== null
         || props.filters.sort !== 'due_asc',
 );
 
@@ -244,6 +261,23 @@ const clearUrl = computed(() => (props.list === null ? '/tasks' : `/tasks?list=$
                 <option value="">{{ t('todo.filters.all_statuses') }}</option>
                 <option value="open">{{ t('todo.filters.status_open') }}</option>
                 <option value="in_progress">{{ t('todo.tabs.in_progress') }}</option>
+            </UiSelect>
+        </FormField>
+
+        <FormField
+            :label="t('todo.filters.assignee')"
+            id="task-filter-assignee"
+            label-hidden
+        >
+            <UiSelect
+                id="task-filter-assignee"
+                :model-value="assignee"
+                :disabled="pending"
+                @update:model-value="chooseAssignee"
+            >
+                <option value="">{{ t('todo.filters.assignee_anyone') }}</option>
+                <option value="me">{{ t('todo.filters.assignee_me') }}</option>
+                <option value="none">{{ t('todo.filters.assignee_none') }}</option>
             </UiSelect>
         </FormField>
 

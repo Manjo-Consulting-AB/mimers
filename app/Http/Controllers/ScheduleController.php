@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Inbox\SendToInbox;
 use App\Actions\Schedule\CreateSchedule;
 use App\Actions\Schedule\DeleteSchedule;
+use App\Actions\Schedule\ListAssignableUsers;
 use App\Actions\Schedule\MoveSchedule;
 use App\Actions\Schedule\UpdateSchedule;
 use App\Actions\Usage\CountFeatureUse;
@@ -22,6 +23,7 @@ use App\Models\OccurrenceDependency;
 use App\Models\Schedule;
 use App\Models\ScheduleDependency;
 use App\Models\ScheduleOccurrence;
+use App\Models\User;
 use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Usage\Features;
 use Illuminate\Http\RedirectResponse;
@@ -139,7 +141,7 @@ class ScheduleController extends Controller
      * är `Schedule::RECURRENCE_TYPES` — ett domänvärde, inte en lista ur
      * databasen.
      */
-    public function create(Request $request, Container $container, Item $item): Response
+    public function create(Request $request, Container $container, Item $item, ListAssignableUsers $assignableUsers): Response
     {
         Gate::authorize('create', $item);
 
@@ -148,6 +150,14 @@ class ScheduleController extends Controller
         return Inertia::render('Containers/Items/Schedules/Create', [
             'container' => ContainerResource::make($container)->resolve($request),
             'item' => ['ulid' => $item->ulid, 'name' => $item->name],
+            // Vilka som får väljas som ansvarig ([[ADR-0123 Ansvarig för en
+            // uppgift]] § 4). Sidan har itemet, så listan behöver ingen
+            // partiell omladdning — till skillnad från `/tasks/create`, där
+            // itemet kan bytas i formuläret.
+            'assignableUsers' => $assignableUsers->handle($item)
+                ->map(fn (User $person): array => ['ulid' => $person->ulid, 'name' => $person->name])
+                ->values()
+                ->all(),
         ]);
     }
 
@@ -277,7 +287,7 @@ class ScheduleController extends Controller
      * App\Models\Item::schedules(): ett schema på ett annat item, eller ett
      * item i en annan container, ger 404 (issue 21 § Beslut 1).
      */
-    public function edit(Request $request, Container $container, Item $item, Schedule $schedule, ScheduleOccurrenceController $base): Response
+    public function edit(Request $request, Container $container, Item $item, Schedule $schedule, ScheduleOccurrenceController $base, ListAssignableUsers $assignableUsers): Response
     {
         Gate::authorize('update', $item);
 
@@ -289,6 +299,11 @@ class ScheduleController extends Controller
             'container' => ContainerResource::make($container)->resolve($request),
             'item' => ['ulid' => $item->ulid, 'name' => $item->name],
             'schedule' => (new ScheduleResource($schedule))->resolve($request),
+            // Sidan har itemet; se create() ovan.
+            'assignableUsers' => $assignableUsers->handle($item)
+                ->map(fn (User $person): array => ['ulid' => $person->ulid, 'name' => $person->name])
+                ->values()
+                ->all(),
             ...$this->returnProps($request, $container, $item),
             ...$this->menuProps($request, $container, $schedule, $base),
             // Beroendena redigeras här och inte på visningssidan (issue 1160).

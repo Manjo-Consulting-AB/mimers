@@ -90,6 +90,13 @@ const props = defineProps({
     inlineEnabled: { type: Boolean, required: true },
     /* `{ capture }` — om användaren får fånga något. */
     can: { type: Object, required: true },
+    /*
+     * De möjliga ansvariga för bearbetningens målitem
+     * ([[ADR-0123 Ansvarig för en uppgift]] § 5). Sidan har inget item
+     * förvalt, så listan är tom till dess att ett mål väljs; då hämtas den
+     * med en partiell omladdning.
+     */
+    assignableUsers: { type: Array, default: () => [] },
 });
 
 const { t } = useTranslations();
@@ -352,6 +359,17 @@ function onTargetChosen(item) {
 
     if (pickerMode.value === 'task') {
         processTarget.value = item;
+
+        /*
+         * De möjliga ansvariga hör till det valda itemet
+         * ([[ADR-0123 Ansvarig för en uppgift]] § 5), så listan hämtas på
+         * nytt med en partiell omladdning — samma grepp som
+         * `ContainerTaskQuickCreate.vue` laddar `itemTargets` med.
+         */
+        router.reload({
+            only: ['assignableUsers'],
+            data: { item: item.ulid },
+        });
 
         return;
     }
@@ -734,6 +752,7 @@ function destroySelected() {
                 :open-due-at="scheduleFields[processingTask.schedule.ulid]?.open_due_at"
                 :process-url="`/inbox/tasks/${processingTask.schedule.ulid}/process`"
                 :process-target="processTarget.ulid"
+                :assignable-users="assignableUsers"
                 @processed="finishProcess"
                 @failed="processFailed"
             />

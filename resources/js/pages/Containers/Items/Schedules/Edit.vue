@@ -59,6 +59,8 @@ const props = defineProps({
     counterparts: { type: Object, required: true },
     /* Den öppna förekomstens ULID — förekomstberoendets URL bärs av den. */
     openOccurrenceUlid: { type: String, default: null },
+    /* De möjliga ansvariga, ur App\Actions\Schedule\ListAssignableUsers (ADR-0123 § 4). */
+    assignableUsers: { type: Array, default: () => [] },
 });
 
 const { t } = useTranslations();
@@ -115,6 +117,7 @@ const occurrenceDependencyRows = computed(() => occurrenceRows(props.occurrenceD
             :open-due-at="openDueAt"
             :return-to="returnTo"
             :container-is-inbox="containerIsInbox"
+            :assignable-users="assignableUsers"
             @dirty="dirty = $event"
         />
 

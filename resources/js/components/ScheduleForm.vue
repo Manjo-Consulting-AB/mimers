@@ -1,6 +1,6 @@
 <script setup>
 import { computed, watch } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
 import UiButton from './UiButton.vue';
 import UiIcon from './UiIcon.vue';
@@ -172,6 +172,14 @@ const props = defineProps({
      * målväljaren fyllde i förut. `null` utanför processläget.
      */
     processTarget: { type: String, default: null },
+    /*
+     * De möjliga ansvariga för uppgiftens item, ur
+     * App\Actions\Schedule\ListAssignableUsers ([[ADR-0123 Ansvarig för en
+     * uppgift]] § 4): `[{ulid, name}]` i serverns ordning. Tom när platsen är
+     * inboxen (§ 12). En anropare som inte har något att välja skickar inget,
+     * och fältet ritas då inte heller.
+     */
+    assignableUsers: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['dirty', 'processed', 'failed']);
@@ -212,6 +220,13 @@ const fields = {
     // `item.schedule.form.reminder` är etiketten. Utan ett datum ritas fältet
     // inte — men värdet står kvar.
     lead_days: props.schedule?.lead_days ?? 0,
+    /*
+     * Den ansvarige ([[ADR-0123 Ansvarig för en uppgift]] § 5): en persons
+     * ULID, eller `null` för ingen. Förvalet är schemats egen ansvarige, så
+     * en orörd sparning behåller henne. Fältet skickas i både POST och PATCH;
+     * `transform` tar bort nyckeln när fältet inte ritas.
+     */
+    assignee: props.schedule?.assignee?.ulid ?? null,
     /*
      * Listan (§ 6). Bara det ena fältet finns i formuläret: skapande skickar
      * `gtd_list` och redigering `default_gtd_list`, så POST:en och PATCH:en
@@ -279,13 +294,39 @@ const showEditList = computed(() => props.schedule !== null
  */
 const showProcessList = computed(() => isProcess && props.showList);
 
+/*
+ * Den inloggade, så att hennes eget namn kan märkas *(you)* i väljaren
+ * ([[ADR-0123 Ansvarig för en uppgift]] § 5).
+ */
+const currentUserUlid = usePage().props.auth?.user?.ulid ?? null;
+
+/*
+ * Fältet *Assigned to* ritas bara när det finns någon annan att välja
+ * ([[ADR-0123 Ansvarig för en uppgift]] § 1). En ensam användare — listan har
+ * högst en person — ser det aldrig. Har uppgiften redan en ansvarig ritas
+ * fältet ändå, så att hon kan tas bort.
+ */
+const showAssignee = computed(
+    () => props.assignableUsers.length > 1 || Boolean(props.schedule?.assignee),
+);
+
 form.transform((data) => {
-    if (props.schedule === null || showEditList.value) {
-        return data;
+    const body = { ...data };
+
+    /*
+     * Ett dolt listfält ska inte skickas (§ 6): `default_gtd_list` är
+     * `sometimes` i UpdateScheduleRequest, och servern behåller radens värde
+     * när nyckeln saknas. Detsamma gäller `assignee`: ett fält som inte ritas
+     * — för att det inte finns någon att välja — ska inte bära en nyckel som
+     * kan nolla en ansvarig användaren inte ser.
+     */
+    if (props.schedule !== null && ! showEditList.value) {
+        delete body.default_gtd_list;
     }
 
-    const body = { ...data };
-    delete body.default_gtd_list;
+    if (! showAssignee.value) {
+        delete body.assignee;
+    }
 
     return body;
 });
@@ -702,6 +743,36 @@ function submit() {
                     </div>
 
                     <p class="text-body text-ink-muted">{{ t('item.schedule.form.lead_days_hint') }}</p>
+                </FormField>
+
+                <!--
+                    *Assigned to* ([[ADR-0123 Ansvarig för en uppgift]] § 5).
+                    Första valet är *No one* — `null` — och därefter de
+                    möjliga i serverns ordning. Fältet ritas bara när det finns
+                    någon annan att välja, eller när uppgiften redan har en
+                    ansvarig som ska kunna tas bort (§ 1). Den inloggade står
+                    som *Name (you)*.
+                -->
+                <FormField
+                    v-if="showAssignee"
+                    v-slot="{ describedBy }"
+                    :label="t('item.schedule.form.assignee')"
+                    id="assignee"
+                    :error="form.errors.assignee"
+                >
+                    <UiSelect
+                        id="assignee"
+                        v-model="form.assignee"
+                        :described-by="describedBy"
+                        name="assignee"
+                    >
+                        <option :value="null">{{ t('item.schedule.form.assignee_none') }}</option>
+                        <option v-for="person in assignableUsers" :key="person.ulid" :value="person.ulid">
+                            {{ person.ulid === currentUserUlid
+                                ? t('item.schedule.form.assignee_you', { name: person.name })
+                                : person.name }}
+                        </option>
+                    </UiSelect>
                 </FormField>
 
                 <!--
