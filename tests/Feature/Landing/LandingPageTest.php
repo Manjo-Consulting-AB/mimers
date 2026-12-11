@@ -604,3 +604,53 @@ it('ritar Boat bevis som fyra säsonger med uppgifter och You are here', functio
             ->and($text)->not->toBe('');
     }
 });
+
+/*
+ * Klart när: `Business-panelen visar åtkomstlistan för *Rack B3 · Spare
+ * pumps* med tre personer, deras roller och åtkomst, och en kalenderikon vid
+ * konsultens slutdatum`; `Roten bär aria-hidden="true", och komponenten har
+ * ingen knapp, länk, <input> eller <svg>`; `Ingen text står i komponenten utom
+ * avatarens initialer; allt annat kommer ur lang/en/ui.php`
+ * (M151 · issue #2334 · [[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-11 (3)). Beviset är dekorativt och ritas bara med
+ * designsystemets klasser och UiIcon; texten hämtas ur språkfilen.
+ */
+it('ritar Business bevis som en åtkomstlista med tre personer', function () {
+    $sokvag = resource_path('js/components/landing/proofs/BusinessProof.vue');
+
+    expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/BusinessProof.vue saknas');
+
+    $kod = landningsKod('components/landing/proofs/BusinessProof.vue');
+
+    expect($kod)->toContain('aria-hidden="true"')
+        ->toContain('rounded-full bg-accent-soft')
+        ->toContain('expires: true');
+
+    expect($kod)->not->toContain('<button');
+    expect($kod)->not->toContain('<a ');
+    expect($kod)->not->toContain('<input');
+    expect($kod)->not->toContain('<svg');
+
+    expect(landningsKod('components/landing/UseCases.vue'))->toContain('business: BusinessProof');
+
+    $nycklar = [
+        'title',
+        'people.colleague.name',
+        'people.colleague.role',
+        'people.colleague.access',
+        'people.supplier.name',
+        'people.supplier.role',
+        'people.supplier.access',
+        'people.consultant.name',
+        'people.consultant.role',
+        'people.consultant.access',
+        'share',
+    ];
+
+    foreach ($nycklar as $nyckel) {
+        $text = trans("ui.landing.use_cases.items.business.proof.{$nyckel}", [], 'en');
+
+        expect($text)->not->toBe("ui.landing.use_cases.items.business.proof.{$nyckel}")
+            ->and($text)->not->toBe('');
+    }
+});

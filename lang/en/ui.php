@@ -3158,6 +3158,27 @@ return [
                     'eyebrow' => 'Your business, shared right',
                     'heading' => 'Everyone sees what they need. Nothing more.',
                     'hook' => 'Does the new colleague have access? Has the supplier got the latest drawings? When does the consultant\'s access end?',
+                    'proof' => [
+                        'title' => 'Rack B3 · Spare pumps',
+                        'people' => [
+                            'colleague' => [
+                                'name' => 'Anna Lind',
+                                'role' => 'Colleague',
+                                'access' => 'Can edit',
+                            ],
+                            'supplier' => [
+                                'name' => 'Fjordlund Pumps',
+                                'role' => 'Supplier',
+                                'access' => 'Can view',
+                            ],
+                            'consultant' => [
+                                'name' => 'Jonas Ek',
+                                'role' => 'Consultant',
+                                'access' => 'Until 31 January',
+                            ],
+                        ],
+                        'share' => 'Share',
+                    ],
                 ],
                 'projects' => [
                     'label' => 'Projects',
