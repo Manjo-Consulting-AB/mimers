@@ -4,9 +4,10 @@ import UiIcon from './UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
- * Uppgiftens ⋯-meny, se issue 612 (M123). Navigeringen (*Back*, *Edit*,
- * *Back to the task*) står kvar som länkar i ScheduleActions.vue; de
- * handlingar som ÄNDRAR uppgiften ligger här, sist i raden.
+ * Uppgiftens *More*-meny, se issue 612 (M123) och issue 2324. Navigeringen
+ * (*Back*, *Edit*, *Back to the task*) står kvar som knappar i
+ * ScheduleActions.vue; de handlingar som ÄNDRAR uppgiften ligger här, sist i
+ * samma rad.
  *
  * Villkoren är de knapparna hade på raden, oförändrade:
  *
@@ -18,24 +19,26 @@ import { useTranslations } from '../composables/useTranslations.js';
  * - *Delete* när `can.delete`.
  *
  * Ritas ingen rad — användaren har varken `can.update` eller `can.delete` —
- * ritas ingen ⋯-knapp alls (samma regel som ItemActionMenu.vue).
+ * ritas ingen *More*-knapp alls (samma regel som ItemActionMenu.vue).
  *
- * **Beteendet är ItemActionMenus.** ⋯-knappen är menyns utlösare, menyn bär
- * `role="menu"` och raderna `role="menuitem"`, Escape stänger och lämnar
+ * **Beteendet är ItemActionMenus.** *More*-knappen är menyns utlösare, menyn
+ * bär `role="menu"` och raderna `role="menuitem"`, Escape stänger och lämnar
  * fokus på knappen, pil upp och ned flyttar mellan raderna, ett klick utanför
  * stänger och ett val stänger menyn.
  *
- * **Varje rad lämnar över till anroparen** med ⋯-knappen som `trigger` och
- * stänger menyn först. Raden försvinner när menyn stängs, och fokus ska
+ * **Varje rad lämnar över till anroparen** med *More*-knappen som `trigger`
+ * och stänger menyn först. Raden försvinner när menyn stängs, och fokus ska
  * tillbaka till något som finns kvar. *Move…* och dialogen vid osparade
  * ändringar tar över fokus själva. *Pause*, *Back to Inbox* och *Delete* har
  * ingen mottagare som gör det — även en avbruten `window.confirm` lämnar
- * annars fokus på `<body>` — så för dem stannar fokus på ⋯-knappen.
+ * annars fokus på `<body>` — så för dem stannar fokus på *More*-knappen.
  *
- * **Menyn förankras till höger.** ⋯-knappen står sist i en vänsterställd rad,
- * så `ml-auto` flyttar den till radens högerkant. Då ryms menyns 16 rem även
- * vid 375 px, i både `show` (Back, Edit, ⋯) och `edit` (Back, Back to the
- * task, ⋯). Ett ensamt `left-0` hade spillt över åt höger i `edit`.
+ * **Menyn förankras till höger.** *More*-knappen står sist i en rad som inte
+ * bryts, direkt efter navigeringen. `right-0` lägger menyns högerkant vid
+ * knappens, och eftersom raden ryms inom 375 px i båda lägena — `show` (Back,
+ * Edit, More) och `edit` (Back, Back to the task, More) — sträcker sig menyns
+ * 16 rem åt vänster utan att gå ut över skärmen. Ett ensamt `left-0` hade
+ * spillt över åt höger i `edit`.
  */
 defineProps({
     /* Sant med `can.update`: raden *Pause* / *Resume*. */
@@ -116,10 +119,10 @@ function onOutside(event) {
 }
 
 /*
- * Ett val stänger menyn och lämnar ⋯-knappen vidare som trigger. *Move…*
+ * Ett val stänger menyn och lämnar *More*-knappen vidare som trigger. *Move…*
  * och dialogen tar sedan över fokus. *Pause*, *Back to Inbox* och *Delete*
- * har ingen mottagare som gör det, så de lämnar fokus på ⋯-knappen — annars
- * faller det till `<body>` när menyns rad försvinner.
+ * har ingen mottagare som gör det, så de lämnar fokus på *More*-knappen —
+ * annars faller det till `<body>` när menyns rad försvinner.
  */
 function pause() {
     const trigger = toggle.value;
@@ -157,17 +160,17 @@ onBeforeUnmount(() => document.removeEventListener('click', onOutside));
 </script>
 
 <template>
-    <div v-if="canUpdate || canDelete" ref="root" class="relative ml-auto" @keydown="onKeydown">
+    <div v-if="canUpdate || canDelete" ref="root" class="relative shrink-0" @keydown="onKeydown">
         <button
             ref="toggle"
             type="button"
             aria-haspopup="menu"
             :aria-expanded="open ? 'true' : 'false'"
-            :aria-label="t('item.schedule.actions_menu')"
-            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border text-ink-muted outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            class="inline-flex min-h-11 items-center justify-center rounded-control font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50 border border-border bg-surface text-ink hover:bg-surface-sunken px-4 text-body gap-1"
             @click="onToggle"
         >
-            <UiIcon name="more" :size="20" class="h-5 w-5" />
+            {{ t('item.schedule.more') }}
+            <UiIcon name="chevron-down" :size="16" class="h-4 w-4" />
         </button>
 
         <div

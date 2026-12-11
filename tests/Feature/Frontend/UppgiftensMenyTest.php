@@ -136,8 +136,8 @@ it('redigeringens meny har Back to the task men ingen Edit', function () {
 
 /*
  * M123 · issue 616 § 5: navigeringen är knappar. *Back*, *Edit* och *Back to
- * the task* är `UiButton` med `variant="secondary"` och `href`, och ⋯-menyn
- * står för sig till höger i samma rad.
+ * the task* är `UiButton` med `variant="secondary"` och `href`. Sedan issue
+ * 2324 står More-knappen sist i samma rad, och raden bryts inte.
  */
 it('ritar navigeringen som UiButton med secondary och href', function () {
     $meny = menyKod('resources/js/components/ScheduleActions.vue');
@@ -154,8 +154,11 @@ it('ritar navigeringen som UiButton med secondary och href', function () {
 
     expect($utanKommentarer)->not->toContain('<Link');
 
-    // Raden håller isär navigeringen och ⋯-menyn: `justify-between`.
-    expect($meny)->toContain('flex flex-wrap items-center justify-between');
+    // Sedan issue 2324 står navigeringen och More-knappen i samma rad, och
+    // raden bryts inte.
+    expect($meny)->toContain('flex items-center gap-3');
+    expect($meny)->not->toContain('justify-between');
+    expect($meny)->not->toContain('flex-wrap');
     expect(strpos($meny, '<ScheduleActionMenu'))
         ->toBeGreaterThan(strpos($meny, ':href="back"'))
         ->toBeGreaterThan(strpos($meny, ':href="taskHref"'));
