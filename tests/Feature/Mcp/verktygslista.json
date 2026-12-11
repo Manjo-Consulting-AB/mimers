@@ -2,11 +2,15 @@
     {
         "name": "assignees_list",
         "parameters": {
+            "container": {
+                "type": "string"
+            },
             "item": {
                 "type": "string"
             }
         },
         "required": [
+            "container",
             "item"
         ],
         "annotations": {

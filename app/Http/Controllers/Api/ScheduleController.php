@@ -215,7 +215,14 @@ class ScheduleController extends Controller
 
         Gate::authorize('create', $target);
 
-        return new ScheduleResource($moveSchedule->handle($schedule, $target, $request->user()));
+        // Flytten kan ha släppt en ansvarig som inte längre når målitemet
+        // (App\Actions\Schedule\ReleaseUnreachableAssignees skriver på egna
+        // instanser), så raden läses om innan resursen får den — annars visar
+        // svaret ett namn databasen redan nollställt ([[ADR-0123 Ansvarig för
+        // en uppgift]] § 8 och § 10).
+        return new ScheduleResource(
+            $moveSchedule->handle($schedule, $target, $request->user())->refresh(),
+        );
     }
 
     /**

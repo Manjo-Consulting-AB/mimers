@@ -264,6 +264,59 @@ it('webbens /tasks filtrerar på assignee och bär det i filters', function () {
         ]);
 });
 
+it('webbens /tasks?list=done tillämpar ansvarigfiltret', function () {
+    withoutVite();
+
+    [, $ägare, , $container] = ansvarigMiljo();
+    [$annan] = ansvarigPerson($container, 'write');
+
+    $min = ansvarigUppgift($container, $ägare, 'Min', $ägare->id);
+    $annans = ansvarigUppgift($container, $ägare, 'Annans', $annan->id);
+    $utan = ansvarigUppgift($container, $ägare, 'Utan', null);
+
+    foreach ([$min, $annans, $utan] as $förekomst) {
+        $förekomst->forceFill([
+            'status' => ScheduleOccurrence::STATUS_COMPLETED,
+            'completed_at' => now(),
+        ])->save();
+    }
+
+    $svar = actingAs($ägare)->get('/tasks?list=done&'.ListTodo::FILTER_ASSIGNEE.'=me')->assertOk();
+
+    $rader = collect($svar->inertiaProps()['completed']);
+
+    expect($rader)->toHaveCount(1)
+        ->and($rader->pluck('schedule.title')->all())->toBe(['Min'])
+        ->and($svar->inertiaProps()['filters'][ListTodo::FILTER_ASSIGNEE])->toBe(ListTodo::ASSIGNEE_ME);
+});
+
+it('flytten svarar inte med en ansvarig som inte når det nya itemet', function () {
+    [$account, $ägare, $headers, $container, $item] = ansvarigMiljo();
+    [$ansvarig] = ansvarigPerson($container, 'write');
+
+    $schema = Schedule::factory()->for($item, 'item')->create([
+        'assignee_user_id' => $ansvarig->id,
+    ]);
+
+    // Målet ligger i en annan container, som den ansvarige inte når. Flytten
+    // nollställer henne genom ReleaseUnreachableAssignees; svaret ska visa
+    // databasens läge och inte den instans actionen räckte över.
+    $målContainer = Container::factory()->for($account, 'account')->create();
+    $mål = Item::factory()->for($målContainer, 'container')->create([
+        'name' => 'Nya motorn',
+        'created_by_user_id' => $ägare->id,
+        'created_by_account_id' => $account->id,
+    ]);
+
+    $svar = postJson(ansvarigUrl($container, $item)['schedules'].'/'.$schema->ulid.'/move', [
+        'target' => $mål->ulid,
+    ], $headers)->assertOk();
+
+    expect($svar->json('data.assignee'))->toBeNull()
+        ->and($schema->fresh()->assignee_user_id)->toBeNull()
+        ->and($schema->fresh()->item_id)->toBe($mål->id);
+});
+
 /**
  * En öppen förekomst i dag, med en valfri ansvarig.
  */

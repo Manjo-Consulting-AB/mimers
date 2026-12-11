@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Inbox\ResolveInbox;
+use App\Actions\Schedule\OpenNextOccurrence;
 use App\Models\Agent;
 use App\Models\Container;
 use App\Models\Item;
@@ -78,9 +80,12 @@ it('schedules_create och schedules_update sätter och tar bort ansvarig', functi
 });
 
 it('assignees_list ger de möjliga ansvariga', function () {
-    [, $token, $användare, , $item, $medlem] = ansvarigMcpMiljo();
+    [, $token, $användare, $container, $item, $medlem] = ansvarigMcpMiljo();
 
-    $svar = mcpResultat(mcpVerktyg($token, 'assignees_list', ['item' => $item->ulid]));
+    $svar = mcpResultat(mcpVerktyg($token, 'assignees_list', [
+        'container' => $container->ulid,
+        'item' => $item->ulid,
+    ]));
 
     $rader = collect($svar['assignees']);
 
@@ -89,6 +94,19 @@ it('assignees_list ger de möjliga ansvariga', function () {
             'ulid' => $medlem->ulid,
             'name' => $medlem->name,
         ]);
+});
+
+it('assignees_list ger resource.not_found när itemet inte ligger i containern', function () {
+    [, $token, , , $item] = ansvarigMcpMiljo();
+
+    $annanContainer = Container::factory()->create();
+
+    $fel = mcpFel(mcpVerktyg($token, 'assignees_list', [
+        'container' => $annanContainer->ulid,
+        'item' => $item->ulid,
+    ]));
+
+    expect($fel['code'])->toBe('resource.not_found');
 });
 
 it('felet bär hinten för schedule.assignee_not_eligible', function () {
@@ -135,4 +153,41 @@ it('schedules_list och occurrences_list visar assignee', function () {
         'ulid' => $användare->ulid,
         'name' => $användare->name,
     ]);
+});
+
+it('inbox_tasks_process sätter ansvarig mot målitemet', function () {
+    [$agent, $token, $användare] = mcpAgentMedToken();
+
+    // Agenten behöver `delete` i schedules på inboxens item.
+    $inbox = app(ResolveInbox::class)->handle($agent->user);
+    mcpSlaPaI($agent, $inbox->container);
+
+    $schema = Schedule::factory()->create([
+        'item_id' => $inbox->id,
+        'recurrence_type' => 'none',
+        'title' => 'Ring',
+        'interval_unit' => null,
+        'interval_count' => null,
+        'anchor_date' => null,
+    ]);
+    app(OpenNextOccurrence::class)->handle($schema, now());
+
+    $mål = Item::factory()->create([
+        'container_id' => mcpEgenContainer($agent, 'Mål')->id,
+        'name' => 'Målet',
+    ]);
+
+    $svar = mcpResultat(mcpVerktyg($token, 'inbox_tasks_process', [
+        'schedule' => $schema->ulid,
+        'target' => $mål->ulid,
+        'assignee' => $användare->ulid,
+    ]));
+
+    // Både svaret och kolumnen: uppdraget prövades mot MÅLITEMETS `write`
+    // ([[ADR-0123 Ansvarig för en uppgift]] § 12).
+    expect($svar['assignee'])->toBe([
+        'ulid' => $användare->ulid,
+        'name' => $användare->name,
+    ])->and($schema->fresh()->assignee_user_id)->toBe($användare->id)
+        ->and($schema->fresh()->item_id)->toBe($mål->id);
 });

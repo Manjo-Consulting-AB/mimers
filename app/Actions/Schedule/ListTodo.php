@@ -864,6 +864,11 @@ class ListTodo
      * ordningen i stället för att byta namn på den är vad som håller
      * `/tasks?list=done` oförändrad för den som inte rör sorteringen.
      *
+     * **`$assignee` följer med från filterraden** ([[ADR-0123 Ansvarig för en
+     * uppgift]] § 11): filtret tillämpas på de avbockade som på de öppna, så
+     * `?list=done&assignee=me` inte visar allas avklarade medan svaret säger
+     * att filtret gäller.
+     *
      * @return array{
      *     rows: list<array<string, mixed>>,
      *     previous: string|null,
@@ -877,11 +882,12 @@ class ListTodo
         bool $maintenanceOnly = false,
         string $sort = self::SORT_DUE_ASC,
         ?string $containerUlid = null,
+        ?string $assignee = null,
     ): array {
         return $this->completedPage(
             $user,
             $request,
-            $this->completedOccurrences($user, $container, $maintenanceOnly, $containerUlid),
+            $this->completedOccurrences($user, $container, $maintenanceOnly, $containerUlid, $assignee),
             $sort,
         );
     }
@@ -1164,7 +1170,16 @@ class ListTodo
         // bär `completed_at`. Grupperna lämnas tomma, så vyn ritar `completed`
         // i stället för datumgrupperna.
         if ($list === self::LIST_DONE) {
-            $done = $this->completed($user, $request, containerUlid: $container, sort: $sort);
+            // Ansvarigfiltret gäller även de avbockade: det står i `filters`
+            // och ska därför tillämpas, precis som containerfiltret
+            // ([[ADR-0123 Ansvarig för en uppgift]] § 11).
+            $done = $this->completed(
+                $user,
+                $request,
+                containerUlid: $container,
+                sort: $sort,
+                assignee: $assignee,
+            );
 
             return [
                 'groups' => $this->emptyGroups($sort === self::SORT_DUE_DESC),
@@ -1518,6 +1533,11 @@ class ListTodo
      * upplösningen härvärmer memon i stället för att bli en andra — en
      * upplösning per container, inte en per rad (issue 70 § Beslut 2).
      *
+     * **`$assignee` är filterradens ansvarige** ([[ADR-0123 Ansvarig för en
+     * uppgift]] § 11): samma `applyAssigneeFilter()` som de öppna raderna
+     * använder, så `me` och `none` betyder samma sak på *Done* som på
+     * *Active*.
+     *
      * @return Builder<ScheduleOccurrence>
      */
     private function completedOccurrences(
@@ -1525,6 +1545,7 @@ class ListTodo
         ?Container $container,
         bool $maintenanceOnly,
         ?string $containerUlid = null,
+        ?string $assignee = null,
     ): Builder {
         $accountIds = $user->accounts->pluck('id')->values()->all();
 
@@ -1553,7 +1574,7 @@ class ListTodo
             $scopedItemIds = array_merge($scopedItemIds, $scope->itemIds() ?? []);
         }
 
-        return ScheduleOccurrence::query()
+        $query = ScheduleOccurrence::query()
             ->where('status', ScheduleOccurrence::STATUS_COMPLETED)
             ->with(['schedule.assignee', 'schedule.item.category', 'schedule.item.container.account'])
             ->whereHas('schedule', function (Builder $query) use ($unrestrictedContainers, $scopedItemIds, $maintenanceOnly): void {
@@ -1571,6 +1592,13 @@ class ListTodo
                     $query->whereIn('recurrence_type', $this->maintenanceTypes());
                 }
             });
+
+        // Samma villkor som de öppna raderna ([[ADR-0123 Ansvarig för en
+        // uppgift]] § 11): den som valt `assignee` på *Done* ska få de
+        // avbockade som matchar, inte alla.
+        $this->applyAssigneeFilter($query, $assignee, $user);
+
+        return $query;
     }
 
     /**
