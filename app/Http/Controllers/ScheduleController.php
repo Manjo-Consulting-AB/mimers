@@ -192,16 +192,20 @@ class ScheduleController extends Controller
         // (ADR-0052 § 2, M26 · issue 235 § Beslut 4). Fältet hör till
         // FÖREKOMSTEN och inte till schemat, så det kan inte följa med i
         // `new Schedule(...)` — det skickas som eget argument till actionen.
+        // `assignee` är en ULID som actionen slår upp; inte heller den är en
+        // schemakolumn.
         try {
             $createSchedule->handle(
                 $item,
                 $request->user(),
-                new Schedule($request->validated()),
+                new Schedule(Arr::except($request->validated(), ['assignee'])),
                 $request->validated('gtd_list'),
+                $request->validated('assignee'),
             );
         } catch (ApiException $e) {
-            // Textkvoten (issue 1303) hör till titelfältet.
-            throw ValidationException::withMessages(['title' => $translator->message($e)]);
+            throw ValidationException::withMessages([
+                $this->fieldFor($e) => $translator->message($e),
+            ]);
         }
 
         app(CountFeatureUse::class)->handle(Features::forTaskCreate($request->validated()), $request->user());
@@ -214,6 +218,19 @@ class ScheduleController extends Controller
         return redirect()
             ->route('containers.items.show', [$container, $item])
             ->with('status', 'schedule-created');
+    }
+
+    /**
+     * Fältet ett domänfel hör till i formuläret — [[ADR-0123 Ansvarig för en
+     * uppgift]] § 5.
+     *
+     * `schedule.assignee_not_eligible` gäller den ansvarige och ska markera
+     * `assignee`; alla andra koder som når hit hör till textkvoten (issue
+     * 1303) och därmed titelfältet.
+     */
+    private function fieldFor(ApiException $e): string
+    {
+        return $e->errorCode() === 'schedule.assignee_not_eligible' ? 'assignee' : 'title';
     }
 
     /**
@@ -330,7 +347,13 @@ class ScheduleController extends Controller
 
         $wasActive = $schedule->is_active;
 
-        $schedule->fill(Arr::except($request->validated(), ['return']));
+        // `assignee` bärs av actionen, inte av `fill()`: en saknad nyckel
+        // lämnar den ansvarige orörd, `null` tar bort henne ([[ADR-0123
+        // Ansvarig för en uppgift]] § 5).
+        $assignee = $request->validated('assignee');
+        $assigneeGiven = $request->has('assignee');
+
+        $schedule->fill(Arr::except($request->validated(), ['return', 'assignee']));
 
         if ($schedule->recurrence_type === 'none') {
             $schedule->interval_unit = null;
@@ -338,10 +361,11 @@ class ScheduleController extends Controller
         }
 
         try {
-            $updateSchedule->handle($schedule, $request->user());
+            $updateSchedule->handle($schedule, $request->user(), $assignee, $assigneeGiven);
         } catch (ApiException $e) {
-            // Textkvoten (issue 1303) hör till titelfältet.
-            throw ValidationException::withMessages(['title' => $translator->message($e)]);
+            throw ValidationException::withMessages([
+                $this->fieldFor($e) => $translator->message($e),
+            ]);
         }
 
         $reactivated = $schedule->is_active && ! $wasActive;

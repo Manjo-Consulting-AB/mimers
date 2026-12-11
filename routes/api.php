@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccountExportController;
 use App\Http\Controllers\Api\AccountStorageController;
+use App\Http\Controllers\Api\AssigneeController;
 use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\Auth\AuthenticatedTokenController;
@@ -469,6 +470,14 @@ Route::middleware('auth:sanctum')->scopeBindings()->group(function () {
     Route::post('/containers/{container}/items/{item}/schedules', [ScheduleController::class, 'store']);
     Route::patch('/containers/{container}/items/{item}/schedules/{schedule}', [ScheduleController::class, 'update']);
     Route::delete('/containers/{container}/items/{item}/schedules/{schedule}', [ScheduleController::class, 'destroy']);
+
+    // M149 · issue 2310 · De möjliga ansvariga för en uppgift på itemet, se
+    // App\Http\Controllers\Api\AssigneeController och
+    // App\Actions\Schedule\ListAssignableUsers ([[ADR-0123 Ansvarig för en
+    // uppgift]] § 4). Grinden är itemets `update` — den som inte får sätta en
+    // ansvarig får inte heller listan — och `{item}` binds av gruppens
+    // scopeBindings() precis som schemarutterna ovan.
+    Route::get('/containers/{container}/items/{item}/assignees', [AssigneeController::class, 'index']);
 
     // M27 · issue 247 · Flytten och *Back to Inbox* för en uppgift — se
     // App\Http\Controllers\Api\ScheduleController::move()/toInbox() och

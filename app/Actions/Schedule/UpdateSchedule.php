@@ -3,7 +3,9 @@
 namespace App\Actions\Schedule;
 
 use App\Actions\Audit\RecordAuditEvent;
+use App\Exceptions\Api\ApiException;
 use App\Models\AuditLog;
+use App\Models\Item;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Support\Usage\MetadataLedger;
@@ -98,13 +100,21 @@ class UpdateSchedule
     public function __construct(
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly OpenNextOccurrence $openNextOccurrence,
+        private readonly ListAssignableUsers $assignableUsers,
     ) {}
 
     /**
      * @param  User  $actor  Den som ändrar schemat; blir `user_id` på
      *                       loggraden. Behörigheten är redan prövad.
+     * @param  string|null  $assignee  Den ansvariges ULID, eller null.
+     * @param  bool  $assigneeGiven  Sant när klienten SKICKADE `assignee`.
+     *                               En PATCH utan nyckeln lämnar den ansvarige
+     *                               orörd, medan `assignee: null` tar bort
+     *                               henne — därför två parametrar och inte en
+     *                               nullable sträng ([[ADR-0123 Ansvarig för
+     *                               en uppgift]] § 5).
      */
-    public function handle(Schedule $schedule, User $actor): void
+    public function handle(Schedule $schedule, User $actor, ?string $assignee = null, bool $assigneeGiven = false): void
     {
         // Ett schema som ligger i inboxen har inget förval ([[ADR-0054
         // Inboxen]] § 5): förekomsterna är obearbetade och får sin lista först
@@ -115,6 +125,17 @@ class UpdateSchedule
         // inte falla på ett fält användaren inte rörde.
         if ($this->inInbox($schedule)) {
             $schedule->default_gtd_list = $schedule->getOriginal('default_gtd_list');
+        }
+
+        // Den ansvarige ([[ADR-0123 Ansvarig för en uppgift]] § 5). Bara när
+        // klienten skickade fältet: en PATCH utan `assignee` lämnar henne
+        // orörd. Uppslaget och prövningen ger 422
+        // `schedule.assignee_not_eligible` — samma svar för en okänd ULID och
+        // för en person utan `write`. Ett schema som ligger kvar i inboxen
+        // klarar aldrig prövningen: `ListAssignableUsers` svarar `false` för
+        // ett inbox-item (§ 12).
+        if ($assigneeGiven) {
+            $schedule->assignee_user_id = $this->resolveAssignee($schedule->item, $assignee);
         }
 
         // Läsningen sker FÖRE `save()`: `getDirty()` är skillnaden mot
@@ -220,5 +241,25 @@ class UpdateSchedule
     private function inInbox(Schedule $schedule): bool
     {
         return (bool) $schedule->item?->container?->isInbox();
+    }
+
+    /**
+     * ULID:n blir en person, eller 422 — [[ADR-0123 Ansvarig för en uppgift]]
+     * § 5. Samma uppslag och samma fel som i App\Actions\Schedule\
+     * CreateSchedule, så skapande och ändring inte kan säga olika saker.
+     */
+    private function resolveAssignee(?Item $item, ?string $assignee): ?int
+    {
+        if ($assignee === null) {
+            return null;
+        }
+
+        $user = User::query()->where('ulid', $assignee)->first();
+
+        if ($item === null || $user === null || ! $this->assignableUsers->allows($item, $user)) {
+            throw ApiException::make('schedule.assignee_not_eligible', [], 422);
+        }
+
+        return (int) $user->id;
     }
 }

@@ -337,6 +337,9 @@ it('svaret bär schema, item och container', function () {
         'visible_from' => '2026-09-02',
         'status' => 'open',
         'gtd_list' => 'next',
+        // Ansvarig ([[ADR-0123 Ansvarig för en uppgift]] § 10): uppgiften
+        // saknar en, så nyckeln finns med `null` som varje annan nyckel.
+        'assignee' => null,
         'overdue' => false,
         'upcoming' => false,
         'schedule' => [
@@ -544,8 +547,9 @@ it('todo-listan är oförändrad', function () {
     expect(todoUlidLista($response))->toBe([$först->ulid, $engångsRad->ulid, $senare->ulid])
         ->and($response->json('data'))->toHaveCount(3);
 
-    // Nycklarna är de tio API:et svarar med sedan issue 232 lade `status` och
-    // `gtd_list` på raden (ADR-0052 § 1). Webbens `account` och `can` ligger
+    // Nycklarna är de elva API:et svarar med sedan issue 232 lade `status` och
+    // `gtd_list` på raden (ADR-0052 § 1) och M149 · issue 2310 lade
+    // `assignee` (ADR-0123 § 10). Webbens `account` och `can` ligger
     // BREDVID resursen och läggs på i vyn — en nyckel som flyttade in i
     // resursen hade ändrat API:ets kontrakt utan att någon rört det.
     expect(array_keys($response->json('data.0')))->toBe([
@@ -554,6 +558,7 @@ it('todo-listan är oförändrad', function () {
         'visible_from',
         'status',
         'gtd_list',
+        'assignee',
         'overdue',
         'upcoming',
         'schedule',

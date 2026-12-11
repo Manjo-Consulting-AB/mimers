@@ -728,6 +728,7 @@ it('lämnar /api/todo orört och lägger webbens nycklar bredvid resursen', func
         'visible_from',
         'status',
         'gtd_list',
+        'assignee',
         'overdue',
         'upcoming',
         'schedule',

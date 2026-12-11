@@ -91,6 +91,15 @@ class ScheduleResource extends JsonResource
             'lead_days' => $this->lead_days,
             'is_active' => $this->is_active,
             'default_gtd_list' => $this->default_gtd_list,
+            // Den ansvarige som `{ulid, name}` eller `null`
+            // ([[ADR-0123 Ansvarig för en uppgift]] § 10). Aldrig
+            // e-postadressen — det är samma identitet deltagarlistan visar.
+            // Relationen laddas i förväg av listningarna, så raden inte
+            // kostar en fråga var; ett enskilt svar slår upp den lat.
+            'assignee' => $this->assignee === null ? null : [
+                'ulid' => $this->assignee->ulid,
+                'name' => $this->assignee->name,
+            ],
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
             // Kartan hör till texten och inte till ett fält till: `notes`

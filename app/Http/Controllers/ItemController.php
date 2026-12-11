@@ -940,6 +940,7 @@ class ItemController extends Controller
         // uppgiftsfliken ur `itemTasks` (issue 227), och den här proppen bär
         // bara schemats egen rad — flikens räknare läser listans längd.
         $schedules = $item->schedules()
+            ->with('assignee')
             ->orderBy('title')
             ->get();
 

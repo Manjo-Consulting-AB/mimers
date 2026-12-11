@@ -47,7 +47,7 @@ class OccurrencesList extends ReadsItems
         $limit = (int) ($args['limit'] ?? Cursor::DEFAULT_LIMIT);
         $after = Cursor::decode($args['cursor'] ?? null, 1)[0] ?? 0;
 
-        $rows = ScheduleOccurrence::query()->with(['schedule:id,ulid,title', 'completedByUser:id,name'])->whereHas('schedule', fn ($query) => $query->where('item_id', $item->id))
+        $rows = ScheduleOccurrence::query()->with(['schedule:id,ulid,title,assignee_user_id', 'schedule.assignee:id,ulid,name', 'completedByUser:id,name'])->whereHas('schedule', fn ($query) => $query->where('item_id', $item->id))
             ->where('id', '>', $after)
             ->orderBy('id')
             ->limit($limit + 1)
@@ -66,6 +66,12 @@ class OccurrencesList extends ReadsItems
                 'status' => $row->status,
                 'completed_at' => $row->completed_at?->toIso8601String(),
                 'completed_by' => $row->completedByUser?->name,
+                // Ansvarig sitter på schemat ([[ADR-0123 Ansvarig för en
+                // uppgift]] § 2), så raden läser den genom relationen.
+                'assignee' => $row->schedule->assignee === null ? null : [
+                    'ulid' => $row->schedule->assignee->ulid,
+                    'name' => $row->schedule->assignee->name,
+                ],
                 'content' => ['completion_note' => $row->completion_note],
             ])->values()->all(),
             'next_cursor' => $more ? Cursor::encode([(int) $rows->last()->id]) : null,

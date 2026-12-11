@@ -48,6 +48,7 @@ class SchedulesList extends ReadsItems
         $after = Cursor::decode($args['cursor'] ?? null, 1)[0] ?? 0;
 
         $rows = Schedule::query()->where('item_id', $item->id)
+            ->with('assignee')
             ->where('id', '>', $after)
             ->orderBy('id')
             ->limit($limit + 1)
@@ -66,6 +67,10 @@ class SchedulesList extends ReadsItems
                 'anchor_date' => $row->anchor_date?->toDateString(),
                 'lead_days' => (int) $row->lead_days,
                 'is_active' => (bool) $row->is_active,
+                'assignee' => $row->assignee === null ? null : [
+                    'ulid' => $row->assignee->ulid,
+                    'name' => $row->assignee->name,
+                ],
                 'content' => ['notes' => $row->notes],
             ])->values()->all(),
             'next_cursor' => $more ? Cursor::encode([(int) $rows->last()->id]) : null,

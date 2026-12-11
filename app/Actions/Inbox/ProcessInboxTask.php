@@ -86,10 +86,20 @@ class ProcessInboxTask
      *                                        ändras — validerade av anroparens
      *                                        FormRequest. Tom array lämnar
      *                                        dem orörda.
+     * @param  string|null  $assignee  Den ansvariges ULID, eller null
+     *                                 ([[ADR-0123 Ansvarig för en uppgift]]
+     *                                 § 12). Uppslaget och prövningen görs av
+     *                                 UpdateSchedule mot det NYA itemet —
+     *                                 kontrollen sker efter flytten, så
+     *                                 grinden är målitemets `write` och inte
+     *                                 inboxens.
+     * @param  bool  $assigneeGiven  Sant när klienten SKICKADE `assignee`, så
+     *                               att en bearbetning utan fältet lämnar en
+     *                               ansvarig orörd.
      */
-    public function handle(Schedule $schedule, Item $target, User $actor, string $gtdList, ?string $dueAt, array $fields = []): Schedule
+    public function handle(Schedule $schedule, Item $target, User $actor, string $gtdList, ?string $dueAt, array $fields = [], ?string $assignee = null, bool $assigneeGiven = false): Schedule
     {
-        return DB::transaction(function () use ($schedule, $target, $actor, $gtdList, $dueAt, $fields): Schedule {
+        return DB::transaction(function () use ($schedule, $target, $actor, $gtdList, $dueAt, $fields, $assignee, $assigneeGiven): Schedule {
             $rad = Schedule::query()
                 ->whereKey($schedule->getKey())
                 ->lockForUpdate()
@@ -110,10 +120,15 @@ class ProcessInboxTask
             // samma action, så de nya fälten får varken egen logg eller egen
             // `moveOpen()` här. Schemat ligger inte längre i inboxen, så
             // actionens inbox-spärr för förvalet rör inte den här vägen.
-            if ($fields !== []) {
+            //
+            // Anropet görs också när bara `assignee` skickades: fältet är en
+            // ULID som actionen slår upp mot det nya itemets `write`
+            // ([[ADR-0123 Ansvarig för en uppgift]] § 12) — det går inte genom
+            // `fill()` som schemats kolumner.
+            if ($fields !== [] || $assigneeGiven) {
                 $moved->fill($fields);
 
-                $this->updateSchedule->handle($moved, $actor);
+                $this->updateSchedule->handle($moved, $actor, $assignee, $assigneeGiven);
             }
 
             $open = $moved->openOccurrence()->first();

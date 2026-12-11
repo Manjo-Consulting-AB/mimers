@@ -84,7 +84,7 @@ it('flyttar ett schema till ett item i en delad container med lista next som fö
 
     $svar = mcpResultat(mcpVerktyg($token, 'inbox_tasks_process', ['schedule' => $schema->ulid, 'target' => $mal->ulid]));
 
-    expect($svar)->toBe(['ulid' => $schema->ulid, 'title' => 'Ring', 'item' => $mal->ulid])
+    expect($svar)->toBe(['ulid' => $schema->ulid, 'title' => 'Ring', 'item' => $mal->ulid, 'assignee' => null])
         ->and($schema->fresh()->item_id)->toBe($mal->id)
         ->and(Schedule::query()->where('item_id', $inbox->id)->exists())->toBeFalse()
         ->and(ScheduleOccurrence::query()->where('schedule_id', $schema->id)->first()->gtd_list)->toBe('next');

@@ -400,6 +400,7 @@ it('nästa sida behåller filtren och sorteringen', function () {
             'container' => $container->ulid,
             'gtd' => 'next',
             'status' => 'open',
+            'assignee' => null,
             'sort' => 'due_desc',
         ]);
 });

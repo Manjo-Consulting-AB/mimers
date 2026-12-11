@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\AssigneesList;
 use App\Mcp\Tools\AttachmentsDelete;
 use App\Mcp\Tools\AttachmentsGet;
 use App\Mcp\Tools\AttachmentsUpload;
@@ -142,6 +143,7 @@ class MimersServer extends Server
         SchedulesList::class,
         SchedulesUpdate::class,
         SchedulesDelete::class,
+        AssigneesList::class,
         SeriesRecord::class,
         SeriesList::class,
         TagsCreate::class,

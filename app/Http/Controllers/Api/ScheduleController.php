@@ -20,6 +20,7 @@ use App\Support\Usage\Features;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -68,6 +69,7 @@ class ScheduleController extends Controller
         Gate::authorize('view', $item);
 
         $schedules = $item->schedules()
+            ->with('assignee')
             ->orderBy('title')
             ->get();
 
@@ -103,11 +105,15 @@ class ScheduleController extends Controller
     {
         Gate::authorize('create', $item);
 
+        // `assignee` är en användares ULID och ingen schemakolumn: den går
+        // inte in i `new Schedule()` utan till actionen, som slår upp och
+        // prövar den ([[ADR-0123 Ansvarig för en uppgift]] § 5).
         $schedule = $createSchedule->handle(
             $item,
             $request->user(),
-            new Schedule($request->validated()),
+            new Schedule(Arr::except($request->validated(), ['assignee'])),
             $request->validated('gtd_list'),
+            $request->validated('assignee'),
         );
 
         app(CountFeatureUse::class)->handle(Features::forTaskCreate($request->validated()), $request->user());
@@ -143,14 +149,21 @@ class ScheduleController extends Controller
     {
         Gate::authorize('update', $item);
 
-        $schedule->fill($request->validated());
+        // `assignee` bärs av actionen och inte av `fill()`: en saknad nyckel
+        // lämnar den ansvarige orörd, `null` tar bort henne, och en ULID
+        // prövas mot itemets `write` ([[ADR-0123 Ansvarig för en uppgift]]
+        // § 5). Därför `has()` bredvid det validerade värdet.
+        $assignee = $request->validated('assignee');
+        $assigneeGiven = $request->has('assignee');
+
+        $schedule->fill(Arr::except($request->validated(), ['assignee']));
 
         if ($schedule->recurrence_type === 'none') {
             $schedule->interval_unit = null;
             $schedule->interval_count = null;
         }
 
-        $updateSchedule->handle($schedule, $request->user());
+        $updateSchedule->handle($schedule, $request->user(), $assignee, $assigneeGiven);
 
         return new ScheduleResource($schedule);
     }
@@ -202,7 +215,14 @@ class ScheduleController extends Controller
 
         Gate::authorize('create', $target);
 
-        return new ScheduleResource($moveSchedule->handle($schedule, $target, $request->user()));
+        // Flytten kan ha släppt en ansvarig som inte längre når målitemet
+        // (App\Actions\Schedule\ReleaseUnreachableAssignees skriver på egna
+        // instanser), så raden läses om innan resursen får den — annars visar
+        // svaret ett namn databasen redan nollställt ([[ADR-0123 Ansvarig för
+        // en uppgift]] § 8 och § 10).
+        return new ScheduleResource(
+            $moveSchedule->handle($schedule, $target, $request->user())->refresh(),
+        );
     }
 
     /**

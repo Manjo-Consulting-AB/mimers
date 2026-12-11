@@ -50,6 +50,7 @@ class SchedulesCreate extends WritesItems
             'lead_days' => $schema->integer()->description('Days of warning before the due date.')->min(0)->max(365),
             'is_active' => $schema->boolean()->description('Whether the rule is active. Default true.'),
             'gtd_list' => $schema->string()->description('The list the first occurrence starts in.'),
+            'assignee' => $schema->string()->description('The ULID of the person responsible, from assignees_list. Omit for none; an agent can never be the assignee.')->nullable(),
         ];
     }
 
@@ -89,6 +90,10 @@ class SchedulesCreate extends WritesItems
             'lead_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
             'is_active' => ['sometimes', 'boolean'],
             'gtd_list' => ['sometimes', Rule::in(ScheduleOccurrence::GTD_LISTS)],
+            // Den ansvarige som en ULID; uppslaget och prövningen mot itemets
+            // `write` ger `schedule.assignee_not_eligible` i actionen
+            // ([[ADR-0123 Ansvarig för en uppgift]] § 5).
+            'assignee' => ['sometimes', 'nullable', 'string'],
         ]);
 
         $this->guardCopy($agent, app(ItemAudience::class)->forItem($container, $item));
@@ -101,6 +106,7 @@ class SchedulesCreate extends WritesItems
                 'interval_count', 'anchor_date', 'lead_days', 'is_active',
             ]))),
             $args['gtd_list'] ?? null,
+            $args['assignee'] ?? null,
         ));
 
         app(CountFeatureUse::class)->handle(Features::forTaskCreate($args), $agent->user);
@@ -109,6 +115,10 @@ class SchedulesCreate extends WritesItems
             'ulid' => $schedule->ulid,
             'title' => $schedule->title,
             'item' => $item->ulid,
+            'assignee' => $schedule->assignee === null ? null : [
+                'ulid' => $schedule->assignee->ulid,
+                'name' => $schedule->assignee->name,
+            ],
         ]);
     }
 }
