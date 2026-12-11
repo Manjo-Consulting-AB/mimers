@@ -164,6 +164,20 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 
 **Skriv inte** "encrypted end-to-end", "zero-knowledge", "bank-grade security" eller något som antyder kryptering av innehållet. Innehållet är inte krypterat på applikationsnivå, och `/security` säger det rakt ut ([[ADR-0104 Säkerhetslöften]] § 11). Sektionen lovar bara det som står i § 7 där: ingen AI-träning, ingen reklam, profilering eller försäljning.
 
+### 08b – From real life
+
+*Tillagd 2026-12-11. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (2).*
+
+**H2:** From real life
+
+**Intro:** How people keep track of what matters to them with Mimers.
+
+**Berättelser:** fyra kort i ett rutnät — ett hus med sitt nätverk, en båt med alla delsystem, Gentlemen of Sweden och en kund med husdjur. Varje kort bär en bild, en rad om vem det är, en siffra, ett citat och namnet. Texten och bilderna levereras av Tony med de medverkandes samtycke.
+
+**Visuellt:** Riktiga människor och riktiga saker, inte stockfoton. En skärmbild ur ett konto får användas om den granskats enligt § 7.
+
+**Skriv inte** siffror eller citat som inte kommer från den medverkande.
+
 ### 09 – Pricing
 
 **H2:** Simple pricing.
@@ -258,6 +272,7 @@ Det är bättre med en välgjord produktbild än en tom videoplatshållare.
 - Business.
 - Projects / Something else.
 - Eventuell bild för ägarbytessektionen.
+- En bild per berättelse i *From real life* (08b), se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (2).
 
 **Skärmbilder som behöver tas från faktisk Mimers-miljö:**
 - Containeröversikt med flera olika containertyper.
@@ -284,6 +299,7 @@ Följande ska verifieras mot aktuell produkt och konfiguration före publicering
 - Export i Free-planen.
 - Att innehåll inte används för AI-träning eller reklam/profilering.
 - Att /security, /privacy och /subprocessors är publicerade och uppdaterade.
+- Att varje berättelse i *From real life* har den medverkandes samtycke, att ingen skärmbild visar adresser, serienummer eller kvitton, och att siffrorna stämmer på publiceringsdagen.
 
 Marknadsför inte funktioner eller säkerhetsnivåer utöver vad implementationen och godkända beslut stöder.
 
