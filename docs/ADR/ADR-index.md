@@ -8,7 +8,7 @@ Tillbaka till [[00 Index]].
 |---|---|---|
 | [[ADR-0001 Stack]] | PHP 8.5 + Laravel på inleed | Allt |
 | [[ADR-0002 Konto äger container]] | Konto som ägarenhet, container som ägd enhet | [[Konton och åtkomst]] |
-| [[ADR-0003 Åtkomstmodell]] | Fyra åtkomstformer, varvet äger inte kundens pärm | [[Konton och åtkomst]] |
+| [[ADR-0003 Åtkomstmodell]] | Fyra åtkomstformer, varvet äger inte kundens pärm; tillägg 2026-12-11: varje åtkomst kan få ett slutdatum, vid inbjudan eller i efterhand | [[Konton och åtkomst]] |
 | [[ADR-0004 Fria taggar och kategorier]] | Blankt papper, systemet vet inget om båtar (kategoriförslagen i frontenden ersatta av ADR-0101) | [[Items och organisation]] |
 | [[ADR-0005 Schema och förekomst]] | Regeln och den enskilda gången är olika saker | [[Scheman och uppgifter]] |
 | [[ADR-0006 Innehållsadresserad lagring]] | Dedup via SHA-256, osynlig för användaren | [[Filer och lagring]] |

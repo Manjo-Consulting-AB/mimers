@@ -1,6 +1,6 @@
 # ADR-0003 Åtkomstmodell
 
-**Status:** Antagen 2026-08-03 · [[ADR-index]]
+**Status:** Antagen 2026-08-03 · Tillägg 2026-12-11: slutdatum på varje delning · [[ADR-index]]
 
 ## Kontext
 
@@ -55,3 +55,17 @@ En testare frågade om en inbjuden kan stänga sin åtkomst själv. Tidigare kun
 
 - Återkallelsen loggas som `access.revoked` med mottagaren som aktör.
 - Ägarkontots ägare får notisen `access.left` i klockan. Inget mejl skickas, och typen har ingen växel. Se [[Notiser]].
+
+## Tillägg 2026-12-11 — ett slutdatum på varje delning
+
+Tonys beslut 2026-12-11, [[M153 Slutdatum på delad åtkomst]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen.
+
+Bara en `guest` kunde ha ett slutdatum, och webben har ingen väg att skapa en gäst. Den som bjöd in en hantverkare, en mäklare eller en revisor gav alltså åtkomst tills vidare, och fick komma ihåg att dra in den själv.
+
+1. **Varje åtkomst kan få ett slutdatum (Tony 2026-12-11).** `container_access.expires_at` får sättas på `member` och `managed` också, inte bara på `guest`. Formen ändras inte: en medlem med slutdatum är fortfarande en medlem. Tabellen ovan läses därför så att `member` är permanent *om inget slutdatum är satt*. Utgången åtkomst nekas som förut i § Behörighetsregler regel 2 i [[Konton och åtkomst]], och den ansvarige för en uppgift släpps av svepet i [[ADR-0123 Ansvarig för en uppgift]] § 8.
+2. **Datumet sätts vid inbjudan eller i efterhand (Tony 2026-12-11).** Inbjudan får ett valfritt fält för när åtkomsten ska dras in, `invitation.access_expires_at`. Fältet skiljer sig från `invitation.expires_at`, som är hur länge inbjudan går att svara på. `AcceptInvitation` för över värdet till raden. Har datumet redan passerat när mottagaren svarar nekas inbjudan med `invitation.not_pending`, som en utgången inbjudan. Ägaren kan också sätta, flytta och ta bort datumet på en befintlig åtkomst på delningssidan.
+3. **Gästens datum går fortfarande inte att ta bort (utformat av Claude).** En gäst utan utgång motsäger formen, och vägen från gäst till permanent går fortfarande genom att dra in och bjuda in på nytt. En `member` och en `managed` kan däremot få sitt datum borttaget, och blir då tillsvidare igen. Servern nekar `expires_at: null` på en gästrad med valideringsfel på fältet, både på `/api` och på webben.
+4. **Ett datum, inte en tidpunkt (utformat av Claude).** Fältet är en datumväljare med morgondagen som tidigaste dag, som gästens fält redan är. Åtkomsten upphör när det valda dygnet börjar, räknat i UTC, och raden säger det: *Access ends on 3 March 2027*.
+5. **Ingen notis när åtkomsten löper ut (utformat av Claude).** Varken ägaren eller mottagaren får någon rad när datumet passeras. Ägaren ser datumet på åtkomstens kort på delningssidan. En påminnelse före utgången är en egen fråga och ingår inte här.
+
+Rad: *Byggs som issue 707–709 i [[M153 Slutdatum på delad åtkomst]].*
