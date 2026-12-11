@@ -13,6 +13,15 @@ return [
         'line' => 'The task ":title" on ":item" in the container ":container" was due on :date and is now overdue.',
         'action' => 'Open task',
     ],
+    // ADR-0123 § 13: någon annan gjorde dig ansvarig för uppgiften. Går
+    // direkt, inte i veckosammanfattningen — ett ansvar man inte vet om är
+    // inget ansvar.
+    'task_assigned' => [
+        'subject' => ':assigned_by assigned you ":title"',
+        'greeting' => 'Hello!',
+        'line' => ':assigned_by assigned you the task ":title" on ":item" in the container ":container". Reminders for it now come to you.',
+        'action' => 'Open task',
+    ],
     'loan_due' => [
         'subject' => ':item is due back :date',
         'greeting' => 'Hello!',
@@ -186,6 +195,7 @@ return [
         'types' => [
             'task_due' => 'task reminders',
             'task_overdue' => 'overdue task alerts',
+            'task_assigned' => 'task assignment notices',
             'loan_due' => 'loan reminders',
             'quota_warning' => 'storage quota warnings',
             'transfer_requested' => 'ownership transfer requests',

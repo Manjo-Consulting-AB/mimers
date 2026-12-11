@@ -337,6 +337,8 @@ return [
         'task' => [
             'due' => ':title on :item — :date',
             'overdue' => ':title on :item — :date',
+            // ADR-0123 § 13: någon annan gjorde dig ansvarig.
+            'assigned' => ':assigned_by assigned you :title on :item',
         ],
         'loan' => [
             'due' => ':item is on loan to :borrower — :date',
@@ -2312,6 +2314,11 @@ return [
                     'label' => 'Task is overdue',
                     'description' => 'When a task has passed its date without being ticked off.',
                 ],
+                // ADR-0123 § 13: växeln bredvid de två andra uppgiftstyperna.
+                'assigned' => [
+                    'label' => 'Task assigned to you',
+                    'description' => 'When someone makes you responsible for a task.',
+                ],
             ],
             'loan' => [
                 'due' => [
@@ -2477,6 +2484,9 @@ return [
                 'task' => [
                     'due' => ':title on :item — :date',
                     'overdue' => ':title on :item — :date',
+                    // ADR-0123 § 13: samma mening som klockans
+                    // `inbox.task.assigned`.
+                    'assigned' => ':assigned_by assigned you :title on :item',
                 ],
                 // Issue 566, ADR-0106 § Tillägg 2026-11-30: same sentence as
                 // inbox.release.published, so the bell and the row agree.

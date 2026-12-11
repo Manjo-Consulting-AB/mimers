@@ -2,6 +2,7 @@
 
 namespace App\Actions\Inbox;
 
+use App\Actions\Notification\NotifyTaskAssigned;
 use App\Actions\Schedule\MoveSchedule;
 use App\Actions\Schedule\OpenNextOccurrence;
 use App\Actions\Schedule\UpdateSchedule;
@@ -74,6 +75,7 @@ class ProcessInboxTask
         private readonly MoveSchedule $moveSchedule,
         private readonly OpenNextOccurrence $openNextOccurrence,
         private readonly UpdateSchedule $updateSchedule,
+        private readonly NotifyTaskAssigned $notifyTaskAssigned,
     ) {}
 
     /**
@@ -129,6 +131,17 @@ class ProcessInboxTask
                 $moved->fill($fields);
 
                 $this->updateSchedule->handle($moved, $actor, $assignee, $assigneeGiven);
+            }
+
+            // Bearbetningen med en ansvarig är en tilldelning som alla andra
+            // ([[ADR-0123 Ansvarig för en uppgift]] § 13): den ansvarige får
+            // veta det. UpdateSchedule ovan ser samma kolumnändring och
+            // anropar samma action; båda anropen ligger i den här
+            // transaktionen och delar därför dedupe-nyckel till sekunden, så
+            // CreateNotification returnerar den första raden (§ 13:
+            // "en dubbelpostning ger en rad").
+            if ($assigneeGiven) {
+                $this->notifyTaskAssigned->handle($moved, $actor);
             }
 
             $open = $moved->openOccurrence()->first();

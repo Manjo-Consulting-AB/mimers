@@ -299,6 +299,40 @@ it('har Load more, Mark all as read och markeringen av visade rader på sidan', 
 });
 
 /*
+ * ADR-0123 § 13 · `task.assigned` ritas som `task.due`: uppgiftsikonen och
+ * en mening ur katalogen. Meningen kommer ur nycklarna och inte ur en
+ * sträng i komponenten, och både klockans och radens form finns.
+ */
+it('ritar task.assigned med uppgiftsikonen och katalogens mening', function () {
+    $rad = notisvyKod('components/NotificationRow.vue');
+
+    expect($rad)->toContain("'task.assigned': 'task'")
+        ->and($rad)->toContain("'notifications.list.type.task.assigned'")
+        // Parametrarna kommer ur payloaden, som för de två andra
+        // uppgiftstyperna.
+        ->and($rad)->toContain('assigned_by: payload.assigned_by');
+
+    expect(notisvyKod('components/notificationPresentation.js'))
+        ->toContain("case 'task.assigned':")
+        ->and(notisvyKod('components/notificationPresentation.js'))
+        ->toContain("t('inbox.task.assigned'");
+
+    /** @var array<string, mixed> $ui */
+    $ui = require lang_path('en/ui.php');
+    $mejl = require lang_path('en/notiser.php');
+
+    expect($ui['notifications']['list']['type']['task']['assigned'] ?? '')->not->toBe('')
+        ->and($ui['inbox']['task']['assigned'] ?? '')->not->toBe('')
+        ->and($mejl['task_assigned']['line'] ?? '')->not->toBe('');
+
+    expect(trans('ui.notifications.list.type.task.assigned', [
+        'assigned_by' => 'Anna',
+        'title' => 'Byt impeller',
+        'item' => 'Motor',
+    ], 'en'))->toBe('Anna assigned you Byt impeller on Motor');
+});
+
+/*
  * Klart när (punkt 4): katalogen har nycklarna, båda skälen för
  * `container.deleted` inräknade.
  *

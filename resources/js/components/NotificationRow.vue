@@ -60,6 +60,8 @@ const { eventDate, dueDate } = useRelativeDate();
 const ICONS = {
     'task.due': 'task',
     'task.overdue': 'task',
+    // ADR-0123 § 13: tilldelningen delar uppgifternas ikon.
+    'task.assigned': 'task',
     'loan.due': 'loan',
     'quota.warning': 'warning',
     'transfer.requested': 'share',
@@ -174,6 +176,19 @@ const message = computed(() => {
             title: payload.title,
             item: payload.item,
             date: dueDate(payload.date).text,
+        });
+    }
+
+    /*
+     * ADR-0123 § 13: någon annan gjorde dig ansvarig. Meningen är klockans
+     * och bär namnet på den som tilldelade, uppgiftens titel och itemet —
+     * den generiska params-bagen nedanför bär inget av dem.
+     */
+    if (row.type === 'task.assigned') {
+        return t('notifications.list.type.task.assigned', {
+            assigned_by: payload.assigned_by,
+            title: payload.title,
+            item: payload.item,
         });
     }
 

@@ -52,6 +52,19 @@ class Notification extends Model
 
     public const TYPE_TASK_OVERDUE = 'task.overdue';
 
+    /**
+     * Någon gjorde en person ansvarig för en uppgift, se [[ADR-0123 Ansvarig
+     * för en uppgift]] § 13 och App\Actions\Notification\NotifyTaskAssigned.
+     *
+     * Går till den ansvarige i appen och som mejl direkt; båda kanalerna är
+     * påslagna som förval och har en växel på inställningssidan
+     * (App\Support\Notification\NotificationPreferences). Ingen rad skapas
+     * när man tilldelar sig själv eller när ansvaret tas bort. `subject` är
+     * schemat, och `payload` bär titel, item, container och `assigned_by` —
+     * aldrig en e-postadress.
+     */
+    public const TYPE_TASK_ASSIGNED = 'task.assigned';
+
     public const TYPE_LOAN_DUE = 'loan.due';
 
     public const TYPE_QUOTA_WARNING = 'quota.warning';

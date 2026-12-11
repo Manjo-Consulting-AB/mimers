@@ -47,6 +47,11 @@ final class NotificationPreferences
     private const EMAIL_DEFAULTS = [
         Notification::TYPE_TASK_DUE => ['enabled' => true, 'digest' => true],
         Notification::TYPE_TASK_OVERDUE => ['enabled' => true, 'digest' => true],
+        // ADR-0123 § 13: den som blir ansvarig för en uppgift vet om det
+        // direkt — ett ansvar man inte vet om är inget ansvar. Därför direkt
+        // mejl, inte veckosammanfattning, och en växel bredvid de två andra
+        // uppgiftstyperna.
+        Notification::TYPE_TASK_ASSIGNED => ['enabled' => true, 'digest' => false],
         Notification::TYPE_LOAN_DUE => ['enabled' => true, 'digest' => false],
         Notification::TYPE_QUOTA_WARNING => ['enabled' => true, 'digest' => false],
         Notification::TYPE_TRANSFER_REQUESTED => ['enabled' => true, 'digest' => false],
@@ -99,6 +104,9 @@ final class NotificationPreferences
         // visar varje notis för sig.
         Notification::TYPE_TASK_DUE => ['enabled' => true, 'digest' => false],
         Notification::TYPE_TASK_OVERDUE => ['enabled' => true, 'digest' => false],
+        // ADR-0123 § 13: tilldelningen syns i appen direkt, som `task.due`
+        // och `task.overdue`.
+        Notification::TYPE_TASK_ASSIGNED => ['enabled' => true, 'digest' => false],
         // Issue 412: ägaren får veta att lagringen är full i appen. Typen
         // står INTE i EMAIL_DEFAULTS och har därför ingen växel på
         // inställningssidan — den är ingen mejltyp (se NO_EMAIL_TYPES).

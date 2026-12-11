@@ -6,6 +6,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\Loan;
 use App\Models\Notification;
+use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
 
 /**
@@ -36,6 +37,11 @@ final class NotificationTarget
     {
         return match ($notification->type) {
             Notification::TYPE_TASK_DUE, Notification::TYPE_TASK_OVERDUE => $this->taskTarget($notification),
+            // ADR-0123 § 13: raden om ett nytt ansvar går till itemets sida,
+            // som uppgiftsnotiserna. `subject` är schemat och inte
+            // förekomsten; ett raderat schema eller item ger `null`, precis
+            // som för `taskTarget`.
+            Notification::TYPE_TASK_ASSIGNED => $this->scheduleTarget($notification),
             Notification::TYPE_LOAN_DUE => $this->loanTarget($notification),
             Notification::TYPE_TRANSFER_REQUESTED => route('transfers.index', [], false),
             // Issue 406 § 4: notisen om en agents radering länkar till
@@ -125,6 +131,21 @@ final class NotificationTarget
 
         return $occurrence instanceof ScheduleOccurrence
             ? $this->itemTarget($occurrence->schedule?->item, $notification->container)
+            : null;
+    }
+
+    /**
+     * Uppgiften till sitt item: schemat är radens subject, och vägen går
+     * genom itemet — samma mål som förekomstens `taskTarget` ovan
+     * ([[ADR-0123 Ansvarig för en uppgift]] § 13). Ett mjukraderat schema
+     * faller bort genom SoftDeletes och ger `null`.
+     */
+    private function scheduleTarget(Notification $notification): ?string
+    {
+        $schedule = $notification->subject;
+
+        return $schedule instanceof Schedule
+            ? $this->itemTarget($schedule->item, $notification->container)
             : null;
     }
 

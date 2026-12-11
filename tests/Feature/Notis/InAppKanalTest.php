@@ -158,6 +158,8 @@ it('har in_app påslagen som förval för typerna med kanalen och avslagen för 
         // appen, påslagna som förval.
         Notification::TYPE_TASK_DUE,
         Notification::TYPE_TASK_OVERDUE,
+        // ADR-0123 § 13: den som blir ansvarig får raden i appen.
+        Notification::TYPE_TASK_ASSIGNED,
     ];
 
     foreach ($preferences->types() as $type) {
