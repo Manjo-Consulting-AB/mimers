@@ -16,6 +16,7 @@ use App\Models\Item;
 use App\Models\ItemLink;
 use App\Models\Schedule;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 
 /*
  * Issue 2309 · M149 · Nollställningen av en ansvarig som tappat `write` —
@@ -152,6 +153,35 @@ it('en ansvarig nollställs när containern byter ägare, och en som behåller w
         ->and($kvar->fresh()->assignee_user_id)->toBe($säljare->id);
 });
 
+it('en ansvarig nollställs när ett undantaget item lyfts ut till säljarens container', function () {
+    [, $säljare, $container] = nollGrund();
+
+    $undantaget = Item::factory()->for($container, 'container')->create();
+
+    // Hon nådde itemet genom en grant i den gamla containern. Den nya
+    // containern ägs av säljaren och har inga åtkomstrader, så granten når
+    // henne inte längre — nollställningen ska ske i ägarbytets transaktion,
+    // inte först vid timsvepet.
+    $tappar = User::factory()->create();
+    nollAccess($container, $tappar, 'write', 'member', item: $undantaget);
+    $schema = nollSchema($undantaget, $tappar);
+
+    // Säljaren äger den nya containern och når allt i den — hon står kvar.
+    $kvar = nollSchema($undantaget, $säljare);
+
+    [$köpare] = kontoMedMedlem();
+    $transfer = skapaÄgarbyteRad($container, [
+        'to_account_id' => $köpare->id,
+        'to_email' => null,
+        'excluded_item_ids' => [$undantaget->ulid],
+    ]);
+
+    app(AcceptOwnershipTransfer::class)->handle($transfer, $köpare);
+
+    expect($schema->fresh()->assignee_user_id)->toBeNull()
+        ->and($kvar->fresh()->assignee_user_id)->toBe($säljare->id);
+});
+
 it('en ansvarig nollställs när itemet flyttas ut ur hennes itemavgränsade omfång', function () {
     [, $owner, $container] = nollGrund();
 
@@ -174,6 +204,37 @@ it('en ansvarig nollställs när itemet flyttas ut ur hennes itemavgränsade omf
 
     expect($schema->fresh()->assignee_user_id)->toBeNull()
         ->and($kvar->fresh()->assignee_user_id)->toBe($owner->id);
+});
+
+it('en ansvarig nollställs även när omfånget memoiserats före flytten', function () {
+    [, $owner, $container] = nollGrund();
+
+    $förälder = Item::factory()->for($container, 'container')->create();
+    $barn = Item::factory()->for($container, 'container')->create();
+    ItemLink::factory()->create([
+        'from_item_id' => $förälder->id,
+        'to_item_id' => $barn->id,
+        'relation' => 'parent',
+    ]);
+
+    // Aktören har containerbred `create` och en itemgrant `write` på
+    // föräldern. Hon når barnet bara genom den granten, är ansvarig för en
+    // uppgift på det — och flyttar det till toppnivån.
+    $aktör = User::factory()->create();
+    nollAccess($container, $aktör, 'create', 'member');
+    nollAccess($container, $aktör, 'write', 'member', item: $förälder);
+    $schema = nollSchema($barn, $aktör);
+
+    // ItemMoveController::authorizeMove() prövar `update` på itemet innan
+    // MoveItem körs, och den prövningen memoiserar aktörens omfång med
+    // grafen FÖRE flytten. Nollställningen måste tömma memon före sin egen
+    // prövning, annars läser den det inaktuella svaret och låter henne stå
+    // kvar som ansvarig.
+    expect(Gate::forUser($aktör)->allows('update', $barn))->toBeTrue();
+
+    app(MoveItem::class)->handle($barn, null, $förälder, $owner);
+
+    expect($schema->fresh()->assignee_user_id)->toBeNull();
 });
 
 it('en ansvarig nollställs när schemat flyttas till ett item hon inte når', function () {

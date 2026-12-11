@@ -30,11 +30,15 @@ use Illuminate\Support\Facades\DB;
  * En inbox har ingen ansvarig (§ 12): den ligger på personens eget
  * inbox-item, och där finns ingen annan att lämna uppgiften till.
  *
- * Memon i ResolveItemScope töms efter varje anrop. `handle()` löser omfånget
- * för varje kandidat; utan `flush()` skulle svaren från olika personer bäras
- * vidare, och en nattlig genomgång över hela tabellen skulle hålla dem alla
- * samtidigt. Anropet står i `finally`, så ett kastat fel inte lämnar memon
- * kvar heller.
+ * Memon i ResolveItemScope töms FÖRE och EFTER varje anrop. Efter, för att
+ * `handle()` löser omfånget för varje kandidat och en nattlig genomgång över
+ * hela tabellen annars skulle hålla dem alla samtidigt; anropet står i
+ * `finally`, så ett kastat fel inte lämnar memon kvar heller. Före, för att
+ * memon kan ha fyllts av en behörighetsprövning som beskriver grafen INNAN
+ * ändringen: `ItemMoveController::authorizeMove()` prövar `update` på itemet
+ * med `Gate::authorize()` innan `MoveItem` körs, och en flytt som tar itemet
+ * ur någons omfång skulle då prövas mot grafen före flytten. Svepet och
+ * ReleaseUnreachableAssignees måste alltid se det som gäller nu.
  */
 class ListAssignableUsers
 {
@@ -57,6 +61,8 @@ class ListAssignableUsers
         }
 
         try {
+            $this->scopes->flush();
+
             return $this->candidates($container)
                 ->filter(fn (User $user): bool => $this->scopes
                     ->forContainers($user, [$container->id])[$container->id]
@@ -80,6 +86,8 @@ class ListAssignableUsers
         }
 
         try {
+            $this->scopes->flush();
+
             return $this->scopes
                 ->forContainers($user, [$container->id])[$container->id]
                 ->allows($item->id, AccessLevel::WRITE);

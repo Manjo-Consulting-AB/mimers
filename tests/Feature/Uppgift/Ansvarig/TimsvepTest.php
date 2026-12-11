@@ -10,8 +10,12 @@ use App\Models\ContainerAccess;
 use App\Models\Item;
 use App\Models\Schedule;
 use App\Models\User;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Console\Scheduling\Schedule as ConsoleSchedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+
+use function Pest\Laravel\artisan;
 
 /*
  * Issue 2309 · M149 · Timsvepet över ansvariga som tappat `write` — se
@@ -136,4 +140,20 @@ it('ett fel i en container hindrar inte nästa', function () {
 
     expect($trasigtSchema->fresh()->assignee_user_id)->toBe($gästTrasig->id)
         ->and($frisktSchema->fresh()->assignee_user_id)->toBeNull();
+});
+
+it('schemaläggs med Schedule::call en gång i timmen', function () {
+    // artisan(...) tvingar konsol-kerneln att bootstrapas, vilket i sin tur
+    // laddar routes/console.php — samma grepp som i
+    // tests/Feature/Auth/GallraSessionerTest.php.
+    artisan('inspire');
+
+    $händelse = collect(app(ConsoleSchedule::class)->events())
+        ->first(fn ($event) => $event->description === 'release-unreachable-assignees');
+
+    expect($händelse)->not->toBeNull()
+        ->and($händelse->getExpression())->toBe('0 * * * *')
+        // Schemalagd som en closure (Schedule::call), inte som ett
+        // Artisan-kommando — se AGENTS.md § Subprocesser i driftmiljön.
+        ->and($händelse)->toBeInstanceOf(CallbackEvent::class);
 });
