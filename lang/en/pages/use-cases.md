@@ -24,6 +24,6 @@ Mimers keeps track of more than homes, vehicles and boats. Here are a few more i
 
 *Coming soon.*
 
-## Knowledge bank {#knowledge}
+## Knowledge {#knowledge}
 
 *Coming soon.*
