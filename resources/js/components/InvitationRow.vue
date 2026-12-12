@@ -177,6 +177,14 @@ function save() {
                 <span class="text-meta text-ink-muted">
                     {{ t('sharing.invitations.expires', { date: formatDate(invitation.expires_at, formatLocale) }) }}
                 </span>
+                <!--
+                    Åtkomstens slutdatum, när ägaren satte ett vid inbjudan
+                    (M153 · issue 709). Det är ett annat datum än inbjudans
+                    egen giltighet ovan, och raden säger det.
+                -->
+                <span v-if="invitation.access_expires_at" class="text-meta text-ink-muted">
+                    {{ t('sharing.invitations.access_ends', { date: formatDate(invitation.access_expires_at, formatLocale) }) }}
+                </span>
                 <span class="text-meta text-ink-muted">
                     {{ t('sharing.invitations.invited_by') }}: {{ inviter }}
                 </span>

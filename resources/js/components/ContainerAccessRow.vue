@@ -38,22 +38,22 @@ import { useTranslations } from '../composables/useTranslations.js';
  * färdigt ur resursen och räknas inte om här; se
  * resources/js/components/accessPresentation.js.
  *
- * **Utgången är ett smalt fält.** Det renderas bara på en rad som REDAN har
- * ett `expires_at` — i praktiken en `guest`. Att ge en permanent relation ett
- * slutdatum är ett annat beslut, och ingen har bett om det. `min` är i morgon
- * och inte i dag, för `after:now` tolkar dagens datum som midnatt bakåt och
- * avvisar det. Fältet skickas ENSAMT i sin PATCH: `sometimes` i den delade
- * FormRequesten lämnar då nivån orörd, och tvärtom.
+ * **Slutdatumet finns på varje levande åtkomst** (M153 · issue 709,
+ * [[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 1–4). Fältet ritas
+ * alltså inte längre bara på en rad som redan har ett datum: en `member` och
+ * en `managed` får ett slutdatum på samma sätt som en `guest`, och blir
+ * tillsvidare igen när datumet tas bort. `min` är i morgon och inte i dag,
+ * för `after:now` tolkar dagens datum som midnatt bakåt och avvisar det.
+ * Fältet skickas ENSAMT i sin PATCH: `sometimes` i den delade FormRequesten
+ * lämnar då nivån orörd, och tvärtom.
  *
- * **Ingen väg att tömma utgången.** Nyckeln skickas bara när raden har ett
- * datum, alltså aldrig som `null` — den delade UpdateContainerAccessRequest
- * tillåter det, men webbytan erbjuder det inte: en `guest` utan utgång
- * motsäger § Beslut 5, och vägen från gäst till permanent går genom `kind`,
- * som är `prohibited` med flit. Att tömma `type="date"` ger `''` och inte
- * `null`, så `saveExpiry` fångar det tomma värdet FÖRE anropet och ställer
- * tillbaka fältet: annars hade servern gjort `''` till `null` och rensat
- * utgången. Raden under fältet säger det, i stället för att ägaren ska leta
- * efter en knapp som inte finns.
+ * **Bara gästen saknar vägen att tömma datumet** (tillägget punkt 3). En
+ * `member` och en `managed` får en *Remove end date*-knapp när raden har ett
+ * datum; den skickar `expires_at: null` i sin egen PATCH. En `guest` utan
+ * utgång motsäger formen, så där står `expires_fixed` i stället och knappen
+ * ritas aldrig. Att tömma `type="date"` ger `''` och inte `null`, så
+ * `saveExpiry` fångar det tomma värdet FÖRE anropet och ställer tillbaka
+ * fältet även här: borttagningen går bara genom knappen.
  *
  * **Agenttaket står hopfällt** (issue 439): väljaren ligger bakom *AI agent
  * permissions* och fälls ut från början när raden redan har en agentnivå.
@@ -110,8 +110,10 @@ const { t } = useTranslations();
 /* Fältets id måste vara unikt på sidan — varje rad har samma fältnamn. */
 const field = (name) => `access-${props.access.ulid}-${name}`;
 
-/* En gästrad, och bara en gästrad, har en utgång att flytta. */
-const hasExpiry = props.access.expires_at !== null;
+/* En gästrad har fortfarande ett slutdatum, men bara gästen saknar vägen att
+ * tömma det ([[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 3). */
+const isGuest = computed(() => props.access.kind === 'guest');
+const hasExpiry = computed(() => props.access.expires_at !== null);
 
 /* `type="date"` vill ha `YYYY-MM-DD` i lokal tid, inte en ISO 8601-sträng. */
 function dateInput(value) {
@@ -137,7 +139,7 @@ const url = `/containers/${props.containerUlid}/accesses/${props.access.ulid}`;
  * Därför sätts den tillbaka uttryckligen vid fel.
  */
 const level = ref(props.access.level);
-const expiresAt = ref(hasExpiry ? dateInput(props.access.expires_at) : null);
+const expiresAt = ref(hasExpiry.value ? dateInput(props.access.expires_at) : null);
 
 /* Ett anrop pågår: väljaren, datumfältet och borttagningsknappen är stängda. */
 const pending = ref(false);
@@ -242,13 +244,14 @@ function saveAgentLevel(value) {
 }
 
 function saveExpiry() {
-    const saved = hasExpiry ? dateInput(props.access.expires_at) : null;
+    const saved = hasExpiry.value ? dateInput(props.access.expires_at) : null;
 
     /*
      * Ett tömt `<input type="date">` ger `''`, inte `null` (backspace eller
      * Rensa). Servern gör `''` till `null`, och `nullable` hade då rensat
-     * gästens utgång — en gest hade räckt. Ett tomt värde är därför inget att
-     * spara: fältet ställs tillbaka innan anropet.
+     * utgången — en gest hade räckt. Ett tomt värde är därför inget att
+     * spara: fältet ställs tillbaka innan anropet. Borttagningen går bara
+     * genom *Remove end date*.
      */
     if (! expiresAt.value) {
         expiresAt.value = saved;
@@ -275,7 +278,7 @@ function saveExpiry() {
             pending.value = false;
 
             if (! stored) {
-                expiresAt.value = hasExpiry ? dateInput(props.access.expires_at) : null;
+                expiresAt.value = hasExpiry.value ? dateInput(props.access.expires_at) : null;
             }
         },
         onSuccess: () => {
@@ -286,7 +289,38 @@ function saveExpiry() {
             expiryError.value = errors.expires_at ?? errors.level ?? null;
         },
         onCancel: () => {
-            expiresAt.value = hasExpiry ? dateInput(props.access.expires_at) : null;
+            expiresAt.value = hasExpiry.value ? dateInput(props.access.expires_at) : null;
+        },
+    });
+}
+
+/*
+ * Borttagningen av slutdatumet (M153 · issue 709). Bara en `member` och en
+ * `managed` ritar knappen; en `guest` utan utgång motsäger formen, så
+ * servern nekar `expires_at: null` på en gästrad och raden visar
+ * `expires_fixed` i stället. Fältet töms lokalt först när servern har
+ * svarat: `hasExpiry` läser propen, som Inertia skriver över med det nya
+ * svaret, och ett misslyckat anrop lämnar då datumet kvar.
+ */
+function clearExpiry() {
+    expiryError.value = null;
+    status.value = null;
+
+    router.patch(url, { expires_at: null }, {
+        preserveScroll: true,
+        preserveState: true,
+        onStart: () => {
+            pending.value = true;
+        },
+        onFinish: () => {
+            pending.value = false;
+        },
+        onSuccess: () => {
+            expiresAt.value = null;
+            status.value = 'updated';
+        },
+        onError: (errors) => {
+            expiryError.value = errors.expires_at ?? null;
         },
     });
 }
@@ -406,7 +440,13 @@ function remove() {
                 </div>
             </details>
 
-            <div v-if="hasExpiry" class="flex flex-col gap-1">
+            <!--
+                Slutdatumet finns på varje levande åtkomst (M153 · issue 709).
+                Hjälpraden säger att ett tomt fält betyder tills vidare; bara
+                en gäst saknar knappen som tar bort datumet, och där står
+                `expires_fixed` i stället.
+            -->
+            <div class="flex flex-col gap-1">
                 <label :for="field('expires_at')" class="text-meta font-medium text-ink">
                     {{ t('sharing.accesses.expires_at') }}
                 </label>
@@ -422,7 +462,18 @@ function remove() {
                     @change="saveExpiry"
                 >
 
-                <p class="text-meta text-ink-muted">{{ t('sharing.accesses.expires_fixed') }}</p>
+                <p v-if="isGuest" class="text-meta text-ink-muted">{{ t('sharing.accesses.expires_fixed') }}</p>
+                <p v-else class="text-meta text-ink-muted">{{ t('sharing.accesses.expires_help') }}</p>
+
+                <button
+                    v-if="! isGuest && hasExpiry"
+                    type="button"
+                    :disabled="pending"
+                    class="inline-flex min-h-11 items-center self-start text-body font-medium text-ink underline disabled:opacity-50"
+                    @click="clearExpiry"
+                >
+                    {{ t('sharing.accesses.expires_clear') }}
+                </button>
 
                 <p
                     v-if="expiryError"

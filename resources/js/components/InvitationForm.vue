@@ -27,6 +27,13 @@ import { useTranslations } from '../composables/useTranslations.js';
  * fältfel. `transform()` är därför inte en bekvämlighet utan det som gör
  * standardvalet till ett giltigt tomt omfång.
  *
+ * **Slutdatumet för åtkomsten är valfritt** (M153 · issue 709,
+ * [[ADR-0003 Åtkomstmodell]] § Tillägg 2026-12-11 punkt 2 och 4). Fältet
+ * `access_expires_at` ligger efter nivåvalet och före agenttaket, och är
+ * tomt från början: en inbjudan utan datum ger åtkomst tills vidare. Ett
+ * tomt fält skickas som `null` av samma skäl som `item`, och `min` är i
+ * morgon — serverns `after:now` tolkar dagens datum som midnatt bakåt.
+ *
  * **Egen komponent och inte ett inline-formulär i Sharing.vue.** Formuläret
  * äger sitt eget tillstånd, sin egen postning och sina egna fel, precis som
  * ContainerAccessRow gör för åtkomsterna: annars färgar ett fältfel på
@@ -50,8 +57,25 @@ const form = useForm({
     email: '',
     level: 'read',
     item: '',
+    access_expires_at: '',
     agent_level: '',
 });
+
+/* `type="date"` vill ha `YYYY-MM-DD` i lokal tid, inte en ISO 8601-sträng. */
+function dateInput(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    const pad = (number) => String(number).padStart(2, '0');
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/* Samma uträkning som `tomorrow` i ContainerAccessRow.vue (M153 · issue 709). */
+const tomorrow = (() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+
+    return dateInput(date);
+})();
 
 /* Nivåerna upp till inbjudans egen — aldrig högre (issue 408). */
 const agentLevels = computed(() => props.levels.slice(0, props.levels.indexOf(form.level) + 1));
@@ -72,6 +96,7 @@ function submit() {
         .transform((data) => ({
             ...data,
             item: data.item === '' ? null : data.item,
+            access_expires_at: data.access_expires_at === '' ? null : data.access_expires_at,
             agent_level: props.agentAccess && data.agent_level !== '' ? data.agent_level : null,
         }))
         .post(`/containers/${props.containerUlid}/invitations`, {
@@ -140,6 +165,30 @@ function submit() {
             :levels="levels"
             :error="form.errors.level"
         />
+
+        <!--
+            Slutdatumet för åtkomsten, valfritt (M153 · issue 709). Ett tomt
+            fält skickas som `null` och ger åtkomst tills vidare; `min` är i
+            morgon eftersom serverns `after:now` tolkar dagens datum som
+            midnatt bakåt.
+        -->
+        <FormField
+            v-slot="{ describedBy }"
+            :label="t('sharing.invitations.access_expires_at')"
+            id="invitation-access-expires-at"
+            :error="form.errors.access_expires_at"
+        >
+            <UiInput
+                id="invitation-access-expires-at"
+                v-model="form.access_expires_at"
+                :described-by="describedBy"
+                type="date"
+                name="access_expires_at"
+                :min="tomorrow"
+                class="self-start"
+            />
+            <p class="text-meta text-ink-muted">{{ t('sharing.invitations.access_expires_help') }}</p>
+        </FormField>
 
         <details v-if="agentAccess" class="rounded-control border border-border bg-surface">
             <summary class="flex min-h-11 cursor-pointer items-center px-3 text-body font-medium text-ink">

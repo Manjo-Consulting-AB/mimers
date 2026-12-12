@@ -7071,13 +7071,18 @@ return [
             'grantee_unknown' => 'Removed recipient',
             'granted_by_unknown' => 'Removed user',
 
-            // The expiry field is rendered only on a row that ALREADY has a
-            // date, and the sentence below says why it cannot be removed: a
-            // guest without an expiry contradicts Beslut 5, and the way from
-            // guest to permanent goes through `kind`, which is `prohibited`
-            // on purpose.
-            'expires_at' => 'Valid until',
+            // The expiry field is rendered on every valid access (M153 ·
+            // issue 709): a member and a managed relation may keep a date
+            // until further notice, and only a guest lacks the way to remove
+            // it. `expires_help` explains the empty field; `expires_clear`
+            // is the button that sends `expires_at: null` on a member or
+            // managed row. `expires_fixed` stays for the guest.
+            'expires_at' => 'Access ends on',
             'expires_fixed' => 'The expiry can be moved forward but not removed. A guest that should become permanent is revoked and invited again as a member.',
+
+            // M153 · issue 709 — the web side of the end date.
+            'expires_help' => 'Leave empty to keep the access until you withdraw it.',
+            'expires_clear' => 'Remove end date',
 
             // Issue 1250: a selector saves at once, text is saved with a
             // button. The row says what happened instead of showing a *Save*
@@ -7117,6 +7122,12 @@ return [
             'expires' => 'Expires :date',
             'invited_by' => 'Invited by',
             'empty' => 'No invitations yet.',
+
+            // M153 · issue 709 — the optional end date of the access the
+            // invitation gives. It is not the invitation's own expiry above.
+            'access_expires_at' => 'Access ends on (optional)',
+            'access_expires_help' => 'Leave empty to share until you withdraw the access.',
+            'access_ends' => 'Access ends :date',
 
             // The status comes from App\Http\Resources\InvitationResource and
             // is never read from the column: a `pending` row past its

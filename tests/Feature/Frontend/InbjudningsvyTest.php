@@ -953,7 +953,7 @@ it('har inbjudningstexterna', function () {
     $sv = require lang_path('en/ui.php');
     $en = require lang_path('en/ui.php');
 
-    foreach (['heading', 'description', 'email', 'item', 'item_container', 'submit', 'revoke', 'edit', 'save', 'cancel', 'expires', 'invited_by', 'empty'] as $nyckel) {
+    foreach (['heading', 'description', 'email', 'item', 'item_container', 'submit', 'revoke', 'edit', 'save', 'cancel', 'expires', 'invited_by', 'empty', 'access_expires_at', 'access_expires_help', 'access_ends'] as $nyckel) {
         expect($sv['sharing']['invitations'][$nyckel])->not->toBe('')
             ->and($en['sharing']['invitations'][$nyckel])->not->toBe('');
     }
@@ -972,4 +972,101 @@ it('har inbjudningstexterna', function () {
         expect($sv['error']['invitation'][$nyckel])->not->toBe('')
             ->and($en['error']['invitation'][$nyckel])->not->toBe('');
     }
+});
+
+/*
+ * Klart när (M153 · issue 709): inbjudningsformuläret har ett valfritt
+ * datumfält, efter nivåvalet och före agenttaket. Ett tomt fält skickas som
+ * `null` — servern gör annars en tom sträng till ett fältfel — och `min` är
+ * i morgon av samma skäl som på åtkomstkortet.
+ */
+it('har ett valfritt datumfält i inbjudningsformuläret', function () {
+    $formular = File::get(resource_path('js/components/InvitationForm.vue'));
+
+    expect($formular)->toContain("t('sharing.invitations.access_expires_at')")
+        ->and($formular)->toContain("t('sharing.invitations.access_expires_help')")
+        ->and($formular)->toContain('type="date"')
+        ->and($formular)->toContain(':min="tomorrow"')
+        ->and($formular)->toContain("access_expires_at: data.access_expires_at === '' ? null : data.access_expires_at");
+
+    $niva = strpos($formular, '<AccessLevelField');
+    $slutdatum = strpos($formular, 'id="invitation-access-expires-at"');
+    $agent = strpos($formular, '<details');
+
+    foreach (['nivå' => $niva, 'slutdatum' => $slutdatum, 'agent' => $agent] as $namn => $position) {
+        expect($position)->not->toBeFalse("{$namn} saknas i inbjudningsformuläret");
+    }
+
+    expect($niva)->toBeLessThan($slutdatum)
+        ->and($slutdatum)->toBeLessThan($agent);
+});
+
+/*
+ * Klart när (M153 · issue 709): ett datum i formuläret sparas på inbjudan,
+ * och ett tomt fält lämnar kolumnen `null` — inbjudan ger åtkomst tills
+ * vidare. Servern tar emot fältet sedan issue 708.
+ */
+it('skickar access_expires_at från inbjudningsformuläret', function () {
+    Notification::fake();
+    withoutVite();
+
+    [, $anvandare, $container] = inbjudningsKontext();
+    $datum = now()->addMonth()->startOfDay();
+
+    from(inbjudningsSida($container))
+        ->actingAs($anvandare)
+        ->post("/containers/{$container->ulid}/invitations", [
+            'email' => 'med-datum@exempel.se',
+            'level' => 'read',
+            'access_expires_at' => $datum->toDateString(),
+        ])
+        ->assertRedirect(inbjudningsSida($container))
+        ->assertSessionHas('status', 'invitation-sent');
+
+    expect(Invitation::query()->where('email', 'med-datum@exempel.se')->sole()->access_expires_at->toDateString())
+        ->toBe($datum->toDateString());
+
+    // Ett tomt fält ger tills vidare. Eget konto: en inbjudan räknas mot
+    // kontots delningstak, och de två fallen ska inte trängas om samma plats.
+    [, $utanDatum, $utanDatumContainer] = inbjudningsKontext();
+
+    from(inbjudningsSida($utanDatumContainer))
+        ->actingAs($utanDatum)
+        ->post("/containers/{$utanDatumContainer->ulid}/invitations", [
+            'email' => 'utan-datum@exempel.se',
+            'level' => 'read',
+            'access_expires_at' => null,
+        ])
+        ->assertRedirect(inbjudningsSida($utanDatumContainer))
+        ->assertSessionHas('status', 'invitation-sent');
+
+    expect(Invitation::query()->where('email', 'utan-datum@exempel.se')->sole()->access_expires_at)->toBeNull();
+});
+
+/*
+ * Klart när (M153 · issue 709): en inbjudan med `access_expires_at` visar
+ * *Access ends :date* på sitt kort, och raden ritas bara då. Inbjudans egen
+ * giltighet (`expires`) är ett annat datum och ändras inte.
+ */
+it('visar åtkomstens slutdatum på inbjudningskortet', function () {
+    $rad = File::get(resource_path('js/components/InvitationRow.vue'));
+
+    expect($rad)->toContain('v-if="invitation.access_expires_at"')
+        ->and($rad)->toContain("t('sharing.invitations.access_ends'")
+        ->and($rad)->toContain('formatDate(invitation.access_expires_at, formatLocale)')
+        // Inbjudans egen giltighet står kvar, oförändrad.
+        ->and($rad)->toContain("t('sharing.invitations.expires'");
+
+    withoutVite();
+
+    [, $anvandare, $container] = inbjudningsKontext();
+    $inbjudan = bjudInRad($container, 'med-datum@exempel.se');
+    $datum = now()->addMonth()->startOfDay();
+    $inbjudan->access_expires_at = $datum;
+    $inbjudan->save();
+
+    actingAs($anvandare)->get(inbjudningsSida($container))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('invitations.0.access_expires_at', fn ($value) => str_starts_with($value, $datum->toDateString()))
+        ->where('invitations.0.expires_at', fn ($value) => $value !== null)
+    );
 });
