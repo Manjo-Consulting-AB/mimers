@@ -782,7 +782,7 @@ it('ställer tillbaka nivån och utgången när anropet inte gick igenom', funct
     // Återställningen läser serverns värde ur propen, och ett avbrutet anrop
     // gör samma sak.
     expect($rad)->toContain('level.value = props.access.level')
-        ->and($rad)->toContain('expiresAt.value = hasExpiry ? dateInput(props.access.expires_at) : null')
+        ->and($rad)->toContain('expiresAt.value = hasExpiry.value ? dateInput(props.access.expires_at) : null')
         ->and($rad)->toContain('onCancel:');
 });
 
@@ -1048,44 +1048,84 @@ it('flyttar fram en gästrads utgång och visar det nya datumet efteråt', funct
 });
 
 /*
- * Klart när: webbytan erbjuder ingen väg att tömma `expires_at`.
- *
- * Den delade UpdateContainerAccessRequest tillåter `null` och rörs inte — den
- * är `/api`:s också — men formuläret bär nyckeln BARA när raden redan har ett
- * datum, så den kan aldrig skickas som `null`. Det är vad som skiljer fältet
- * från en tömningsknapp: en `guest` utan utgång motsäger Beslut 5, och vägen
- * från gäst till permanent går genom `kind`, som är `prohibited` med flit.
+ * Klart när (M153 · issue 709): en medlem kan få ett slutdatum och bli
+ * tillsvidare igen. Servern tar emot båda sedan issue 708 — här prövas
+ * webbens rutt och vyn som skickar dem.
  */
-it('erbjuder ingen väg att tömma utgången', function () {
+it('sätter och tar bort en medlems slutdatum', function () {
     withoutVite();
 
     [, $anvandare, $container] = delningsKontext();
     $medlem = delningsAccess($container, User::factory()->create(), 'write');
+    $datum = now()->addMonth()->startOfDay();
 
-    // En medlemsrad har ingen utgång alls — och ingen yta som kan ge den en.
-    actingAs($anvandare)->get("/containers/{$container->ulid}/sharing")->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('accesses.0.expires_at', null)
-    );
+    actingAs($anvandare)
+        ->patch("/containers/{$container->ulid}/accesses/{$medlem->ulid}", ['expires_at' => $datum->toDateString()])
+        ->assertRedirect()
+        ->assertSessionHas('status', 'access-updated');
 
-    $rad = File::get(resource_path('js/components/ContainerAccessRow.vue'));
+    expect($medlem->refresh()->expires_at->toDateString())->toBe($datum->toDateString());
 
-    // Fältet renderas bara på en rad som REDAN har ett datum.
-    expect($rad)->toContain('const hasExpiry = props.access.expires_at !== null');
-    expect($rad)->toContain('v-if="hasExpiry"');
-
-    // Och formuläret bär nyckeln bara då. Ett `expires_at: null` i kroppen
-    // hade varit en tömning, och `nullable` hade tillåtit den.
-    expect($rad)->not->toContain('expires_at: null');
-    expect($rad)->not->toContain('expires_at:null');
-
-    // Meningen om varför står i vyn, i stället för att ägaren letar efter en
-    // knapp som inte finns.
-    $en = require lang_path('en/ui.php');
-
-    expect($en['sharing']['accesses']['expires_fixed'])->not->toBe('');
-    expect($rad)->toContain("t('sharing.accesses.expires_fixed')");
+    actingAs($anvandare)
+        ->patch("/containers/{$container->ulid}/accesses/{$medlem->ulid}", ['expires_at' => null])
+        ->assertRedirect()
+        ->assertSessionHas('status', 'access-updated');
 
     expect($medlem->refresh()->expires_at)->toBeNull();
+});
+
+/*
+ * Klart när (M153 · issue 709): fältet ritas på varje levande åtkomst, inte
+ * bara på en rad som redan har ett datum. `hasExpiry` styr knappen, inte
+ * fältet, och ett tomt fält betyder tills vidare.
+ */
+it('ritar slutdatumfältet utan villkoret hasExpiry', function () {
+    $rad = File::get(resource_path('js/components/ContainerAccessRow.vue'));
+
+    expect($rad)->toContain('type="date"')
+        ->and($rad)->toContain(':min="tomorrow"')
+        ->and($rad)->toContain('v-model="expiresAt"')
+        ->and($rad)->toContain("t('sharing.accesses.expires_help')");
+
+    // Fältet är inte längre villkorat på ett befintligt datum.
+    expect($rad)->not->toContain('v-if="hasExpiry"');
+});
+
+/*
+ * Klart när (M153 · issue 709): en member och en managed får en knapp som
+ * tar bort slutdatumet, och den skickar `expires_at: null` i sin egen
+ * PATCH. En gäst ritar den aldrig — en gäst utan utgång motsäger formen, så
+ * där står `expires_fixed` i stället ([[ADR-0003 Åtkomstmodell]]
+ * § Tillägg 2026-12-11 punkt 3).
+ */
+it('har en knapp som tar bort slutdatumet, men inte för en gäst', function () {
+    $rad = File::get(resource_path('js/components/ContainerAccessRow.vue'));
+
+    expect($rad)->toContain('router.patch(url, { expires_at: null }')
+        ->and($rad)->toContain('expiresAt.value = null')
+        ->and($rad)->toContain("t('sharing.accesses.expires_clear')")
+        ->and($rad)->toContain("t('sharing.accesses.updated')")
+        ->and($rad)->toContain('v-if="! isGuest && hasExpiry"')
+        ->and($rad)->toContain('v-if="isGuest"')
+        ->and($rad)->toContain("t('sharing.accesses.expires_fixed')");
+});
+
+/*
+ * Klart när (M153 · issue 709): de sex texterna finns under `sharing`, och
+ * *Valid until* är borta.
+ */
+it('har slutdatumets texter och ingen Valid until', function () {
+    $en = require lang_path('en/ui.php');
+
+    expect($en['sharing']['accesses']['expires_at'])->toBe('Access ends on')
+        ->and($en['sharing']['accesses']['expires_help'])->toBe('Leave empty to keep the access until you withdraw it.')
+        ->and($en['sharing']['accesses']['expires_clear'])->toBe('Remove end date')
+        ->and($en['sharing']['accesses']['expires_fixed'])->not->toBe('')
+        ->and($en['sharing']['invitations']['access_expires_at'])->toBe('Access ends on (optional)')
+        ->and($en['sharing']['invitations']['access_expires_help'])->toBe('Leave empty to share until you withdraw the access.')
+        ->and($en['sharing']['invitations']['access_ends'])->toBe('Access ends :date');
+
+    expect(File::get(lang_path('en/ui.php')))->not->toContain('Valid until');
 });
 
 /*
