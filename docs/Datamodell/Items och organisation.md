@@ -245,7 +245,7 @@ Kostnader som hör till ett item. En rad per kostnad, precis som i en huvudbok �
 | Kolumn | Typ | Not |
 |---|---|---|
 | id, ulid | | |
-| container_id | FK | Denormaliserad från itemet. Varje rapportfråga scopas till en container och ska inte behöva joina items för att komma åt den. Säkert eftersom ett item aldrig byter container. |
+| container_id | FK | Denormaliserad från itemet. Varje rapportfråga scopas till en container och ska inte behöva joina items för att komma åt den. Ett item byter container bara när säljaren behåller det vid ett ägarbyte, och då flyttar ägarbytet transaktionernas container_id i samma databastransaktion, se [[M156 Transaktionerna vid ägarbyte]]. |
 | item_id | FK | **Obligatorisk.** Ingen kostnad utan item. |
 | incurred_on | DATE | Kostnadens datum, inte registreringsdatumet. Utelämnas fältet sätter servern dagens datum i användarens tidszon. Se [[ADR-0114 Format för tal och datum]] § 8 |
 | kind | ENUM('expense','income') | NOT NULL, förvalt `expense`. Riktningen; tecknet på `amount` gäller inom riktningen. |
