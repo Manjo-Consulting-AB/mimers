@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
 import UiIcon from '../components/UiIcon.vue';
 import LandingImage from '../components/landing/LandingImage.vue';
+import PanningImage from '../components/landing/PanningImage.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
 import UseCases from '../components/landing/UseCases.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -27,7 +28,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * `config('pricing.show_founder_price')` i samma klass (§ 8).
  *
  * **Bilderna är platshållare i samma format** tills Tony levererat dem (§ 7).
- * Se `LandingImage.vue` och public/images/landing/.
+ * Se `LandingImage.vue` och public/images/landing/. Sektion 03 har sin riktiga
+ * skärmbild och ritar den med `PanningImage.vue` (§ Tillägg 2026-12-13).
  *
  * **CTA:erna** (§ 6): *Get started for free* går till registreringen, *See how
  * it works* rullar till produktsektionen via ankaret `#product`.
@@ -156,11 +158,12 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                         <p class="mt-3 text-ink-muted">{{ t('landing.reminders.body') }}</p>
                     </div>
 
-                    <LandingImage
+                    <PanningImage
                         name="reminders"
+                        extension="webp"
                         :alt="t('landing.images.reminders')"
-                        :width="1600"
-                        :height="1000"
+                        :width="1320"
+                        :height="2324"
                     />
                 </div>
             </section>
