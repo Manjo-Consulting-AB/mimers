@@ -42,7 +42,7 @@ use Laravel\Mcp\Server\Attributes\Name;
  * ut.
  */
 #[Name('attachments_upload_url')]
-#[Description('Returns a short-lived signed URL for uploading one file to an item. PUT the raw file bytes to the URL: it is valid for 15 minutes, usable once, and bound to this agent, this item, the file name and byte_size. byte_size is an upper bound and may not exceed the plan limit. The PUT response contains the attachment ULID. Use attachments_upload for files up to 20 MB.')]
+#[Description('Returns a short-lived signed URL for uploading one file to an item. PUT the raw file bytes to the URL with the Content-Type in headers, or the file\'s own type, never as form data: application/x-www-form-urlencoded and multipart/form-data are rejected. curl defaults to a form type, so use curl -T file, or --data-binary @file, with -H "Content-Type: application/octet-stream". The URL is valid for 15 minutes, usable once, and bound to this agent, this item, the file name and byte_size. byte_size is an upper bound and may not exceed the plan limit. The PUT response contains the attachment ULID. Use attachments_upload for files up to 20 MB.')]
 class AttachmentsUploadUrl extends McpTool
 {
     protected ?ToolKind $kind = ToolKind::Upload;
@@ -85,6 +85,7 @@ class AttachmentsUploadUrl extends McpTool
         return Response::structured([
             'upload_url' => AttachmentUploadLink::make($agent, $item, $args['filename'], $byteSize),
             'method' => 'PUT',
+            'headers' => ['Content-Type' => 'application/octet-stream'],
             'expires_in_minutes' => AttachmentUploadLink::TTL_MINUTES,
             'single_use' => true,
             'filename' => $args['filename'],
