@@ -23,9 +23,9 @@ use Illuminate\Validation\Rule;
  * Behörigheten avgörs av Gate::authorize() i kontrollern, aldrig här — samma
  * val som IndexItemRequest::authorize().
  *
- * **Sedan issue 176 bor de fem FILTERREGLERNA i `filterRules()`** — `from`,
- * `to`, `supplier`, `category` och `item`. Containerns kostnadsflik validerar
- * samma fem parametrar i querysträngen
+ * **Sedan issue 176 bor FILTERREGLERNA i `filterRules()`** — `from`, `to`,
+ * `supplier`, `category`, `item` och (sedan M155) `tags[]`. Containerns
+ * kostnadsflik validerar samma parametrar i querysträngen
  * (App\Http\Requests\Transaction\ContainerCostFilterRequest), och två uppräkningar
  * av samma regel glider isär: den ena hade förr eller senare glömt
  * `after_or_equal`, eller släppt in en ULID ur en annan container. Reglerna
@@ -40,7 +40,7 @@ class CostReportRequest extends FormRequest
     }
 
     /**
-     * De fem filterreglerna, gemensamma för rapporten och kostnadsflikens
+     * Filterreglerna, gemensamma för rapporten och kostnadsflikens
      * filterfält — EN definition, se klassens docblock.
      *
      * `$bounded` är om BÅDE `from` och `to` finns i anropet: `to` ska inte
@@ -53,9 +53,12 @@ class CostReportRequest extends FormRequest
      * anropen: en kategori ur en annan container är en fråga som är fel ställd
      * också när den ställs till fliken.
      *
+     * `tags` är querysträngens råa värde: taggarna löses upp i EN fråga här,
+     * och bara levande taggar i containern godtas.
+     *
      * @return array<string, list<mixed>>
      */
-    public static function filterRules(Container $container, bool $bounded): array
+    public static function filterRules(Container $container, bool $bounded, mixed $tags = null): array
     {
         $rules = [
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -82,6 +85,23 @@ class CostReportRequest extends FormRequest
                 fn ($query) => $query->where('container_id', $container->id)->whereNull('deleted_at')
             ),
         ];
+
+        $validTagUlids = [];
+
+        if (is_array($tags) && $tags !== []) {
+            $tagUlids = array_filter($tags, 'is_string');
+
+            if ($tagUlids !== []) {
+                $validTagUlids = Tag::whereIn('ulid', $tagUlids)
+                    ->where('container_id', $container->id)
+                    ->whereNull('deleted_at')
+                    ->pluck('ulid')
+                    ->all();
+            }
+        }
+
+        $rules['tags'] = ['sometimes', 'array'];
+        $rules['tags.*'] = ['string', Rule::in($validTagUlids)];
 
         return $rules;
     }
@@ -128,29 +148,13 @@ class CostReportRequest extends FormRequest
         $rules['kind'] = ['nullable', 'string', Rule::in(['expense', 'income', 'all'])];
         $rules['counterparty'] = ['nullable', 'string', 'max:255'];
 
-        // De fem filterreglerna kommer ur filterRules() — samma definition som
+        // Filterreglerna kommer ur filterRules() — samma definition som
         // kostnadsflikens filterfält använder (issue 176).
         $rules += self::filterRules(
             $container,
             $this->filled('from') && $this->filled('to'),
+            $this->input('tags'),
         );
-
-        $validTagUlids = [];
-
-        if (is_array($tags = $this->input('tags')) && $tags !== []) {
-            $tagUlids = array_filter($tags, 'is_string');
-
-            if ($tagUlids !== []) {
-                $validTagUlids = Tag::whereIn('ulid', $tagUlids)
-                    ->where('container_id', $container->id)
-                    ->whereNull('deleted_at')
-                    ->pluck('ulid')
-                    ->all();
-            }
-        }
-
-        $rules['tags'] = ['sometimes', 'array'];
-        $rules['tags.*'] = ['string', Rule::in($validTagUlids)];
 
         return $rules;
     }

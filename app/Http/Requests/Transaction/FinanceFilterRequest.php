@@ -9,9 +9,9 @@ use Illuminate\Validation\Rule;
 /**
  * Filtren på `/finances` (issue 1805 · [[ADR-0103 Finances över hela
  * kontot]]): reglerna från ContainerCostFilterRequest utan de containerbundna
- * `exists`-reglerna, plus `container` (en lista med ULID:er).
+ * `exists`-reglerna, plus `container` och `tags` (listor med ULID:er).
  *
- * `category` och `item` hör till en container, och vilken container det är
+ * `category`, `item` och `tags` hör till en container, och vilken container det är
  * avgörs först när urvalet är gjort — så de bevisas inte här. Ett värde som
  * inte går att läsa (ett datum som inte är ett datum, en ULID som inte är en
  * ULID, ett `container` som inte är en lista) blir inget filter i stället för
@@ -49,6 +49,8 @@ class FinanceFilterRequest extends FormRequest
             'counterparty' => ['nullable', 'string', 'max:255'],
             'container' => ['nullable', 'array'],
             'container.*' => ['string'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['string'],
         ];
     }
 
@@ -73,17 +75,26 @@ class FinanceFilterRequest extends FormRequest
             $clean[$key] = is_string($value) && Str::isUlid($value) ? $value : null;
         }
 
-        $container = $this->input('container');
-        $container = is_string($container) ? [$container] : $container;
-
-        $clean['container'] = is_array($container)
-            ? array_values(array_unique(array_filter(
-                $container,
-                static fn (mixed $value): bool => is_string($value) && Str::isUlid($value),
-            )))
-            : null;
+        foreach (['container', 'tags'] as $key) {
+            $clean[$key] = $this->ulidList($this->input($key));
+        }
 
         $this->merge($clean);
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private function ulidList(mixed $value): ?array
+    {
+        $value = is_string($value) ? [$value] : $value;
+
+        return is_array($value)
+            ? array_values(array_unique(array_filter(
+                $value,
+                static fn (mixed $ulid): bool => is_string($ulid) && Str::isUlid($ulid),
+            )))
+            : null;
     }
 
     private function validDate(mixed $value): ?string

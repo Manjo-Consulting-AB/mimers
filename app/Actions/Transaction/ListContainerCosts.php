@@ -8,6 +8,7 @@ use App\Actions\Item\ResolveItemLinks;
 use App\Models\Container;
 use App\Models\ItemTransaction;
 use App\Models\User;
+use App\Support\Transaction\CostReport;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -69,9 +70,9 @@ use Illuminate\Support\Facades\DB;
  * och en kostnads dag har ingen tidszon att visa ([[ADR-0016
  * Kostnadsregistrering]] § Konsekvenser).
  *
- * **Sedan issue 176 följer tabellen Pro-filtret.** `$filters` är de fem
+ * **Sedan issue 176 följer tabellen Pro-filtret.** `$filters` är de
  * validerade parametrarna ur App\Http\Requests\Transaction\ContainerCostFilterRequest
- * — `from`, `to`, `item`, `category` och `supplier` — och de tillämpas med
+ * — `from`, `to`, `item`, `category`, `supplier` och `tags` — och de tillämpas med
  * EXAKT samma betydelse som CostReport::baseQuery() ger dem, så att tabellen
  * och talen ovanför den svarar på samma fråga. Särskilt `category`: filtret
  * tar hela underträdet, precis som i rapporten, för en tabell som visade färre
@@ -89,6 +90,7 @@ final class ListContainerCosts
     public function __construct(
         private readonly ResolveItemScope $resolveItemScope,
         private readonly ResolveCategoryDescendants $resolveCategoryDescendants,
+        private readonly CostReport $report,
     ) {}
 
     /**
@@ -118,7 +120,7 @@ final class ListContainerCosts
      * byter radtyp men behåller paginatorns nyckeltyp, och det paret kan
      * PHPStan inte bevisa — märket hade varit en påstådd typ ingen prövar.
      *
-     * @param  array{from?: string|null, to?: string|null, item?: string|null, category?: string|null, supplier?: string|null, counterparty?: string|null, kind?: string|null}  $filters
+     * @param  array{from?: string|null, to?: string|null, item?: string|null, category?: string|null, supplier?: string|null, counterparty?: string|null, kind?: string|null, tags?: array<int, mixed>|null}  $filters
      */
     public function handle(User $user, Container $container, array $filters = []): LengthAwarePaginator
     {
@@ -307,11 +309,14 @@ final class ListContainerCosts
      * en tyst null, för ett ULID som försvunnit mellan valideringen och
      * frågan ska ge ett fel och inte en tabell som tyst visar allt.
      *
+     * `tags` läggs av CostReport::applyTags(), samma predikat som rapporten
+     * ([[ADR-0124 Taggar på transaktioner]] § 4).
+     *
      * `from`/`to` jämförs med `whereDate()`, av samma skäl som i CostReport:
      * sqlite lagrar en DATE-kolumn med en tidskomponent, och en datumgräns ska
      * inte bero på klockslaget när frågan körs.
      *
-     * @param  array{from?: string|null, to?: string|null, item?: string|null, category?: string|null, supplier?: string|null, counterparty?: string|null, kind?: string|null}  $filters
+     * @param  array{from?: string|null, to?: string|null, item?: string|null, category?: string|null, supplier?: string|null, counterparty?: string|null, kind?: string|null, tags?: array<int, mixed>|null}  $filters
      */
     private function applyFilters(Builder $query, Container $container, array $filters): void
     {
@@ -325,6 +330,10 @@ final class ListContainerCosts
                 ->firstOrFail();
 
             $query->whereIn('item.category_id', $this->resolveCategoryDescendants->handle($category));
+        }
+
+        if (! empty($filters['tags'])) {
+            $this->report->applyTags($query, $filters['tags'], $container);
         }
 
         $counterparty = $filters['counterparty'] ?? $filters['supplier'] ?? null;

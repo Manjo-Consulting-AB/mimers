@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Access\ResolveItemScope;
 use App\Actions\Category\ListCategories;
+use App\Actions\Tag\ListTags;
 use App\Actions\Transaction\ListContainerCosts;
 use App\Actions\Transaction\ListCostSuppliers;
 use App\Http\Requests\Transaction\ContainerCostFilterRequest;
@@ -12,6 +13,7 @@ use App\Http\Resources\ContainerResource;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\ItemTransaction;
+use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Frontend\CreateTarget;
@@ -34,8 +36,8 @@ use Inertia\Response;
  * för en gratisanvändare.
  *
  * **Filtren står i querysträngen** (Beslut 1): `from`, `to`, `item`,
- * `category` och `supplier`, validerade av ContainerCostFilterRequest med
- * samma fem regler som CostReportRequest använder. **Grinden prövas på
+ * `category`, `supplier` och `tags[]`, validerade av ContainerCostFilterRequest med
+ * samma regler som CostReportRequest använder. **Grinden prövas på
  * servern** (Beslut 2): är `canReport` falsk löses requesten aldrig upp och
  * varje filter ignoreras — en gratisanvändare som skriver `?from=2020-01-01`
  * får exakt samma sida som utan, utan Pro-proppar, utan 403 och utan
@@ -131,6 +133,7 @@ class ContainerCostController extends Controller
         ListContainerCosts $listContainerCosts,
         ListCategories $listCategories,
         ListCostSuppliers $listCostSuppliers,
+        ListTags $listTags,
         CreateTarget $createTarget,
     ): Response {
         Gate::authorize('view', $container);
@@ -247,6 +250,7 @@ class ContainerCostController extends Controller
                     $scope,
                     $listCategories,
                     $listCostSuppliers,
+                    $listTags,
                     $filter['counterparty'] ?? $filter['supplier'] ?? null,
                     in_array($filter['kind'] ?? null, [ItemTransaction::KIND_EXPENSE, ItemTransaction::KIND_INCOME], true)
                         ? $filter['kind']
@@ -284,7 +288,7 @@ class ContainerCostController extends Controller
      * mellan en fri summering och en fråga.
      *
      * @param  array<string, mixed>  $filter  de validerade parametrarna
-     * @return array{filter: array<string, string|null>, period: array<string, mixed>, category: array<string, mixed>, comparison: list<array{currency: string, current: int, previous: int|null, percent: int|null}>}
+     * @return array{filter: array<string, string|list<string>|null>, period: array<string, mixed>, category: array<string, mixed>, comparison: list<array{currency: string, current: int, previous: int|null, percent: int|null}>}
      */
     private function report(
         Container $container,
@@ -318,6 +322,12 @@ class ContainerCostController extends Controller
             'counterparty' => $counterparty,
         ], static fn (?string $value): bool => $value !== null);
 
+        $tags = array_values((array) ($filter['tags'] ?? []));
+
+        if ($tags !== []) {
+            $params['tags'] = $tags;
+        }
+
         // Grafen följer riktningen (`all` bär både utgift och intäkt);
         // nedbrytningen och jämförelsen räknar bara utgifter (ADR-0102
         // § Riktning 5, issue 1782).
@@ -338,6 +348,7 @@ class ContainerCostController extends Controller
                 'supplier' => $counterparty,
                 'counterparty' => $counterparty,
                 'kind' => $kind,
+                'tags' => $tags,
             ],
             'period' => $period,
             'category' => $category,
@@ -346,8 +357,9 @@ class ContainerCostController extends Controller
     }
 
     /**
-     * Filterfältets alternativ: items och kategorier användaren når, och
-     * containerns leverantörer.
+     * Filterfältets alternativ: items, kategorier och taggar användaren når,
+     * och containerns leverantörer. Taggarna kommer ur
+     * App\Actions\Tag\ListTags, sorterade på namn.
      *
      * Items läses med samma omfång som listningarna använder —
      * `Item::scopeInScope()` — precis som `creatableItems()` ovan, och
@@ -375,7 +387,7 @@ class ContainerCostController extends Controller
      * förslagslistan som är begränsad, inte frågan.
      *
      * @param  ?string  $selectedSupplier  leverantören i querysträngen, eller null
-     * @return array{items: list<array{ulid: string, name: string}>, categories: list<array<string, mixed>>, suppliers: list<string>}
+     * @return array{items: list<array{ulid: string, name: string}>, categories: list<array<string, mixed>>, suppliers: list<string>, tags: list<array{ulid: string, name: string, color: string|null}>}
      */
     private function filterOptions(
         Request $request,
@@ -384,6 +396,7 @@ class ContainerCostController extends Controller
         ItemScope $scope,
         ListCategories $listCategories,
         ListCostSuppliers $listCostSuppliers,
+        ListTags $listTags,
         ?string $selectedSupplier = null,
         ?string $kind = null,
     ): array {
@@ -409,6 +422,10 @@ class ContainerCostController extends Controller
             'categories' => CategoryResource::collection($listCategories->handle($user, $container))
                 ->resolve($request),
             'suppliers' => $suppliers,
+            'tags' => $listTags->handle($user, $container)
+                ->map(static fn (Tag $tag): array => ['ulid' => $tag->ulid, 'name' => $tag->name, 'color' => $tag->color])
+                ->values()
+                ->all(),
         ];
     }
 

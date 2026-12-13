@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  * SCOPINGEN, inte för papperskorgen: en kostnad på ett raderat item är
  * osynlig i listning, sök och todo och ska inte dyka upp i en total
  * användaren inte kan klicka sig fram till. Filtren (item, category
- * inklusive underträd, tags[] med OCH, supplier, from/to) kombineras med
+ * inklusive underträd, tags[] med OCH — på transaktionen eller itemet —, supplier, from/to) kombineras med
  * OCH på den här mängden.
  *
  * Sedan issue 74 § Beslut 5 bär frågan också omfånget. En kostnadssumma är
@@ -241,6 +241,19 @@ final class CostReport
     }
 
     /**
+     * Den container som `container` i `$params` lämnar kvar, när den lämnar
+     * exakt en — samma urval som rapporten gör innan `category` och `tags`
+     * får gälla. Annars `null`.
+     *
+     * @param  array<int, ItemScope>  $scopes
+     * @param  array<string, mixed>  $params
+     */
+    public function selectedContainer(array $scopes, array $params): ?Container
+    {
+        return $this->singleContainer($this->narrow($scopes, $params));
+    }
+
+    /**
      * @param  array<int, ItemScope>  $scopes
      */
     private function singleContainer(array $scopes): ?Container
@@ -300,7 +313,7 @@ final class CostReport
             'item' => $this->groupByItem($base, $kind),
             'supplier' => $this->groupBySupplier($base, $kind),
             'category' => $this->groupByCategory($base, $container ?? throw new \LogicException('group_by=category kräver en container.'), $kind),
-            'tag' => $this->groupByTag($base, $kind),
+            'tag' => $this->groupByTag($base, $container ?? throw new \LogicException('group_by=tag kräver en container.'), $kind),
             'container' => $this->groupByContainer($base, $kind),
             'period' => $this->groupByPeriod($base, (string) $params['period'], $kind),
             default => throw new \LogicException("Okänd group_by: {$groupBy}."),
@@ -670,12 +683,18 @@ final class CostReport
     }
 
     /**
-     * `tags[]` med OCH: raden måste bära varje tagg. Okända ULID:er räknas
-     * inte (samma som före issue 1805).
+     * `tags[]` med OCH mellan taggarna och ELLER mellan de två källorna inom
+     * en tagg: transaktionen bär taggen när den själv eller dess item gör det
+     * ([[ADR-0124 Taggar på transaktioner]] § 4). Okända och mjukraderade
+     * taggar ger inget filter.
      *
-     * @param  array<int, mixed>  $tags
+     * Predikatet bor bara här: rapporten, `/finances` och containerns
+     * radtabell (ListContainerCosts) anropar samma metod.
+     *
+     * @param  Builder  $query  en fråga över `item_transaction` joinad med `item`
+     * @param  array<int, mixed>  $tags  tagg-ULID:er
      */
-    private function applyTags(Builder $query, array $tags, Container $container): void
+    public function applyTags(Builder $query, array $tags, Container $container): void
     {
         $tagIds = Tag::whereIn('ulid', $tags)
             ->where('container_id', $container->id)
@@ -683,11 +702,18 @@ final class CostReport
             ->all();
 
         foreach ($tagIds as $tagId) {
-            $query->whereExists(function (Builder $exists) use ($tagId): void {
-                $exists->selectRaw('1')
-                    ->from('item_tag')
-                    ->whereColumn('item_tag.item_id', 'item.id')
-                    ->where('item_tag.tag_id', $tagId);
+            $query->where(function (Builder $either) use ($tagId): void {
+                $either->whereExists(function (Builder $exists) use ($tagId): void {
+                    $exists->selectRaw('1')
+                        ->from('item_transaction_tag')
+                        ->whereColumn('item_transaction_tag.item_transaction_id', 'item_transaction.id')
+                        ->where('item_transaction_tag.tag_id', $tagId);
+                })->orWhereExists(function (Builder $exists) use ($tagId): void {
+                    $exists->selectRaw('1')
+                        ->from('item_tag')
+                        ->whereColumn('item_tag.item_id', 'item.id')
+                        ->where('item_tag.tag_id', $tagId);
+                });
             });
         }
     }
@@ -1022,29 +1048,44 @@ final class CostReport
     }
 
     /**
-     * Tagg: en kostnad räknas i VARJE tagg itemet bär (Beslut 9) — frågan
-     * är "vad har servicar kostat", inte hur kostnaden fördelas mellan
-     * etiketterna. Join mot `item_tag` sker genom en härledd tabell av
-     * LEVANDE taggar: en mjukraderad tagg är inte en tagg, och en kostnad
-     * vars item bara bär raderade taggar hamnar i null-gruppen (samma regel
-     * som issue 23b). Pivotrader utan levande tagg ger ingen extra null-rad.
+     * Tagg: en kostnad räknas i VARJE tagg den bär (Beslut 9) — frågan är
+     * "vad har servicar kostat", inte hur kostnaden fördelas mellan
+     * etiketterna. Den bär taggen när transaktionen själv eller dess item gör
+     * det ([[ADR-0124 Taggar på transaktioner]] § 4), och räknas EN gång per
+     * tagg: de härledda paren slås ihop med `UNION`, inte `UNION ALL`.
+     *
+     * Bara LEVANDE taggar ingår: en kostnad vars enda taggar är raderade
+     * hamnar i null-gruppen (samma regel som issue 23b). Paren avgränsas till
+     * containern, så att den härledda tabellen inte materialiseras över hela
+     * databasen — grupperingen finns bara när exakt en container är vald.
      *
      * @return list<array{key: mixed, totals: list<array{currency: string, amount: int, count: int}>}>
      */
-    private function groupByTag(Builder $base, string $mode): array
+    private function groupByTag(Builder $base, Container $container, string $mode): array
     {
-        $liveTags = DB::table('item_tag')
-            ->join('tag', 'tag.id', '=', 'item_tag.tag_id')
+        $columns = [
+            'item_transaction.id AS item_transaction_id',
+            'tag.id AS tag_id',
+            'tag.ulid AS tag_ulid',
+            'tag.name AS tag_name',
+        ];
+
+        $ownPairs = DB::table('item_transaction_tag')
+            ->join('item_transaction', 'item_transaction.id', '=', 'item_transaction_tag.item_transaction_id')
+            ->join('tag', 'tag.id', '=', 'item_transaction_tag.tag_id')
+            ->where('item_transaction.container_id', $container->id)
             ->whereNull('tag.deleted_at')
-            ->select(
-                'item_tag.item_id AS item_id',
-                'tag.id AS tag_id',
-                'tag.ulid AS tag_ulid',
-                'tag.name AS tag_name'
-            );
+            ->select($columns);
+
+        $itemPairs = DB::table('item_tag')
+            ->join('item_transaction', 'item_transaction.item_id', '=', 'item_tag.item_id')
+            ->join('tag', 'tag.id', '=', 'item_tag.tag_id')
+            ->where('item_transaction.container_id', $container->id)
+            ->whereNull('tag.deleted_at')
+            ->select($columns);
 
         $rows = (clone $base)
-            ->leftJoinSub($liveTags, 'live_tag', 'live_tag.item_id', '=', 'item.id')
+            ->leftJoinSub($ownPairs->union($itemPairs), 'live_tag', 'live_tag.item_transaction_id', '=', 'item_transaction.id')
             ->selectRaw('live_tag.tag_id AS tag_id, live_tag.tag_ulid AS tag_ulid, live_tag.tag_name AS tag_name')
             ->selectRaw('item_transaction.currency AS currency')
             ->selectRaw($this->aggregateSql())

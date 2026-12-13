@@ -264,6 +264,7 @@ it('en Pro-användare kan välja period och får tabellen, grafen och nedbrytnin
         'supplier' => null,
         'counterparty' => null,
         'kind' => 'all',
+        'tags' => [],
     ]);
 
     // Grafen: en post per månad i perioden, i stigande ordning.
