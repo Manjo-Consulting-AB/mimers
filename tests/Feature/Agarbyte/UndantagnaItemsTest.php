@@ -28,8 +28,8 @@ use function Pest\Laravel\postJson;
  *
  * Session 1 (Beslut 1–9, transaktionen) testas i AcceptTest.php. De här
  * testerna bygger på att transaktionen finns och prövar utlyftet av de
- * undantagna itemsen: en ny container åt säljaren, `category_id` nollställs,
- * `item_tag`-raderna tas bort, beroenden och `item_link`-rader som skulle
+ * undantagna itemsen: en ny container åt säljaren, kategorin och taggarna
+ * kopplas om till kopior (ADR-0125, se StrukturVidAgarbyteTest.php), beroenden och `item_link`-rader som skulle
  * spänna över två containers försvinner, och bytena räknas först EFTER
  * utlyftet (Beslut 13).
  *
@@ -184,7 +184,7 @@ it('de undantagna itemens bilagor, scheman och utlåningar följer med, och byte
     expect($schema->fresh()->item_id)->toBe($e1->id);
 });
 
-it('category_id nollställs och item_tag-raderna försvinner för de undantagna itemen, men inte för de som följer med', function () {
+it('category_id och item_tag pekar på kopiorna för de undantagna itemen, men inte för de som följer med', function () {
     [$säljarkonto, $säljarUser, $container, $köparkonto, $köparHeaders] = undantagBas();
 
     $kategori = Category::factory()->for($container, 'container')->create(['name' => 'Dokument']);
@@ -204,27 +204,32 @@ it('category_id nollställs och item_tag-raderna försvinner för de undantagna 
 
     undantagAcceptera($container, $köparkonto, $köparHeaders, [$e1->ulid]);
 
-    expect($e1->fresh()->category_id)->toBeNull();
+    $behallna = Container::query()->where('account_id', $säljarkonto->id)->sole();
+    $kategoriKopia = Category::query()->where('container_id', $behallna->id)->sole();
+    $taggKopia = Tag::query()->where('container_id', $behallna->id)->sole();
+
+    expect($e1->fresh()->category_id)->toBe($kategoriKopia->id);
     expect($n1->fresh()->category_id)->toBe($kategori->id);
 
-    expect(DB::table('item_tag')->where('item_id', $e1->id)->count())->toBe(0);
-    expect(DB::table('item_tag')->where('item_id', $n1->id)->count())->toBe(1);
+    expect(DB::table('item_tag')->where('item_id', $e1->id)->pluck('tag_id')->all())->toEqual([$taggKopia->id]);
+    expect(DB::table('item_tag')->where('item_id', $n1->id)->pluck('tag_id')->all())->toEqual([$tagg->id]);
 
     // Kategorin och taggen själva ligger kvar i den överlåtna containern.
     expect($kategori->fresh()->container_id)->toBe($container->id);
     expect($tagg->fresh()->container_id)->toBe($container->id);
 });
 
-it('taggkopplingarna på de undantagna itemens transaktioner försvinner, också på mjukraderade, men inte för de som följer med', function () {
+it('taggkopplingarna på de undantagna itemens transaktioner pekar på kopiorna, också på mjukraderade', function () {
     [$säljarkonto, $säljarUser, $container, $köparkonto, $köparHeaders] = undantagBas();
 
     $tagg = Tag::factory()->for($container, 'container')->create(['name' => 'service']);
+    $slangd = Tag::factory()->for($container, 'container')->create(['name' => 'gammal']);
     $e1 = undantagItem($container, $säljarkonto, $säljarUser);
     $n1 = undantagItem($container, $säljarkonto, $säljarUser);
 
-    $transaktion = function (Item $item) use ($tagg): ItemTransaction {
+    $transaktion = function (Item $item) use ($tagg, $slangd): ItemTransaction {
         $rad = ItemTransaction::factory()->for($item, 'item')->create(['container_id' => $item->container_id]);
-        $rad->tags()->attach($tagg->id, ['created_at' => now()]);
+        $rad->tags()->attach([$tagg->id, $slangd->id], ['created_at' => now()]);
 
         return $rad;
     };
@@ -233,11 +238,18 @@ it('taggkopplingarna på de undantagna itemens transaktioner försvinner, också
     $mjukraderad = $transaktion($e1);
     $mjukraderad->delete();
     $foljerMed = $transaktion($n1);
+    $slangd->delete();
 
     undantagAcceptera($container, $köparkonto, $köparHeaders, [$e1->ulid]);
 
-    expect(DB::table('item_transaction_tag')->whereIn('item_transaction_id', [$behallen->id, $mjukraderad->id])->count())->toBe(0)
-        ->and(DB::table('item_transaction_tag')->where('item_transaction_id', $foljerMed->id)->count())->toBe(1);
+    $behallna = Container::query()->where('account_id', $säljarkonto->id)->sole();
+    $taggKopia = Tag::query()->where('container_id', $behallna->id)->sole();
+    $kopplingar = fn (ItemTransaction $rad): array => DB::table('item_transaction_tag')
+        ->where('item_transaction_id', $rad->id)->pluck('tag_id')->all();
+
+    expect($kopplingar($behallen))->toEqual([$taggKopia->id])
+        ->and($kopplingar($mjukraderad))->toEqual([$taggKopia->id])
+        ->and($kopplingar($foljerMed))->toContain($tagg->id);
 });
 
 it('schemaberoenden som skulle spänna över två containers tas bort, medan de mellan två undantagna items står kvar', function () {

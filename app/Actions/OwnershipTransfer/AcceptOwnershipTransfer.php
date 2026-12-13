@@ -27,6 +27,7 @@ use App\Support\Plan\Entitlements;
 use App\Support\Usage\CountedRows;
 use App\Support\Usage\MetadataLedger;
 use App\Support\Usage\MetadataSize;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -76,6 +77,7 @@ class AcceptOwnershipTransfer
 {
     public function __construct(
         private readonly ReleaseUnreachableAssignees $releaseUnreachableAssignees,
+        private readonly CopyContainerStructure $copyContainerStructure,
     ) {}
 
     /**
@@ -569,17 +571,20 @@ class AcceptOwnershipTransfer
 
         $ids = $behallna->pluck('id');
 
-        // Beslut 11: itemen får den nya containern och `category_id`
-        // nollställs — kategorier är per container (issue 11), en kategori i
-        // den gamla containern är otillgänglig från den nya. `item_tag`-raderna
-        // för de undantagna itemen tas bort av samma skäl (issue 12). Det är
-        // en medveten förlust av två etiketter på en handfull items, inte av
-        // innehåll.
+        // Beslut 11, ersatt av [[ADR-0125 Det säljaren behåller vid
+        // ägarbyte]]: den nya containern får en kopia av originalets levande
+        // kategoriträd och taggar, och de behållna itemen och deras
+        // transaktioner kopplas om till kopiorna. Kopieringen sker före bytena
+        // räknas, och originalets rader rörs inte. Det som ligger i
+        // papperskorgen kopieras inte: ett item i en sådan kategori får NULL,
+        // och en koppling till en sådan tagg tas bort.
+        $kopior = $this->copyContainerStructure->handle($container, $behallnaContainer, $fromAccount);
+
         Item::query()
             ->whereIn('id', $ids)
             ->update([
                 'container_id' => $behallnaContainer->id,
-                'category_id' => null,
+                'category_id' => $this->omkopplad('category_id', $kopior['categories']),
                 'updated_at' => now(),
             ]);
 
@@ -594,14 +599,20 @@ class AcceptOwnershipTransfer
                 'updated_at' => now(),
             ]);
 
-        DB::table('item_tag')->whereIn('item_id', $ids)->delete();
+        $this->kopplaOmTaggar(
+            DB::table('item_tag')->whereIn('item_id', $ids),
+            $kopior['tags'],
+            ['updated_at' => now()],
+        );
 
-        // Taggarna på itemens transaktioner hör till den gamla containern av
-        // samma skäl (ADR-0124 § 6). DB::table i underfrågan, så att också
-        // mjukraderade transaktioner tas med.
-        DB::table('item_transaction_tag')
-            ->whereIn('item_transaction_id', DB::table('item_transaction')->select('id')->whereIn('item_id', $ids))
-            ->delete();
+        // Taggarna på itemens transaktioner på samma sätt (ADR-0125 § 2).
+        // DB::table i underfrågan, så att också mjukraderade transaktioner tas
+        // med.
+        $this->kopplaOmTaggar(
+            DB::table('item_transaction_tag')
+                ->whereIn('item_transaction_id', DB::table('item_transaction')->select('id')->whereIn('item_id', $ids)),
+            $kopior['tags'],
+        );
 
         // Beslut 12: beroenden och `item_link`-rader som efter flytten skulle
         // spänna över två containers tas bort — nu när itemen har sin
@@ -614,6 +625,46 @@ class AcceptOwnershipTransfer
         (new AdjustUsage)->handle($fromAccount->id, containersDelta: +1);
 
         return $behallnaContainer;
+    }
+
+    /**
+     * Pekar om kopplingsraderna i `$rader` till kopiorna av sina taggar. En
+     * koppling till en tagg som inte kopierades tas bort. En DELETE och en
+     * UPDATE, oavsett antalet taggar.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $rader
+     * @param  array<int, int>  $tagMap  Gammalt tagg-id → nytt.
+     * @param  array<string, mixed>  $extra  Övriga kolumner att sätta vid omkopplingen.
+     */
+    private function kopplaOmTaggar($rader, array $tagMap, array $extra = []): void
+    {
+        (clone $rader)->whereNotIn('tag_id', array_keys($tagMap))->delete();
+
+        if ($tagMap !== []) {
+            $rader->update(['tag_id' => $this->omkopplad('tag_id', $tagMap)] + $extra);
+        }
+    }
+
+    /**
+     * `CASE`-uttrycket som byter ett gammalt id mot kopians. Ett värde utan
+     * kopia blir NULL. Id:na är heltal ur databasen, så de får skrivas in i
+     * satsen.
+     *
+     * @param  array<int, int>  $map
+     */
+    private function omkopplad(string $column, array $map): ?Expression
+    {
+        if ($map === []) {
+            return null;
+        }
+
+        $fall = '';
+
+        foreach ($map as $gammalt => $nytt) {
+            $fall .= " WHEN {$gammalt} THEN {$nytt}";
+        }
+
+        return DB::raw("CASE {$column}{$fall} ELSE NULL END");
     }
 
     /**
