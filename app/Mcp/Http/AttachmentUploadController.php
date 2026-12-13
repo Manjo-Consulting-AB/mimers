@@ -96,6 +96,13 @@ class AttachmentUploadController
             abort(403);
         }
 
+        // En formulärtyp får WAF:en att tolka filens byten som formulärfält
+        // (ADR-0087 § Tillägg 2026-12-13). Prövas före spärren och före
+        // kroppen, så att adressen går att använda igen med rätt header.
+        if ($request->getContentTypeFormat() === 'form') {
+            abort(415);
+        }
+
         $key = 'mcp-upload:'.hash('sha256', (string) $request->query('signature'));
 
         if (! Cache::add($key, 1, now()->addMinutes(AttachmentUploadLink::TTL_MINUTES))) {

@@ -10,6 +10,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 
 use function Pest\Laravel\call;
 use function Pest\Laravel\travel;
@@ -69,6 +70,16 @@ function uppladdningsNiva(Agent $agent, Container $container, string $niva): voi
         ->where('container_id', $container->id)
         ->where('group', 'files')
         ->update(['level' => $niva]);
+}
+
+/**
+ * PUT till den signerade adressen. `Request::create` sätter en formulärtyp på
+ * en PUT utan `Content-Type`, så typen anges alltid; en tom sträng motsvarar
+ * att headern saknas.
+ */
+function laddaUpp(string $url, string $kropp, string $typ = 'application/octet-stream'): TestResponse
+{
+    return call('PUT', $url, [], [], [], ['HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => $typ], $kropp);
 }
 
 it('gör en base64-kodad fil till en bilaga med agentens användares personkonto som betalare', function () {
@@ -167,12 +178,13 @@ it('lämnar en signerad adress som tar emot filen en gång', function () {
     ]));
 
     expect($adress['method'])->toBe('PUT')
+        ->and($adress['headers'])->toBe(['Content-Type' => 'application/octet-stream'])
         ->and($adress['single_use'])->toBeTrue()
         ->and($adress['expires_in_minutes'])->toBe(15)
         ->and($adress['filename'])->toBe('manual.pdf')
         ->and($adress['byte_size'])->toBe(100);
 
-    $svar = call('PUT', $adress['upload_url'], [], [], [], ['HTTP_ACCEPT' => 'application/json'], 'filens byten');
+    $svar = laddaUpp($adress['upload_url'], 'filens byten');
 
     $svar->assertCreated();
 
@@ -185,7 +197,7 @@ it('lämnar en signerad adress som tar emot filen en gång', function () {
         ->toBe($agent->id);
 
     // Andra PUT:en är död.
-    call('PUT', $adress['upload_url'], [], [], [], ['HTTP_ACCEPT' => 'application/json'], 'filens byten')->assertStatus(410);
+    laddaUpp($adress['upload_url'], 'filens byten')->assertStatus(410);
 
     expect(Attachment::query()->count())->toBe(1);
 });
@@ -199,15 +211,67 @@ it('avvisar en fil som är större än den angivna storleken och lämnar adresse
         'byte_size' => 5,
     ]));
 
-    call('PUT', $adress['upload_url'], [], [], [], ['HTTP_ACCEPT' => 'application/json'], '1234567890')->assertStatus(413);
+    laddaUpp($adress['upload_url'], '1234567890')->assertStatus(413);
 
     expect(Attachment::query()->count())->toBe(0);
 
     // Ingenting skapades, så agenten får rätta sig och försöka igen.
-    call('PUT', $adress['upload_url'], [], [], [], ['HTTP_ACCEPT' => 'application/json'], '12345')->assertCreated();
+    laddaUpp($adress['upload_url'], '12345')->assertCreated();
 
     expect(Attachment::query()->count())->toBe(1);
 });
+
+it('säger i beskrivningen av uppladdningsadressen att formulärtyper avvisas', function () {
+    [$agent, $token] = uppladdningsMiljo();
+
+    $verktyg = collect(mcpAnropa($token, 'tools/list', ['per_page' => 100])->json('result.tools'))->keyBy('name');
+
+    expect($verktyg['attachments_upload_url']['description'])
+        ->toContain('application/x-www-form-urlencoded')
+        ->toContain('multipart/form-data')
+        ->toContain('are rejected');
+});
+
+it('avvisar en formulärtyp med 415 och lämnar adressen användbar', function (string $typ) {
+    [$agent, $token, $anvandare, $container, $item] = uppladdningsMiljo();
+
+    $adress = mcpResultat(mcpVerktyg($token, 'attachments_upload_url', [
+        'item' => $item->ulid,
+        'filename' => 'manual.pdf',
+        'byte_size' => 100,
+    ]));
+
+    laddaUpp($adress['upload_url'], 'filens byten', $typ)->assertStatus(415);
+
+    expect(Attachment::query()->count())->toBe(0);
+
+    laddaUpp($adress['upload_url'], 'filens byten')->assertCreated();
+
+    expect(Attachment::query()->count())->toBe(1);
+})->with([
+    'application/x-www-form-urlencoded',
+    'application/x-www-form-urlencoded; charset=utf-8',
+    'multipart/form-data; boundary=----mimers',
+]);
+
+it('tar emot andra typer och räknar MIME-typen ur innehållet', function (string $typ) {
+    [$agent, $token, $anvandare, $container, $item] = uppladdningsMiljo();
+
+    $adress = mcpResultat(mcpVerktyg($token, 'attachments_upload_url', [
+        'item' => $item->ulid,
+        'filename' => 'anteckning.txt',
+        'byte_size' => 100,
+    ]));
+
+    laddaUpp($adress['upload_url'], 'Hej Mimers', $typ)
+        ->assertCreated()
+        ->assertJsonPath('mime_type', 'text/plain');
+})->with([
+    'octet-stream' => 'application/octet-stream',
+    'pdf' => 'application/pdf',
+    'text' => 'text/plain',
+    'utan header' => '',
+]);
 
 it('stänger den signerade adressen efter 15 minuter', function () {
     [$agent, $token, $anvandare, $container, $item] = uppladdningsMiljo();
@@ -220,7 +284,7 @@ it('stänger den signerade adressen efter 15 minuter', function () {
 
     travel(16)->minutes();
 
-    call('PUT', $adress['upload_url'], [], [], [], ['HTTP_ACCEPT' => 'application/json'], 'filens byten')->assertForbidden();
+    laddaUpp($adress['upload_url'], 'filens byten')->assertForbidden();
 
     expect(Attachment::query()->count())->toBe(0);
 });
@@ -236,7 +300,7 @@ it('avvisar den signerade adressen när rättigheten har tagits bort efter att d
 
     uppladdningsNiva($agent, $container, 'read');
 
-    call('PUT', $adress['upload_url'], [], [], [], ['HTTP_ACCEPT' => 'application/json'], 'filens byten')->assertForbidden();
+    laddaUpp($adress['upload_url'], 'filens byten')->assertForbidden();
 
     expect(Attachment::query()->count())->toBe(0);
 });
