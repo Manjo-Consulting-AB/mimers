@@ -12,6 +12,7 @@ use App\Models\Subscription;
 use App\Models\UsageCounter;
 use App\Models\User;
 use App\Support\Usage\CountedRows;
+use App\Support\Usage\MetadataSize;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -141,9 +142,22 @@ it('lämnar den behållna transaktionens byte utanför köparens metadata_bytes'
 
     txbyteAcceptera($s);
 
-    // Bara köparen: säljarens nya containerrad bokförs av nattens avstämning.
+    // Väntat värde från de rader som ska följa med köparen, pekade ut en och
+    // en. CountedRows::bytesPerAccount() efter accepten duger inte: den följer
+    // billed_account_id och växer lika mycket som räknaren om raderna flyttas
+    // fel. Säljarens nya containerrad bokförs av nattens avstämning.
+    $väntat = 0;
+    foreach ([
+        'container' => $s['container']->id,
+        'item' => $s['foljer']->id,
+        'item_transaction' => $s['synlig']->id,
+    ] as $tabell => $id) {
+        $rad = CountedRows::query($tabell)->where("{$tabell}.id", $id)->sole();
+        $väntat += MetadataSize::ofAttributes($tabell, (array) $rad);
+    }
+
     expect((int) UsageCounter::query()->where('account_id', $s['köpare']->id)->value('metadata_bytes'))
-        ->toBe(CountedRows::bytesPerAccount()[$s['köpare']->id] ?? 0);
+        ->toBe($väntat);
 });
 
 it('håller den behållna kostnaden utanför köparens summeringar och Finances, och räknar den hos säljaren', function () {
