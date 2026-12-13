@@ -14,14 +14,19 @@
  * ytan är densamma på två ställen och bara en av dem kan vara förlagan.
  *
  * Med `clickable` är taggen en knapp som sänder `select` med sin ULID (ADR-0124
- * § 9, raderna i Finances). Utan den ritas listan som förut.
+ * § 9, raderna i Finances). En lista med ULID:n gör bara de taggarna till
+ * knappar. Utan den ritas listan som förut.
  */
-defineProps({
+const props = defineProps({
     tags: { type: Array, required: true },
-    clickable: { type: Boolean, default: false },
+    clickable: { type: [Boolean, Array], default: false },
 });
 
 defineEmits(['select']);
+
+const isClickable = (ulid) => (
+    Array.isArray(props.clickable) ? props.clickable.includes(ulid) : props.clickable
+);
 </script>
 
 <template>
@@ -32,7 +37,7 @@ defineEmits(['select']);
             class="flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
         >
             <button
-                v-if="clickable"
+                v-if="isClickable(tag.ulid)"
                 type="button"
                 class="inline-flex min-h-11 min-w-11 items-center gap-1 hover:underline"
                 @click="$emit('select', tag.ulid)"

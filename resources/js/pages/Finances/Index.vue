@@ -66,6 +66,17 @@ const filterOptions = computed(() => ({
 /* Klicket på en tagg i en rad lägger den i filtret (ADR-0124 § 9). */
 const filterBar = ref(null);
 
+/*
+ * Bara väljarens egna taggar går att klicka på, och aldrig med fler än en
+ * container vald. `tagOptions` räcker inte ensam: servern snävar ett urval till
+ * de rapporterbara, och den ofiltrerade listan har rader från andra containrar.
+ */
+const clickableTags = computed(() => (
+    props.report !== null && (props.report.filter.container ?? []).length <= 1
+        ? props.tagOptions.map((tag) => tag.ulid)
+        : []
+));
+
 const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
 
 /* En tårtbit länkar bara för en användare med rapport; `container[]` ersätter filtret. */
@@ -208,7 +219,7 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
             v-else
             :rows="rows.data"
             show-container
-            :tags-clickable="report !== null && tagOptions.length > 0"
+            :tags-clickable="clickableTags"
             @tag="filterBar?.addTag($event)"
         />
 

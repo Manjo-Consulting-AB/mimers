@@ -63,8 +63,20 @@ it('ett klick på en tagg lägger till den, och en redan vald ändrar ingenting'
 });
 
 it('taggen är inte klickbar utan filter: flera containrar på /finances och itemets flik', function () {
-    expect(tfiKälla('pages/Finances/Index.vue'))->toContain(':tags-clickable="report !== null && tagOptions.length > 0"');
+    $sida = tfiKälla('pages/Finances/Index.vue');
+    preg_match('/const clickableTags = computed\(.*?\n\)\);/s', $sida, $klickbara);
+
+    expect($klickbara[0] ?? '')->toContain('props.report !== null', '(props.report.filter.container ?? []).length <= 1');
+    expect($sida)->toContain(':tags-clickable="clickableTags"');
     expect(tfiKälla('components/ItemCostSection.vue'))->not->toContain('clickable');
+});
+
+it('på /finances är bara väljarens egna taggar klickbara', function () {
+    expect(tfiKälla('pages/Finances/Index.vue'))->toContain('props.tagOptions.map((tag) => tag.ulid)');
+    expect(tfiKälla('components/ItemTagList.vue'))
+        ->toContain('props.clickable.includes(ulid)')
+        ->toContain('v-if="isClickable(tag.ulid)"');
+    expect(tfiKälla('components/TransactionTable.vue'))->toContain('tagsClickable: { type: [Boolean, Array]');
 });
 
 it('utan rapporten visar klicket uppgraderingsytan och adressen står kvar', function () {

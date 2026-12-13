@@ -68,8 +68,11 @@ const props = defineProps({
     showContainer: { type: Boolean, default: false },
     /* ULID:en på raden som just skrevs; den får `bg-accent-soft` (issue 1170). */
     highlight: { type: String, default: null },
-    /* Radens taggar går att klicka på; klicket sänder `tag` med ULID:en (ADR-0124 § 9). */
-    tagsClickable: { type: Boolean, default: false },
+    /*
+     * Radens taggar går att klicka på; klicket sänder `tag` med ULID:en
+     * (ADR-0124 § 9). `true` gäller alla, en lista bara de ULID:erna.
+     */
+    tagsClickable: { type: [Boolean, Array], default: false },
 });
 
 defineEmits(['tag']);
