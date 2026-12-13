@@ -20,6 +20,7 @@ use App\Support\Frontend\CreateTarget;
 use App\Support\Transaction\CostReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -202,6 +203,12 @@ class ContainerCostController extends Controller
             // filter: raderna är containerns, precis som i 175.
             'rows' => $listContainerCosts->handle($user, $container, $reportData['filter'] ?? []),
             'items' => $items,
+            // Formulärets taggar (issue 2368 · [[ADR-0124 Taggar på
+            // transaktioner]] § 9). Fri från plangrinden — `filterOptions.tags`
+            // är filtrets — och tom för den som inte kan skapa här.
+            'transactionTags' => $items === []
+                ? []
+                : $this->tagOptions($listTags->handle($user, $container)),
             // Plusknappens mål på den här fliken (M28 · testarnas fynd
             // 2026-10-07; målet i vyn sedan issue 1400 · [[ADR-0074
             // Registrering i vyn]] § 7): knappen öppnar flikens infällbara
@@ -422,11 +429,22 @@ class ContainerCostController extends Controller
             'categories' => CategoryResource::collection($listCategories->handle($user, $container))
                 ->resolve($request),
             'suppliers' => $suppliers,
-            'tags' => $listTags->handle($user, $container)
-                ->map(static fn (Tag $tag): array => ['ulid' => $tag->ulid, 'name' => $tag->name, 'color' => $tag->color])
-                ->values()
-                ->all(),
+            'tags' => $this->tagOptions($listTags->handle($user, $container)),
         ];
+    }
+
+    /**
+     * Taggarna i väljarens form, i ListTags ordning (på namn).
+     *
+     * @param  Collection<int, Tag>  $tags
+     * @return list<array{ulid: string, name: string, color: string|null}>
+     */
+    private function tagOptions(Collection $tags): array
+    {
+        return $tags
+            ->map(static fn (Tag $tag): array => ['ulid' => $tag->ulid, 'name' => $tag->name, 'color' => $tag->color])
+            ->values()
+            ->all();
     }
 
     /**

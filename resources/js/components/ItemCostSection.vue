@@ -7,7 +7,9 @@ import CurrencyField from './CurrencyField.vue';
 import FormField from './FormField.vue';
 import IncludeChildrenSwitch from './IncludeChildrenSwitch.vue';
 import InlineCreate from './InlineCreate.vue';
+import ItemTagList from './ItemTagList.vue';
 import LinkedText from './LinkedText.vue';
+import TaxonomyPicker from './TaxonomyPicker.vue';
 import TransactionDocuments from './TransactionDocuments.vue';
 import UiButton from './UiButton.vue';
 import UiConfirmDialog from './UiConfirmDialog.vue';
@@ -170,6 +172,13 @@ const itemAttachments = computed(() => page.props.attachments ?? []);
 const maxUploadBytes = computed(() => page.props.maxUploadBytes ?? 0);
 const containerAccount = computed(() => page.props.container?.account ?? '');
 const containerIsInbox = computed(() => page.props.containerIsInbox ?? false);
+
+/*
+ * Containerns levande taggar (issue 2368 · [[ADR-0124 Taggar på
+ * transaktioner]] § 9), ur sidans proppar. Tom för den som inte får skapa, och
+ * för en container utan taggar: då ritas inget fält och `tags` skickas inte.
+ */
+const transactionTags = computed(() => page.props.transactionTags ?? []);
 
 /*
  * De kopplade bilagorna under varje transaktions beskrivning (issue 573 ·
@@ -492,6 +501,14 @@ const editForm = useForm({
     quantity: '',
     counterparty: '',
     attachment_ids: [],
+    tags: [],
+});
+
+/* Felet ligger på `tags` eller `tags.N`, som i ItemForm. */
+const editTagError = computed(() => {
+    const key = Object.keys(editForm.errors).find((name) => name === 'tags' || name.startsWith('tags.'));
+
+    return key === undefined ? undefined : editForm.errors[key];
 });
 
 function startEdit(cost) {
@@ -507,6 +524,7 @@ function startEdit(cost) {
     // Ändringsläget börjar med transaktionens bilagor ur
     // ItemTransactionResource (issue 571/572 · ADR-0109 § Riktning 4).
     editForm.attachment_ids = (cost.attachments ?? []).map((attachment) => attachment.ulid);
+    editForm.tags = (cost.tags ?? []).map((tag) => tag.ulid);
 
     savedAmount = editForm.amount;
     savedCurrency = editForm.currency;
@@ -607,6 +625,12 @@ function patchBody(cost) {
         body.attachment_ids = [...editForm.attachment_ids];
     }
 
+    // Taggarna skickas alltid när fältet ritas, också `[]` (ADR-0124 § 3).
+    // En ättlings rad räknas med: den ligger i samma container.
+    if (transactionTags.value.length > 0) {
+        body.tags = [...editForm.tags];
+    }
+
     return body;
 }
 
@@ -696,6 +720,7 @@ function destroy(cost) {
                     :item-ulid="itemUlid"
                     :cost-defaults="costDefaults"
                     :attachments="itemAttachments"
+                    :transaction-tags="transactionTags"
                     @dirty="createDirty = $event"
                     @created="onCreated"
                     @uploaded="loadSuppliers"
@@ -779,8 +804,8 @@ function destroy(cost) {
                         proppar. En fil visaren inte kan visa öppnas genom
                         filens vanliga adress, som i bilagefliken.
                     -->
-                    <span
-                        v-if="cost.description || (cost.attachments ?? []).length > 0"
+                    <div
+                        v-if="cost.description || (cost.attachments ?? []).length > 0 || (cost.tags ?? []).length > 0"
                         class="flex min-w-0 flex-col"
                     >
                         <!--
@@ -796,6 +821,9 @@ function destroy(cost) {
                             :links="cost.item_links ?? {}"
                             class="text-title text-ink [&_a]:text-accent [&_a]:underline"
                         />
+
+                        <!-- Transaktionens egna taggar, aldrig itemets (ADR-0124 § 9). -->
+                        <ItemTagList :tags="cost.tags ?? []" class="mt-1" />
 
                         <span
                             v-if="(cost.attachments ?? []).length > 0"
@@ -832,7 +860,7 @@ function destroy(cost) {
                                 </a>
                             </template>
                         </span>
-                    </span>
+                    </div>
 
                     <!--
                         Platsen (issue 1248 · ADR-0068 § Uppföljning punkt 3):
@@ -981,6 +1009,22 @@ function destroy(cost) {
                             v-model="editForm.description"
                             :described-by="describedBy"
                             item-links
+                        />
+                    </FormField>
+
+                    <FormField
+                        v-if="transactionTags.length > 0"
+                        v-slot="{ describedBy }"
+                        :label="t('item.form.tags')"
+                        id="cost-edit-tags"
+                        :error="editTagError"
+                    >
+                        <TaxonomyPicker
+                            id="cost-edit-tags"
+                            v-model="editForm.tags"
+                            :options="transactionTags"
+                            mode="multiple"
+                            :described-by="describedBy"
                         />
                     </FormField>
 

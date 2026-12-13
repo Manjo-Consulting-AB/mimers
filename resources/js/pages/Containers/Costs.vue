@@ -171,6 +171,8 @@ const props = defineProps({
     filterOptions: { type: Object, default: null },
     /* Formulärets förval: `{currency}` ur containerns arv ([[ADR-0037 Valutans arv]]). */
     costDefaults: { type: Object, required: true },
+    /* Containerns levande taggar till formuläret (issue 2368); `[]` för den som inte får skapa. */
+    transactionTags: { type: Array, required: true },
     /* ULID:en på raden som just skrevs (serverns flash `created_cost`), eller null. */
     createdCost: { type: String, default: null },
 });
@@ -550,6 +552,7 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
                     :container-ulid="container.ulid"
                     :item-ulid="selected?.ulid ?? null"
                     :cost-defaults="costDefaults"
+                    :transaction-tags="transactionTags"
                     :return-to="page.url"
                     @dirty="createDirty = $event"
                     @created="onCreated"

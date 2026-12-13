@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import ItemTagList from './ItemTagList.vue';
 import LinkedText from './LinkedText.vue';
 import { attachmentKindIcon } from './attachmentPresentation.js';
 import { formatDateOnly } from './itemPresentation.js';
@@ -167,6 +168,9 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
                         :links="row.item_links ?? {}"
                         class="block [&_a]:text-accent [&_a]:underline"
                     />
+
+                    <!-- Transaktionens egna taggar, aldrig itemets (ADR-0124 § 9). -->
+                    <ItemTagList :tags="row.tags ?? []" class="mt-1" />
 
                     <span
                         v-if="(row.attachments ?? []).length > 0"

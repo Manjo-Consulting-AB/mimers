@@ -787,7 +787,7 @@ class ItemController extends Controller
      * sidopanelen ritas — så en vanlig sidladdning betalar ingenting för den,
      * och sidan här räknar varken frågor eller rader för den.
      */
-    public function show(Request $request, Container $container, Item $item, ListItemLinks $listItemLinks, RecordRecentVisit $recordRecentVisit, ResolveItemPaths $resolveItemPaths, ResolveItemTree $resolveItemTree, ListAuditEvents $listAuditEvents, PresentAuditEvents $presentAuditEvents, CreateTarget $createTarget, ListCostSuppliers $listCostSuppliers, ListItemTasks $listItemTasks, ResolveItemCover $resolveItemCover, ItemStatus $itemStatus, ResolveItemMap $resolveItemMap, RenderItemNotes $renderItemNotes, ResolveVisibleDescendants $resolveVisibleDescendants): Response
+    public function show(Request $request, Container $container, Item $item, ListItemLinks $listItemLinks, RecordRecentVisit $recordRecentVisit, ResolveItemPaths $resolveItemPaths, ResolveItemTree $resolveItemTree, ListAuditEvents $listAuditEvents, PresentAuditEvents $presentAuditEvents, CreateTarget $createTarget, ListCostSuppliers $listCostSuppliers, ListItemTasks $listItemTasks, ResolveItemCover $resolveItemCover, ItemStatus $itemStatus, ResolveItemMap $resolveItemMap, RenderItemNotes $renderItemNotes, ResolveVisibleDescendants $resolveVisibleDescendants, ListTags $listTags): Response
     {
         Gate::authorize('view', $item);
 
@@ -1347,6 +1347,16 @@ class ItemController extends Controller
             // `Api\CostEntryController::index()` svarar med, byggd ur samma
             // fråga som listan ovan.
             'costs' => ItemTransactionResource::collection($costs)->resolve($request),
+
+            // Transaktionsformulärets taggar (issue 2368 · [[ADR-0124 Taggar
+            // på transaktioner]] § 9): containerns levande taggar i
+            // användarens omfång, och `[]` för den som inte kan skapa här.
+            'transactionTags' => Gate::forUser($user)->allows('create', $item)
+                ? $listTags->handle($user, $container)
+                    ->map(static fn (Tag $tag): array => ['ulid' => $tag->ulid, 'name' => $tag->name, 'color' => $tag->color])
+                    ->values()
+                    ->all()
+                : [],
 
             // Ättlingarnas kostnadsrader (issue 1248): bara på *Costs* och
             // bara med växeln på. Proppen finns då alltid — en tom lista är
