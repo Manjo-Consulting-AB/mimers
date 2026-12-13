@@ -406,6 +406,8 @@ Unikt index på (`voucher_id`, `account_id`): en kod får lösas in högst en g�
 
 **Vid accept** ska implementationen, i en transaktion: kontrollera att mottagarens plan rymmer containern (annars nekas överlåtelsen med felkod, inte tyst), flytta `container.account_id`, flytta förbrukat utrymme mellan `usage_counter`-rader, återkalla åtkomster som inte ska följa med, skapa den kvarhållna åtkomsten om sådan begärts, och skriva en `audit_log`-rad. Mottagaren får tolv månader Pro när `grants_bonus` är satt och kontot saknar betald plan, och kvoten prövas då mot Pro, se [[ADR-0093 Ägarbytets bonus till nya kunder]].
 
+**Det säljaren behåller.** Items i `excluded_item_ids` flyttas till en ny container som säljaren äger. Den får en kopia av originalets levande kategorier, taggar och containerfält, och de behållna itemens kategori, taggar, fältvärden, serier, egna fält och transaktioner följer med och pekar på kopiorna. Köparens container är orörd. Se [[ADR-0125 Det säljaren behåller vid ägarbyte]] och [[M156 Transaktionerna vid ägarbyte]].
+
 ## audit_log
 
 Krävs av B2B och av ägarbyten — i en mäklarsituation är det ett värde i sig att kunna visa varifrån pärmen kommer.

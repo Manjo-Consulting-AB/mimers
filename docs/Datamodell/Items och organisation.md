@@ -331,7 +331,7 @@ Index: `UNIQUE (item_transaction_id, tag_id)`, `(tag_id, item_transaction_id)`.
 
 **Containerns taggar.** En transaktion kan bara bära levande taggar i samma container, och servern prövar det vid varje skrivning. Mängden ersätter, som för `item_tag`. Se [[ADR-0124 Taggar på transaktioner]] § 2 och § 3.
 
-**Ägarbyte och gallring.** Gallring raderar kopplingarna genom `ON DELETE CASCADE`. Flyttas items till en ny container vid ett ägarbyte raderas kopplingarna på deras transaktioner. Se [[ADR-0124 Taggar på transaktioner]] § 6.
+**Ägarbyte och gallring.** Gallring raderar kopplingarna genom `ON DELETE CASCADE`. Behåller säljaren items vid ett ägarbyte kopplas deras transaktioners taggar om till kopiorna i säljarens nya container, se [[ADR-0125 Det säljaren behåller vid ägarbyte]]. Se [[ADR-0124 Taggar på transaktioner]] § 6.
 
 **Räknas inte mot kvoten**, på samma sätt som `item_tag`. Se [[ADR-0124 Taggar på transaktioner]] § 7.
 
