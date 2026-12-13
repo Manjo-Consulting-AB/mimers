@@ -211,7 +211,7 @@ it('ritar ingenting i beskrivningens ställe i itemets Costs och lämnar ingen t
         ->toContain('class="text-title text-ink [&_a]:text-accent [&_a]:underline"')
         // Hela beskrivningsblocket vaktas, så en rad utan beskrivning och
         // utan bilagor inte lämnar en tom flexkolumn efter sig.
-        ->toContain('v-if="cost.description || (cost.attachments ?? []).length > 0"');
+        ->toContain('v-if="cost.description || (cost.attachments ?? []).length > 0 || (cost.tags ?? []).length > 0"');
 });
 
 it('ritar ingenting i beskrivningens ställe i bilagefliken, visaren och dokumentfliken', function () {

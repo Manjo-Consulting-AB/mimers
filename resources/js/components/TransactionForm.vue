@@ -3,6 +3,7 @@ import { computed, onMounted, watch } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import CurrencyField from './CurrencyField.vue';
 import FormField from './FormField.vue';
+import TaxonomyPicker from './TaxonomyPicker.vue';
 import TransactionDocuments from './TransactionDocuments.vue';
 import UiButton from './UiButton.vue';
 import UiInput from './UiInput.vue';
@@ -45,6 +46,10 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * (Riktning 10). Uppladdningen sker före sparandet, genom
  * AttachmentUploadQueue.vue, så en misslyckad sparning lämnar filen på
  * itemet och valet i formuläret.
+ *
+ * **Taggarna** (issue 2368 · [[ADR-0124 Taggar på transaktioner]] § 9) väljs
+ * ur containerns levande taggar, och formuläret skapar inga nya (§ 2). Har
+ * containern inga ritas inget fält, och `tags` lämnar aldrig formuläret.
  */
 const props = defineProps({
     containerUlid: { type: String, required: true },
@@ -54,6 +59,8 @@ const props = defineProps({
     returnTo: { type: String, default: null },
     /* Itemets egna bilagor, eller `null` där formuläret inte ska ha *Documents*. */
     attachments: { type: Array, default: null },
+    /* Containerns levande taggar, `{ulid, name, color}`. */
+    transactionTags: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['created', 'dirty']);
@@ -67,6 +74,9 @@ const suppliers = computed(() => page.props.costSuppliers ?? []);
 
 /* Dokumentavsnittet ritas bara där föräldern skickar itemets bilagor. */
 const hasDocuments = computed(() => props.attachments !== null);
+
+/* Utan taggar att välja på finns inget fält. */
+const hasTags = computed(() => props.transactionTags.length > 0);
 
 /* Uppladdningsytans och kvotens värden, samma delade proppar som bilagefliken. */
 const maxUploadBytes = computed(() => page.props.maxUploadBytes ?? 0);
@@ -150,6 +160,14 @@ const form = useForm({
     kind: 'expense',
     counterparty: '',
     attachment_ids: [],
+    tags: [],
+});
+
+/* Felet ligger på `tags` eller `tags.N`, som i ItemForm. */
+const tagError = computed(() => {
+    const key = Object.keys(form.errors).find((name) => name === 'tags' || name.startsWith('tags.'));
+
+    return key === undefined ? undefined : form.errors[key];
 });
 
 /* Motpartens etikett följer riktningen, och förslagen hämtas om när den byts. */
@@ -220,6 +238,11 @@ function submit() {
                 delete body.attachment_ids;
             }
 
+            // Utan fältet skickas ingen lista (ADR-0124 § 3).
+            if (! hasTags.value) {
+                delete body.tags;
+            }
+
             return body;
         })
         .post(`/containers/${props.containerUlid}/items/${props.itemUlid}/costs`, {
@@ -235,6 +258,7 @@ function submit() {
                 // tom. Sätts före reset() så att defaults() mäter mot det nya
                 // förvalet och isDirty blir falsk.
                 form.attachment_ids = [];
+                form.tags = [];
                 form.reset('amount', 'description', 'counterparty', 'quantity');
                 form.defaults();
                 loadSuppliers();
@@ -388,6 +412,23 @@ function submit() {
                 v-model="form.description"
                 :described-by="describedBy"
                 item-links
+            />
+        </FormField>
+
+        <!-- Taggarna (ADR-0124 § 9): itemformulärets väljare, utan att skapa. -->
+        <FormField
+            v-if="hasTags"
+            v-slot="{ describedBy }"
+            :label="t('item.form.tags')"
+            id="cost-tags"
+            :error="tagError"
+        >
+            <TaxonomyPicker
+                id="cost-tags"
+                v-model="form.tags"
+                :options="transactionTags"
+                mode="multiple"
+                :described-by="describedBy"
             />
         </FormField>
 
