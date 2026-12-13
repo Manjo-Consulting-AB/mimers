@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\ItemLink;
+use App\Models\ItemTransaction;
 use App\Models\Loan;
 use App\Models\OccurrenceDependency;
 use App\Models\Schedule;
@@ -212,6 +213,31 @@ it('category_id nollställs och item_tag-raderna försvinner för de undantagna 
     // Kategorin och taggen själva ligger kvar i den överlåtna containern.
     expect($kategori->fresh()->container_id)->toBe($container->id);
     expect($tagg->fresh()->container_id)->toBe($container->id);
+});
+
+it('taggkopplingarna på de undantagna itemens transaktioner försvinner, också på mjukraderade, men inte för de som följer med', function () {
+    [$säljarkonto, $säljarUser, $container, $köparkonto, $köparHeaders] = undantagBas();
+
+    $tagg = Tag::factory()->for($container, 'container')->create(['name' => 'service']);
+    $e1 = undantagItem($container, $säljarkonto, $säljarUser);
+    $n1 = undantagItem($container, $säljarkonto, $säljarUser);
+
+    $transaktion = function (Item $item) use ($tagg): ItemTransaction {
+        $rad = ItemTransaction::factory()->for($item, 'item')->create(['container_id' => $item->container_id]);
+        $rad->tags()->attach($tagg->id, ['created_at' => now()]);
+
+        return $rad;
+    };
+
+    $behallen = $transaktion($e1);
+    $mjukraderad = $transaktion($e1);
+    $mjukraderad->delete();
+    $foljerMed = $transaktion($n1);
+
+    undantagAcceptera($container, $köparkonto, $köparHeaders, [$e1->ulid]);
+
+    expect(DB::table('item_transaction_tag')->whereIn('item_transaction_id', [$behallen->id, $mjukraderad->id])->count())->toBe(0)
+        ->and(DB::table('item_transaction_tag')->where('item_transaction_id', $foljerMed->id)->count())->toBe(1);
 });
 
 it('schemaberoenden som skulle spänna över två containers tas bort, medan de mellan två undantagna items står kvar', function () {

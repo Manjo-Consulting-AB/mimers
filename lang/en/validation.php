@@ -51,4 +51,10 @@ return [
         'invalid' => 'Choose documents that belong to this item.',
         'limit' => 'A transaction can have at most 20 documents.',
     ],
+
+    // App\Actions\Transaction\SyncTransactionTags, se ADR-0124 § 2. En ULID
+    // som inte är en levande tagg i transaktionens container.
+    'tags' => [
+        'invalid' => 'Choose tags that belong to this container.',
+    ],
 ];

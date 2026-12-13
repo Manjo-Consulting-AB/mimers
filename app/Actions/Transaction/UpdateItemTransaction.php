@@ -51,6 +51,7 @@ class UpdateItemTransaction
     public function __construct(
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly SyncTransactionAttachments $syncTransactionAttachments,
+        private readonly SyncTransactionTags $syncTransactionTags,
     ) {}
 
     /**
@@ -98,6 +99,14 @@ class UpdateItemTransaction
             unset($data['attachment_ids']);
         }
 
+        // `tags` följer samma mönster (ADR-0124 § 3).
+        $tagUlids = null;
+
+        if (array_key_exists('tags', $data)) {
+            $tagUlids = (array) $data['tags'];
+            unset($data['tags']);
+        }
+
         $cost->fill($data);
 
         if (isset($amount)) {
@@ -106,7 +115,7 @@ class UpdateItemTransaction
 
         $meta = $this->metaFor($cost);
 
-        DB::transaction(function () use ($cost, $item, $actor, $meta, $attachmentUlids): void {
+        DB::transaction(function () use ($cost, $item, $actor, $meta, $attachmentUlids, $tagUlids): void {
             MetadataLedger::save($cost);
 
             // Kopplingarna skrivs i SAMMA databastransaktion som raden
@@ -115,6 +124,10 @@ class UpdateItemTransaction
             // ingen loggrad ($meta är null) men kopplingarna ändras ändå.
             if ($attachmentUlids !== null) {
                 $this->syncTransactionAttachments->handle($cost, $attachmentUlids);
+            }
+
+            if ($tagUlids !== null) {
+                $this->syncTransactionTags->handle($cost, $tagUlids);
             }
 
             if ($meta === null) {

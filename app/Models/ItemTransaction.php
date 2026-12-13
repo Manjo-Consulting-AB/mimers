@@ -136,4 +136,17 @@ class ItemTransaction extends Model
         return $this->belongsToMany(Attachment::class, 'item_transaction_attachment')
             ->withPivot('created_at');
     }
+
+    /**
+     * Containerns taggar på transaktionen, över `item_transaction_tag`
+     * ([[ADR-0124 Taggar på transaktioner]] § 1). Tag bär SoftDeletes, så en
+     * tagg i papperskorgen filtreras bort av relationen (§ 3).
+     *
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'item_transaction_tag')
+            ->withPivot('created_at');
+    }
 }

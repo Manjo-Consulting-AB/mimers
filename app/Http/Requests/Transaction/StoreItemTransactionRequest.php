@@ -122,6 +122,10 @@ class StoreItemTransactionRequest extends FormRequest
             // SyncTransactionAttachments, som är ensam om den regeln.
             'attachment_ids' => ['sometimes', 'array', 'max:20'],
             'attachment_ids.*' => ['string', 'distinct'],
+            // Containerns taggar (ADR-0124 § 2). Regeln om samma container
+            // prövas i App\Actions\Transaction\SyncTransactionTags.
+            'tags' => ['sometimes', 'array'],
+            'tags.*' => ['string', 'distinct'],
             // Returadressen (issue 369 · M56). Formen prövas inte här: den
             // avgörs av TaskCreateController::safeReturn() i kontrollern, och
             // en adress som inte godkänns faller tyst tillbaka på itemets flik.

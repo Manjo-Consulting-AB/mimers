@@ -63,4 +63,16 @@ class Tag extends Model
         return $this->belongsToMany(Item::class, 'item_tag')
             ->withTimestamps();
     }
+
+    /**
+     * Transaktionerna taggen sitter på — omvänd riktning på
+     * ItemTransaction::tags() ([[ADR-0124 Taggar på transaktioner]]).
+     *
+     * @return BelongsToMany<ItemTransaction, $this>
+     */
+    public function transactions(): BelongsToMany
+    {
+        return $this->belongsToMany(ItemTransaction::class, 'item_transaction_tag')
+            ->withPivot('created_at');
+    }
 }
