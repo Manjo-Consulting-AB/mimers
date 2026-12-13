@@ -274,6 +274,8 @@ it('tabellen visar containerns rader nyast först, tjugofem per sida', function 
         'currency' => 'EUR',
         'item' => ['ulid' => $item->ulid, 'name' => 'Motorn'],
         'attachments' => [],
+        // Taggarna (ADR-0124 § 8), tom lista utan taggar.
+        'tags' => [],
     ]);
 });
 

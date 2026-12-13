@@ -1019,7 +1019,8 @@ class ItemController extends Controller
             // `attachments` laddas eager så att ItemTransactionResource kan
             // bära transaktionens bilagor utan en fråga per rad (issue 572 ·
             // [[ADR-0109 Bilagor på transaktioner]] § Riktning 4 och 5).
-            ->with(['createdByAccount', 'attachments'])
+            // `tags` av samma skäl ([[ADR-0124 Taggar på transaktioner]] § 8).
+            ->with(['createdByAccount', 'attachments', 'tags'])
             ->orderByDesc('incurred_on')
             ->orderByDesc('id')
             ->get();
@@ -1043,7 +1044,7 @@ class ItemController extends Controller
         $descendantCosts = $request->query('tab') === 'costs' && $includeChildren
             ? ItemTransaction::query()
                 ->whereIn('item_id', $resolveVisibleDescendants->handle($user, $item)->all())
-                ->with(['createdByAccount', 'item', 'attachments'])
+                ->with(['createdByAccount', 'item', 'attachments', 'tags'])
                 ->orderByDesc('incurred_on')
                 ->orderByDesc('id')
                 ->get()

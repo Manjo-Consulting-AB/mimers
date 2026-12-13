@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Http\Resources\ItemTransactionResource;
 use App\Models\Agent;
 use App\Models\Attachment;
 use App\Models\ItemTransaction;
@@ -54,7 +55,7 @@ class TransactionsList extends ReadsItems
         $rows = ItemTransaction::query()->where('item_id', $item->id)
             ->when($args['kind'] ?? null, fn ($q, string $kind) => $q->where('kind', $kind))
             ->where('id', '>', $after)
-            ->with('attachments')
+            ->with(['attachments', 'tags'])
             ->orderBy('id')
             ->limit($limit + 1)
             ->get();
@@ -82,6 +83,8 @@ class TransactionsList extends ReadsItems
                     ])
                     ->values()
                     ->all(),
+                // Taggarna (ADR-0124 § 8), i resursens form.
+                'tags' => ItemTransactionResource::tagList($row->tags),
                 'content' => ['description' => $row->description],
             ])->values()->all(),
             'next_cursor' => $more ? Cursor::encode([(int) $rows->last()->id]) : null,

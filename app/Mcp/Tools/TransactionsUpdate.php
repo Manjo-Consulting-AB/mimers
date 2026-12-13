@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Actions\Transaction\UpdateItemTransaction;
+use App\Http\Resources\ItemTransactionResource;
 use App\Models\Agent;
 use App\Models\Container;
 use App\Models\Item;
@@ -48,6 +49,7 @@ class TransactionsUpdate extends McpTool
             'description' => $schema->string()->description('What the transaction was; null clears it.')->nullable(),
             'counterparty' => $schema->string()->description('Who was paid (an expense) or who paid (an income).'),
             'attachment_ids' => $schema->array()->items($schema->string())->max(20)->description('ULIDs of attachments on the same item to link. Replaces the current links when given; omit to leave them unchanged.'),
+            'tags' => $schema->array()->items($schema->string())->description('Tag ULIDs from the same container. Replaces the whole set of tags when given; [] removes all, and an omitted key leaves the tags untouched.'),
         ];
     }
 
@@ -68,6 +70,8 @@ class TransactionsUpdate extends McpTool
             'counterparty' => ['sometimes', 'nullable', 'string', 'max:255'],
             'attachment_ids' => ['sometimes', 'array', 'max:20'],
             'attachment_ids.*' => ['string', 'distinct'],
+            'tags' => ['sometimes', 'array'],
+            'tags.*' => ['string', 'distinct'],
         ]);
 
         $this->guardCopy($agent, app(ItemAudience::class)->forItem($container, $item));
@@ -83,6 +87,7 @@ class TransactionsUpdate extends McpTool
             'ulid' => $cost->ulid,
             'kind' => $cost->fresh()->kind,
             'item' => $item->ulid,
+            'tags' => ItemTransactionResource::tagList($cost->load('tags')->tags),
         ]);
     }
 

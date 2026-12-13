@@ -5,11 +5,13 @@ namespace App\Http\Resources;
 use App\Actions\Item\ResolveItemLinks;
 use App\Models\Attachment;
 use App\Models\ItemTransaction;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
  * Svarets form för en kostnadsrad, se issue 45a § Beslut 13. Varje nyckel är
@@ -43,6 +45,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * samma riktning inte får något av det här. Varje väg i
  * Api\TransactionController laddar relationen i förväg, så listningen gör
  * ett konstant antal frågor.
+ *
+ * `tags` är transaktionens levande taggar ([[ADR-0124 Taggar på
+ * transaktioner]] § 8): `ulid`, `name` och `color`, sorterade på namn, samma
+ * form som ItemResources `tags`. `whenLoaded` av samma skäl som
+ * `attachments`. MCP-verktygen bygger sina svar med `tagList()`.
  *
  * **`description` bär itemlänkar** (M134 · issue 651 · [[ADR-0120 Länkar
  * mellan items i fler fält]] § 4): texten är orörd och kartan `item_links`
@@ -121,9 +128,30 @@ class ItemTransactionResource extends JsonResource
                 ])
                 ->values()
                 ->all()),
+            'tags' => $this->whenLoaded('tags', fn (): array => self::tagList($this->tags)),
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];
+    }
+
+    /**
+     * Taggarna i svarets form, sorterade på namn (ADR-0124 § 8).
+     *
+     * @param  Collection<int, Tag>  $tags  Relationen har redan sållat bort
+     *                                      papperskorgen.
+     * @return list<array{ulid: string, name: string, color: string|null}>
+     */
+    public static function tagList(Collection $tags): array
+    {
+        return $tags
+            ->sortBy('name')
+            ->values()
+            ->map(static fn (Tag $tag): array => [
+                'ulid' => $tag->ulid,
+                'name' => $tag->name,
+                'color' => $tag->color,
+            ])
+            ->all();
     }
 
     /**

@@ -49,7 +49,7 @@ class TransactionController extends Controller
 
         $rows = $item->transactions()
             ->when($kind !== null, fn ($query) => $query->where('item_transaction.kind', $kind))
-            ->with(['createdByAccount', 'attachments'])
+            ->with(['createdByAccount', 'attachments', 'tags'])
             ->orderByDesc('incurred_on')
             ->orderByDesc('id')
             ->get();
@@ -69,9 +69,10 @@ class TransactionController extends Controller
 
         app(CountFeatureUse::class)->handle(Features::COST_CREATE, $request->user());
 
-        // Resursen bär bilagorna (ADR-0109 § Riktning 10); actionen laddar
-        // bara createdByAccount, så kopplingarna laddas här.
-        $cost->loadMissing('attachments');
+        // Resursen bär bilagorna (ADR-0109 § Riktning 10) och taggarna
+        // (ADR-0124 § 8); actionen laddar bara createdByAccount, så
+        // kopplingarna laddas här.
+        $cost->loadMissing(['attachments', 'tags']);
 
         return (new ItemTransactionResource($cost))
             ->response()
@@ -87,9 +88,10 @@ class TransactionController extends Controller
 
         $cost = $updateItemTransaction->handle($item, $this->find($item, $transaction), $request->validated(), $request->user());
 
-        // Resursen bär bilagorna (ADR-0109 § Riktning 10); actionen laddar
-        // bara createdByAccount, så kopplingarna laddas här.
-        $cost->loadMissing('attachments');
+        // Resursen bär bilagorna (ADR-0109 § Riktning 10) och taggarna
+        // (ADR-0124 § 8); actionen laddar bara createdByAccount, så
+        // kopplingarna laddas här.
+        $cost->loadMissing(['attachments', 'tags']);
 
         return new ItemTransactionResource($cost);
     }

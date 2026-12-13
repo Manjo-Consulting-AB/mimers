@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * `ListContainerCosts`s form plus `container: {ulid, name}` — bilagorna
  * inräknade (issue 573 · [[ADR-0109 Bilagor på transaktioner]] § Riktning 12)
  * och `item_links` för beskrivningen (M134 · issue 651 · [[ADR-0120 Länkar
- * mellan items i fler fält]] § 4). Femtio rader per sida, nyast först, med
+ * mellan items i fler fält]] § 4). `tags` är transaktionens levande taggar
+ * ([[ADR-0124 Taggar på transaktioner]] § 8). Femtio rader per sida, nyast först, med
  * `id` fallande som andrasortering.
  *
  * `$scopes` är det anroparen får visa: den fria tabellen får `all`, en fråga
@@ -67,9 +68,12 @@ final class ListAccessibleTransactions
             ->orderByDesc('item_transaction.id')
             ->paginate(self::PER_PAGE);
 
-        $attachments = $this->attachmentsFor(
-            $pages->getCollection()->pluck('transaction_id')->map(static fn (mixed $id): int => (int) $id)->all(),
-        );
+        $transactionIds = $pages->getCollection()->pluck('transaction_id')->map(static fn (mixed $id): int => (int) $id)->all();
+
+        $attachments = $this->attachmentsFor($transactionIds);
+
+        // Taggarna likaså, en fråga för hela sidan (ADR-0124 § 8).
+        $tags = $this->tagsFor($transactionIds);
 
         // Länkkartan för HELA sidan i en fråga (M134 · issue 651 ·
         // [[ADR-0120 Länkar mellan items i fler fält]] § 4): samma grepp som
@@ -96,6 +100,7 @@ final class ListAccessibleTransactions
             'item' => ['ulid' => (string) $row->item_ulid, 'name' => (string) $row->item_name],
             'container' => ['ulid' => (string) $row->container_ulid, 'name' => (string) $row->container_name],
             'attachments' => $attachments[(int) $row->transaction_id] ?? [],
+            'tags' => $tags[(int) $row->transaction_id] ?? [],
         ]);
     }
 
@@ -139,5 +144,47 @@ final class ListAccessibleTransactions
         }
 
         return $perTransaktion;
+    }
+
+    /**
+     * Sidans taggar, per transaktion: `{transaction_id: [{ulid, name,
+     * color}]}` med de levande taggarna sorterade på namn ([[ADR-0124 Taggar
+     * på transaktioner]] § 8). Samma grepp som `attachmentsFor()`: ett
+     * `whereIn` över sidan, och papperskorgen faller bort i villkoret
+     * eftersom en rå `DB::table`-fråga inte bär SoftDeletes' scope.
+     *
+     * @param  list<int>  $transactionIds
+     * @return array<int, list<array{ulid: string, name: string, color: string|null}>>
+     */
+    private function tagsFor(array $transactionIds): array
+    {
+        if ($transactionIds === []) {
+            return [];
+        }
+
+        $rows = DB::table('item_transaction_tag')
+            ->join('tag', 'tag.id', '=', 'item_transaction_tag.tag_id')
+            ->whereIn('item_transaction_tag.item_transaction_id', $transactionIds)
+            ->whereNull('tag.deleted_at')
+            ->orderBy('tag.name')
+            ->orderBy('tag.id')
+            ->get([
+                'item_transaction_tag.item_transaction_id as transaction_id',
+                'tag.ulid',
+                'tag.name',
+                'tag.color',
+            ]);
+
+        $perTransaction = [];
+
+        foreach ($rows as $row) {
+            $perTransaction[(int) $row->transaction_id][] = [
+                'ulid' => (string) $row->ulid,
+                'name' => (string) $row->name,
+                'color' => $row->color === null ? null : (string) $row->color,
+            ];
+        }
+
+        return $perTransaction;
     }
 }
