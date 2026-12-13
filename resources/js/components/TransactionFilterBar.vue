@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
+import TaxonomyPicker from './TaxonomyPicker.vue';
 import { categoryOptions } from './categoryTree.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -15,7 +16,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  * Adressen stavas ut — komponenten känner inte sin egen rutt, och `props` bär
  * bara containerns ULID, samma grepp som ItemFilterBar.
  *
- * **Komponenten filtrerar ingenting.** Den skickar fem värden till servern och
+ * **Komponenten filtrerar ingenting.** Den skickar värdena till servern och
  * ritar det svar den får tillbaka; ingen rad sållas här. Servern äger urvalet,
  * och det är samma fem värden CostReport::build() och ListContainerCosts läser
  * — ett filter som sållade i klienten hade gett en tabell som visade något
@@ -47,9 +48,9 @@ import { useTranslations } from '../composables/useTranslations.js';
 const props = defineProps({
     /* Containerns ULID på fliken; null på `/finances` (issue 1807), där containern är ett filter. */
     containerUlid: { type: String, default: null },
-    /* Filtret så som servern tillämpade det: { from, to, item, category, supplier }. */
+    /* Filtret så som servern tillämpade det: { from, to, item, category, supplier, tags }. */
     filter: { type: Object, required: true },
-    /* Alternativen: { items, categories, suppliers, containers? }, alla redan omfångsfiltrerade. */
+    /* Alternativen: { items, categories, suppliers, tags, containers? }, alla redan omfångsfiltrerade. */
     options: { type: Object, required: true },
 });
 
@@ -74,6 +75,25 @@ const item = ref('');
 const category = ref('');
 const supplier = ref('');
 const kind = ref('all');
+const tags = ref([]);
+
+/*
+ * Taggarna (ADR-0124 § 9). Alternativen hör till den container servern
+ * tillämpade, så på `/finances` gäller de bara så länge urvalet är orört och
+ * högst en container: annars döljs väljaren och `tags[]` lämnas utanför.
+ */
+const tagChoices = computed(() => props.options.tags ?? []);
+
+const sameContainers = computed(() => {
+    const applied = props.filter.container ?? [];
+
+    return containers.value.length <= 1
+        && containers.value.length === applied.length
+        && containers.value.every((ulid) => applied.includes(ulid));
+});
+
+const tagsApply = computed(() => props.containerUlid !== null || sameContainers.value);
+const showTags = computed(() => tagChoices.value.length > 0 && tagsApply.value);
 
 /*
  * Vänteläget för hela fältet (issue 68a § Beslut 4 och 5): submit och
@@ -93,6 +113,7 @@ watch(
         supplier.value = filter.counterparty ?? filter.supplier ?? '';
         kind.value = filter.kind ?? 'all';
         containers.value = [...(filter.container ?? [])];
+        tags.value = [...(filter.tags ?? [])];
     },
     { immediate: true, deep: true },
 );
@@ -133,6 +154,10 @@ function apply() {
         params.counterparty = supplier.value;
     }
 
+    if (tagsApply.value && tags.value.length > 0) {
+        params.tags = tags.value;
+    }
+
     // `all` är förvalet och hålls utanför adressen.
     if (kind.value !== 'all') {
         params.kind = kind.value;
@@ -156,9 +181,27 @@ function clear() {
     supplier.value = '';
     kind.value = 'all';
     containers.value = [];
+    tags.value = [];
 
     apply();
 }
+
+/*
+ * Klicket på en tagg i en rad. En redan tillämpad tagg ändrar ingenting. Ett
+ * valt men inte skickat containerurval backas, annars hade taggen fallit bort.
+ */
+function addTag(ulid) {
+    if (pending.value || (props.filter.tags ?? []).includes(ulid)) {
+        return;
+    }
+
+    containers.value = [...(props.filter.container ?? [])];
+    tags.value = [...new Set([...tags.value, ulid])];
+
+    apply();
+}
+
+defineExpose({ addTag });
 </script>
 
 <template>
@@ -252,6 +295,27 @@ function clear() {
                 </option>
             </select>
         </label>
+
+        <!-- Taggarna: samma väljare som itemlistans filterrad, utan Create.
+             Hjälptexten står ovanför fältet så att raden linjerar nedtill. -->
+        <div v-if="showTags" class="flex w-full min-w-0 flex-col gap-1 sm:w-72">
+            <label for="cost-filter-tags" class="text-meta font-medium text-ink">
+                {{ t('container.costs.filter_tags') }}
+            </label>
+
+            <p id="cost-filter-tags-help" class="text-meta text-ink-muted">
+                {{ t('container.costs.filter_tags_help') }}
+            </p>
+
+            <TaxonomyPicker
+                id="cost-filter-tags"
+                v-model="tags"
+                :options="tagChoices"
+                mode="multiple"
+                described-by="cost-filter-tags-help"
+                :disabled="pending"
+            />
+        </div>
 
         <!-- Itemet. Listan är de items användaren når, inte de hon får skapa
              på: filtret är läsning, och itemväljaren bakom *Lägg till kostnad*

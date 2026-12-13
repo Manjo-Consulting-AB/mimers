@@ -12,10 +12,16 @@
  *
  * Egen komponent och inte en v-for i varje sida, av samma skäl som TagRow:
  * ytan är densamma på två ställen och bara en av dem kan vara förlagan.
+ *
+ * Med `clickable` är taggen en knapp som sänder `select` med sin ULID (ADR-0124
+ * § 9, raderna i Finances). Utan den ritas listan som förut.
  */
 defineProps({
     tags: { type: Array, required: true },
+    clickable: { type: Boolean, default: false },
 });
+
+defineEmits(['select']);
 </script>
 
 <template>
@@ -25,12 +31,27 @@ defineProps({
             :key="tag.ulid"
             class="flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
         >
-            <span
-                aria-hidden="true"
-                class="inline-block h-3 w-3 shrink-0 rounded-full border border-slate-500"
-                :style="tag.color ? { backgroundColor: tag.color } : null"
-            />
-            <span>{{ tag.name }}</span>
+            <button
+                v-if="clickable"
+                type="button"
+                class="inline-flex min-h-11 min-w-11 items-center gap-1 hover:underline"
+                @click="$emit('select', tag.ulid)"
+            >
+                <span
+                    aria-hidden="true"
+                    class="inline-block h-3 w-3 shrink-0 rounded-full border border-slate-500"
+                    :style="tag.color ? { backgroundColor: tag.color } : null"
+                />
+                <span>{{ tag.name }}</span>
+            </button>
+            <template v-else>
+                <span
+                    aria-hidden="true"
+                    class="inline-block h-3 w-3 shrink-0 rounded-full border border-slate-500"
+                    :style="tag.color ? { backgroundColor: tag.color } : null"
+                />
+                <span>{{ tag.name }}</span>
+            </template>
         </li>
     </ul>
 </template>

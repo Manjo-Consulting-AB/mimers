@@ -68,7 +68,11 @@ const props = defineProps({
     showContainer: { type: Boolean, default: false },
     /* ULID:en på raden som just skrevs; den får `bg-accent-soft` (issue 1170). */
     highlight: { type: String, default: null },
+    /* Radens taggar går att klicka på; klicket sänder `tag` med ULID:en (ADR-0124 § 9). */
+    tagsClickable: { type: Boolean, default: false },
 });
+
+defineEmits(['tag']);
 
 const { t } = useTranslations();
 const { formatLocale, formatSignedAmount, unitPriceParts } = useFormat();
@@ -170,7 +174,7 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
                     />
 
                     <!-- Transaktionens egna taggar, aldrig itemets (ADR-0124 § 9). -->
-                    <ItemTagList :tags="row.tags ?? []" class="mt-1" />
+                    <ItemTagList :tags="row.tags ?? []" :clickable="tagsClickable" class="mt-1" @select="$emit('tag', $event)" />
 
                     <span
                         v-if="(row.attachments ?? []).length > 0"
