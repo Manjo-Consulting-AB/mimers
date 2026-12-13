@@ -221,6 +221,17 @@ it('avvisar en fil som är större än den angivna storleken och lämnar adresse
     expect(Attachment::query()->count())->toBe(1);
 });
 
+it('säger i beskrivningen av uppladdningsadressen att formulärtyper avvisas', function () {
+    [$agent, $token] = uppladdningsMiljo();
+
+    $verktyg = collect(mcpAnropa($token, 'tools/list', ['per_page' => 100])->json('result.tools'))->keyBy('name');
+
+    expect($verktyg['attachments_upload_url']['description'])
+        ->toContain('application/x-www-form-urlencoded')
+        ->toContain('multipart/form-data')
+        ->toContain('are rejected');
+});
+
 it('avvisar en formulärtyp med 415 och lämnar adressen användbar', function (string $typ) {
     [$agent, $token, $anvandare, $container, $item] = uppladdningsMiljo();
 
