@@ -14,23 +14,46 @@ function tptKälla(string $fil): string
     return File::get(resource_path("js/{$fil}"));
 }
 
-it('formuläret väljer taggar utan att kunna skapa dem och utelämnar nyckeln utan taggar', function () {
+it('formuläret väljer taggar utan att kunna skapa dem', function () {
     $form = tptKälla('components/TransactionForm.vue');
     preg_match('/<TaxonomyPicker\b.*?\/>/s', $form, $picker);
 
-    expect($picker[0] ?? '')->toContain('mode="multiple"', ':options="transactionTags"');
-    expect($picker[0] ?? '')->not->toContain('can-create', '@create');
-    expect($form)->toContain('delete body.tags;', "name.startsWith('tags.')");
+    expect($picker[0] ?? '')->toContain('mode="multiple"', ':options="transactionTags"', 'v-model="form.tags"');
+    expect($picker[0] ?? '')->not->toContain('can-create');
+    expect($picker[0] ?? '')->not->toContain('@create');
+    expect($form)->toContain("name.startsWith('tags.')");
+});
+
+it('formuläret ritar inget fält och skickar ingen lista utan taggar', function () {
+    $form = tptKälla('components/TransactionForm.vue');
+    preg_match('/<FormField\b[^<]*?id="cost-tags"/', $form, $field);
+
+    expect($field[0] ?? '')->toContain('v-if="hasTags"');
+    expect($form)->toContain('const hasTags = computed(() => props.transactionTags.length > 0);');
+    expect($form)->toMatch('/if \(! hasTags\.value\) \{\s*delete body\.tags;\s*\}/');
 });
 
 it('redigeringen förväljer transaktionens taggar och skickar listan', function () {
     $section = tptKälla('components/ItemCostSection.vue');
+    preg_match('/<TaxonomyPicker\b.*?\/>/s', $section, $picker);
 
-    expect($section)->toContain(
-        'editForm.tags = (cost.tags ?? []).map((tag) => tag.ulid);',
-        'body.tags = [...editForm.tags];',
+    expect($section)->toContain('editForm.tags = (cost.tags ?? []).map((tag) => tag.ulid);');
+    expect($picker[0] ?? '')->toContain(
         'id="cost-edit-tags"',
+        'mode="multiple"',
+        ':options="transactionTags"',
+        'v-model="editForm.tags"',
     );
+    expect($picker[0] ?? '')->not->toContain('can-create');
+    expect($picker[0] ?? '')->not->toContain('@create');
+});
+
+it('redigeringen ritar inget fält och skickar ingen lista utan taggar', function () {
+    $section = tptKälla('components/ItemCostSection.vue');
+    preg_match('/<FormField\b[^<]*?id="cost-edit-tags"/', $section, $field);
+
+    expect($field[0] ?? '')->toContain('v-if="transactionTags.length > 0"');
+    expect($section)->toMatch('/if \(transactionTags\.value\.length > 0\) \{\s*body\.tags = \[\.\.\.editForm\.tags\];\s*\}/');
 });
 
 it('båda formulären får alternativen', function () {
