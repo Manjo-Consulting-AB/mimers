@@ -333,7 +333,7 @@ it('postar en fil per anrop och tar framdriften ur onProgress', function () {
     expect($vy)->not->toContain('setInterval');
     expect($vy)->not->toContain('setTimeout');
 
-    // Fyra tillstånd, och de ritas ur `lang/` (Beslut 8) — statusen är ett
+    // Tillstånden ritas ur `lang/` (Beslut 8) — statusen är ett
     // värde, orden är nycklar.
     expect($vy)->toContain('item.attachment.status.');
     expect($vy)->toContain('item.attachment.summary');
@@ -437,8 +437,8 @@ it('har köns meningar', function () {
         'item.attachment.dropzone',
         'item.attachment.status.waiting',
         'item.attachment.status.uploading',
-        'item.attachment.status.done',
         'item.attachment.status.failed',
+        'item.attachment.progress',
         'item.attachment.summary',
         'item.attachment.throttled',
         'item.attachment.interrupted',

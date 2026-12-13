@@ -5899,9 +5899,11 @@ return [
             'status' => [
                 'waiting' => 'Waiting',
                 'uploading' => 'Uploading',
-                'done' => 'Done',
                 'failed' => 'Failed',
             ],
+
+            // Issue 726: the line under the queue while it is working.
+            'progress' => 'Uploading :current of :total…',
 
             // "Files uploaded: 3 of 4" rather than "3 of 4 files were
             // uploaded" — the noun and the verb inflect in the singular, and
