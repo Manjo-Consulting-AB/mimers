@@ -187,7 +187,9 @@ class ContainerExportBuilder
             // Transaktionernas bilagor (issue 571 · ADR-0109 § Riktning 11):
             // `attachment_ulids` pekar på bilagorna i samma items
             // `attachments`, så de laddas i samma fråga per item.
-            'transactions.attachments' => fn ($query) => $query->orderBy('filename')];
+            'transactions.attachments' => fn ($query) => $query->orderBy('filename'),
+            // `tag_ulids` (ADR-0124 § 8).
+            'transactions.tags'];
 
         if ($versionLimit > 0) {
             $with['versions'] = fn ($query) => $query->limit($versionLimit);
@@ -550,8 +552,9 @@ class ContainerExportBuilder
     /**
      * De taggar en omfångsbegränsad beställares export bär: de som sitter på
      * minst ett exporterat item (issue 74 § Beslut 8, samma regel som issue
-     * 73 § Beslut 5 för `GET /tags`). Taggarna läses ur itemens redan
-     * eager-laddade `tags`-relation — ingen extra fråga, och SoftDeletes'
+     * 73 § Beslut 5 för `GET /tags`) eller på en av dess transaktioner, så
+     * att varje `tag_ulids` pekar på en tagg i exporten (ADR-0124 § 8).
+     * Taggarna läses ur redan eager-laddade relationer — ingen extra fråga, och SoftDeletes'
      * globala scope har redan rensat bort mjukraderade taggar.
      *
      * @param  Collection<int, Tag>  $tags  containerns alla taggar
@@ -561,7 +564,10 @@ class ContainerExportBuilder
     private function tagsUsedBy($tags, $items)
     {
         $usedIds = $items
-            ->flatMap(fn (Item $item) => $item->tags->pluck('id'))
+            ->flatMap(fn (Item $item) => $item->tags->pluck('id')
+                ->concat($item->transactions->flatMap(
+                    fn (ItemTransaction $transaction) => $transaction->tags->pluck('id'),
+                )))
             ->unique()
             ->all();
 
@@ -585,6 +591,9 @@ class ContainerExportBuilder
             // De levande bilagornas ULID, sorterade (ADR-0109 § Riktning 11).
             // De pekar på samma items `attachments`.
             'attachment_ulids' => $transaction->attachments->pluck('ulid')->sort()->values()->all(),
+            // De levande taggarnas ULID, sorterade (ADR-0124 § 8). De pekar
+            // på containerns `tags`.
+            'tag_ulids' => $transaction->tags->pluck('ulid')->sort()->values()->all(),
             'created_at' => self::toTime($transaction->created_at),
             'updated_at' => self::toTime($transaction->updated_at),
         ];

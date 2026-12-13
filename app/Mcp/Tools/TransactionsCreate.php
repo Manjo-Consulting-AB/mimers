@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Actions\Transaction\CreateItemTransaction;
+use App\Http\Resources\ItemTransactionResource;
 use App\Models\Agent;
 use App\Models\ItemTransaction;
 use App\Rules\IsoCurrency;
@@ -45,6 +46,7 @@ class TransactionsCreate extends WritesItems
             'description' => $schema->string()->description('What the transaction was. Optional.'),
             'counterparty' => $schema->string()->description('Who was paid (an expense) or who paid (an income).'),
             'attachment_ids' => $schema->array()->items($schema->string())->max(20)->description('ULIDs of attachments on the same item to link. Replaces the current links when given; omit to leave them unchanged.'),
+            'tags' => $schema->array()->items($schema->string())->description('Tag ULIDs from the same container. Replaces the whole set of tags when given; [] removes all, and an omitted key leaves the tags untouched.'),
         ];
     }
 
@@ -66,6 +68,8 @@ class TransactionsCreate extends WritesItems
             'counterparty' => ['nullable', 'string', 'max:255'],
             'attachment_ids' => ['sometimes', 'array', 'max:20'],
             'attachment_ids.*' => ['string', 'distinct'],
+            'tags' => ['sometimes', 'array'],
+            'tags.*' => ['string', 'distinct'],
         ]);
 
         $args['kind'] ??= ItemTransaction::KIND_EXPENSE;
@@ -83,6 +87,7 @@ class TransactionsCreate extends WritesItems
             'ulid' => $cost->ulid,
             'kind' => $cost->kind,
             'item' => $item->ulid,
+            'tags' => ItemTransactionResource::tagList($cost->load('tags')->tags),
         ]);
     }
 }

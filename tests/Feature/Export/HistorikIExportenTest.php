@@ -2,6 +2,7 @@
 
 use App\Actions\Access\ResolveItemScope;
 use App\Actions\Transaction\SyncTransactionAttachments;
+use App\Actions\Transaction\SyncTransactionTags;
 use App\Jobs\BuildContainerExport;
 use App\Models\Account;
 use App\Models\Attachment;
@@ -10,6 +11,7 @@ use App\Models\Export;
 use App\Models\Item;
 use App\Models\ItemTransaction;
 use App\Models\ItemVersion;
+use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Export\ContainerExportBuilder;
@@ -144,7 +146,7 @@ it('transactions bär utgift och intäkt, men inte mjukraderade rader eller kont
         ->and($rader[1]['kind'])->toBe('income')
         ->and(array_keys($rader[0]))->toBe([
             'ulid', 'incurred_on', 'kind', 'amount', 'quantity', 'currency',
-            'description', 'counterparty', 'attachment_ulids', 'created_at', 'updated_at',
+            'description', 'counterparty', 'attachment_ulids', 'tag_ulids', 'created_at', 'updated_at',
         ]);
 });
 
@@ -322,3 +324,25 @@ it('texterna lovar inte längre history', function () {
         ->and(strtolower($artikel))->not->toContain('history')
         ->and($artikel)->toContain('- Costs and income');
 });
+
+it('transaktionen bär tag_ulids som pekar på taggar i exportens tags, också för ett begränsat omfång', function (bool $begränsat) {
+    [$container, $account, $user] = exporthistKontext();
+    $item = exporthistItem($container, $account, $user);
+
+    // Taggarna sitter bara på transaktionen, inte på något item.
+    $ett = Tag::factory()->for($container, 'container')->create(['name' => 'Ett']);
+    $två = Tag::factory()->for($container, 'container')->create(['name' => 'Två']);
+    $borta = Tag::factory()->for($container, 'container')->create(['name' => 'Borta']);
+
+    $rad = ItemTransaction::factory()->create(['item_id' => $item->id, 'container_id' => $container->id]);
+    app(SyncTransactionTags::class)->handle($rad, [$två->ulid, $ett->ulid, $borta->ulid]);
+    $borta->delete();
+
+    [$payload] = exporthistKör($container, $user, $begränsat ? ItemScope::restricted([$item->id => 'read']) : null);
+
+    $förväntade = collect([$ett->ulid, $två->ulid])->sort()->values()->all();
+
+    expect($payload['items'][0]['transactions'][0]['tag_ulids'])->toBe($förväntade)
+        ->and(collect($payload['tags'])->pluck('ulid')->sort()->values()->all())->toBe($förväntade)
+        ->and($payload['format_version'])->toBe(1);
+})->with([false, true]);

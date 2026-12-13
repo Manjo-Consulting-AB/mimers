@@ -1361,6 +1361,9 @@
             },
             "quantity": {
                 "type": "string"
+            },
+            "tags": {
+                "type": "array"
             }
         },
         "required": [
@@ -1448,6 +1451,9 @@
                     "string",
                     "null"
                 ]
+            },
+            "tags": {
+                "type": "array"
             },
             "transaction": {
                 "type": "string"
