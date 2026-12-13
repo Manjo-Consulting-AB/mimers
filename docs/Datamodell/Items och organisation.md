@@ -292,7 +292,7 @@ Rapporten är **Pro**, registreringen är fri. Kontrollen sitter server-side, se
 Rapporten läser `cost_entry` och grupperar på det itemen redan är klassade med:
 
 - per kategori, **inklusive underkategorier** — "vad har motorn kostat"
-- per tagg, flera kombinerade med OCH — "vad har servicar kostat"
+- per tagg, flera kombinerade med OCH — "vad har servicar kostat". En transaktion bär en tagg när transaktionen själv eller dess item bär den, se [[ADR-0124 Taggar på transaktioner]] § 4
 - per item — "vad har impellern kostat"
 - per leverantör
 - per tidsperiod, på `incurred_on`
@@ -317,6 +317,23 @@ Index: `UNIQUE (item_transaction_id, attachment_id)`, `(attachment_id)`.
 **Hård radering.** En borttagen koppling raderas permanent och hamnar inte i papperskorgen. `MoveAttachment` raderar bilagans kopplingar i samma databastransaktion som flytten, också flytten till inboxen. `CopyAttachment` ger kopian inga kopplingar. Gallring raderar kopplingarna genom `ON DELETE CASCADE`. Se [[ADR-0109 Bilagor på transaktioner]] § Riktning 6 och 7.
 
 **Räknas inte mot kvoten.** Raderna har ingen text och räknas inte, på samma sätt som `item_tag` och `item_link`. Skrivbegränsningen skyddar dem, med ett tak på 20 bilagor per transaktion. Se [[ADR-0109 Bilagor på transaktioner]] § Riktning 9.
+
+## item_transaction_tag
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | | |
+| item_transaction_id | FK → item_transaction, `ON DELETE CASCADE` | |
+| tag_id | FK → tag, `ON DELETE CASCADE` | |
+| created_at | | |
+
+Index: `UNIQUE (item_transaction_id, tag_id)`, `(tag_id, item_transaction_id)`.
+
+**Containerns taggar.** En transaktion kan bara bära levande taggar i samma container, och servern prövar det vid varje skrivning. Mängden ersätter, som för `item_tag`. Se [[ADR-0124 Taggar på transaktioner]] § 2 och § 3.
+
+**Ägarbyte och gallring.** Gallring raderar kopplingarna genom `ON DELETE CASCADE`. Flyttas items till en ny container vid ett ägarbyte raderas kopplingarna på deras transaktioner. Se [[ADR-0124 Taggar på transaktioner]] § 6.
+
+**Räknas inte mot kvoten**, på samma sätt som `item_tag`. Se [[ADR-0124 Taggar på transaktioner]] § 7.
 
 ## container_allowed_currency
 
