@@ -16,6 +16,7 @@ use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\Invitation;
 use App\Models\Item;
+use App\Models\ItemField;
 use App\Models\LegalHold;
 use App\Models\OwnershipTransfer;
 use App\Models\Plan;
@@ -29,6 +30,7 @@ use App\Support\Usage\MetadataLedger;
 use App\Support\Usage\MetadataSize;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -444,6 +446,11 @@ class AcceptOwnershipTransfer
 
         Tag::onlyTrashed()->where('container_id', $container->id)->get()
             ->each(fn (Tag $tag) => $purge->tag($tag));
+
+        // Fältet tar sina värden och serier med sig, också de på ett behållet
+        // item: de kopplades inte om (ADR-0125 § 2).
+        ItemField::onlyTrashed()->where('container_id', $container->id)->get()
+            ->each(fn (ItemField $field) => $purge->field($field));
     }
 
     /**
@@ -573,8 +580,8 @@ class AcceptOwnershipTransfer
 
         // Beslut 11, ersatt av [[ADR-0125 Det säljaren behåller vid
         // ägarbyte]]: den nya containern får en kopia av originalets levande
-        // kategoriträd och taggar, och de behållna itemen och deras
-        // transaktioner kopplas om till kopiorna. Kopieringen sker före bytena
+        // kategoriträd, taggar och containerfält, och de behållna itemen, deras
+        // transaktioner och deras fältdata kopplas om till kopiorna. Kopieringen sker före bytena
         // räknas, och originalets rader rörs inte. Det som ligger i
         // papperskorgen kopieras inte: ett item i en sådan kategori får NULL,
         // och en koppling till en sådan tagg tas bort.
@@ -614,6 +621,8 @@ class AcceptOwnershipTransfer
             $kopior['tags'],
         );
 
+        $this->kopplaOmFalt($ids, $behallnaContainer, $kopior['fields']);
+
         // Beslut 12: beroenden och `item_link`-rader som efter flytten skulle
         // spänna över två containers tas bort — nu när itemen har sin
         // slutgiltiga container.
@@ -625,6 +634,40 @@ class AcceptOwnershipTransfer
         (new AdjustUsage)->handle($fromAccount->id, containersDelta: +1);
 
         return $behallnaContainer;
+    }
+
+    /**
+     * Fältdatan följer de behållna itemen (ADR-0125 § 2). Itemens egna fält
+     * flyttas med dem, också de i papperskorgen. Värden och serier i ett
+     * containerfält pekas om till kopian; de i ett fält utan kopia — itemets
+     * egna, eller ett containerfält i papperskorgen — rörs inte. Tre UPDATE,
+     * oavsett antalet fält och värden.
+     *
+     * @param  Collection<int, mixed>  $itemIds
+     * @param  array<int, int>  $fieldMap  Gammalt fält-id → nytt.
+     */
+    private function kopplaOmFalt(Collection $itemIds, Container $behallnaContainer, array $fieldMap): void
+    {
+        DB::table('item_field')
+            ->whereIn('item_id', $itemIds)
+            ->update([
+                'container_id' => $behallnaContainer->id,
+                'updated_at' => now(),
+            ]);
+
+        if ($fieldMap === []) {
+            return;
+        }
+
+        foreach (['item_field_value', 'item_field_point'] as $table) {
+            DB::table($table)
+                ->whereIn('item_id', $itemIds)
+                ->whereIn('item_field_id', array_keys($fieldMap))
+                ->update([
+                    'item_field_id' => $this->omkopplad('item_field_id', $fieldMap),
+                    'updated_at' => now(),
+                ]);
+        }
     }
 
     /**
