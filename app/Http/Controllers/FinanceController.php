@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Tag\ListTags;
 use App\Actions\Transaction\ListAccessibleTransactions;
 use App\Actions\Transaction\ResolveFinanceScopes;
 use App\Http\Requests\Transaction\FinanceFilterRequest;
+use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Transaction\CostReport;
@@ -46,6 +48,7 @@ class FinanceController extends Controller
         ResolveFinanceScopes $resolveScopes,
         CostReport $report,
         ListAccessibleTransactions $listTransactions,
+        ListTags $listTags,
     ): Response {
         $user = $request->user();
 
@@ -65,6 +68,10 @@ class FinanceController extends Controller
 
         $filtered = $reportData !== null && $this->isFiltered($filter);
 
+        // Taggar hör till en container: väljaren finns bara när exakt en
+        // rapporterbar container är vald (ADR-0124 § 4).
+        $selected = $report->selectedContainer($scopes['reportable'], $filter);
+
         return Inertia::render('Finances/Index', [
             'totals' => $finances['totals'],
             'yearTotals' => $report->yearForContainers($scopes['all'], $year)['totals'],
@@ -76,6 +83,10 @@ class FinanceController extends Controller
                 ? $listTransactions->handle($user, $scopes['reportable'], $this->rowFilter($reportData['filter']))
                 : $listTransactions->handle($user, $scopes['all']))->withQueryString(),
             'report' => $reportData,
+            'tagOptions' => $selected === null ? [] : $listTags->handle($user, $selected)
+                ->map(static fn (Tag $tag): array => ['ulid' => $tag->ulid, 'name' => $tag->name, 'color' => $tag->color])
+                ->values()
+                ->all(),
         ]);
     }
 
@@ -143,6 +154,12 @@ class FinanceController extends Controller
             $params['container'] = $containers;
         }
 
+        $tags = array_values((array) ($filter['tags'] ?? []));
+
+        if ($tags !== []) {
+            $params['tags'] = $tags;
+        }
+
         // Som på fliken: grafen följer riktningen, nedbrytningen och
         // jämförelsen räknar bara utgifter.
         $period = $report->buildForContainers($scopes, $params + ['kind' => $kind, 'group_by' => 'period', 'period' => 'month']);
@@ -159,6 +176,7 @@ class FinanceController extends Controller
                 'counterparty' => $counterparty,
                 'kind' => $kind,
                 'container' => $containers,
+                'tags' => $tags,
             ],
             'period' => $period,
             'breakdown' => $breakdown,

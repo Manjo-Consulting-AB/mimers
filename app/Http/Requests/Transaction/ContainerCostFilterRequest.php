@@ -10,8 +10,8 @@ use Illuminate\Validation\Rule;
  * Validerar kostnadsflikens filterfält, issue 176 · [[ADR-0050
  * Desktopdesignen]] § 9. Filtren står i querysträngen på
  * `GET /containers/{container}/costs` (Beslut 1): `from`, `to`, `item`,
- * `category` och `supplier` — samma fem som rapporten tar, och därför samma
- * fem regler.
+ * `category`, `supplier` och `tags[]` — samma som rapporten tar, och därför
+ * samma regler.
  *
  * **Reglerna är lånade och inte kopierade.** De bor i
  * CostReportRequest::filterRules(), som är deras ursprung, och den här
@@ -19,8 +19,8 @@ use Illuminate\Validation\Rule;
  * glider isär — den ena hade förr eller senare glömt `after_or_equal`, eller
  * släppt in en ULID ur en annan container — och en kostnadsflik som
  * filtrerade på ett item rapporten vägrade vore två svar på frågan *vilka
- * rader finns*. `group_by`, `period` och `tags[]` finns BARA i rapporten: de
- * är grupperingar och etiketter, och fliken har en fast form för dem.
+ * rader finns*. `group_by` och `period` finns BARA i rapporten: de är
+ * grupperingar, och fliken har en fast form för dem.
  *
  * **Ingen plangrind här.** Den här requesten vet ingenting om Pro, och
  * CostReportRequest gör det inte heller: behörigheten prövas av
@@ -56,6 +56,7 @@ class ContainerCostFilterRequest extends FormRequest
         return CostReportRequest::filterRules(
             $container,
             $this->filled('from') && $this->filled('to'),
+            $this->input('tags'),
         ) + [
             // Riktningen och motparten (ADR-0102 § Riktning 5, issue 1782);
             // `supplier` står kvar för gamla länkar.
