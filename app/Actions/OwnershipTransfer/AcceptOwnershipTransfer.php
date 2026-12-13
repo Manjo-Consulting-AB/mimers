@@ -583,6 +583,17 @@ class AcceptOwnershipTransfer
                 'updated_at' => now(),
             ]);
 
+        // `item_transaction.container_id` är denormaliserad från itemet och
+        // följer med (issue 2371). DB::table, så att också mjukraderade
+        // transaktioner flyttar. Före bytena räknas: rapporterna och kvotens
+        // betalarflytt väljer rader på den här kolumnen.
+        DB::table('item_transaction')
+            ->whereIn('item_id', $ids)
+            ->update([
+                'container_id' => $behallnaContainer->id,
+                'updated_at' => now(),
+            ]);
+
         DB::table('item_tag')->whereIn('item_id', $ids)->delete();
 
         // Taggarna på itemens transaktioner hör till den gamla containern av
