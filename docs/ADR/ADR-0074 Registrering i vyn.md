@@ -1,6 +1,6 @@
 # ADR-0074 Registrering i vyn
 
-**Status:** Antagen 2026-11-12 · Ändrar M27 · issue 246 § Beslut 2 för containerns *To do*-flik · Bygger på [[ADR-0054 Inboxen]] § 5 och § 8 · Tillägg 2026-12-10: platsvalet på Tasks · [[ADR-index]]
+**Status:** Antagen 2026-11-12 · Ändrar M27 · issue 246 § Beslut 2 för containerns *To do*-flik · Bygger på [[ADR-0054 Inboxen]] § 5 och § 8 · Tillägg 2026-12-10: platsvalet på Tasks · Tillägg 2026-12-13: uppladdningskön · [[ADR-index]]
 
 Tonys beslut 2026-11-12, efter en genomgång av hur ny information registreras i containerns flikar *Items*, *Documents* och *To do*.
 
@@ -119,3 +119,19 @@ Tony 2026-12-10, [[M145 Platsvalet på Tasks]]. Två brister i platsvalet från 
 8. **Bekräftelsen står kvar som den är.** § 5 säger redan att uppgiften ligger i inboxen och länkar dit, och en uppgift på ett item syns markerad i listan eller får raden om att filtret döljer den.
 
 Rad: *Byggs som issue 681 och 682 i [[M145 Platsvalet på Tasks]].*
+
+## Tillägg 2026-12-13: uppladdningskön
+
+Tony har sett, 2026-12-13, att det är otydligt när en fil är uppladdad på *Documents*. Raden står kvar i kön med ett grått *Done* samtidigt som filen syns i listan under, så samma fil står två gånger, och meningen *Files uploaded: 3 of 3.* står under kön som en tredje bekräftelse. Kön är därtill ojämn: ett långt filnamn bryter raden på två rader medan de korta står på en. Listan markerar redan den nya raden i 2 sekunder (`bg-accent-soft`), men markeringen drunknar bredvid kön.
+
+**Tonys beslut (2026-12-13):** en fil som är uppladdad står på ett ställe, i listan.
+
+**Utformat av Claude:**
+
+- **En lyckad fil lämnar kön.** I samma stund som servern svarat och listan fått raden försvinner filen ur kön, och listans markering är bekräftelsen. Kön visar bara filer som väntar, laddas upp eller misslyckades. Det ändrar issue 60 Beslut 4 bara för de lyckade raderna: de misslyckade står kvar med sitt fel tills användaren stänger dem, som förut.
+- **Listan är fortfarande serverns.** Kön lägger aldrig in en rad i listan (issue 60 Beslut 6). Den slutar bara visa sin egen rad när listan har filen.
+- **Raden under släppytan säger hur långt kön kommit.** Medan kön arbetar står *Uploading 2 of 3…*. När den är klar står *Files uploaded: 3 of 3.* som i dag, och den står kvar tills nästa fil släpps eller väljs. Raden annonseras som status för skärmläsare. Ingen timer: meningen försvinner inte av sig själv (issue 60 förbjuder en timer i kön).
+- **Köns rader har en höjd.** Filnamnet kortas med ellips på en rad och hela namnet står i `title`. Storleken, procenten och knappen står på samma rad som namnet.
+- **Gäller alla tre ställen** som använder kön: itemets *Documents*-flik, containerns *Documents*-flik och transaktionens dialog. I dialogen syns den uppladdade filen bland transaktionens valda dokument, som i dag.
+
+Rad: *Byggs som issue 726 (#2388) i [[M159 Uppladdningskön visar bara det som pågår]].*
