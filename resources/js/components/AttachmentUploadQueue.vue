@@ -36,6 +36,10 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * transaktioner]] § Riktning 4); en lyssnare som bara vill ha namnet påverkas
  * inte av det andra argumentet.
  *
+ * Sedan issue 726 ([[ADR-0074 Registrering i vyn]] § Tillägg 2026-12-13) lämnar
+ * en lyckad fil den ritade kön: listan har den redan. Posten står kvar i `queue`
+ * så att räknaren kan räkna den, och raden efter kön säger hur långt kön kommit.
+ *
  * Ingen svensk sträng i den här filen: varje ord kommer ur `lang/` genom `t()`.
  */
 const props = defineProps({
@@ -124,19 +128,42 @@ const running = ref(false);
 
 let nextId = 0;
 
+/*
+ * Det som ritas: väntande, pågående och misslyckade. En lyckad fil står i
+ * förälderns lista och ska inte stå här också (issue 726).
+ */
+const visible = computed(() => queue.value.filter((entry) => entry.status !== 'done'));
+
 const uploaded = computed(() => queue.value.filter((entry) => entry.status === 'done').length);
+
+/* Den pågående filens plats i kön: de avgjorda (lyckade och misslyckade) och den själv. */
+const current = computed(() => queue.value.filter((entry) => entry.status !== 'waiting').length);
 
 const hasWaiting = computed(() => queue.value.some((entry) => entry.status === 'waiting'));
 
 /*
- * Sammanfattningen står efter kön (Beslut 4): ingen fil väntar, ingen är i
- * luften och inget anrop har nekats. `uploaded` av `queue.length` — de
+ * Kön är klar (Beslut 4): ingen fil väntar, ingen är i luften och inget anrop
+ * har nekats. Då säger raden efter kön `uploaded` av `queue.length` — de
  * misslyckade raderna ligger kvar med sitt fel tills användaren stänger dem.
  */
 const finished = computed(() => queue.value.length > 0
     && !running.value
     && blocked.value === null
     && !queue.value.some((entry) => entry.status === 'waiting' || entry.status === 'uploading'));
+
+/*
+ * Raden efter kön (issue 726): platsen medan kön arbetar, summan när den är
+ * klar, annars ingenting. Ingen timer — meningen står till nästa släpp.
+ */
+const statusLine = computed(() => {
+    if (running.value && blocked.value === null) {
+        return t('item.attachment.progress', { current: current.value, total: queue.value.length });
+    }
+
+    return finished.value
+        ? t('item.attachment.summary', { uploaded: uploaded.value, total: queue.value.length })
+        : null;
+});
 
 /* Adressen byggs ur props, så att samma kö kan ladda upp till olika items. */
 function itemUrl() {
@@ -154,9 +181,20 @@ function enqueue(files) {
         return;
     }
 
+    const added = Array.from(files);
+
+    /*
+     * Ett nytt släpp efter en klar kö: de lyckade posterna har räknats färdigt
+     * och tas bort, så att räknaren börjar om (issue 726). Misslyckade står
+     * kvar. Prövas före `blocked` nollställs — en stoppad kö är inte klar.
+     */
+    if (added.length > 0 && finished.value) {
+        queue.value = queue.value.filter((entry) => entry.status !== 'done');
+    }
+
     blocked.value = null;
 
-    for (const file of Array.from(files)) {
+    for (const file of added) {
         const entry = {
             id: nextId++,
             file,
@@ -494,26 +532,27 @@ defineExpose({ focus });
         </label>
 
         <!--
-            Kön: en rad per vald fil (Beslut 1 och 2). Framdriften är
-            `onProgress`-siffran och ingenting annat, och en rad som
-            väntar visas som väntande.
+            Kön: en rad per fil som inte är uppladdad (Beslut 1 och 2, issue
+            726). Framdriften är `onProgress`-siffran och ingenting annat, och
+            en rad som väntar visas som väntande.
         -->
-        <ul v-if="queue.length > 0" class="flex flex-col gap-2">
+        <ul v-if="visible.length > 0" class="flex flex-col gap-2">
             <li
-                v-for="entry in queue"
+                v-for="entry in visible"
                 :key="entry.id"
                 class="flex flex-col gap-1 rounded border border-border bg-surface px-4 py-2"
             >
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="font-medium text-ink">{{ entry.name }}</span>
-                    <span class="text-sm text-ink-muted">{{ formatByteSize(entry.size) }}</span>
-                    <span class="text-sm text-ink-muted">{{ t(`item.attachment.status.${entry.status}`) }}</span>
-                    <span v-if="entry.status === 'uploading'" class="text-sm text-ink-muted">{{ entry.percentage }} %</span>
+                <!-- En höjd per rad (issue 726): bara namnet får kortas. -->
+                <div class="flex flex-nowrap items-center gap-3">
+                    <span class="min-w-0 truncate font-medium text-ink" :title="entry.name">{{ entry.name }}</span>
+                    <span class="shrink-0 text-sm text-ink-muted">{{ formatByteSize(entry.size) }}</span>
+                    <span class="shrink-0 text-sm text-ink-muted">{{ t(`item.attachment.status.${entry.status}`) }}</span>
+                    <span v-if="entry.status === 'uploading'" class="shrink-0 text-sm text-ink-muted">{{ entry.percentage }} %</span>
 
                     <button
                         v-if="entry.status === 'failed'"
                         type="button"
-                        class="inline-flex min-h-11 items-center text-sm text-danger hover:underline"
+                        class="inline-flex min-h-11 shrink-0 items-center text-sm text-danger hover:underline"
                         @click="dismiss(entry)"
                     >
                         {{ t('item.attachment.dismiss') }}
@@ -545,6 +584,11 @@ defineExpose({ focus });
             </li>
         </ul>
 
+        <!-- Raden efter kön (issue 726): var kön är, och till sist hur
+             många filer som kom fram. Meningarna står i `lang/` och är
+             formulerade så att de är rätt för både en och fyra filer. -->
+        <p v-if="statusLine" role="status" class="text-sm text-ink-muted">{{ statusLine }}</p>
+
         <!--
             Filerna väntar på ett item (issue 2000 · [[ADR-0074 Registrering
             i vyn]] § Tillägg 2026-12-01): ytan tog emot dem, och raden säger
@@ -560,15 +604,6 @@ defineExpose({ focus });
 
         <!-- Inget item valt: väljaren och släppytan är avstängda. -->
         <p v-if="disabled" class="text-sm text-ink-muted">{{ t('item.attachment.choose_item_first') }}</p>
-
-        <!-- Sammanfattningen efter kön (Beslut 4): antalet som kom
-             fram, och de misslyckade raderna ligger kvar ovanför.
-             Talen är två och orden är nycklar — meningen står i
-             `lang/` och är formulerad så att den är rätt för både en
-             och fyra filer. -->
-        <p v-if="finished" class="text-sm text-ink-muted">
-            {{ t('item.attachment.summary', { uploaded, total: queue.length }) }}
-        </p>
 
         <!-- Köns egen mening när hela anropet nekades — kontot eller
              takgränsen (Beslut 4 och 7). -->
