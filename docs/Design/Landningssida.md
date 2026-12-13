@@ -89,6 +89,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 **Skärmbild behövs:** En riktig vy som visar uppgifter, scheman, förfallodatum och påminnelser. Visa bara beteenden som finns i produkten.
 
+*Ändrat 2026-12-13: bilden är en riktig skärmbild av uppgiftslistan med demonstrationsdata, som panorerar i sin ram när man scrollar. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-13.*
+
 ### 04 – Product overview
 
 **H2:** Everything connected.

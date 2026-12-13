@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -186,3 +186,17 @@ De andra fem flikarna svarar på frågan vad man äger. *Something else* är til
 7. **Sidan ligger inte bakom flaggan (utformat av Claude).** `/use-cases` är en informationssida som `/about` och nås utan `pricing.landing_enabled`. Så länge startsidan är avstängd länkar inget dit.
 
 Rad: *Byggs som issue 704–706 (#2339–#2341) i [[M152 Förslagen i Something else]].*
+
+## Tillägg 2026-12-13 — Reminders and time får en riktig skärmbild som panorerar
+
+Tonys beslut 2026-12-13, [[M154 Skärmbilden i Reminders and time]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen.
+
+Avsnitt 03 har ritat en neutral platshållare sedan startsidan byggdes. [[Landningssida]] § 03 ber om en riktig vy med uppgifter, förfallodatum och påminnelser, med demonstrationsdata.
+
+1. **Bilden är en riktig skärmbild av uppgiftslistan (Tony 2026-12-13).** Den visar fliken *Active* med grupperna *Overdue*, *Today*, *This week*, *Upcoming* och *No date*. Datan är påhittad och kommer från demonstrationscontainern *Home*: hus, bil, försäkring, pass, vitvaror och en liten båt. Inga verkliga personuppgifter finns med ([[Landningssida]] § 6). Sidomenyn, sidhuvudet och högerkolumnen är bortskurna.
+2. **Filen (utformat av Claude).** `public/images/landing/reminders.webp`, 1320×2324 i WebP. Den är tagen i dubbel upplösning med frusen klocka, så att grupperna har innehåll och bilden går att ta om likadant. Den ersätter platshållaren `reminders.svg`.
+3. **Bilden panorerar i sin ram (Tony 2026-12-13, utformningen av Claude).** Ramen behåller avsnittets format 16:10 och bilden fyller ramens bredd. När avsnittet passerar genom fönstret glider bilden uppåt inuti ramen, från *Overdue* överst till *No date* nederst, i takt med scrollen. Ingen annan del av sidan rör sig, och inget bibliotek behövs.
+4. **Ingen rörelse när den inte hjälper (utformat av Claude).** Med `prefers-reduced-motion: reduce` och under brytpunkten `md` står bilden still och visar sin överkant. Där är bilden för smal för att texten ska gå att läsa i rörelse.
+5. **Alt-texten står kvar (utformat av Claude).** *Upcoming tasks and reminders* beskriver också den nya bilden, och `DashboardTest` håller den skild från växeln *Show upcoming tasks*.
+
+Rad: *Byggs som issue 711 (#2360) i [[M154 Skärmbilden i Reminders and time]].*
