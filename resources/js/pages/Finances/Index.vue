@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import AppHero from '../../components/AppHero.vue';
@@ -51,6 +51,8 @@ const props = defineProps({
     rows: { type: Object, required: true },
     /* `{filter, period, breakdown, comparison, excluded}`, eller null utan rapport. */
     report: { type: Object, default: null },
+    /* Taggarna `[{ulid, name, color}]`; tom utom när exakt en container är vald. */
+    tagOptions: { type: Array, required: true },
 });
 
 const { t } = useTranslations();
@@ -58,7 +60,22 @@ const { formatAmount } = useFormat();
 
 const filterOptions = computed(() => ({
     containers: props.byContainer.map((group) => group.key),
+    tags: props.tagOptions,
 }));
+
+/* Klicket på en tagg i en rad lägger den i filtret (ADR-0124 § 9). */
+const filterBar = ref(null);
+
+/*
+ * Bara väljarens egna taggar går att klicka på, och aldrig med fler än en
+ * container vald. `tagOptions` räcker inte ensam: servern snävar ett urval till
+ * de rapporterbara, och den ofiltrerade listan har rader från andra containrar.
+ */
+const clickableTags = computed(() => (
+    props.report !== null && (props.report.filter.container ?? []).length <= 1
+        ? props.tagOptions.map((tag) => tag.ulid)
+        : []
+));
 
 const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
 
@@ -153,7 +170,7 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
     </div>
 
     <template v-else>
-        <TransactionFilterBar :filter="report.filter" :options="filterOptions" />
+        <TransactionFilterBar :filter="report.filter" :options="filterOptions" ref="filterBar" />
 
         <div v-if="report.comparison.length > 0" class="mt-4">
             <p class="text-meta text-ink-subtle">{{ t('container.costs.comparison') }}</p>
@@ -198,7 +215,13 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
             {{ t('finances.empty') }}
         </p>
 
-        <TransactionTable v-else :rows="rows.data" show-container />
+        <TransactionTable
+            v-else
+            :rows="rows.data"
+            show-container
+            :tags-clickable="clickableTags"
+            @tag="filterBar?.addTag($event)"
+        />
 
         <nav
             v-if="rows.last_page > 1"

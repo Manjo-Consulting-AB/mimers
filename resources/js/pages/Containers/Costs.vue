@@ -324,6 +324,24 @@ const planUrl = computed(() => `/settings/plan?account=${props.container.account
  */
 const FILTER_KEYS = ['from', 'to', 'item', 'category', 'counterparty', 'kind'];
 
+/*
+ * Klicket på en tagg i en rad (ADR-0124 § 9). Utan rapporten i planen finns
+ * inget filter: klicket visar uppgraderingsytan och adressen står kvar.
+ */
+const filterBar = ref(null);
+const upgradeBox = ref(null);
+
+function selectTag(ulid) {
+    if (! props.canReport) {
+        upgradeBox.value?.scrollIntoView({ block: 'center' });
+        upgradeBox.value?.focus({ preventScroll: true });
+
+        return;
+    }
+
+    filterBar.value?.addTag(ulid);
+}
+
 const pageUrl = (page) => {
     const params = new URLSearchParams({ page: String(page) });
     const filter = props.report?.filter;
@@ -333,6 +351,10 @@ const pageUrl = (page) => {
         if (filter?.[key] && ! (key === 'kind' && filter[key] === 'all')) {
             params.set(key, filter[key]);
         }
+    }
+
+    for (const tag of filter?.tags ?? []) {
+        params.append('tags[]', tag);
     }
 
     return `${base.value}?${params.toString()}`;
@@ -416,7 +438,9 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
     -->
     <div
         v-if="! canReport"
-        class="mt-6 rounded-card border border-border bg-surface-sunken p-4 text-body text-ink"
+        ref="upgradeBox"
+        tabindex="-1"
+        class="mt-6 rounded-card border border-border bg-surface-sunken p-4 text-body text-ink outline-none focus:ring-2 focus:ring-focus"
     >
         <p>{{ t('container.costs.upgrade') }}</p>
 
@@ -439,6 +463,7 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
     -->
     <template v-if="canReport && report">
         <TransactionFilterBar
+            ref="filterBar"
             :container-ulid="container.ulid"
             :filter="report.filter"
             :options="filterOptions"
@@ -576,7 +601,14 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
             {{ emptyText }}
         </p>
 
-        <TransactionTable v-else :rows="rows.data" :container-ulid="container.ulid" :highlight="highlight" />
+        <TransactionTable
+            v-else
+            :rows="rows.data"
+            :container-ulid="container.ulid"
+            :highlight="highlight"
+            tags-clickable
+            @tag="selectTag"
+        />
 
         <!--
             Sidnumreringen. Länkarna ritas bara när det finns en sida att

@@ -201,6 +201,6 @@ it('ritar containerns flik oförändrad och bryter långa namn på 375 px', func
     expect(str_contains($flik, 'show-container'))->toBeFalse();
 
     // Sidan använder tabellen med kolumnen men inget overflow-x (GenomgangTest).
-    expect($sida)->toContain('<TransactionTable v-else :rows="rows.data" show-container />');
+    expect($sida)->toMatch('/<TransactionTable\s+v-else\s+:rows="rows\.data"\s+show-container\s/');
     expect(str_contains($sida, 'overflow-x'))->toBeFalse();
 });
