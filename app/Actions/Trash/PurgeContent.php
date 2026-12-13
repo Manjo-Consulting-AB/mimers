@@ -273,7 +273,8 @@ class PurgeContent
 
     /**
      * Gallrar en tagg (Beslut 6). `item_tag`-pivotraderna tas hårt, sedan
-     * forceDelete på taggen. Ingen annan tabell pekar på `tag`.
+     * forceDelete på taggen. Kopplingarna i `item_transaction_tag`
+     * försvinner genom ON DELETE CASCADE (ADR-0124 § 6).
      */
     public function tag(Tag $tag): void
     {

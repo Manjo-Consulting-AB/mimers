@@ -108,10 +108,11 @@ class CostEntryController extends Controller
         // `/costs` får ingen bilagekoppling (issue 570 · ADR-0109 § Riktning
         // 10): requesten delas med `/transactions`, men `attachment_ids` tas
         // bort innan actionen, så här varken skapas eller tas kopplingar bort.
-        // `/costs` är under avveckling och får inte det nya fältet.
+        // `/costs` är under avveckling och får inte det nya fältet. Samma sak
+        // gäller `tags` (ADR-0124 § 8).
         $data = Arr::except(
             [...$request->validated(), 'kind' => ItemTransaction::KIND_EXPENSE],
-            'attachment_ids',
+            ['attachment_ids', 'tags'],
         );
 
         $cost = $createItemTransaction->handle($container, $item, $data, $request->user());
@@ -149,10 +150,10 @@ class CostEntryController extends Controller
 
         // `attachment_ids` tas bort innan actionen — samma skäl som i
         // store(): `/costs` får inga bilagekopplingar (issue 570 ·
-        // ADR-0109 § Riktning 10). `kind` tas bort för att `/costs` bara ser
+        // ADR-0109 § Riktning 10), och `tags` likaså (ADR-0124 § 8). `kind` tas bort för att `/costs` bara ser
         // utgifter och aldrig byter riktning.
         return new ItemTransactionResource(
-            $updateItemTransaction->handle($item, $cost, Arr::except($request->validated(), ['kind', 'attachment_ids']), $request->user())
+            $updateItemTransaction->handle($item, $cost, Arr::except($request->validated(), ['kind', 'attachment_ids', 'tags']), $request->user())
         );
     }
 

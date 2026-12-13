@@ -111,6 +111,10 @@ class UpdateItemTransactionRequest extends FormRequest
             // prövas i App\Actions\Transaction\SyncTransactionAttachments.
             'attachment_ids' => ['sometimes', 'array', 'max:20'],
             'attachment_ids.*' => ['string', 'distinct'],
+            // Containerns taggar (ADR-0124 § 2). Regeln om samma container
+            // prövas i App\Actions\Transaction\SyncTransactionTags.
+            'tags' => ['sometimes', 'array'],
+            'tags.*' => ['string', 'distinct'],
         ];
     }
 }

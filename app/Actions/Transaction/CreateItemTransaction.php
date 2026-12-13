@@ -51,6 +51,7 @@ class CreateItemTransaction
     public function __construct(
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly SyncTransactionAttachments $syncTransactionAttachments,
+        private readonly SyncTransactionTags $syncTransactionTags,
     ) {}
 
     /**
@@ -110,6 +111,14 @@ class CreateItemTransaction
             unset($data['attachment_ids']);
         }
 
+        // `tags` följer samma mönster (ADR-0124 § 3).
+        $tagUlids = null;
+
+        if (array_key_exists('tags', $data)) {
+            $tagUlids = (array) $data['tags'];
+            unset($data['tags']);
+        }
+
         $cost = new ItemTransaction($data);
         $cost->amount = $amount;
         $cost->item_id = $item->id;
@@ -119,7 +128,7 @@ class CreateItemTransaction
         // Betalaren är samma konto som författaren (ADR-0081 § 3).
         $cost->billed_account_id = $cost->created_by_account_id;
 
-        DB::transaction(function () use ($cost, $item, $actor, $attachmentUlids): void {
+        DB::transaction(function () use ($cost, $item, $actor, $attachmentUlids, $tagUlids): void {
             MetadataLedger::save($cost);
 
             // Kopplingarna skrivs i SAMMA databastransaktion som raden
@@ -128,6 +137,10 @@ class CreateItemTransaction
             // bilaga varken skapar transaktionen eller kopplingen.
             if ($attachmentUlids !== null) {
                 $this->syncTransactionAttachments->handle($cost, $attachmentUlids);
+            }
+
+            if ($tagUlids !== null) {
+                $this->syncTransactionTags->handle($cost, $tagUlids);
             }
 
             $this->recordAuditEvent->handle(

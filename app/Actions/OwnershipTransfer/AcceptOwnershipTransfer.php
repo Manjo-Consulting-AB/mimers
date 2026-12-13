@@ -585,6 +585,13 @@ class AcceptOwnershipTransfer
 
         DB::table('item_tag')->whereIn('item_id', $ids)->delete();
 
+        // Taggarna på itemens transaktioner hör till den gamla containern av
+        // samma skäl (ADR-0124 § 6). DB::table i underfrågan, så att också
+        // mjukraderade transaktioner tas med.
+        DB::table('item_transaction_tag')
+            ->whereIn('item_transaction_id', DB::table('item_transaction')->select('id')->whereIn('item_id', $ids))
+            ->delete();
+
         // Beslut 12: beroenden och `item_link`-rader som efter flytten skulle
         // spänna över två containers tas bort — nu när itemen har sin
         // slutgiltiga container.
