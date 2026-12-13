@@ -1,6 +1,6 @@
 # ADR-0124 Taggar på transaktioner
 
-**Status:** Antagen 2026-12-13 · Bygger på [[ADR-0004 Fria taggar och kategorier]], [[ADR-0102 Transaktioner på items]] och [[ADR-0109 Bilagor på transaktioner]] · Ändrar vad ett taggfilter träffar i kostnadsrapporten ([[Items och organisation]] § Kostnadsrapporter) · [[ADR-index]]
+**Status:** Antagen 2026-12-13 · Bygger på [[ADR-0004 Fria taggar och kategorier]], [[ADR-0102 Transaktioner på items]] och [[ADR-0109 Bilagor på transaktioner]] · Ändrar vad ett taggfilter träffar i kostnadsrapporten ([[Items och organisation]] § Kostnadsrapporter) · Ändrad av [[ADR-0125 Det säljaren behåller vid ägarbyte]] i § 6 · [[ADR-index]]
 
 Tonys beslut 2026-12-13. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen. Kodarbetet ligger i [[M155 Taggar på transaktioner]].
 
@@ -51,6 +51,8 @@ Att sätta taggar på en transaktion som skapas kräver `create` på itemet, sam
 | Taggen eller transaktionen gallras | Raderas av `ON DELETE CASCADE`, också vid gallring av ett item eller en container. |
 | Items stannar hos säljaren vid ett ägarbyte och flyttas till en ny container (`AcceptOwnershipTransfer`) | Kopplingarna på deras transaktioner raderas hårt, också på mjukraderade transaktioner, av samma skäl som `item_tag`: taggarna hör till den gamla containern. |
 | Transaktionen ändras på andra fält | Står kvar. |
+
+*Ändrat 2026-12-13: kopplingarna på de behållna itemens transaktioner raderas inte längre utan kopplas om till kopiorna av taggarna i säljarens nya container, se [[ADR-0125 Det säljaren behåller vid ägarbyte]].*
 
 ### 7. Kvoten (utformat av Claude)
 
