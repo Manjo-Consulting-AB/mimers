@@ -359,7 +359,6 @@ it('sammanfattar planerna utan köpknappar och länkar till prissidan', function
 it('har en platshållare för varje bild i listan', function () {
     $bilder = [
         'hero',
-        'reminders',
         'product',
         'sharing',
         'ownership',
@@ -383,6 +382,43 @@ it('har en platshållare för varje bild i listan', function () {
 
     expect($bildkomponent)->toContain(':alt=')
         ->toContain('/images/landing/');
+});
+
+/*
+ * Klart när: `Avsnittet *Reminders and time* ritar `reminders.webp` i en ram
+ * med formatet 16:10` och ``reminders.svg` är borttagen, och alt-texten är
+ * oförändrad` (M154 · issue #2360 · [[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-13).
+ */
+it('ritar Reminders and time med den panorerande skärmbilden', function () {
+    expect(file_exists(public_path('images/landing/reminders.webp')))->toBeTrue()
+        ->and(file_exists(public_path('images/landing/reminders.svg')))->toBeFalse()
+        ->and(trans('ui.landing.images.reminders', [], 'en'))->toBe('Upcoming tasks and reminders');
+
+    preg_match('#data-section="reminders".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('<PanningImage')
+        ->toContain('name="reminders"')
+        ->toContain('extension="webp"')
+        ->toContain(':width="1320"')
+        ->toContain(':height="2324"');
+});
+
+/*
+ * Klart när: `Med `prefers-reduced-motion: reduce` eller under 768 px står
+ * bilden still` och `Scroll-lyssnaren är passiv, gäller bara medan ramen syns
+ * och kopplas av när komponenten tas bort` (M154 · issue #2360).
+ */
+it('panorerar bara när rörelse är önskad och ramen syns', function () {
+    expect(landningsKod('components/landing/PanningImage.vue'))
+        ->toContain('prefers-reduced-motion')
+        ->toContain('min-width: 768px')
+        ->toContain('IntersectionObserver')
+        ->toContain('requestAnimationFrame')
+        ->toContain('passive: true')
+        ->toContain('onBeforeUnmount')
+        ->toContain("removeEventListener('scroll'")
+        ->toContain('aspect-[16/10]');
 });
 
 /*
