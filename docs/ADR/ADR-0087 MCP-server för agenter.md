@@ -285,6 +285,22 @@ Ett seriefält ([[ADR-0115 Seriefält]]) kan inte skrivas med ett enda värde i 
 - *Ett borttaget värde räknas inte mot raderingstaket* och ger ingen notis enligt § Riktning 8. Att skriva över ett värde förstör lika mycket, och båda finns i händelseloggen. Se [[ADR-0115 Seriefält]] § 10.
 - Verktygen läggs bara till, så § Riktning 15 kräver ingen avvecklingstid.
 
+## Tillägg 2026-12-13: uppladdningsadressen och formulärtyper
+
+En agent laddade upp en PDF på 5,8 MB till adressen från `attachments_upload_url` med `curl --data-binary`. curl sätter då `Content-Type: application/x-www-form-urlencoded`. Serverns WAF (Imunify360 på LiteSpeed, i inleeds WAF-panel och inte i Imunify360-vyn) läste hela PDF:en som formulärfält. Något i de binära byten bildade ett fält `z0`, och regel 77350313 i `006_i360_malware.conf`, som letar efter webbskalet China Choppers parameter, svarade 403. Avsändarens IP grålistades, och nästa försök fick LiteSpeeds botkontroll ("One moment, please…") i stället för ett svar från appen. Anropen nådde aldrig Laravel. Samma kropp med `application/pdf` gick igenom (verifierat 2026-12-13).
+
+**Tonys beslut (2026-12-13):** verktyget säger vilken `Content-Type` som ska skickas, och adressen avvisar formulärtyper.
+
+**Utformat av Claude:**
+
+- *Svaret* från `attachments_upload_url` får fältet `headers` med `{"Content-Type": "application/octet-stream"}`, och beskrivningen säger att kroppen ska skickas med en sådan header eller med filens egen typ, aldrig med en formulärtyp. Ett nytt fält i svaret är en ändring som bara lägger till (§ Riktning 15).
+- *Adressen avvisar* `application/x-www-form-urlencoded` och `multipart/form-data` med 415, innan signaturen spärras och kroppen läses. Allt annat tas emot, också en saknad header. En lista med tillåtna typer valdes bort: den skulle stoppa vanliga filer som `text/plain` och `text/csv` och agenter som anger fel typ, och det är bara formulärtyperna som får WAF:en att tolka kroppen.
+- *Filtypen som sparas påverkas inte.* `StoreAttachment` räknar MIME-typen ur filens innehåll och läser aldrig klientens header.
+- *Spärren skyddar inte mot WAF:en.* Ett anrop som WAF:en stoppar når aldrig appen. Det som förebygger blocket är beskrivningen och `headers`; spärren gör felet förutsägbart för de anrop med formulärtyp som WAF:en råkar släppa igenom, och hindrar att en stor kropp tolkas som formulärfält i minnet.
+- Inte nu: ett undantag för `/mcp-uploads/` i WAF-panelen. Det är handpåläggning på servern som inte följer med vid en flytt, och nästa felaktiga anrop kan träffa en annan regel.
+
+*Byggs som issue 724 i [[M158 Uppladdningsadressen och WAF:en]].*
+
 ## Frågorna från diskussionen och var de besvaras
 
 Alla är besvarade 2026-11-18. 1b besvaras i [[ADR-0088 Versionshistorik för items]], utom relationer som tas bort.

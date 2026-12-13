@@ -493,6 +493,8 @@ Behöver gränsen höjas över vad `.htaccess` tillåter finns CloudLinuxs PHP S
 
 Pro-planens `max_file_bytes` är bundet till talet ovan och ligger på 64 MB. Höjs eller sänks `upload_max_filesize` ska plangränsen och `config/files.php` följa med i samma ändring — varför står i [[ADR-0014 Prismodell]].
 
+**Serverns WAF läser PUT-kroppar med formulärtyp.** Imunify360:s WAF framför appen tolkar en kropp med `Content-Type: application/x-www-form-urlencoded` som formulärfält, också när den är en binär fil. Bytes som råkar bilda ett misstänkt fältnamn ger 403 från LiteSpeed och grålistar avsändarens IP, så att nästa anrop får botkontrollen "One moment, please…". Inget av det når `laravel.log`. Loggen finns i inleeds WAF-panel, inte i Imunify360-vyn i DirectAdmin. Verifierat 2026-12-13, se [[ADR-0087 MCP-server för agenter]] § Tillägg 2026-12-13.
+
 `retention-days: 90` är inte kosmetik. Går artefakten ut går det inte längre att skeppa den commiten till produktion utan att bygga om, och då är bygg-en-gång-principen bruten.
 
 ## `.github/workflows/production.yml`
