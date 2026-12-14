@@ -1,6 +1,6 @@
 # ADR-0042 Designsystemet
 
-**Status:** Antagen 2026-09-22 · Bygger vidare på [[ADR-0021 Frontendteknik]] · Löser ut designberoendet i [[ADR-0039 Containerns översikt]] och [[ADR-0041 Itemets vy]] · Ändrad av [[ADR-0057 Ikoner och typsnitt]] på punkterna om `title`-stegets vikt och antalet kärnkomponenter · [[ADR-index]]
+**Status:** Antagen 2026-09-22 · Bygger vidare på [[ADR-0021 Frontendteknik]] · Löser ut designberoendet i [[ADR-0039 Containerns översikt]] och [[ADR-0041 Itemets vy]] · Ändrad av [[ADR-0057 Ikoner och typsnitt]] på punkterna om `title`-stegets vikt och antalet kärnkomponenter · Tillägg 2026-12-14: ikonen när Mimers installeras · [[ADR-index]]
 
 Fattat när designern lämnade fyra färdiga bilder. De ligger i `docs/Design/` och är den första designkällan valvet haft — fram till nu har *"väntar på designen"* betytt att ingen kunde peka på något.
 
@@ -79,3 +79,20 @@ Fem punkter där bilden säger en sak och ett tidigare beslut en annan. Var och 
 **Bygga sidorna direkt ur bilderna och lyfta ut tokens efteråt.** Valdes bort — det är vad som redan hänt en gång, och resultatet är `text-slate-800` på trettioåtta ställen.
 
 **Följa bilderna också där de säger emot besluten.** Valdes bort per punkt ovan. Bilden är den färskaste artefakten men inte den mest genomtänkta: den ritar ett artikelnummer som inte finns och ett väder som ingen bett om, och den tar bort containern som arbetsrum två veckor efter att två ADR:er gjorde den till ett.
+
+## Tillägg 2026-12-14: ikonen när Mimers installeras
+
+När en användare sparar Mimers som app på skrivbordet eller hemskärmen visas en generell ikon, inte symbolen. Det är verifierat i koden: `app.blade.php` länkar bara `/favicon.svg`, det finns inget webbmanifest och ingen `apple-touch-icon`, och `public/favicon.ico` är en tom fil från issue 1. Webbläsarna tar appikonen ur manifestet (Chrome och Edge) eller ur `apple-touch-icon` (Safari på Mac och iPhone), och ingen av dem använder en SVG-favicon till det. Utan dem ritar de en bokstav eller en jordglob.
+
+**Tonys fynd (2026-12-14):** den installerade appen visar inte M:et.
+
+**Utformat av Claude:**
+
+- **Ikonen är en ruta, inte en fri symbol.** Symbolen i ljus ton (vitt M, blå droppe, `mimers-symbol-only-light.svg`) centreras på en heltäckande ruta i skalets färg `#0b1f35`. Ett operativsystem som rundar hörnen eller lägger en egen bakgrund bakom en genomskinlig bild får då samma resultat överallt, och iOS fyller inte genomskinligheten med svart.
+- **Filerna.** `public/icons/icon-192.png` och `public/icons/icon-512.png` med symbolen på 62 % av rutans höjd (`purpose: any`); `public/icons/icon-maskable-512.png` med symbolen på 50 %, så att den ryms i den säkra zonen när Android beskär ikonen till en cirkel (`purpose: maskable`); `public/apple-touch-icon.png` i 180 × 180 med samma mått som `any`. `public/favicon.ico` ersätts med samma ruta i 16, 32 och 48 px, för de webbläsare och genvägar som fortfarande frågar efter den. `favicon.svg` ändras inte.
+- **Manifestet** är `public/manifest.webmanifest`: `name` och `short_name` *Mimers*, `start_url` `/dashboard`, `scope` `/`, `display` `standalone`, `background_color` och `theme_color` `#0b1f35`, och de tre ikonerna. `standalone` gör att den installerade appen öppnas i ett eget fönster utan adressfält, vilket är vad *spara som app* betyder för användaren.
+- **Huvudet** i `app.blade.php` får `<link rel="manifest">`, `<link rel="apple-touch-icon">`, en ICO-länk med `sizes="32x32"` före SVG-länken, `<meta name="theme-color" content="#0b1f35">` och `<meta name="apple-mobile-web-app-title" content="Mimers">`. SVG-länken står kvar som den är.
+- **Bilderna ritas ur valvets SVG**, inte för hand: rastret ska gå att göra om när symbolen ändras. Verktyget för att rendera dem stannar utanför repot; bara bilderna checkas in.
+- **Ingen service worker och inget offlineläge.** Det här gäller ikonen och namnet. En installerbar app med egen cache är ett annat beslut.
+
+Rad: *Byggs som issue 732 (#2406) i [[M162 Appikonen]].*
