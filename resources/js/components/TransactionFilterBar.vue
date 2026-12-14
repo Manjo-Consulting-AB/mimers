@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
+import InfoHint from './InfoHint.vue';
 import TaxonomyPicker from './TaxonomyPicker.vue';
 import { categoryOptions } from './categoryTree.js';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -297,15 +298,20 @@ defineExpose({ addTag });
         </label>
 
         <!-- Taggarna: samma väljare som itemlistans filterrad, utan Create.
-             Hjälptexten står ovanför fältet så att raden linjerar nedtill. -->
+             Hjälptexten ligger bakom ett i bredvid rubriken, så att rubrikerna
+             i raden ser likadana ut (issue 2397). -->
         <div v-if="showTags" class="flex w-full min-w-0 flex-col gap-1 sm:w-72">
-            <label for="cost-filter-tags" class="text-meta font-medium text-ink">
-                {{ t('container.costs.filter_tags') }}
-            </label>
+            <div class="flex items-center gap-1">
+                <label for="cost-filter-tags" class="text-meta font-medium text-ink">
+                    {{ t('container.costs.filter_tags') }}
+                </label>
 
-            <p id="cost-filter-tags-help" class="text-meta text-ink-muted">
-                {{ t('container.costs.filter_tags_help') }}
-            </p>
+                <InfoHint
+                    id="cost-filter-tags-help"
+                    :label="t('container.costs.filter_tags_help_label')"
+                    :text="t('container.costs.filter_tags_help')"
+                />
+            </div>
 
             <TaxonomyPicker
                 id="cost-filter-tags"

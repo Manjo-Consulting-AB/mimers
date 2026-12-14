@@ -4352,6 +4352,7 @@ return [
             'filter_to' => 'To',
             'filter_category' => 'Category',
             'filter_tags' => 'Tags',
+            'filter_tags_help_label' => 'How tag filtering works',
             'filter_tags_help' => 'A transaction matches a tag when the transaction itself or its item has it. With several tags, all must match.',
             'filter_all' => 'All',
             'filter_submit' => 'Apply',
