@@ -1,6 +1,6 @@
 # ADR-0124 Taggar på transaktioner
 
-**Status:** Antagen 2026-12-13 · Bygger på [[ADR-0004 Fria taggar och kategorier]], [[ADR-0102 Transaktioner på items]] och [[ADR-0109 Bilagor på transaktioner]] · Ändrar vad ett taggfilter träffar i kostnadsrapporten ([[Items och organisation]] § Kostnadsrapporter) · Ändrad av [[ADR-0125 Det säljaren behåller vid ägarbyte]] i § 6 · [[ADR-index]]
+**Status:** Antagen 2026-12-13 · Bygger på [[ADR-0004 Fria taggar och kategorier]], [[ADR-0102 Transaktioner på items]] och [[ADR-0109 Bilagor på transaktioner]] · Ändrar vad ett taggfilter träffar i kostnadsrapporten ([[Items och organisation]] § Kostnadsrapporter) · Ändrad av [[ADR-0125 Det säljaren behåller vid ägarbyte]] i § 6 · Tillägg 2026-12-14: hjälptexten bakom ett i · [[ADR-index]]
 
 Tonys beslut 2026-12-13. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen. Kodarbetet ligger i [[M155 Taggar på transaktioner]].
 
@@ -100,3 +100,19 @@ Att filtret träffar både transaktionen och itemet gör att ingen rapport som f
 - **Kopiera itemets taggar till transaktionen när den skapas.** Gamla transaktioner saknar då taggar, och en ändrad tagg på itemet följer inte med. Tony valde bort det.
 - **En egen taggtyp för transaktioner.** Två listor med samma namn som glider isär.
 - **Taggarna som en JSON-kolumn på transaktionen.** Går inte att indexera för filtret åt andra hållet och tål inte en gallrad tagg.
+
+## Tillägg 2026-12-14: hjälptexten bakom ett i
+
+Taggfältets hjälptext i filterraden på *Finances* (§ 4: *A transaction matches a tag when the transaction itself or its item has it. With several tags, all must match.*) står i dag som en egen rad mellan rubriken *Tags* och väljaren. Rubriken ser därför inte ut som grannarnas, och fältet blir högre än de andra i raden.
+
+**Tonys beslut (2026-12-14):** hjälptexten flyttas in bakom ett informations-i bredvid rubriken *Tags*, så att rubrikerna i filterraden ser likadana ut.
+
+**Utformat av Claude:**
+
+- **En egen liten komponent, `InfoHint`.** Ikonen `info` i 16 px i en knapp direkt efter rubriken. Tryckytan är minst 44 px, men rubrikraden blir inte högre än grannarnas.
+- **Hovring på desktop, klick på mobil.** En mus över ikonen visar texten. Ett klick eller tryck fäller ut den tills användaren klickar igen, klickar utanför eller trycker Escape. Hovringen räknar bara `pointerType === 'mouse'`, så att ett tryck på en pekskärm inte öppnar och stänger rutan i samma stund.
+- **Texten finns alltid i DOM:en** med sitt id, så väljarens `aria-describedby` pekar på den också när rutan är dold. Knappen har ett eget tillgängligt namn, *How tag filtering works*, och `aria-expanded`.
+- **Texten ändras inte.** Komponenten har inga egna strängar; rubriken och texten kommer översatta från den som ritar ikonen ([[ADR-0013 Språk och i18n]]).
+- **Gäller båda ställena** där taggväljaren visas: containerns *Finances* och `/finances`. Båda ritar `TransactionFilterBar`.
+
+Rad: *Byggs som issue 728 (#2397) i [[M160 Hjälptexten bakom ett i]].*
