@@ -263,11 +263,14 @@ const gridListeners = computed(() => (isWide.value && editing.value
     ? { 'update:layout': (next) => { draft.value = next; } }
     : {}));
 
+// GridItem ignorerar som förval drag från `a, button` (dragIgnoreFrom), och
+// handtaget är en knapp. Därför undantas det här; ignoreFrom går före allowFrom.
 const itemProps = (tile) => (isWide.value
     ? {
         i: tile.i, x: tile.x, y: tile.y, w: tile.w, h: tile.h,
         minW: tile.minW, minH: tile.minH, maxW: tile.maxW, maxH: tile.maxH,
         dragAllowFrom: '.overview-tile-handle',
+        dragIgnoreFrom: 'a, button:not(.overview-tile-handle)',
     }
     : {});
 

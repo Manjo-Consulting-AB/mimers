@@ -129,8 +129,19 @@ it('bygger rutnätet med grid-layout-plus och de bestämda måtten', function ()
         ->toContain('rowHeight: 24')
         ->toContain('margin: [24, 24]')
         ->toContain('verticalCompact: true')
-        ->toContain("dragAllowFrom: '.overview-tile-handle'");
+        ->toContain("dragAllowFrom: '.overview-tile-handle'")
+        ->toContain("dragIgnoreFrom: 'a, button:not(.overview-tile-handle)'");
     expect($vy)->not->toContain('lg:grid-cols-3');
+});
+
+it('har handtaget som en knapp med klassen overview-tile-handle', function () {
+    $ram = file_get_contents(base_path('resources/js/components/OverviewPanelFrame.vue'));
+
+    // Knappen matchar paketets förvalda dragIgnoreFrom ("a, button"); kombinationen
+    // kräver dragIgnoreFrom i vyn, annars startar inget drag.
+    expect($ram)->toContain('<button')
+        ->toContain('overview-tile-handle');
+    expect($ram)->toMatch('/<button[^>]*class="[^"]*overview-tile-handle/');
 });
 
 /*
