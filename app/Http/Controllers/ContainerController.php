@@ -15,6 +15,7 @@ use App\Actions\Item\ResolveItemCover;
 use App\Actions\Schedule\ListTodo;
 use App\Actions\Storage\ReadContainerStorageShare;
 use App\Actions\Template\CreateContainerFromTemplate;
+use App\Actions\User\ReadOverviewLayout;
 use App\Actions\User\ReadOverviewPanels;
 use App\Exceptions\Api\ApiException;
 use App\Http\Requests\Container\StoreContainerRequest;
@@ -127,6 +128,14 @@ class ContainerController extends Controller
      * eget femtal, och en yta som vill se fler säger det i sin egen ände.
      */
     public const IMAGE_LIMIT = 5;
+
+    /**
+     * Antalet rader översikten hämtar per lista (ADR-0126 § 6): uppgifter,
+     * items, händelser och bilder. Panelens storlek avgör hur många som
+     * visas, och en panel rymmer inte fler än 20 rader. De fyra gränserna
+     * ovan gäller den staplade vyn och skickas som `stackLimits`.
+     */
+    public const OVERVIEW_ROW_LIMIT = 20;
 
     /**
      * GET /containers — alla containers användaren når, sorterade på namn.
@@ -359,9 +368,9 @@ class ContainerController extends Controller
         // bilagor för items användaren inte ser, och en gäst hade kunnat
         // läsa en ULID ur svaret som hör till ett item utanför omfånget.
         // Samma `ListItems`-svar bär både raden och dess omslag.
-        $visade = $items->take(self::ITEM_LIMIT);
+        $visade = $items->take(self::OVERVIEW_ROW_LIMIT);
 
-        $todo = $listTodo->forContainer($user, $request, $container, self::TASK_LIMIT);
+        $todo = $listTodo->forContainer($user, $request, $container, self::OVERVIEW_ROW_LIMIT);
 
         // Omfånget löses upp på en FÄRSK instans, i ETT anrop — samma grepp
         // och samma skäl som CostSummaryController och monthCosts() i
@@ -398,12 +407,12 @@ class ContainerController extends Controller
             // App\Actions\Item\ResolveItemCover::thumbnails().
             'covers' => $this->covers($visade, $resolveItemCover),
             'events' => $presentAuditEvents->handle(
-                $listAuditEvents->forContainer($user, $container, self::ACTIVITY_LIMIT),
+                $listAuditEvents->forContainer($user, $container, self::OVERVIEW_ROW_LIMIT),
             ),
             // Bilderna (issue 173). Proppen är en LISTA och inte ett
             // `{ulid: …}`-uppslag som `variants` i itemvyn: panelen ritar
             // raderna i serverns ordning, och ett uppslag hade tappat den.
-            'recentImages' => $this->recentImages($listRecentImages->handle($user, $container, self::IMAGE_LIMIT)),
+            'recentImages' => $this->recentImages($listRecentImages->handle($user, $container, self::OVERVIEW_ROW_LIMIT)),
             // Containerns egna fakta. `kind` skrivs ut ordagrant av vyn —
             // fältet är fritt och har ingen översättningsnyckel
             // ([[ADR-0036 Containerns art]]).
@@ -416,6 +425,17 @@ class ContainerController extends Controller
             // Personens panelordning (issue 1113 · ADR-0073 § 2): översikten
             // ritar de fem panelerna i den här ordningen och bredden.
             'panels' => app(ReadOverviewPanels::class)->handle($user),
+            // Personens plats och storlek i det fria rutnätet (ADR-0126 § 4
+            // och 12). Gränserna `min_w` och `min_h` kommer ur panellistan.
+            'layout' => app(ReadOverviewLayout::class)->handle($user),
+            // Hur många rader varje panel visar när panelerna staplas under
+            // `lg:`, där de saknar fast höjd (ADR-0126 § 6).
+            'stackLimits' => [
+                'tasks' => self::TASK_LIMIT,
+                'items' => self::ITEM_LIMIT,
+                'activity' => self::ACTIVITY_LIMIT,
+                'images' => self::IMAGE_LIMIT,
+            ],
             // Plusknappens mål (issue 152): på översikten skapar den ett item
             // i containern, med samma grind som itemlistans skapaknapp.
             // `$parent` är null — ingen sida står på en nod ännu; trädet och

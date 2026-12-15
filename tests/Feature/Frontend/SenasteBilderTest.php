@@ -147,18 +147,20 @@ function bildUtanKommentarer(string $kod): string
 }
 
 /*
- * Klart när: `panelen visar de fem senaste bilderna nyast först`.
+ * Klart när: `panelen visar de OVERVIEW_ROW_LIMIT senaste bilderna nyast först`.
  *
- * Sex bilder och taket fem: den ÄLDSTA faller utanför, och dess ULID får inte
+ * Tjugoen bilder och taket tjugo (ADR-0126 § 6): den ÄLDSTA faller utanför, och dess ULID får inte
  * finnas någonstans i svaret — en panel som klippte före sorteringen hade
- * visat fem bilder och ändå fel fem. Provet fäster också radens form och att
+ * visat tjugo bilder och ändå fel tjugo. Provet fäster också radens form och att
  * varje bild är en länk till SITT item: adressen kräver båda ULID:na.
  */
-it('panelen visar de fem senaste bilderna nyast först', function () {
+it('panelen visar de OVERVIEW_ROW_LIMIT senaste bilderna nyast först', function () {
     withoutVite();
 
     expect(ContainerController::IMAGE_LIMIT)->toBe(5)
         ->and(ListRecentImages::LIMIT)->toBe(5);
+
+    $antal = ContainerController::OVERVIEW_ROW_LIMIT;
 
     [$konto, $agare, $container] = bildKontext();
     $motorn = bildItem($container, 'Motorn');
@@ -166,12 +168,12 @@ it('panelen visar de fem senaste bilderna nyast först', function () {
     // I stigande ålder: den första är äldst och ska falla utanför.
     $bilder = [];
 
-    foreach (range(1, 6) as $i) {
+    foreach (range(1, $antal + 1) as $i) {
         $bilder[] = bildBilaga(
             $motorn,
             "bild-{$i}.jpg",
             'thumb',
-            Carbon::today()->setTime(12, 0)->subMinutes(6 - $i),
+            Carbon::today()->setTime(12, 0)->subMinutes($antal + 1 - $i),
         );
     }
 
@@ -180,7 +182,7 @@ it('panelen visar de fem senaste bilderna nyast först', function () {
 
     $förväntade = array_reverse(array_slice($bilder, 1));
 
-    expect($rader)->toHaveCount(5)
+    expect($rader)->toHaveCount($antal)
         ->and(array_column($rader, 'ulid'))->toBe(array_map(fn (Attachment $b): string => $b->ulid, $förväntade));
 
     // Den äldsta bilden finns inte bland panelens rader. Att den ändå kan
@@ -193,7 +195,7 @@ it('panelen visar de fem senaste bilderna nyast först', function () {
     // Radens fyra fält: filnamnet, variantsvaret och itemets ULID och namn.
     expect($rader[0])->toBe([
         'ulid' => $förväntade[0]->ulid,
-        'filename' => 'bild-6.jpg',
+        'filename' => 'bild-'.($antal + 1).'.jpg',
         'hasThumb' => true,
         'item' => ['ulid' => $motorn->ulid, 'name' => 'Motorn'],
     ]);

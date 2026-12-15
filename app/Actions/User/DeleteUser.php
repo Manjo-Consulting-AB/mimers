@@ -630,6 +630,7 @@ class DeleteUser
 
         DB::table('dismissed_tip')->where('user_id', $userId)->delete();
         DB::table('overview_panel')->where('user_id', $userId)->delete();
+        DB::table('overview_tile')->where('user_id', $userId)->delete();
 
         // Hjälpens återkoppling (M82 · issue 471,
         // [[ADR-0094 Hjälpcentret]] § 7, [[Konton och åtkomst]]

@@ -63,6 +63,7 @@ use App\Http\Controllers\Mcp\DisconnectAgentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\OccurrenceDependencyController;
+use App\Http\Controllers\OverviewLayoutController;
 use App\Http\Controllers\OverviewPanelController;
 use App\Http\Controllers\OwnershipTransferController;
 use App\Http\Controllers\PricingController;
@@ -367,6 +368,19 @@ Route::put('/settings/overview-panels', [OverviewPanelController::class, 'update
 Route::delete('/settings/overview-panels', [OverviewPanelController::class, 'destroy'])
     ->middleware('auth')
     ->name('settings.overview-panels.destroy');
+
+/*
+ * Personens layout för översiktens fria rutnät, se
+ * [[ADR-0126 Översiktens fria rutnät]] § 11 och 14. Bakom `auth`; ingen rutt
+ * tar ett person-id.
+ */
+Route::put('/settings/overview-layout', [OverviewLayoutController::class, 'update'])
+    ->middleware('auth')
+    ->name('settings.overview-layout.update');
+
+Route::delete('/settings/overview-layout', [OverviewLayoutController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('settings.overview-layout.destroy');
 
 /*
  * M131 · issue #2135: startsidan, `/` — [[ADR-0119 Startsidan och prissidan]]
