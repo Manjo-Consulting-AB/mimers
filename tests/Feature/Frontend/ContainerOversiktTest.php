@@ -1000,15 +1000,16 @@ it('räknar bara gästens item i kostnader, items och uppgifter', function () {
 it('monterar panelerna i rutnätet över lg', function () {
     $vy = oversiktUtanKommentarer(File::get(resource_path('js/pages/Containers/Overview.vue')));
 
-    // Rutnätet är sidans eget: tre kolumner över `lg:`, och ingenting under.
-    // `grid-flow-dense` kom med issue 288 och låter panelerna fylla lediga
-    // platser när kostnads- eller bildpanelen inte ritas.
-    expect($vy)->toContain('class="lg:grid lg:grid-flow-dense lg:grid-cols-3 lg:items-start lg:gap-x-8"');
+    // Rutnätet är sidans eget: ett fritt rutnät om 12 kolumner från `lg:`
+    // (ADR-0126 § 2), och en kolumn under.
+    expect($vy)->toContain("import { GridItem, GridLayout } from 'grid-layout-plus'")
+        ->toContain('colNum: 12');
+    expect($vy)->not->toContain('lg:grid-cols-3');
 
     expect($vy)->toContain('import ContainerTasksPanel from')
-        ->toContain('<ContainerTasksPanel v-if="panel.key === \'tasks\'" :tasks="props.tasks" />')
+        ->toContain('<ContainerTasksPanel v-if="tile.i === \'tasks\'" :tasks="props.tasks" :fill="isWide" />')
         ->toContain('import ContainerDetailsPanel from')
-        ->toContain('<ContainerDetailsPanel v-else-if="panel.key === \'details\'" :details="props.details" />')
+        ->toContain('<ContainerDetailsPanel v-else-if="tile.i === \'details\'" :details="props.details" :fill="isWide" />')
         ->toContain('import TransactionDonut')
         ->toContain('<TransactionDonut')
         ->toContain('import HistoryRow from')
@@ -1034,29 +1035,27 @@ it('monterar panelerna i rutnätet över lg', function () {
 });
 
 /*
- * Klart när: Items och Senaste bilder står i samma panel (issue 321, omskrivet
- * i issue 1113 efter ADR-0073).
+ * Klart när: Recent images är en egen panel (ADR-0126 § 4), inte en del av
+ * `items`.
  *
- * Källkodsprov: bildpanelen ligger innanför `items`-panelen i stället för på
- * en egen plats i rutnätet, så bilderna står direkt under itemen.
+ * Källkodsprov: bildpanelen har en egen gren i loopen, efter Items-kortet och
+ * före aktiviteterna, och inget spann eller ordningsklass finns kvar.
  */
-it('lägger bilderna i samma panel som itemen', function () {
+it('ritar bilderna som en egen panel', function () {
     $vy = oversiktUtanKommentarer(File::get(resource_path('js/pages/Containers/Overview.vue')));
 
-    // Inget spann eller ordningsklass beror på bilderna längre (ADR-0073 § 4).
     expect($vy)->not->toContain('lg:row-span-');
     expect($vy)->not->toContain('lg:col-span-3');
     expect($vy)->not->toContain('lg:order-');
 
-    // Items-kortet och bildpanelen ligger innanför samma `items`-panel, före
-    // aktiviteternas panel.
     expect(preg_match(
-        "~panel\\.key === 'items'\">(.*?)panel\\.key === 'activity'~s",
+        "~tile\\.i === 'items'\"(.*?)tile\\.i === 'images'(.*?)tile\\.i === 'activity'~s",
         $vy,
         $träff,
     ))->toBe(1);
 
-    expect($träff[1])->toContain('<RecentImagesPanel');
+    expect($träff[1])->not->toContain('<RecentImagesPanel :images')
+        ->and($vy)->toMatch('~<RecentImagesPanel\\s+v-else-if="tile\\.i === \'images\'"~');
 });
 
 /*

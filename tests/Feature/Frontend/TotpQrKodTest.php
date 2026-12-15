@@ -45,7 +45,9 @@ it('har uqr och inget annat nytt paket', function () {
     // `d3-force` kom med issue 393 · [[ADR-0082 Kartan är relationernas yta]] § 9.
     // `@simplewebauthn/browser` kom med issue 549 · [[ADR-0105 Passkeys]] § 1:
     // webbläsarens sida av passkey-ceremonin, och paketet buntas in i bundeln.
-    expect($beroenden)->toBe(['@simplewebauthn/browser', 'd3-force', 'lucide']);
+    // `grid-layout-plus` kom med issue 2412 · [[ADR-0126 Översiktens fria rutnät]] § 10:
+    // rutnätet på översikten, och paketet buntas in i bundeln.
+    expect($beroenden)->toBe(['@simplewebauthn/browser', 'd3-force', 'grid-layout-plus', 'lucide']);
 
     $utvecklingsberoenden = array_keys($paket['devDependencies'] ?? []);
     sort($utvecklingsberoenden);

@@ -43,12 +43,20 @@
  * Ingen sträng står i filen: rubriken och åtgärdens ord kommer ur slotarna
  * och översätts av anroparen (SprakTest).
  */
+
+defineProps({
+    /*
+     * Kortet fyller höjden det får (ADR-0126 § 6): i översiktens rutnät är
+     * panelens höjd fast. Utan `fill` ritas kortet som förut.
+     */
+    fill: { type: Boolean, default: false },
+});
 </script>
 
 <template>
     <section
         class="min-w-0 rounded-card border border-border bg-surface shadow-card"
-        :class="{ 'overflow-hidden': $slots.media }"
+        :class="{ 'overflow-hidden': $slots.media, 'flex h-full flex-col': fill }"
     >
         <!--
             Kortets bild. `overflow-hidden` på ramen skär hörnen, så bilden
@@ -58,7 +66,7 @@
             <slot name="media" />
         </div>
 
-        <div class="p-4">
+        <div class="p-4" :class="{ 'flex min-h-0 flex-1 flex-col': fill }">
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <!--
                     `font-semibold` är lastbärande sedan issue 280: `text-title`
@@ -77,7 +85,7 @@
                 </div>
             </div>
 
-            <div class="mt-3">
+            <div class="mt-3" :class="{ 'flex min-h-0 flex-1 flex-col overflow-hidden': fill }">
                 <slot />
             </div>
         </div>

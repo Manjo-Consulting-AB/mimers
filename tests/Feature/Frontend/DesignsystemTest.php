@@ -589,9 +589,11 @@ it('kortet tar rubrik och åtgärd som slots', function () {
     // Innehållet under rubrikraden är standard-sloten.
     expect($kod)->toMatch('/<slot\s*\/>/', 'UiCard har ingen innehållsslot');
 
-    // Och kortet har inga proppar alls — en `variant` hade varit bildernas
-    // varianter gjorda till kod.
-    expect($kod)->not->toContain('defineProps');
+    // Och kortet har bara en propp, `fill` (issue 2412 · ADR-0126 § 6) — en
+    // `variant` hade varit bildernas varianter gjorda till kod.
+    expect($kod)->toContain('defineProps({')
+        ->and($kod)->toContain('fill: { type: Boolean, default: false }')
+        ->and(substr_count($kod, ': { type:'))->toBe(1);
 });
 
 /*
@@ -606,7 +608,7 @@ it('kortet klipper sitt innehåll bara när det har en bild', function () {
 
     // Villkoret är `media`-slotten, så kortet med bild skär fortfarande
     // bildens hörn mot sin radie.
-    expect($ram)->toContain(':class="{ \'overflow-hidden\': $slots.media }"')
+    expect($ram)->toContain('\'overflow-hidden\': $slots.media')
         ->and($ram)->toContain('rounded-card');
 
     // Den fasta klasslistan klipper inte, men behåller minsta bredden noll
@@ -617,8 +619,10 @@ it('kortet klipper sitt innehåll bara när det har en bild', function () {
     expect($klasser)->not->toContain('overflow-hidden')
         ->and($klasser)->toContain('min-w-0');
 
-    // Och klippningen står ingen annanstans i filen.
-    expect(substr_count($kod, 'overflow-hidden'))->toBe(1);
+    // Och klippningen står ingen annanstans i filen än på ytan runt
+    // standardslotten med `fill` (issue 2412), där panelens höjd är fast.
+    expect(substr_count($kod, 'overflow-hidden'))->toBe(2)
+        ->and($kod)->toContain('flex min-h-0 flex-1 flex-col overflow-hidden');
 });
 
 it('brickan har fyra tillstånd', function () {

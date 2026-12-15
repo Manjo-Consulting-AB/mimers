@@ -34,6 +34,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Ingen sträng står i filen** (issue 52 · [[ADR-0013 Språk och i18n]]).
  */
 const props = defineProps({
+    /* Kortet fyller panelens ruta i rutnätet (ADR-0126 § 6). */
+    fill: { type: Boolean, default: false },
     /*
      * `{ kind, account, storage, created_at }` — artens sträng eller null,
      * ägarkontots namn, `{ usedBytes, limitBytes }` (`limitBytes` är null för
@@ -58,7 +60,7 @@ const created = computed(() => eventDate(props.details.created_at));
 </script>
 
 <template>
-    <UiCard>
+    <UiCard :fill="props.fill">
         <template #heading>
             <UiIcon name="container" />
             {{ t('container.overview.details') }}

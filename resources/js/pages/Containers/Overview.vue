@@ -1,5 +1,6 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import { GridItem, GridLayout } from 'grid-layout-plus';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ContainerLayout from '../../layouts/ContainerLayout.vue';
@@ -18,7 +19,7 @@ import UiIcon from '../../components/UiIcon.vue';
 import UiStat from '../../components/UiStat.vue';
 import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
-import { movePanelTo } from '../../support/overviewPanels.js';
+import { readingOrder } from '../../support/overviewLayout.js';
 
 defineOptions({
     layout: (props) => [
@@ -119,27 +120,22 @@ defineOptions({
  *   kostnadspanelen, och av samma skäl: en rubrik över ingenting påstår att
  *   det finns något att visa.
  *
- * **Panelernas ordning och bredd är personens** ([[ADR-0073 Översiktens
- * ordning]] § 2–4). Servern skickar proppen `panels` — `{key, width}` i
- * personens ordning, ur App\Actions\User\ReadOverviewPanels — och sidan ritar
- * de fem panelerna i en loop över den. `wide` spänner två kolumner över
- * `lg:`, `narrow` ingen. Platsen räknas inte längre fram ur innehållet:
- * ingen `lg:order-*`, inga spann ur `costs.totals.length` eller
- * `recentImages.length`. Under `lg:` staplas panelerna i samma ordning.
- * Informationsytan står sist, utanför loopen.
+ * **Panelernas plats och storlek är personens** ([[ADR-0126 Översiktens
+ * fria rutnät]] § 2–5, 7). Servern skickar proppen `layout` — `{key, x, y, w,
+ * h, min_w, min_h}` per panel — och sidan ritar de sex panelerna i en enda
+ * loop. Från `lg:` är loopen ett rutnät om 12 kolumner (`grid-layout-plus`);
+ * under `lg:` är den en kolumn i läsordning (`readingOrder`: `y`, sedan `x`)
+ * med den höjd innehållet behöver. Samma markup tjänar båda bredderna.
  *
- * **Redigeringsläget kom med issue 1114 · ADR-0073 § 5.** `Customize
- * overview` öppnar det; då ritas en lokal kopia av `props.panels` och varje
- * panel får *Move up* och *Move down* (OverviewPanelFrame). En flytt ändrar
- * bara kopian. `Done` skickar den med `PUT /settings/overview-panels` och
- * `Reset to default` skickar `DELETE`; Inertia laddar om `panels`. Lämnas
- * sidan utan `Done` sparas ingenting. Efter en flytt flyttas fokus till samma
- * knapp i panelens nya läge — eller till den andra pilen, när den första
- * blev inaktiv i änden.
+ * **Redigeringsläget** öppnas med `Customize overview`, bara från `lg:`. Då
+ * ritas ett utkast, `draft`, i paketets form; personen drar en panel i dess
+ * handtag och ändrar storlek i hörnet, och de andra glider undan och
+ * kompakteras uppåt. `Done` skickar utkastet med `PUT /settings/overview-layout`
+ * och `Reset to default` skickar `DELETE`. Lämnas sidan utan `Done` sparas
+ * ingenting. Proppen `panels` läses inte längre; den och de gamla rutterna
+ * står kvar på servern till issue 738. Tangentbordet kommer i issue 736.
  *
- * Varje panel ritas alltid och visar sitt tomma läge; *Kostnader* har
- * `container.overview.costs_empty`. *Senaste bilder* inuti `items` ritas
- * fortfarande inte utan bilder — det ändrar bara panelens höjd.
+ * Varje panel ritas alltid och visar sitt tomma läge.
  */
 const props = defineProps({
     container: { type: Object, required: true },
@@ -177,11 +173,13 @@ const props = defineProps({
     recentImages: { type: Array, required: true },
     /* `{ kind, currency, account, created_at }` — containerns egna fakta (issue 172). */
     details: { type: Object, required: true },
-    /*
-     * Personens panelordning: `{key, width}` med `width` `narrow` eller
-     * `wide`, ur ReadOverviewPanels (issue 350 · ADR-0073 § 2–3).
-     */
+    /* Den gamla panelordningen; läses inte längre och tas bort i issue 738. */
     panels: { type: Array, required: true },
+    /*
+     * Personens layout: `{key, x, y, w, h, min_w, min_h, hidden}` per panel,
+     * ur ReadOverviewLayout (issue 734 · ADR-0126 § 2–4).
+     */
+    layout: { type: Array, required: true },
     /*
      * Plusknappens mål, ur App\Support\Frontend\CreateTarget (issue 152 ·
      * [[ADR-0048 Mobilen och plusknappen]] § 2), eller null. Här skapar
@@ -193,69 +191,83 @@ const props = defineProps({
 const { t } = useTranslations();
 const { formatAmount } = useFormat();
 
-/* Panelens rubrik, för raden i redigeringsläget och för pilarnas etikett. */
+/* Panelens rubrik, för raden i redigeringsläget. */
 const panelNames = computed(() => ({
     tasks: t('container.overview.tasks'),
     costs: t('container.overview.costs'),
     details: t('container.overview.details'),
     items: t('container.overview.items'),
     activity: t('container.overview.activity'),
+    images: t('container.overview.images'),
 }));
+
+/* `lg:` i Tailwind: rutnätet ritas bara härifrån (ADR-0126 § 5). */
+const wideQuery = window.matchMedia('(min-width: 64rem)');
+const isWide = ref(wideQuery.matches);
+const onWideChange = (event) => { isWide.value = event.matches; };
+
+wideQuery.addEventListener('change', onWideChange);
+onBeforeUnmount(() => wideQuery.removeEventListener('change', onWideChange));
 
 const editing = ref(false);
 const draft = ref([]);
 const saving = ref(false);
-const shownPanels = computed(() => (editing.value ? draft.value : props.panels));
+
+/* Layouten i paketets form. */
+const toGridTile = (tile) => ({
+    i: tile.key,
+    x: tile.x,
+    y: tile.y,
+    w: tile.w,
+    h: tile.h,
+    minW: tile.min_w,
+    minH: tile.min_h,
+    maxW: 12,
+    maxH: 20,
+});
+
+const gridTiles = computed(() => (editing.value ? draft.value : props.layout.map(toGridTile)));
+
+/* Under `lg:` i läsordning; från `lg:` i serverns ordning, rutnätet placerar. */
+const shownTiles = computed(() => (isWide.value ? gridTiles.value : readingOrder(props.layout).map(toGridTile)));
+
+/* Rutnätets proppar och händelse: tomma utan `isWide`, så att `div`:en under `lg:` inte får dem. */
+const gridProps = computed(() => (isWide.value
+    ? {
+        layout: gridTiles.value,
+        colNum: 12,
+        rowHeight: 24,
+        margin: [24, 24],
+        isDraggable: editing.value,
+        isResizable: editing.value,
+        verticalCompact: true,
+        useCssTransforms: true,
+        responsive: false,
+    }
+    : {}));
+const gridListeners = computed(() => (isWide.value && editing.value
+    ? { 'update:layout': (next) => { draft.value = next; } }
+    : {}));
+
+const itemProps = (tile) => (isWide.value
+    ? {
+        i: tile.i, x: tile.x, y: tile.y, w: tile.w, h: tile.h,
+        minW: tile.minW, minH: tile.minH, maxW: tile.maxW, maxH: tile.maxH,
+        dragAllowFrom: '.overview-tile-handle',
+    }
+    : {});
 
 function startEditing() {
-    draft.value = props.panels.map((panel) => ({ ...panel }));
+    draft.value = props.layout.map(toGridTile);
     editing.value = true;
 }
 
-function movePanel(index, direction) {
-    const target = direction === 'up' ? index - 1 : index + 1;
-
-    if (target < 0 || target >= draft.value.length) {
-        return;
-    }
-
-    const next = movePanelTo(draft.value, draft.value[index].key, draft.value[target].key);
-    draft.value = next;
-
-    const key = next[target].key;
-    const atEnd = direction === 'up' ? target === 0 : target === next.length - 1;
-
-    nextTick(() => {
-        const wanted = atEnd ? (direction === 'up' ? 'down' : 'up') : direction;
-
-        document.querySelector(`[data-move="${key}-${wanted}"]`)?.focus();
-    });
-}
-
-/* Bredden (issue 1116): ett byte ändrar `width` i den lokala listan. */
-function setWidth(key, width) {
-    draft.value = draft.value.map((panel) => (panel.key === key ? { ...panel, width } : panel));
-}
-
-/* Draget (issue 1115): HTML5-drag på panelens ram, en genväg bredvid pilarna. */
-const dragKey = ref(null);
-const overKey = ref(null);
-
-function dropPanel(targetKey, droppedKey) {
-    draft.value = movePanelTo(draft.value, droppedKey, targetKey);
-    dragKey.value = null;
-    overKey.value = null;
-}
-
-function endDrag() {
-    dragKey.value = null;
-    overKey.value = null;
-}
-
 function finishEditing() {
+    const tiles = draft.value.map(({ i, x, y, w, h }) => ({ key: i, x, y, w, h }));
+
     router.put(
-        '/settings/overview-panels',
-        { panels: draft.value },
+        '/settings/overview-layout',
+        { tiles },
         {
             onStart: () => { saving.value = true; },
             onFinish: () => { saving.value = false; },
@@ -265,7 +277,7 @@ function finishEditing() {
 }
 
 function resetEditing() {
-    router.delete('/settings/overview-panels', {
+    router.delete('/settings/overview-layout', {
         onStart: () => { saving.value = true; },
         onFinish: () => { saving.value = false; },
         onSuccess: () => { editing.value = false; },
@@ -281,10 +293,10 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
 <template>
     <Head :title="container.name" />
 
-    <!-- Knappraden ovanför panelerna (issue 1114). Utanför läget en
-         sekundär knapp; i läget `Done` (primär) och `Reset to default`. -->
+    <!-- Knappraden ovanför panelerna. Knappen ritas bara från `lg:`
+         (ADR-0126 § 5); i läget `Done` (primär) och `Reset to default`. -->
     <div class="mb-2 flex flex-wrap gap-2">
-        <UiButton v-if="!editing" variant="secondary" @click="startEditing">
+        <UiButton v-if="!editing" variant="secondary" class="hidden lg:inline-flex" @click="startEditing">
             {{ t('container.overview.customize.open') }}
         </UiButton>
         <template v-else>
@@ -297,14 +309,11 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
         </template>
     </div>
 
-    <!--
-        Rutnätet (issue 172, omlagt i issue 1113 efter ADR-0073). Behållaren är
-        ett vanligt block tills `lg:` gör den till ett rutnät om tre kolumner.
-        Panelerna ritas i personens ordning och staplas i samma ordning under
-        `lg:`; marginalen sitter på varje panel, så radrytmen är den samma på
-        båda sidor om brytpunkten.
-    -->
-    <div class="lg:grid lg:grid-flow-dense lg:grid-cols-3 lg:items-start lg:gap-x-8">
+    <p v-if="editing" class="mb-2 text-meta text-text-muted">
+        {{ t('container.overview.customize.hint') }}
+    </p>
+
+    <div>
         <!--
             Sidans eget huvud ritas bara under `md:`. Över brytpunkten är
             hjälten sidans huvud (ADR-0050 § 2), och den bär samma namn, art
@@ -347,35 +356,34 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
             <UiStat :value="counts.todos" :label="t('container.overview.todos')" />
         </div>
 
-        <!-- Panelerna i personens ordning (ADR-0073 § 2). `wide` spänner två
-             kolumner över `lg:`, `narrow` ingen. Varje panel ritas alltid och
-             äger sitt tomma läge. -->
-        <OverviewPanelFrame
-            v-for="(panel, index) in shownPanels"
-            :key="panel.key"
-            :panel-key="panel.key"
-            :name="panelNames[panel.key]"
-            :editing="editing"
-            :first="index === 0"
-            :last="index === shownPanels.length - 1"
-            :width="panel.width"
-            class="mt-8"
-            :class="panel.width === 'wide' ? 'lg:col-span-2' : ''"
-            :drop-target="editing && overKey === panel.key && dragKey !== panel.key"
-            @move="movePanel(index, $event)"
-            @width="setWidth(panel.key, $event)"
-            @panel-dragstart="dragKey = panel.key"
-            @panel-dragover="overKey = panel.key"
-            @panel-drop="dropPanel(panel.key, $event)"
-            @panel-dragend="endDrag"
+        <!-- Panelerna, i en enda loop (ADR-0126 § 5). Från `lg:` är loopen ett
+             rutnät, under `lg:` en kolumn i läsordning; samma markup tjänar
+             båda. Varje panel ritas alltid och äger sitt tomma läge. -->
+        <component
+            :is="isWide ? GridLayout : 'div'"
+            v-bind="gridProps"
+            v-on="gridListeners"
+            class="motion-reduce:[&_.vgl-item]:transition-none [--vgl-placeholder-bg:var(--color-accent)]"
         >
-            <ContainerTasksPanel v-if="panel.key === 'tasks'" :tasks="props.tasks" />
+        <component
+            :is="isWide ? GridItem : 'div'"
+            v-for="tile in shownTiles"
+            :key="tile.i"
+            v-bind="itemProps(tile)"
+            :class="isWide ? '' : 'mt-8'"
+        >
+        <OverviewPanelFrame
+            :panel-key="tile.i"
+            :name="panelNames[tile.i]"
+            :editing="editing"
+        >
+            <ContainerTasksPanel v-if="tile.i === 'tasks'" :tasks="props.tasks" :fill="isWide" />
 
             <!-- Kostnaderna. Utan kostnadsrader visas det tomma läget i
                  stället för ringen (ADR-0073 § 4). Bildtexten i ringens mitt
                  säger *Total* och inte *This month*: den fasta summeringen är
                  hela containern och har ingen period (ADR-0038). -->
-            <UiCard v-else-if="panel.key === 'costs'">
+            <UiCard v-else-if="tile.i === 'costs'" :fill="isWide">
                 <template #heading>
                     <UiIcon name="cost" />
                     {{ t('container.overview.costs') }}
@@ -403,13 +411,10 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                 </ul>
             </UiCard>
 
-            <ContainerDetailsPanel v-else-if="panel.key === 'details'" :details="props.details" />
+            <ContainerDetailsPanel v-else-if="tile.i === 'details'" :details="props.details" :fill="isWide" />
 
-            <!-- Items med Senaste bilder under (issue 321): bilderna staplas
-                 under itemen med `mt-8`. Samma lista som itembrickan räknar,
-                 klippt till sex av servern. -->
-            <template v-else-if="panel.key === 'items'">
-                <UiCard>
+            <!-- Items (ADR-0126 § 4): bilderna är en egen panel. -->
+            <UiCard v-else-if="tile.i === 'items'" :fill="isWide">
                     <template #heading>
                         <UiIcon name="item" />
                         {{ t('container.overview.items') }}
@@ -443,22 +448,20 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                             :container-ulid="props.container.ulid"
                         />
                     </ul>
-                </UiCard>
+            </UiCard>
 
-                <!-- Senaste bilder (issue 173). Ritas inte alls utan bilder
-                     (ADR-0073 § 4) och har inget tomt läge. -->
-                <div v-if="props.recentImages.length" class="mt-8">
-                    <RecentImagesPanel
-                        :images="props.recentImages"
-                        :container-ulid="props.container.ulid"
-                    />
-                </div>
-            </template>
+            <!-- Senaste bilder (ADR-0126 § 4): en egen panel med ett tomt läge. -->
+            <RecentImagesPanel
+                v-else-if="tile.i === 'images'"
+                :images="props.recentImages"
+                :container-ulid="props.container.ulid"
+                :fill="isWide"
+            />
 
             <!-- Senaste aktiviteter. Raden är `HistoryRow` och ber INTE om
                  containerraden (issue 126). Det tomma läget är
                  historikflikens eget ord. -->
-            <UiCard v-else-if="panel.key === 'activity'">
+            <UiCard v-else-if="tile.i === 'activity'" :fill="isWide">
                 <template #heading>
                     <UiIcon name="history" />
                     {{ t('container.overview.activity') }}
@@ -477,5 +480,7 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                 </ul>
             </UiCard>
         </OverviewPanelFrame>
+        </component>
+        </component>
     </div>
 </template>

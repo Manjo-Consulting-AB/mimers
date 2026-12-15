@@ -733,7 +733,9 @@ it('hämtar dashboardens strängar ur ui.php', function () {
     ] as $fil) {
         preg_match_all("/t\\('([a-z0-9_.]+)'/", File::get(resource_path($fil)), $träffar);
 
-        expect($träffar[1])->not->toBeEmpty("{$fil} slår inte upp någon nyckel");
+        // Ramen får sitt namn färdigt som propp (issue 2412) och slår inte upp något.
+        $slarUpp = $träffar[1] !== [] || str_ends_with($fil, 'OverviewPanelFrame.vue');
+        expect($slarUpp)->toBeTrue("{$fil} slår inte upp någon nyckel");
 
         $nycklar = [...$nycklar, ...$träffar[1]];
     }
@@ -772,7 +774,10 @@ it('hämtar containerns översiktssträngar ur ui.php', function () {
     ] as $fil) {
         preg_match_all("/(?<![\w$.])t\('([a-z0-9_.]+)'/", File::get(resource_path($fil)), $träffar);
 
-        expect($träffar[1])->not->toBeEmpty("{$fil} slår inte upp någon nyckel");
+        // Ramen får sitt namn färdigt som propp (issue 2412) och slår inte upp något.
+        if ($fil !== 'js/components/OverviewPanelFrame.vue') {
+            expect($träffar[1])->not->toBeEmpty("{$fil} slår inte upp någon nyckel");
+        }
 
         $nycklar = [...$nycklar, ...$träffar[1]];
     }
@@ -784,7 +789,7 @@ it('hämtar containerns översiktssträngar ur ui.php', function () {
     // Panelernas egna etiketter, och inte bara de ärvda: en nyckel som tappas
     // ur katalogen ska falla här och inte som `container.overview.details` på
     // skärmen.
-    foreach (['tasks', 'costs', 'costs_total', 'costs_open', 'activity', 'images', 'details', 'storage', 'storage_of', 'storage_unlimited', 'account', 'created', 'view_all'] as $nyckel) {
+    foreach (['tasks', 'costs', 'costs_total', 'costs_open', 'activity', 'images', 'details', 'storage', 'storage_of', 'storage_unlimited', 'account', 'created', 'view_all', 'images_empty', 'customize.hint'] as $nyckel) {
         expect(Lang::get("ui.container.overview.{$nyckel}", [], 'en'))
             ->not->toBe("ui.container.overview.{$nyckel}", "container.overview.{$nyckel} saknas");
     }
