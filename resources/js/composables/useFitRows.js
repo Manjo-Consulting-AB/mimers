@@ -1,4 +1,4 @@
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onUpdated, ref, watch } from 'vue';
 
 /*
  * Visar så många hela rader som får plats i en panel (ADR-0126 § 6).
@@ -10,9 +10,10 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
  * Raderna är barn till `boxRef`:s första `ul`. Vid varje ändring visas alla
  * rader, och efter `nextTick` mäts det som fick plats.
  */
-export function useFitRows(boxRef, active, stackLimit) {
+export function useFitRows(boxRef, active, stackLimit, reserve = 44) {
     const shown = ref(null);
     let observer = null;
+    let lastCount = null;
 
     const rowCount = () => boxRef.value?.querySelector('ul')?.children.length ?? 0;
 
@@ -21,6 +22,7 @@ export function useFitRows(boxRef, active, stackLimit) {
     function stacked() {
         const max = limit();
 
+        lastCount = rowCount();
         shown.value = max != null && rowCount() > max ? max : null;
     }
 
@@ -37,19 +39,24 @@ export function useFitRows(boxRef, active, stackLimit) {
         const rows = Array.from(box.querySelector('ul')?.children ?? []);
         const height = box.clientHeight;
         const top = box.offsetTop;
-        let fitting = 0;
+        const count = (limit) => {
+            let fitting = 0;
 
-        for (const row of rows) {
-            const bottom = row.offsetTop - top + row.offsetHeight;
+            for (const row of rows) {
+                if (row.offsetTop - top + row.offsetHeight > limit) {
+                    break;
+                }
 
-            if (bottom > height) {
-                break;
+                fitting += 1;
             }
 
-            fitting += 1;
-        }
+            return fitting;
+        };
 
-        shown.value = fitting < rows.length ? fitting : null;
+        lastCount = rows.length;
+
+        // Allt får plats: ingen länk. Annars krymper boxen med länkens höjd.
+        shown.value = count(height) < rows.length ? count(height - reserve) : null;
     }
 
     function stop() {
@@ -80,6 +87,17 @@ export function useFitRows(boxRef, active, stackLimit) {
         },
         { immediate: true, flush: 'post' },
     );
+
+    // Raderna kan ändras utan att boxen gör det (en uppgift bockas av).
+    onUpdated(() => {
+        if (rowCount() !== lastCount) {
+            if (active.value) {
+                measure();
+            } else {
+                stacked();
+            }
+        }
+    });
 
     onBeforeUnmount(stop);
 

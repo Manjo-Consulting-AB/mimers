@@ -499,7 +499,7 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                     </div>
 
                     <Link
-                        v-if="itemsShown !== null"
+                        v-if="itemsShown !== null && props.items.length > itemsShown"
                         :href="itemListUrl"
                         class="inline-flex min-h-11 shrink-0 items-center text-accent hover:underline"
                     >
@@ -541,7 +541,7 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                 </div>
 
                 <Link
-                    v-if="activityShown !== null"
+                    v-if="activityShown !== null && props.events.length > activityShown"
                     :href="activityUrl"
                     class="inline-flex min-h-11 shrink-0 items-center text-accent hover:underline"
                 >

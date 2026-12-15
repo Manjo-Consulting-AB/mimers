@@ -93,7 +93,7 @@ const { shown } = useFitRows(box, computed(() => props.fill), computed(() => pro
         </div>
 
         <Link
-            v-if="shown !== null"
+            v-if="shown !== null && props.tasks.length > shown"
             href="/tasks"
             class="inline-flex min-h-11 shrink-0 items-center text-accent hover:underline"
         >
