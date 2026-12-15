@@ -1,6 +1,6 @@
 # ADR-0073 Översiktens ordning
 
-**Status:** Antagen 2026-11-12 · Ändrar placeringsreglerna för containerns översikt från issue 288 och 321 ([[M32 Formspråket]], [[M40 Fynd 2026-10-18]]) · Rör inte panelernas innehåll i [[ADR-0050 Desktopdesignen]] § 7 · [[ADR-index]]
+**Status:** Ersatt av [[ADR-0126 Översiktens fria rutnät]] 2026-12-15 · Antagen 2026-11-12 · Ändrar placeringsreglerna för containerns översikt från issue 288 och 321 ([[M32 Formspråket]], [[M40 Fynd 2026-10-18]]) · Rör inte panelernas innehåll i [[ADR-0050 Desktopdesignen]] § 7 · [[ADR-index]]
 
 Tonys beslut 2026-11-12, efter att översikten ritats olika på staging och i produktion.
 
