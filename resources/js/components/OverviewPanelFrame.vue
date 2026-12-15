@@ -9,7 +9,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * Utanför redigeringsläget ritar ramen bara innehållet. I läget har den en
  * streckad kant i `border-accent` och en rad överst med draghandtaget och
  * panelens namn. Handtaget är `.overview-tile-handle`: rutnätet börjar bara
- * dra härifrån (`dragAllowFrom`). Handtaget är en knapp: piltangenterna säger
+ * dra härifrån (`dragAllowFrom`). Paketet ignorerar som förval drag från `a, button`, så sidan
+ * undantar handtaget med `dragIgnoreFrom`. Handtaget är en knapp: piltangenterna säger
  * `move` och Skift med piltangenterna `resize`, med riktningen. Innehållet är `inert` i läget, så att
  * panelens länkar och knappar inte går att använda och ett drag aldrig blir
  * ett klick.
