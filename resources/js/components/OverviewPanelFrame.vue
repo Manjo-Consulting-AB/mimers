@@ -26,7 +26,7 @@ defineProps({
 
 const { t } = useTranslations();
 
-const emit = defineEmits(['move', 'resize']);
+const emit = defineEmits(['move', 'resize', 'hide']);
 
 const directions = {
     ArrowUp: 'up',
@@ -68,6 +68,14 @@ function onKeydown(event) {
                 <UiIcon name="drag" />
             </button>
             <span class="font-medium">{{ name }}</span>
+            <button
+                type="button"
+                class="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                :aria-label="t('container.overview.customize.hide', { panel: name })"
+                @click="$emit('hide')"
+            >
+                <UiIcon name="close" />
+            </button>
         </div>
 
         <div class="min-h-0 flex-1" :inert="editing">
