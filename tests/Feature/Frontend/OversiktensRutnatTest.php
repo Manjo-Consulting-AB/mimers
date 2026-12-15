@@ -4,6 +4,7 @@ use App\Actions\User\ReadOverviewPanels;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\User;
+use App\Support\Frontend\OverviewPanels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
@@ -183,7 +184,7 @@ it('ritar panelerna i en loop, under lg ur readingOrder, och följer matchMedia'
 
     expect(substr_count($vy, 'v-for="tile in shownTiles"'))->toBe(1);
     expect($vy)->toContain('readingOrder(props.layout)')
-        ->toContain("import { readingOrder } from '../../support/overviewLayout.js'")
+        ->toContain("import { moveTile, readingOrder, resizeTile } from '../../support/overviewLayout.js'")
         ->toContain("window.matchMedia('(min-width: 64rem)')")
         ->toContain('removeEventListener')
         ->toContain('onBeforeUnmount')
@@ -232,8 +233,7 @@ it('döljer Customize under lg och har maxstorlek och hintrad', function () {
 it('ger ramen ett handtag och gör innehållet inert i läget', function () {
     $ram = rutnatKod('components/OverviewPanelFrame.vue');
 
-    expect($ram)->toContain('overview-tile-handle cursor-grab')
-        ->toContain('aria-hidden="true"')
+    expect($ram)->toContain('overview-tile-handle')->toContain('cursor-grab')
         ->toContain(':inert="editing"')
         ->toContain('border-dashed border-accent');
     expect($ram)->not->toContain('draggable');
@@ -359,4 +359,94 @@ it('ritar varje tomt läge med UiEmptyState', function () {
         ->toMatch("~<UiEmptyState v-if=\"props\\.tasks\\.length === 0\">\\s*\\{\\{ t\\('todo\\.empty\\.nothing'\\) \\}\\}\\s*</UiEmptyState>~s");
 
     expect($uppgifter)->not->toMatch('~<p[^>]*v-if="props\\.tasks\\.length === 0"~s');
+});
+
+/**
+ * Kör en funktion ur overviewLayout.js i node på förvalet och ger JSON.
+ */
+function rutnatNode(string $uttryck): mixed
+{
+    $kod = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const m = await import(pathToFileURL('
+            .json_encode(resource_path('js/support/overviewLayout.js'), JSON_UNESCAPED_SLASHES).').href);',
+        'const d = '.json_encode(array_map(fn (array $p) => [
+            'i' => $p['key'], 'x' => $p['x'], 'y' => $p['y'], 'w' => $p['w'], 'h' => $p['h'],
+            'minW' => ['tasks' => 4, 'items' => 4][$p['key']] ?? 3,
+            'minH' => in_array($p['key'], ['details', 'images'], true) ? 4 : 5,
+            'maxW' => 12, 'maxH' => 20,
+        ], OverviewPanels::defaultLayout())).';',
+        'const by = (l) => Object.fromEntries(l.map((t) => [t.i, t]));',
+        'process.stdout.write(JSON.stringify('.$uttryck.'));',
+    ]);
+
+    $rader = [];
+    $status = 0;
+
+    exec('node --input-type=module -e '.escapeshellarg($kod).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    return json_decode(implode("\n", $rader), true);
+}
+
+it('flyttar paneler med moveTile och resizeTile enligt reglerna', function () {
+    expect(rutnatNode("(() => { const o = by(m.moveTile(d, 'costs', 'up')); return [o.costs.y, o.tasks.y]; })()"))->toBe([0, 6])
+        ->and(rutnatNode("(() => { const o = by(m.moveTile(d, 'tasks', 'down')); return [o.costs.y, o.details.y, o.tasks.y]; })()"))->toBe([0, 0, 6])
+        ->and(rutnatNode("m.moveTile(d, 'activity', 'right')"))->toBe(rutnatNode('d'))
+        ->and(rutnatNode("m.moveTile(d, 'tasks', 'left')"))->toBe(rutnatNode('d'))
+        ->and(rutnatNode("(() => { let l = m.resizeTile(d, 'tasks', 'left'); const w = by(l).tasks.w; for (let n = 0; n < 4; n++) l = m.resizeTile(l, 'tasks', 'left'); return [w, by(l).tasks.w]; })()"))->toBe([7, 4])
+        ->and(rutnatNode("m.resizeTile(d, 'activity', 'right')"))->toBe(rutnatNode('d'));
+});
+
+it('lämnar inga överlapp, inga lyft och listan oförändrad efter något steg', function () {
+    $svar = rutnatNode(implode(' ', [
+        '(() => {',
+        'const before = JSON.stringify(d); const bad = [];',
+        'const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;',
+        'for (const t of d) for (const dir of ["left","right","up","down"]) for (const fn of ["moveTile","resizeTile"]) {',
+        'const out = m[fn](d, t.i, dir);',
+        'for (const a of out) for (const b of out) if (a !== b && hit(a, b)) bad.push("overlap " + fn + t.i + dir);',
+        'for (const a of out) if (a.y > 0 && !out.some((b) => b !== a && hit({ ...a, y: a.y - 1 }, b))) bad.push("lift " + fn + t.i + dir);',
+        '}',
+        'if (JSON.stringify(d) !== before) bad.push("mutated");',
+        'return bad; })()',
+    ]));
+
+    expect($svar)->toBe([]);
+});
+
+it('ger ramen en knapp med etikett och lyssnare på piltangenterna', function () {
+    $ram = rutnatKod('components/OverviewPanelFrame.vue');
+
+    expect($ram)->toContain('<button')
+        ->toContain('overview-tile-handle')
+        ->toContain('min-h-11')
+        ->toContain('aria-describedby="overview-customize-hint"')
+        ->toContain('container.overview.customize.handle')
+        ->toContain('@keydown')
+        ->toContain('shiftKey')
+        ->toContain('ArrowUp')
+        ->toContain('ArrowDown')
+        ->toContain('ArrowLeft')
+        ->toContain('ArrowRight');
+});
+
+it('läser upp panelens plats och använder funktionerna i vyn', function () {
+    $vy = rutnatVy();
+
+    expect($vy)->toContain('aria-live="polite"')
+        ->toContain('moveTile')
+        ->toContain('resizeTile')
+        ->toContain('container.overview.customize.position')
+        ->toContain('id="overview-customize-hint"');
+});
+
+it('har orden för handtaget, platsen och tipset', function () {
+    $ui = require lang_path('en/ui.php');
+    $customize = $ui['container']['overview']['customize'];
+
+    foreach (['handle', 'position', 'hint'] as $nyckel) {
+        expect($customize[$nyckel] ?? '')->not->toBe('');
+    }
 });

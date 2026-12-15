@@ -3846,7 +3846,9 @@ return [
                 'open' => 'Customize overview',
                 'done' => 'Done',
                 'reset' => 'Reset to default',
-                'hint' => 'Drag a panel by its handle to move it, and drag its bottom right corner to resize it.',
+                'hint' => 'Drag a panel by its handle to move it, and drag its bottom right corner to resize it. With the keyboard, focus the handle and use the arrow keys to move the panel, and Shift with the arrow keys to resize it.',
+                'handle' => 'Move or resize :panel',
+                'position' => ':panel: column :column, row :row, :width columns wide, :height rows tall',
             ],
         ],
 

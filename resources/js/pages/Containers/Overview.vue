@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { GridItem, GridLayout } from 'grid-layout-plus';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
@@ -19,7 +19,7 @@ import UiIcon from '../../components/UiIcon.vue';
 import UiStat from '../../components/UiStat.vue';
 import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
-import { readingOrder } from '../../support/overviewLayout.js';
+import { moveTile, readingOrder, resizeTile } from '../../support/overviewLayout.js';
 
 defineOptions({
     layout: (props) => [
@@ -133,7 +133,8 @@ defineOptions({
  * kompakteras uppåt. `Done` skickar utkastet med `PUT /settings/overview-layout`
  * och `Reset to default` skickar `DELETE`. Lämnas sidan utan `Done` sparas
  * ingenting. Proppen `panels` läses inte längre; den och de gamla rutterna
- * står kvar på servern till issue 738. Tangentbordet kommer i issue 736.
+ * står kvar på servern till issue 738. Tangentbordet flyttar och ändrar storlek med `moveTile` och `resizeTile`,
+ * och panelens nya plats läses upp i `announcement`.
  *
  * Varje panel ritas alltid och visar sitt tomma läge.
  */
@@ -257,6 +258,33 @@ const itemProps = (tile) => (isWide.value
     }
     : {});
 
+const announcement = ref('');
+
+/* Ett tangentsteg: nytt utkast, uppläsning bara när platsen ändrats, fokus kvar. */
+function step(key, direction, change) {
+    const before = draft.value.find((tile) => tile.i === key);
+    draft.value = change(draft.value, key, direction);
+    const after = draft.value.find((tile) => tile.i === key);
+
+    if (before && after && ['x', 'y', 'w', 'h'].some((field) => before[field] !== after[field])) {
+        announcement.value = t('container.overview.customize.position', {
+            panel: panelNames.value[key],
+            column: after.x + 1,
+            row: after.y + 1,
+            width: after.w,
+            height: after.h,
+        });
+    }
+
+    nextTick(() => {
+        const handle = document.querySelector(`[data-handle="${key}"]`);
+
+        if (handle && document.activeElement !== handle) {
+            handle.focus();
+        }
+    });
+}
+
 function startEditing() {
     draft.value = props.layout.map(toGridTile);
     editing.value = true;
@@ -309,9 +337,11 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
         </template>
     </div>
 
-    <p v-if="editing" class="mb-2 text-meta text-text-muted">
+    <p v-if="editing" id="overview-customize-hint" class="mb-2 text-meta text-text-muted">
         {{ t('container.overview.customize.hint') }}
     </p>
+
+    <p v-if="editing" class="sr-only" aria-live="polite">{{ announcement }}</p>
 
     <div>
         <!--
@@ -376,6 +406,8 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
             :panel-key="tile.i"
             :name="panelNames[tile.i]"
             :editing="editing"
+            @move="(direction) => step(tile.i, direction, moveTile)"
+            @resize="(direction) => step(tile.i, direction, resizeTile)"
         >
             <ContainerTasksPanel v-if="tile.i === 'tasks'" :tasks="props.tasks" :fill="isWide" />
 
