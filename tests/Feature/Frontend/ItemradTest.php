@@ -71,7 +71,7 @@ it('ritar ItemRow på översikten och inte på itemfliken', function () {
 
     expect($oversikten)->toContain("import ItemRow from '../../components/ItemRow.vue'");
     expect($oversikten)->toContain('<ItemRow');
-    expect($oversikten)->toContain('v-for="item in props.items"');
+    expect($oversikten)->toContain('v-for="(item, index) in props.items"');
     expect($oversikten)->toContain(':cover="props.covers[item.ulid]"');
     expect($oversikten)->toContain(':container-ulid="props.container.ulid"');
 });

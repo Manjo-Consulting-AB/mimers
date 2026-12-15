@@ -134,7 +134,7 @@ it('slår på ikonrutan på varje rad i panelen', function () {
     $panelen = uppgiftspanelIkonKod('components/ContainerTasksPanel.vue');
 
     expect($panelen)->toMatch(
-        '~<TodoRow\b[^>]*v-for="task in props\.tasks"[^>]*\bicon-tile\b~s',
+        '~<TodoRow\b[^>]*v-for="\(task, index\) in props\.tasks"[^>]*\bicon-tile\b~s',
         'ContainerTasksPanel slår inte på ikonrutan på raden',
     );
 });

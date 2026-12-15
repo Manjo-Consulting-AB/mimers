@@ -1,8 +1,10 @@
 <script setup>
+import { computed, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import UiCard from './UiCard.vue';
 import UiEmptyState from './UiEmptyState.vue';
 import UiIcon from './UiIcon.vue';
+import { useFitRows } from '../composables/useFitRows.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -52,9 +54,14 @@ const props = defineProps({
      * containern är given här — panelen står på dess sida.
      */
     containerUlid: { type: String, required: true },
+    /* Antalet bilder under `lg:`, där panelen saknar fast höjd (ADR-0126 § 6). */
+    stackLimit: { type: Number, default: null },
 });
 
 const { t } = useTranslations();
+
+const box = ref(null);
+const { shown } = useFitRows(box, computed(() => props.fill), computed(() => props.stackLimit), 0);
 
 const itemUrl = (image) => `/containers/${props.containerUlid}/items/${image.item.ulid}`;
 
@@ -78,37 +85,41 @@ const thumbUrl = (image) => `/files/${image.ulid}?variant=thumb`;
             {{ t('container.overview.images_empty') }}
         </UiEmptyState>
 
-        <ul v-else class="grid grid-cols-2 gap-2">
-            <li
-                v-for="(image, index) in props.images"
-                :key="image.ulid"
-                :class="index === 0 ? 'col-span-2' : ''"
-            >
-                <Link :href="itemUrl(image)" class="flex min-h-11 w-full items-center justify-center">
-                    <img
-                        v-if="image.hasThumb"
-                        :src="thumbUrl(image)"
-                        :alt="image.filename"
-                        class="w-full rounded border border-slate-200 object-cover"
-                        :class="index === 0 ? 'h-40' : 'h-24'"
-                    >
-
-                    <!--
-                        Den neutrala ytan (issue 61b § Beslut 1): en bilaga
-                        utan `thumb` — nyss uppladdad — ritas som en filikon
-                        och ALDRIG som en trasig bild. Samma markup och samma
-                        nyckel som ItemAttachmentSection.
-                    -->
-                    <span
-                        v-else
-                        role="img"
-                        :aria-label="t('item.attachment.file_icon')"
-                        class="flex h-24 w-full items-center justify-center rounded border border-slate-300 bg-slate-50 text-slate-600"
-                    >
-                        <UiIcon name="document" :size="24" class="h-8 w-8" />
-                    </span>
-                </Link>
-            </li>
-        </ul>
+        <div v-else ref="box" class="@container min-h-0 flex-1 overflow-hidden">
+            <ul class="grid grid-cols-2 gap-2">
+                <li
+                    v-for="(image, index) in props.images"
+                    v-show="shown === null || index < shown"
+                    :key="image.ulid"
+                    :class="index === 0 ? 'col-span-2' : ''"
+                >
+                    <Link :href="itemUrl(image)" class="flex min-h-11 w-full items-center justify-center">
+                        <img
+                            v-if="image.hasThumb"
+                            :src="thumbUrl(image)"
+                            loading="lazy"
+                            :alt="image.filename"
+                            class="w-full rounded border border-slate-200 object-cover"
+                            :class="index === 0 ? 'h-40' : 'h-24'"
+                        >
+    
+                        <!--
+                            Den neutrala ytan (issue 61b § Beslut 1): en bilaga
+                            utan `thumb` — nyss uppladdad — ritas som en filikon
+                            och ALDRIG som en trasig bild. Samma markup och samma
+                            nyckel som ItemAttachmentSection.
+                        -->
+                        <span
+                            v-else
+                            role="img"
+                            :aria-label="t('item.attachment.file_icon')"
+                            class="flex h-24 w-full items-center justify-center rounded border border-slate-300 bg-slate-50 text-slate-600"
+                        >
+                            <UiIcon name="document" :size="24" class="h-8 w-8" />
+                        </span>
+                    </Link>
+                </li>
+            </ul>
+        </div>
     </UiCard>
 </template>
