@@ -3831,6 +3831,7 @@ return [
             // drawn with `item.attachment.file_icon` — the same words about
             // the same surface as the item view's attachment section.
             'images' => 'Recent images',
+            'images_empty' => 'No images yet.',
             'details' => 'Container details',
             'storage' => 'Storage',
             'storage_of' => ':used of :limit',
@@ -3845,12 +3846,7 @@ return [
                 'open' => 'Customize overview',
                 'done' => 'Done',
                 'reset' => 'Reset to default',
-                'move_up' => 'Move :panel up',
-                'move_down' => 'Move :panel down',
-                'narrow' => 'Narrow',
-                'wide' => 'Wide',
-                'make_narrow' => 'Make :panel narrow',
-                'make_wide' => 'Make :panel wide',
+                'hint' => 'Drag a panel by its handle to move it, and drag its bottom right corner to resize it.',
             ],
         ],
 

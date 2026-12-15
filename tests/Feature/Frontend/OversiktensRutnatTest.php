@@ -12,7 +12,9 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\withoutVite;
 
 /*
- * Issue 1113 · översikten ritar panelerna i personens ordning och bredd, se
+ * Issue 1113 · översikten ritade panelerna i personens ordning och bredd; sedan
+ * issue 2412 ritas de i ett fritt rutnät ([[ADR-0126 Översiktens fria rutnät]]).
+ * De två första proven, om proppen `panels`, står kvar till issue 738. Se
  * resources/js/pages/Containers/Overview.vue och
  * [[ADR-0073 Översiktens ordning]] § 2–4. Provet ersätter reglerna från
  * issue 288 och 321 (rutnätet utan hål), som ADR:en avskaffade.
@@ -109,38 +111,178 @@ it('ger activity först i panels för en person som sparat den först', function
         ->and(array_column($panels, 'key'))->toBe(['activity', 'tasks', 'costs', 'details', 'items']);
 });
 
-/*
- * Klart när: `Overview.vue` ritar panelerna i en loop över `props.panels`,
- * och ingen panel bär `lg:order-*`. Rutnätet behåller sin form.
+/**
+ * Kör `readingOrder` i node och ger nycklarna kommaseparerade, samt om
+ * listan som skickades in var oförändrad.
  */
-it('ritar panelerna i en loop över props.panels utan lg:order', function () {
-    $vy = rutnatVy();
+function rutnatLasordning(string $json): array
+{
+    $kod = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const m = await import(pathToFileURL('
+            .json_encode(resource_path('js/support/overviewLayout.js'), JSON_UNESCAPED_SLASHES).').href);',
+        "const list = {$json};",
+        'const before = JSON.stringify(list);',
+        'const out = m.readingOrder(list);',
+        "process.stdout.write(out.map((t) => t.key).join(',') + '|' + (JSON.stringify(list) === before ? 'same' : 'changed') + '|' + (out === list ? 'alias' : 'copy'));",
+    ]);
 
-    expect($vy)->toContain('v-for="(panel, index) in shownPanels"')
-        ->toContain('lg:grid lg:grid-flow-dense lg:grid-cols-3');
-    expect($vy)->not->toMatch('/order-\d/', 'en panel bär fortfarande en ordningsklass');
-    expect($vy)->not->toMatch('/lg:row-span-\d/', 'omslaget spänner fortfarande rader');
-    expect($vy)->not->toMatch('/lg:row-start-\d/');
-    expect($vy)->not->toMatch('/lg:col-start-\d/');
+    $rader = [];
+    $status = 0;
 
-    foreach (['tasks', 'costs', 'details', 'items', 'activity'] as $nyckel) {
-        expect($vy)->toContain("panel.key === '{$nyckel}'");
-    }
+    exec('node --input-type=module -e '.escapeshellarg($kod).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    return explode('|', implode("\n", $rader));
+}
+
+/*
+ * Klart när: under `lg:` staplas panelerna sorterade på `y` och sedan `x`, och
+ * listan som skickades in ändras aldrig.
+ */
+it('sorterar läsordningen på y och sedan x utan att ändra listan', function () {
+    $lista = '[{key:"images",x:8,y:11},{key:"tasks",x:0,y:0},{key:"activity",x:8,y:0},{key:"costs",x:0,y:8},{key:"details",x:4,y:8},{key:"items",x:0,y:14}]';
+
+    expect(rutnatLasordning($lista))->toBe(['tasks,activity,costs,details,images,items', 'same', 'copy']);
 });
 
 /*
- * Klart när: en panel med `wide` bär `lg:col-span-2`, och ingen panel får ett
- * spann ur `costs.totals.length` eller `recentImages.length`.
+ * Klart när: Overview.vue importerar GridLayout och GridItem ur
+ * `grid-layout-plus` och har rutnätets mått (ADR-0126 § 2, 3, 10).
  */
-it('ger wide lg:col-span-2 och spänner inte ur innehållet', function () {
+it('bygger rutnätet med grid-layout-plus och de bestämda måtten', function () {
     $vy = rutnatVy();
 
-    expect($vy)->toContain("panel.width === 'wide' ? 'lg:col-span-2' : ''");
-    expect($vy)->not->toMatch('/(costs\.totals|recentImages)\.length\s*\?/', 'ett spann beror på innehållet');
-    expect($vy)->not->toContain('lg:col-span-3');
+    expect($vy)->toContain("import { GridItem, GridLayout } from 'grid-layout-plus'")
+        ->toContain('colNum: 12')
+        ->toContain('rowHeight: 24')
+        ->toContain('margin: [24, 24]')
+        ->toContain('verticalCompact: true')
+        ->toContain("dragAllowFrom: '.overview-tile-handle'");
+    expect($vy)->not->toContain('lg:grid-cols-3');
+});
 
-    // Det enda spannet i filen är det som `wide` ger.
-    expect(substr_count($vy, 'col-span'))->toBe(1);
+/*
+ * Klart när: dragning och storleksändring är bundna till `editing`.
+ */
+it('binder dragning och storleksändring till editing', function () {
+    $vy = rutnatVy();
+
+    expect($vy)->toContain('isDraggable: editing.value')
+        ->toContain('isResizable: editing.value');
+});
+
+/*
+ * Klart när: panelerna ritas i en loop, och under `lg:` ur
+ * `readingOrder(props.layout)`. Bredden följer `matchMedia` och lyssnaren
+ * släpps.
+ */
+it('ritar panelerna i en loop, under lg ur readingOrder, och följer matchMedia', function () {
+    $vy = rutnatVy();
+
+    expect(substr_count($vy, 'v-for="tile in shownTiles"'))->toBe(1);
+    expect($vy)->toContain('readingOrder(props.layout)')
+        ->toContain("import { readingOrder } from '../../support/overviewLayout.js'")
+        ->toContain("window.matchMedia('(min-width: 64rem)')")
+        ->toContain('removeEventListener')
+        ->toContain('onBeforeUnmount')
+        ->toContain('isWide ? GridLayout')
+        ->toContain('isWide ? GridItem');
+
+    // Panelerna har ingen ordningsklass och inget spann.
+    expect($vy)->not->toMatch('/order-\d/');
+    expect($vy)->not->toContain('col-span');
+});
+
+/*
+ * Klart när: *Done* skickar PUT med `tiles`, *Reset to default* skickar
+ * DELETE, och inget skickar till de gamla rutterna.
+ */
+it('sparar med PUT och återställer med DELETE mot overview-layout', function () {
+    $vy = rutnatVy();
+
+    expect($vy)->toContain("router.put(\n        '/settings/overview-layout',\n        { tiles },")
+        ->toContain("router.delete('/settings/overview-layout'");
+    expect($vy)->not->toContain('/settings/overview-panels');
+    expect($vy)->not->toContain('movePanelTo');
+    expect($vy)->toContain('({ i, x, y, w, h }) => ({ key: i, x, y, w, h })');
+
+    expect(File::exists(resource_path('js/support/overviewPanels.js')))->toBeFalse();
+});
+
+/*
+ * Klart när: *Customize overview* ritas inte under `lg:`, och maxstorleken
+ * och hintraden i läget står i vyn.
+ */
+it('döljer Customize under lg och har maxstorlek och hintrad', function () {
+    $vy = rutnatVy();
+
+    expect($vy)->toContain('class="max-lg:hidden" @click="startEditing"');
+    expect($vy)->not->toContain('hidden lg:inline-flex');
+    expect($vy)->toContain('maxW: 12')
+        ->toContain('maxH: 20')
+        ->toContain('<p v-if="editing"')
+        ->toContain("t('container.overview.customize.hint')");
+});
+
+/*
+ * Klart när: ramen har handtaget, `aria-hidden` på det och `:inert="editing"`.
+ */
+it('ger ramen ett handtag och gör innehållet inert i läget', function () {
+    $ram = rutnatKod('components/OverviewPanelFrame.vue');
+
+    expect($ram)->toContain('overview-tile-handle cursor-grab')
+        ->toContain('aria-hidden="true"')
+        ->toContain(':inert="editing"')
+        ->toContain('border-dashed border-accent');
+    expect($ram)->not->toContain('draggable');
+    expect($ram)->not->toContain('move_up');
+});
+
+/*
+ * Klart när: med `prefers-reduced-motion: reduce` byter panelerna plats utan
+ * övergång.
+ */
+it('stänger av rutnätets övergång vid reducerad rörelse', function () {
+    expect(rutnatVy())->toContain('motion-reduce:[&_.vgl-item]:transition-none')
+        ->toContain('[--vgl-placeholder-bg:var(--color-accent)]');
+});
+
+/*
+ * Klart när: alla sex paneler har en gren, och Recent images ritar sitt tomma
+ * läge med UiEmptyState.
+ */
+it('har en gren för varje av de sex panelerna och ett tomt läge för bilderna', function () {
+    $vy = rutnatVy();
+
+    foreach (['tasks', 'costs', 'details', 'items', 'activity', 'images'] as $nyckel) {
+        expect($vy)->toContain("tile.i === '{$nyckel}'");
+    }
+
+    expect(rutnatKod('components/RecentImagesPanel.vue'))
+        ->toContain('<UiEmptyState v-if="props.images.length === 0">')
+        ->toContain("t('container.overview.images_empty')");
+});
+
+/*
+ * Klart när: UiCard utan `fill` ritar samma klasser som förut, och med `fill`
+ * klasserna i ADR-0126 § 6.
+ */
+it('låter UiCard fylla sin höjd bara med fill', function () {
+    $kort = rutnatKod('components/UiCard.vue');
+
+    expect($kort)->toContain('fill: { type: Boolean, default: false }')
+        ->toContain('class="min-w-0 rounded-card border border-border bg-surface shadow-card"')
+        ->toContain("'flex h-full flex-col': fill")
+        ->toContain('class="p-4" :class="{ \'flex min-h-0 flex-1 flex-col\': fill }"')
+        ->toContain('class="mt-3" :class="{ \'flex min-h-0 flex-1 flex-col overflow-hidden\': fill }"');
+
+    foreach (['ContainerTasksPanel', 'ContainerDetailsPanel', 'RecentImagesPanel'] as $panel) {
+        expect(rutnatKod("components/{$panel}.vue"))
+            ->toContain('fill: { type: Boolean, default: false }')
+            ->toContain('<UiCard :fill="props.fill">');
+    }
 });
 
 /*
@@ -165,24 +307,6 @@ it('ritar Costs med tomt läge utan kostnadsrader', function () {
     expect($vy)->not->toContain('v-if="props.costs.totals.length"');
 
     expect(Lang::get('ui.container.overview.costs_empty', [], 'en'))->toBe('No costs recorded yet.');
-});
-
-/*
- * Klart när: Recent images inuti `items` ritas inte utan bilder (ADR-0073 § 4)
- * och står under Items-kortet i samma panel.
- */
-it('ritar Recent images under Items och bara när bilder finns', function () {
-    $vy = rutnatVy();
-
-    expect(preg_match(
-        "~panel\\.key === 'items'\">(.*?)panel\\.key === 'activity'~s",
-        $vy,
-        $träff,
-    ))->toBe(1);
-
-    expect($träff[1])->toContain('<RecentImagesPanel')
-        ->and(strpos($träff[1], '<RecentImagesPanel'))->toBeGreaterThan((int) strpos($träff[1], '<ul v-else'))
-        ->and($träff[1])->toContain('v-if="props.recentImages.length"');
 });
 
 /*

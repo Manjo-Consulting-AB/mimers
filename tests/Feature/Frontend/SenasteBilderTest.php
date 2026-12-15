@@ -392,7 +392,7 @@ it('en bild utan miniatyr får hasThumb falsk', function () {
  * `recentImages.length`, så provet fäster båda ändarna — svaret och regeln i
  * filen.
  */
-it('panelen saknas när det inte finns några bilder', function () {
+it('panelen ritas alltid och har ett tomt läge när det inte finns några bilder', function () {
     withoutVite();
 
     [, $agare, $container] = bildKontext();
@@ -404,17 +404,17 @@ it('panelen saknas när det inte finns några bilder', function () {
 
     $vy = bildUtanKommentarer(File::get(resource_path('js/pages/Containers/Overview.vue')));
 
-    expect($vy)->toContain('v-if="props.recentImages.length"')
+    // Panelen ritas alltid (ADR-0126 § 4): ingen `v-if` döljer den.
+    expect($vy)->not->toContain('v-if="props.recentImages.length"')
         ->toContain('import RecentImagesPanel from')
         ->toContain('<RecentImagesPanel');
 
-    // Panelen har inget tomt läge — den ritas bara när listan har något i sig,
-    // så en tom ruta och en tom-rubrik finns inte i den.
+    // Panelen har ett tomt läge (ADR-0126 § 4).
     $panel = bildUtanKommentarer(File::get(resource_path('js/components/RecentImagesPanel.vue')));
 
-    expect($panel)->toContain("t('container.overview.images')");
-
-    expect($panel)->not->toContain('UiEmptyState');
+    expect($panel)->toContain("t('container.overview.images')")
+        ->toContain('<UiEmptyState v-if="props.images.length === 0">')
+        ->toContain("t('container.overview.images_empty')");
 });
 
 /*

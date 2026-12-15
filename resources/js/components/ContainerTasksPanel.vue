@@ -46,6 +46,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * varit en andra sanning om vad tomt betyder.
  */
 const props = defineProps({
+    /* Kortet fyller panelens ruta i rutnätet (ADR-0126 § 6). */
+    fill: { type: Boolean, default: false },
     /* Högst fem rader ur containerns todo-urval, i serverns ordning. */
     tasks: { type: Array, required: true },
 });
@@ -54,7 +56,7 @@ const { t } = useTranslations();
 </script>
 
 <template>
-    <UiCard>
+    <UiCard :fill="props.fill">
         <template #heading>
             <UiIcon name="tasks" />
             {{ t('container.overview.tasks') }}

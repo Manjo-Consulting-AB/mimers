@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import UiCard from './UiCard.vue';
+import UiEmptyState from './UiEmptyState.vue';
 import UiIcon from './UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -28,10 +29,9 @@ import { useTranslations } from '../composables/useTranslations.js';
  * ([[ADR-0041 Itemets vy]]). Det är också därför klicket inte skriver någon
  * öppningsrad: en miniatyr i en lista är ingen öppning (issue 177).
  *
- * **Panelen har inget tomt läge.** Den ritas bara när listan har något i sig —
- * översikten avgör det ur `recentImages.length` — så en rubrik över en tom
- * ruta finns inte. Samma regel som kostnadspanelen, och samma skäl: en rubrik
- * över ingenting påstår att det finns något att visa.
+ * **Panelen ritas alltid och har ett tomt läge** (ADR-0126 § 4): den är en
+ * egen panel i rutnätet, och `UiEmptyState` säger `container.overview.images_empty`
+ * när `images` är tom.
  *
  * **Ingen "Visa alla"-länk.** Mockupen ritar en, men målet hade varit
  * dokumentfliken (issue 178), som inte finns ännu. Uppgiftspanelen länkade
@@ -43,6 +43,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * itemets egen nyckel — samma ord om samma yta.
  */
 const props = defineProps({
+    /* Kortet fyller panelens ruta i rutnätet (ADR-0126 § 6). */
+    fill: { type: Boolean, default: false },
     /* Högst fem bilder användaren når, nyast först (issue 173). */
     images: { type: Array, required: true },
     /*
@@ -60,7 +62,7 @@ const thumbUrl = (image) => `/files/${image.ulid}?variant=thumb`;
 </script>
 
 <template>
-    <UiCard>
+    <UiCard :fill="props.fill">
         <template #heading>
             <UiIcon name="image" />
             {{ t('container.overview.images') }}
@@ -72,7 +74,11 @@ const thumbUrl = (image) => `/files/${image.ulid}?variant=thumb`;
             är serverns (`IMAGE_LIMIT`), och panelen ritar precis de rader den
             fick — den fyller ingen tom ruta med en platshållare.
         -->
-        <ul class="grid grid-cols-2 gap-2">
+        <UiEmptyState v-if="props.images.length === 0">
+            {{ t('container.overview.images_empty') }}
+        </UiEmptyState>
+
+        <ul v-else class="grid grid-cols-2 gap-2">
             <li
                 v-for="(image, index) in props.images"
                 :key="image.ulid"
