@@ -16,7 +16,6 @@ use App\Actions\Schedule\ListTodo;
 use App\Actions\Storage\ReadContainerStorageShare;
 use App\Actions\Template\CreateContainerFromTemplate;
 use App\Actions\User\ReadOverviewLayout;
-use App\Actions\User\ReadOverviewPanels;
 use App\Exceptions\Api\ApiException;
 use App\Http\Requests\Container\StoreContainerRequest;
 use App\Http\Requests\Container\UpdateContainerRequest;
@@ -422,9 +421,6 @@ class ContainerController extends Controller
                 'storage' => $this->storageFor($container),
                 'created_at' => $container->created_at->toIso8601String(),
             ],
-            // Personens panelordning (issue 1113 · ADR-0073 § 2): översikten
-            // ritar de fem panelerna i den här ordningen och bredden.
-            'panels' => app(ReadOverviewPanels::class)->handle($user),
             // Personens plats och storlek i det fria rutnätet (ADR-0126 § 4
             // och 12). Gränserna `min_w` och `min_h` kommer ur panellistan.
             'layout' => app(ReadOverviewLayout::class)->handle($user),

@@ -2,7 +2,6 @@
 
 use App\Actions\User\DeleteUser;
 use App\Actions\User\ReadOverviewLayout;
-use App\Actions\User\ReadOverviewPanels;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\User;
@@ -325,7 +324,7 @@ it('en utloggad begäran mot båda rutterna skickas till /login och skriver inge
         ->and(DB::table('overview_tile')->count())->toBe(1);
 });
 
-it('översikten skickar proppen layout lika med ReadOverviewLayout, och panels finns kvar', function () {
+it('översikten skickar proppen layout lika med ReadOverviewLayout', function () {
     $konto = Account::factory()->create(['locale' => 'sv_SE']);
     $person = User::factory()->create(['locale' => 'sv_SE']);
     $konto->users()->attach($person, ['role' => 'owner']);
@@ -336,7 +335,7 @@ it('översikten skickar proppen layout lika med ReadOverviewLayout, och panels f
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('layout', app(ReadOverviewLayout::class)->handle($person))
-            ->where('panels', app(ReadOverviewPanels::class)->handle($person)));
+            ->missing('panels'));
 });
 
 it('DeleteUser tar bort personens rader i overview_tile', function () {
@@ -349,4 +348,23 @@ it('DeleteUser tar bort personens rader i overview_tile', function () {
 
     expect(DB::table('overview_tile')->where('user_id', $person->id)->count())->toBe(0)
         ->and(DB::table('overview_tile')->where('user_id', $annan->id)->count())->toBe(1);
+});
+
+it('de gamla rutterna för overview-panels finns inte, och overview_panel rörs inte', function () {
+    $person = User::factory()->create();
+    DB::table('overview_panel')->insert([
+        'user_id' => $person->id,
+        'panel_key' => 'tasks',
+        'position' => 0,
+        'width' => 'narrow',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    foreach (['put', 'delete'] as $metod) {
+        expect(actingAs($person)->{$metod}('/settings/overview-panels', [])->getStatusCode())
+            ->toBeIn([404, 405]);
+    }
+
+    expect(DB::table('overview_panel')->where('user_id', $person->id)->count())->toBe(1);
 });

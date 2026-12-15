@@ -133,8 +133,7 @@ defineOptions({
  * handtag och ändrar storlek i hörnet, och de andra glider undan och
  * kompakteras uppåt. `Done` skickar utkastet med `PUT /settings/overview-layout`
  * och `Reset to default` skickar `DELETE`. Lämnas sidan utan `Done` sparas
- * ingenting. Proppen `panels` läses inte längre; den och de gamla rutterna
- * står kvar på servern till issue 738. Tangentbordet flyttar och ändrar storlek med `moveTile` och `resizeTile`,
+ * ingenting. Tangentbordet flyttar och ändrar storlek med `moveTile` och `resizeTile`,
  * och panelens nya plats läses upp i `announcement`.
  *
  * Varje panel ritas alltid och visar sitt tomma läge.
@@ -175,8 +174,6 @@ const props = defineProps({
     recentImages: { type: Array, required: true },
     /* `{ kind, currency, account, created_at }` — containerns egna fakta (issue 172). */
     details: { type: Object, required: true },
-    /* Den gamla panelordningen; läses inte längre och tas bort i issue 738. */
-    panels: { type: Array, required: true },
     /*
      * Personens layout: `{key, x, y, w, h, min_w, min_h, hidden}` per panel,
      * ur ReadOverviewLayout (issue 734 · ADR-0126 § 2–4).

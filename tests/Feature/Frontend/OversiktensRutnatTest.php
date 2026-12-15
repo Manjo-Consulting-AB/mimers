@@ -1,11 +1,9 @@
 <?php
 
-use App\Actions\User\ReadOverviewPanels;
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\User;
 use App\Support\Frontend\OverviewPanels;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 
@@ -14,14 +12,12 @@ use function Pest\Laravel\withoutVite;
 
 /*
  * Issue 1113 · översikten ritade panelerna i personens ordning och bredd; sedan
- * issue 2412 ritas de i ett fritt rutnät ([[ADR-0126 Översiktens fria rutnät]]).
- * De två första proven, om proppen `panels`, står kvar till issue 738. Se
- * resources/js/pages/Containers/Overview.vue och
- * [[ADR-0073 Översiktens ordning]] § 2–4. Provet ersätter reglerna från
+ * issue 2412 ritas de i ett fritt rutnät ([[ADR-0126 Översiktens fria rutnät]]);
+ * vyn är resources/js/pages/Containers/Overview.vue. Provet ersätter reglerna från
  * issue 288 och 321 (rutnätet utan hål), som ADR:en avskaffade.
  *
  * **Rutnätet ritas i webbläsaren och går inte att rendera här.** Servern
- * provas på proppen `panels`; formen på vyn provas som källa, med
+ * skickar inte längre proppen `panels`; formen på vyn provas som källa, med
  * kommentarerna borta (som i GenomgangTest): filerna är fulla av svensk prosa
  * som förklarar varför, och en mening om `lg:order-4` ska inte kunna fälla ett
  * prov som letar efter klassen.
@@ -72,44 +68,17 @@ function rutnatContainer(): array
 }
 
 /*
- * Klart när: översiktens svar har proppen `panels` lika med
- * `ReadOverviewPanels` för den inloggade personen.
+ * Klart när: översikten skickar inte längre proppen `panels`.
  */
-it('skickar proppen panels lika med ReadOverviewPanels för personen', function () {
+it('skickar inte proppen panels', function () {
     withoutVite();
 
     [$person, $container] = rutnatContainer();
 
     $props = actingAs($person)->get("/containers/{$container->ulid}")->assertOk()->inertiaProps();
 
-    expect($props['panels'])->toBe(app(ReadOverviewPanels::class)->handle($person))
-        ->and(array_column($props['panels'], 'key'))->toBe(['tasks', 'costs', 'details', 'items', 'activity']);
-});
-
-/*
- * Klart när: för en person som sparat `activity` först står `activity` först
- * i proppen `panels`, med den sparade bredden.
- */
-it('ger activity först i panels för en person som sparat den först', function () {
-    withoutVite();
-
-    [$person, $container] = rutnatContainer();
-
-    foreach (['activity' => 'wide', 'tasks' => 'narrow', 'costs' => 'narrow', 'details' => 'narrow', 'items' => 'wide'] as $nyckel => $bredd) {
-        DB::table('overview_panel')->insert([
-            'user_id' => $person->id,
-            'panel_key' => $nyckel,
-            'position' => DB::table('overview_panel')->where('user_id', $person->id)->count(),
-            'width' => $bredd,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    }
-
-    $panels = actingAs($person)->get("/containers/{$container->ulid}")->assertOk()->inertiaProps()['panels'];
-
-    expect($panels[0])->toBe(['key' => 'activity', 'width' => 'wide'])
-        ->and(array_column($panels, 'key'))->toBe(['activity', 'tasks', 'costs', 'details', 'items']);
+    expect($props)->not->toHaveKey('panels')
+        ->and($props)->toHaveKey('layout');
 });
 
 /**
