@@ -9,8 +9,8 @@
     },
     "devDependencies": {
         "@inertiajs/vue3": "^3.11.0",
-        "@sentry/vite-plugin": "^11.24.0",
-        "@sentry/vue": "^11.24.0",
+        "@sentry/vite-plugin": "^11.27.0",
+        "@sentry/vue": "^11.27.0",
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-vue": "^6.1.1",
         "laravel-vite-plugin": "^3.2",
@@ -23,9 +23,9 @@
         "@laravel/multiplex": "^0.4.5"
     },
     "dependencies": {
-        "@simplewebauthn/browser": "^14.0.0",
+        "@simplewebauthn/browser": "^14.2.0",
         "d3-force": "^3.0.1",
         "grid-layout-plus": "^1.1.1",
-        "lucide": "^1.89.0"
+        "lucide": "^1.91.0"
     }
 }
