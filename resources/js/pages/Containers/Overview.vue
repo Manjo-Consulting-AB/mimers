@@ -234,8 +234,11 @@ const gridTiles = computed(() => (editing.value ? draft.value : visibleLayout.va
 
 const allHidden = computed(() => !editing.value && props.layout.every((tile) => tile.hidden));
 
-/* De dolda panelerna i TILES-ordning (panelNames har nycklarna i den ordningen). */
-const hiddenTiles = computed(() => Object.keys(panelNames.value)
+/* Serverns TILES-ordning (OverviewPanels::TILES). */
+const TILE_ORDER = ['tasks', 'activity', 'costs', 'details', 'items', 'images'];
+
+/* De dolda panelerna i TILES-ordning. */
+const hiddenTiles = computed(() => TILE_ORDER
     .map((key) => hiddenDraft.value.find((tile) => tile.i === key))
     .filter(Boolean));
 

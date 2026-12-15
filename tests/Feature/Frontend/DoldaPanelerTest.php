@@ -3,6 +3,7 @@
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\User;
+use App\Support\Frontend\OverviewPanels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
@@ -110,4 +111,11 @@ it('översikten ger hidden true för en dold panel med den sparade platsen och s
     $tasks = collect($layout)->firstWhere('key', 'tasks');
 
     expect($tasks)->toMatchArray(['hidden' => true, 'x' => 2, 'y' => 3, 'w' => 6, 'h' => 5]);
+});
+
+it('listan över dolda paneler följer TILES-ordningen', function () {
+    $kod = doldaKod('pages/Containers/Overview.vue');
+
+    expect($kod)->toContain("const TILE_ORDER = ['".implode("', '", array_keys(OverviewPanels::TILES))."'];")
+        ->and($kod)->toContain('computed(() => TILE_ORDER');
 });
