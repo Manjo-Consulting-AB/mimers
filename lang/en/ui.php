@@ -3816,6 +3816,7 @@ return [
             // The empty state of the cost panel (issue 1113 · ADR-0073 § 4):
             // the panel is always drawn and says so instead of hiding.
             'costs_empty' => 'No costs recorded yet.',
+            'all_hidden' => 'All panels are hidden. Use Customize overview on a larger screen to show them again.',
             // Accessible name of the cost ring when it links to the cost page
             // (issue 1119).
             'costs_open' => 'Open costs',
@@ -3850,6 +3851,11 @@ return [
                 'hint' => 'Drag a panel by its handle to move it, and drag its bottom right corner to resize it. With the keyboard, focus the handle and use the arrow keys to move the panel, and Shift with the arrow keys to resize it.',
                 'handle' => 'Move or resize :panel',
                 'position' => ':panel: column :column, row :row, :width columns wide, :height rows tall',
+                'hide' => 'Hide :panel',
+                'hidden_heading' => 'Hidden panels',
+                'add' => 'Add :panel',
+                'hidden_one' => ':panel hidden',
+                'added' => ':panel added at the bottom',
             ],
         ],
 

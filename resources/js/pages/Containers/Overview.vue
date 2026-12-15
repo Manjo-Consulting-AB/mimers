@@ -20,7 +20,7 @@ import UiStat from '../../components/UiStat.vue';
 import { useFitRows } from '../../composables/useFitRows.js';
 import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
-import { moveTile, readingOrder, resizeTile } from '../../support/overviewLayout.js';
+import { moveTile, readingOrder, resizeTile, settle } from '../../support/overviewLayout.js';
 
 defineOptions({
     layout: (props) => [
@@ -212,6 +212,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWideChange));
 
 const editing = ref(false);
 const draft = ref([]);
+const hiddenDraft = ref([]);
 const saving = ref(false);
 
 /* Layouten i paketets form. */
@@ -227,10 +228,19 @@ const toGridTile = (tile) => ({
     maxH: 20,
 });
 
-const gridTiles = computed(() => (editing.value ? draft.value : props.layout.map(toGridTile)));
+const visibleLayout = computed(() => props.layout.filter((tile) => !tile.hidden));
+
+const gridTiles = computed(() => (editing.value ? draft.value : visibleLayout.value.map(toGridTile)));
+
+const allHidden = computed(() => !editing.value && props.layout.every((tile) => tile.hidden));
+
+/* De dolda panelerna i TILES-ordning (panelNames har nycklarna i den ordningen). */
+const hiddenTiles = computed(() => Object.keys(panelNames.value)
+    .map((key) => hiddenDraft.value.find((tile) => tile.i === key))
+    .filter(Boolean));
 
 /* Under `lg:` i läsordning; från `lg:` i serverns ordning, rutnätet placerar. */
-const shownTiles = computed(() => (isWide.value ? gridTiles.value : readingOrder(props.layout).map(toGridTile)));
+const shownTiles = computed(() => (isWide.value ? gridTiles.value : readingOrder(visibleLayout.value).map(toGridTile)));
 
 /* Rutnätets proppar och händelse: tomma utan `isWide`, så att `div`:en under `lg:` inte får dem. */
 const gridProps = computed(() => (isWide.value
@@ -285,13 +295,58 @@ function step(key, direction, change) {
     });
 }
 
+function focusAfter(selector, fallback) {
+    nextTick(() => {
+        const target = document.querySelector(selector)
+            ?? document.querySelector(fallback)
+            ?? document.querySelector('[data-done]');
+
+        target?.focus();
+    });
+}
+
+function hideTile(key) {
+    const tile = draft.value.find((candidate) => candidate.i === key);
+
+    if (!tile) {
+        return;
+    }
+
+    hiddenDraft.value = [...hiddenDraft.value, { ...tile }];
+
+    const rest = draft.value.filter((candidate) => candidate.i !== key);
+
+    draft.value = rest.length > 0 ? settle(rest, rest[0].i) : [];
+    announcement.value = t('container.overview.customize.hidden_one', { panel: panelNames.value[key] });
+    focusAfter(`[data-add="${key}"]`, '[data-hidden-heading]');
+}
+
+function addTile(key) {
+    const tile = hiddenDraft.value.find((candidate) => candidate.i === key);
+
+    if (!tile) {
+        return;
+    }
+
+    const bottom = draft.value.reduce((max, other) => Math.max(max, other.y + other.h), 0);
+
+    hiddenDraft.value = hiddenDraft.value.filter((candidate) => candidate.i !== key);
+    draft.value = [...draft.value, { ...tile, x: 0, y: bottom }];
+    announcement.value = t('container.overview.customize.added', { panel: panelNames.value[key] });
+    focusAfter(`[data-handle="${key}"]`, '[data-hidden-heading]');
+}
+
 function startEditing() {
-    draft.value = props.layout.map(toGridTile);
+    draft.value = visibleLayout.value.map(toGridTile);
+    hiddenDraft.value = props.layout.filter((tile) => tile.hidden).map(toGridTile);
     editing.value = true;
 }
 
 function finishEditing() {
-    const tiles = draft.value.map(({ i, x, y, w, h }) => ({ key: i, x, y, w, h }));
+    const tiles = [
+        ...draft.value.map(({ i, x, y, w, h }) => ({ key: i, x, y, w, h, hidden: false })),
+        ...hiddenDraft.value.map(({ i, x, y, w, h }) => ({ key: i, x, y, w, h, hidden: true })),
+    ];
 
     router.put(
         '/settings/overview-layout',
@@ -334,7 +389,7 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
             {{ t('container.overview.customize.open') }}
         </UiButton>
         <template v-else>
-            <UiButton variant="primary" :pending="saving" @click="finishEditing">
+            <UiButton variant="primary" :pending="saving" data-done @click="finishEditing">
                 {{ t('container.overview.customize.done') }}
             </UiButton>
             <UiButton variant="secondary" :pending="saving" @click="resetEditing">
@@ -395,7 +450,12 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
         <!-- Panelerna, i en enda loop (ADR-0126 § 5). Från `lg:` är loopen ett
              rutnät, under `lg:` en kolumn i läsordning; samma markup tjänar
              båda. Varje panel ritas alltid och äger sitt tomma läge. -->
+        <UiEmptyState v-if="allHidden">
+            {{ t('container.overview.all_hidden') }}
+        </UiEmptyState>
+
         <component
+            v-else
             :is="isWide ? GridLayout : 'div'"
             v-bind="gridProps"
             v-on="gridListeners"
@@ -414,6 +474,7 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
             :editing="editing"
             @move="(direction) => step(tile.i, direction, moveTile)"
             @resize="(direction) => step(tile.i, direction, resizeTile)"
+            @hide="hideTile(tile.i)"
         >
             <ContainerTasksPanel
                 v-if="tile.i === 'tasks'"
@@ -548,5 +609,24 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
         </OverviewPanelFrame>
         </component>
         </component>
+
+        <section v-if="editing && hiddenTiles.length > 0" class="mt-8">
+            <h2 tabindex="-1" data-hidden-heading class="text-title font-semibold text-ink">
+                {{ t('container.overview.customize.hidden_heading') }}
+            </h2>
+            <ul class="mt-2 flex flex-wrap gap-2">
+                <li v-for="tile in hiddenTiles" :key="tile.i">
+                    <button
+                        type="button"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-card border border-border px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        :data-add="tile.i"
+                        @click="addTile(tile.i)"
+                    >
+                        <UiIcon name="add" />
+                        {{ t('container.overview.customize.add', { panel: panelNames[tile.i] }) }}
+                    </button>
+                </li>
+            </ul>
+        </section>
     </div>
 </template>

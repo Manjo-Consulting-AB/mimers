@@ -152,8 +152,8 @@ it('ritar panelerna i en loop, under lg ur readingOrder, och följer matchMedia'
     $vy = rutnatVy();
 
     expect(substr_count($vy, 'v-for="tile in shownTiles"'))->toBe(1);
-    expect($vy)->toContain('readingOrder(props.layout)')
-        ->toContain("import { moveTile, readingOrder, resizeTile } from '../../support/overviewLayout.js'")
+    expect($vy)->toContain('readingOrder(visibleLayout.value)')
+        ->toContain("import { moveTile, readingOrder, resizeTile, settle } from '../../support/overviewLayout.js'")
         ->toContain("window.matchMedia('(min-width: 64rem)')")
         ->toContain('removeEventListener')
         ->toContain('onBeforeUnmount')
@@ -176,7 +176,7 @@ it('sparar med PUT och återställer med DELETE mot overview-layout', function (
         ->toContain("router.delete('/settings/overview-layout'");
     expect($vy)->not->toContain('/settings/overview-panels');
     expect($vy)->not->toContain('movePanelTo');
-    expect($vy)->toContain('({ i, x, y, w, h }) => ({ key: i, x, y, w, h })');
+    expect($vy)->toContain('({ i, x, y, w, h }) => ({ key: i, x, y, w, h, hidden: false })');
 
     expect(File::exists(resource_path('js/support/overviewPanels.js')))->toBeFalse();
 });
