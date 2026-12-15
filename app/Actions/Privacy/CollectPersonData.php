@@ -62,6 +62,7 @@ class CollectPersonData
     private const SERIAL_COLUMNS = [
         'dismissed_tip' => ['id', 'user_id'],
         'overview_panel' => ['id', 'user_id'],
+        'overview_tile' => ['id', 'user_id'],
         'recent_visit' => ['id', 'user_id'],
         'attachment_open' => ['id', 'user_id'],
         'agent' => ['id', 'user_id'],
@@ -150,6 +151,7 @@ class CollectPersonData
             'dismissed_tip' => $this->rows('dismissed_tip', 'user_id', $userId),
             'passkey' => $this->passkeys($userId),
             'overview_panel' => $this->rows('overview_panel', 'user_id', $userId),
+            'overview_tile' => $this->rows('overview_tile', 'user_id', $userId),
             'recent_visit' => $this->rows('recent_visit', 'user_id', $userId),
             'attachment_open' => $this->rows('attachment_open', 'user_id', $userId),
             'agent' => $this->rows('agent', 'user_id', $userId),

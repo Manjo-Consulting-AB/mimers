@@ -297,20 +297,18 @@ function oversiktUtanKommentarer(string $kod): string
  * eller rader som listan inte visar. ULID:na är jämförelsen, och de två sista
  * av sju får inte synas i panelen.
  */
-it('visar containerns todo-rader i todo-listans ordning, högst fem', function () {
+it('visar containerns todo-rader i todo-listans ordning, högst OVERVIEW_ROW_LIMIT', function () {
     withoutVite();
-
-    expect(ContainerController::TASK_LIMIT)->toBe(5);
 
     [$konto, $agare] = oversiktKonto();
     $container = oversiktParm($konto);
     $motorn = oversiktItem($container, 'Motorn');
 
-    // Sju uppgifter i stigande förfallodag — varje ny rad hamnar sist i
+    // Tjugotvå uppgifter i stigande förfallodag — varje ny rad hamnar sist i
     // listan, så en panel som klippte FÖRE sorteringen hade visat fel fem.
     $rader = [];
 
-    foreach (range(1, 7) as $i) {
+    foreach (range(1, ContainerController::OVERVIEW_ROW_LIMIT + 2) as $i) {
         $rader[] = oversiktUppgift($motorn, oversiktDatum(10 * $i), "Uppgift {$i}");
     }
 
@@ -319,14 +317,14 @@ it('visar containerns todo-rader i todo-listans ordning, högst fem', function (
     $lista = oversiktProps(actingAs($agare)->get('/tasks')->assertOk())['groups'];
     $urval = array_column(array_merge($lista['overdue'], $lista['today'], $lista['upcoming']), 'ulid');
 
-    expect($urval)->toHaveCount(7)
-        ->and($panel)->toHaveCount(5)
-        ->and(array_column($panel, 'ulid'))->toBe(array_slice($urval, 0, 5));
+    expect($urval)->toHaveCount(22)
+        ->and($panel)->toHaveCount(ContainerController::OVERVIEW_ROW_LIMIT)
+        ->and(array_column($panel, 'ulid'))->toBe(array_slice($urval, 0, ContainerController::OVERVIEW_ROW_LIMIT));
 
-    // Den sjätte och sjunde raden finns i listan och inte i panelen.
+    // De två sista raderna finns i listan och inte i panelen.
     $svar = actingAs($agare)->get("/containers/{$container->ulid}")->assertOk();
 
-    foreach (array_slice($rader, 5) as $utanfor) {
+    foreach (array_slice($rader, ContainerController::OVERVIEW_ROW_LIMIT) as $utanfor) {
         expect($svar->getContent())->not->toContain($utanfor->ulid);
     }
 
@@ -540,29 +538,29 @@ it('ritar legendlänken som en itemrad utan att ändra legendens storlek', funct
  * är listans längd, panelen är dess sex första, och det sjunde itemets namn
  * finns inte i svaret.
  */
-it('visar högst sex items användaren når', function () {
+it('visar högst OVERVIEW_ROW_LIMIT items användaren når', function () {
     withoutVite();
-
-    expect(ContainerController::ITEM_LIMIT)->toBe(6);
 
     [$konto, $agare] = oversiktKonto();
     $container = oversiktParm($konto);
 
-    // Namnen sorteras stigande av ListItems, så det sjunde är känt på förhand.
-    foreach (range(1, 6) as $i) {
-        oversiktItem($container, "Item {$i}");
+    // Namnen sorteras stigande av ListItems, så det första utanför är känt.
+    $namn = array_map(fn (int $i): string => sprintf('Item %02d', $i), range(1, 21));
+
+    foreach (array_slice($namn, 0, 20) as $n) {
+        oversiktItem($container, $n);
     }
 
-    $sjunde = oversiktItem($container, 'Item 7');
+    $utanfor = oversiktItem($container, $namn[20]);
 
     $svar = actingAs($agare)->get("/containers/{$container->ulid}")->assertOk();
     $props = oversiktProps($svar);
 
-    expect($props['counts']['items'])->toBe(7)
-        ->and($props['items'])->toHaveCount(6)
-        ->and(array_column($props['items'], 'name'))->toBe(['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5', 'Item 6']);
+    expect($props['counts']['items'])->toBe(21)
+        ->and($props['items'])->toHaveCount(ContainerController::OVERVIEW_ROW_LIMIT)
+        ->and(array_column($props['items'], 'name'))->toBe(array_slice($namn, 0, 20));
 
-    expect($svar->getContent())->not->toContain($sjunde->ulid);
+    expect($svar->getContent())->not->toContain($utanfor->ulid);
 });
 
 /*
@@ -582,9 +580,9 @@ it('skickar covers för exakt de items panelen visar', function () {
 
     $bilder = [];
 
-    // Sju items, alla med en bild: det sjunde faller utanför panelen.
-    foreach (range(1, 7) as $i) {
-        $item = oversiktItem($container, "Item {$i}");
+    // Tjugoen items, alla med en bild: det sista faller utanför panelen.
+    foreach (range(1, ContainerController::OVERVIEW_ROW_LIMIT + 1) as $i) {
+        $item = oversiktItem($container, sprintf('Item %02d', $i));
         $bilder[$item->ulid] = oversiktBild($item, "foto-{$i}.jpg");
     }
 
@@ -593,7 +591,7 @@ it('skickar covers för exakt de items panelen visar', function () {
 
     $visade = array_column($props['items'], 'ulid');
 
-    expect($visade)->toHaveCount(ContainerController::ITEM_LIMIT)
+    expect($visade)->toHaveCount(ContainerController::OVERVIEW_ROW_LIMIT)
         ->and(array_keys($props['covers']))->toBe($visade);
 
     foreach ($visade as $ulid) {
@@ -602,12 +600,12 @@ it('skickar covers för exakt de items panelen visar', function () {
             ->and($props['covers'][$ulid]['hasThumb'])->toBeTrue();
     }
 
-    // Det sjunde itemet finns inte bland omslagen. Att det ändå kan stå i
+    // Det sista itemet finns inte bland omslagen. Att det ändå kan stå i
     // `recentImages` är en annan panel och en annan fråga — bildpanelen
     // räknar containerns bilder, inte itempanelens rader.
-    $sjunde = array_key_last($bilder);
+    $sista = array_key_last($bilder);
 
-    expect(array_keys($props['covers']))->not->toContain($sjunde);
+    expect(array_keys($props['covers']))->not->toContain($sista);
 });
 
 /*
@@ -718,21 +716,19 @@ it('ritar itempanelen i två kolumner över lg med samma rad som listan', functi
  * Actionen — kontrollern filtrerar ingenting själv. En rad i en annan container
  * hör inte hit, även om användaren når den.
  */
-it('följer läsregeln och visar högst fem händelser', function () {
+it('följer läsregeln och visar högst OVERVIEW_ROW_LIMIT händelser', function () {
     withoutVite();
-
-    expect(ContainerController::ACTIVITY_LIMIT)->toBe(5);
 
     [$konto, $agare] = oversiktKonto();
     $container = oversiktParm($konto);
     $motorn = oversiktItem($container, 'Motorn');
     $gast = oversiktGast($container, $motorn);
 
-    // Sju rader i containern, i stigande ålder: den äldsta faller utanför.
+    // Tjugotvå rader i containern, i stigande ålder: de två äldsta faller utanför.
     $rader = [];
 
-    foreach (range(1, 7) as $i) {
-        $rader[] = oversiktHandelse($container, $konto, $agare, now()->subDays(8 - $i));
+    foreach (range(1, 22) as $i) {
+        $rader[] = oversiktHandelse($container, $konto, $agare, now()->subDays(23 - $i));
     }
 
     // En rad i en annan container, som användaren når men inte står i.
@@ -741,10 +737,11 @@ it('följer läsregeln och visar högst fem händelser', function () {
 
     $agarens = oversiktProps(actingAs($agare)->get("/containers/{$container->ulid}")->assertOk());
 
-    // De fem NYASTE, nyast först.
+    // De tjugo NYASTE, nyast först.
     $forvantade = array_reverse(array_slice($rader, 2));
 
-    expect(array_column($agarens['events'], 'ulid'))
+    expect($agarens['events'])->toHaveCount(ContainerController::OVERVIEW_ROW_LIMIT)
+        ->and(array_column($agarens['events'], 'ulid'))
         ->toBe(array_map(fn (AuditLog $rad): string => $rad->ulid, $forvantade));
 
     // Raden i den andra containern syns inte i den här containerns panel.
@@ -929,12 +926,12 @@ it('räknar samma tal som före panelerna', function () {
     $props = oversiktProps(actingAs($agare)->get("/containers/{$container->ulid}")->assertOk());
 
     expect(array_keys($props['counts']))->toBe(['items', 'todos'])
-        // Åtta items: motorn plus sju. Sex av dem ritas i panelen.
+        // Åtta items: motorn plus sju. Alla ryms inom OVERVIEW_ROW_LIMIT.
         ->and($props['counts']['items'])->toBe(8)
-        ->and($props['items'])->toHaveCount(6)
-        // Sju uppgifter: fem ritas i panelen, och brickan räknar alla sju.
+        ->and($props['items'])->toHaveCount(8)
+        // Sju uppgifter: brickan räknar alla sju, och panelen får dem.
         ->and($props['counts']['todos'])->toBe(7)
-        ->and($props['tasks'])->toHaveCount(5);
+        ->and($props['tasks'])->toHaveCount(7);
 });
 
 // --- omfånget --------------------------------------------------------------
@@ -1060,4 +1057,26 @@ it('lägger bilderna i samma panel som itemen', function () {
     ))->toBe(1);
 
     expect($träff[1])->toContain('<RecentImagesPanel');
+});
+
+/*
+ * Klart när: `översikten skickar upp till 20 rader och stackLimits`.
+ *
+ * ADR-0126 § 6: gränsen för översikten är en egen konstant, de gamla talen
+ * bärs av `stackLimits` för den staplade vyn, och itemsidan läser fortfarande
+ * `ACTIVITY_LIMIT`.
+ */
+it('har OVERVIEW_ROW_LIMIT 20, skickar stackLimits och låter itemsidan läsa ACTIVITY_LIMIT', function () {
+    withoutVite();
+
+    expect(ContainerController::OVERVIEW_ROW_LIMIT)->toBe(20);
+
+    [$konto, $agare] = oversiktKonto();
+    $container = oversiktParm($konto);
+
+    expect(oversiktProps(actingAs($agare)->get("/containers/{$container->ulid}")->assertOk())['stackLimits'])
+        ->toBe(['tasks' => 5, 'items' => 6, 'activity' => 5, 'images' => 5]);
+
+    expect(File::get(app_path('Http/Controllers/ItemController.php')))
+        ->toContain('ContainerController::ACTIVITY_LIMIT');
 });

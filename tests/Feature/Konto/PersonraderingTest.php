@@ -152,6 +152,18 @@ function personraderingPersonensRader(User $person, Container $container): int
         'updated_at' => now(),
     ]);
 
+    DB::table('overview_tile')->insert([
+        'user_id' => $person->id,
+        'panel_key' => 'activity',
+        'x' => 8,
+        'y' => 0,
+        'w' => 4,
+        'h' => 11,
+        'hidden' => false,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
     DB::table('calendar_feed')->insert([
         'ulid' => (string) Str::ulid(),
         'container_id' => $container->id,
@@ -232,9 +244,10 @@ function personraderingPersonensRader(User $person, Container $container): int
         'webhook_endpoint_id' => $endpoint->id,
     ]);
 
-    // Femton räknade rader: de tolv ovan plus besöksraden (issue 160),
-    // öppningsraden (issue 177) och panelraden (issue 1112).
-    return 15;
+    // Sexton räknade rader: de tolv ovan plus besöksraden (issue 160),
+    // öppningsraden (issue 177), panelraden (issue 1112) och rutraden
+    // (ADR-0126).
+    return 16;
 }
 
 /**
@@ -247,6 +260,7 @@ function personraderingKvarvarandeRader(User $person): int
         + (int) DB::table('attachment_open')->where('user_id', $person->id)->count()
         + (int) DB::table('dismissed_tip')->where('user_id', $person->id)->count()
         + (int) DB::table('overview_panel')->where('user_id', $person->id)->count()
+        + (int) DB::table('overview_tile')->where('user_id', $person->id)->count()
         + (int) DB::table('calendar_feed')->where('user_id', $person->id)->count()
         + (int) DB::table('notification_preference')->where('user_id', $person->id)->count()
         + (int) DB::table('totp_recovery_code')->where('user_id', $person->id)->count()
