@@ -43,7 +43,7 @@ class ReadOverviewLayout
             }
 
             $seen[$row->panel_key] = true;
-            $hidden = (bool) $row->hidden;
+            $hidden = (bool) $row->getAttribute('hidden');
             $layout[] = $this->tile($row->panel_key, [
                 'x' => (int) $row->x,
                 'y' => (int) $row->y,
