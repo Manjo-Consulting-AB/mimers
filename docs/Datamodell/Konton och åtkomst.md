@@ -97,7 +97,7 @@ En spärrad radering gör ingenting. **En aktiv prenumeration spärrar inte** �
 Kontona avgörs först, i samma transaktion: ett konto där personen är enda medlem raderas med `DeleteAccount` (med samma innehåll, kvoter och prenumeration som i livscykeln), ett konto med andra medlemmar lämnas orört och personens `account_user`-rad tas bort. Därefter, i den ordning de främmande nycklarna kräver:
 
 1. författarkolumnerna mot `user` nollställs — `item`, `attachment`, `schedule_occurrence`, `cost_entry`, `container_access` och `export` (ADR-0045 § Beslut 2), och dessutom `schedule.assignee_user_id` ([[ADR-0123 Ansvarig för en uppgift]] § 8); raderna är någon annans innehåll och står kvar utan avsändare,
-2. personens egna rader raderas: `account_user`, `container_access` som mottagare, `calendar_feed`, `notification` och `notification_preference`, `favorite`, `recent_visit`, `attachment_open`, `dismissed_tip`, `overview_panel`, `magic_link_token`, `totp_recovery_code`, `passkey`, `email_change`, `password_change`, `user_deletion`, `sessions` och `personal_access_tokens`,
+2. personens egna rader raderas: `account_user`, `container_access` som mottagare, `calendar_feed`, `notification` och `notification_preference`, `favorite`, `recent_visit`, `attachment_open`, `dismissed_tip`, `overview_panel`, `overview_tile`, `magic_link_token`, `totp_recovery_code`, `passkey`, `email_change`, `password_change`, `user_deletion`, `sessions` och `personal_access_tokens`,
 3. väntande inbjudningar och ägarbyten som personen startat dras tillbaka (`status = 'revoked'`), och författarkolumnen nollställs på dem alla — besvarade behåller sin rad,
 4. säkerhetsloggen får en rad `user.deleted`, utan e-postadressen,
 5. `user`-raden raderas **på riktigt**. Ingen mjukradering: en mjukraderad person vore en person som inte är raderad. `email` blir ledig och kan registreras igen som ett nytt konto.
@@ -236,6 +236,8 @@ Nyckeln `getting_started` är kortet på dashboarden, inte ett tips ([[ADR-0118 
 
 ## overview_panel
 
+*Läses inte längre efter issue 738 ([[ADR-0126 Översiktens fria rutnät]]). Tabellen raderas i en senare milstolpe. Till dess städas den av `DeleteUser` som förut.*
+
 En panel på containerns översikt, i den ordning och med den bredd personen valt. En rad per panel och person. Se [[ADR-0073 Översiktens ordning]].
 
 | Kolumn | Typ | Not |
@@ -248,6 +250,24 @@ En panel på containerns översikt, i den ordning och med den bredd personen val
 | created_at, updated_at | | |
 
 Uniknyckeln `(user_id, panel_key)`. **Saknar personen rader gäller förvalet.** En nyckel som finns i panellistan men saknar rad står sist med sin förvalda bredd, och en rad vars nyckel tagits bort ur listan hoppas över när ordningen läses (ADR-0073 § 8). En sparning skriver om personens alla rader i en transaktion, och återställningen raderar dem.
+
+## overview_tile
+
+En panel på containerns översikt, med den plats och storlek personen valt i översiktens rutnät om 12 kolumner. En rad per panel och person. Se [[ADR-0126 Översiktens fria rutnät]].
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | Ingen `ulid`: raden syns aldrig i API:et, och ingen rutt identifierar en enskild rad. Layouten sparas och återställs som helhet |
+| user_id | FK → user, RESTRICT | **Layouten hör till personen och gäller alla containrar hon öppnar** (ADR-0126 § 1). `RESTRICT` och inte `CASCADE`, som `dismissed_tip`: raderna städas av `DeleteUser` |
+| panel_key | VARCHAR(40) | Panelens nyckel, t.ex. `activity`. Vilka nycklar som finns, deras förval och minsta storlek står i `App\Support\Frontend\OverviewPanels`, och ingen tabell håller panelerna |
+| x | TINYINT UNSIGNED | Kolumnen panelen börjar i, från 0. `x + w ≤ 12` |
+| y | SMALLINT UNSIGNED | Raden panelen börjar i, från 0, högst 200 |
+| w | TINYINT UNSIGNED | Bredden i kolumner, inom panelens gränser |
+| h | TINYINT UNSIGNED | Höjden i rader, inom panelens gränser |
+| hidden | BOOLEAN, default false | Personen har dolt panelen (ADR-0126 § 15). Raden behåller plats och storlek, så att panelen kommer tillbaka som den var |
+| created_at, updated_at | | |
+
+Uniknyckeln `(user_id, panel_key)`. **Saknar personen rader gäller förvalet.** En nyckel som finns i panellistan men saknar rad läggs längst ned med sin förvalda storlek, och en rad vars nyckel tagits bort ur listan hoppas över när layouten läses (ADR-0126 § 12). Servern godtar bara en layout där inga synliga paneler överlappar och alla ligger inom rutnätet (ADR-0126 § 11). En sparning skriver om personens alla rader i en transaktion, och återställningen raderar dem. Inga CHECK-villkor: gränserna är panelens och står i koden, inte i schemat.
 
 ## recent_visit
 
