@@ -12,14 +12,12 @@ use function Pest\Laravel\withoutVite;
 
 /*
  * Issue 1113 · översikten ritade panelerna i personens ordning och bredd; sedan
- * issue 2412 ritas de i ett fritt rutnät ([[ADR-0126 Översiktens fria rutnät]]).
- * Se
- * resources/js/pages/Containers/Overview.vue och
- * [[ADR-0073 Översiktens ordning]] § 2–4. Provet ersätter reglerna från
+ * issue 2412 ritas de i ett fritt rutnät ([[ADR-0126 Översiktens fria rutnät]]);
+ * vyn är resources/js/pages/Containers/Overview.vue. Provet ersätter reglerna från
  * issue 288 och 321 (rutnätet utan hål), som ADR:en avskaffade.
  *
  * **Rutnätet ritas i webbläsaren och går inte att rendera här.** Servern
- * provas på proppen `panels`; formen på vyn provas som källa, med
+ * skickar inte längre proppen `panels`; formen på vyn provas som källa, med
  * kommentarerna borta (som i GenomgangTest): filerna är fulla av svensk prosa
  * som förklarar varför, och en mening om `lg:order-4` ska inte kunna fälla ett
  * prov som letar efter klassen.

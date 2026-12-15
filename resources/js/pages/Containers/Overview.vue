@@ -174,7 +174,6 @@ const props = defineProps({
     recentImages: { type: Array, required: true },
     /* `{ kind, currency, account, created_at }` — containerns egna fakta (issue 172). */
     details: { type: Object, required: true },
-    /* Den gamla panelordningen; läses inte längre och tas bort i issue 738. */
     /*
      * Personens layout: `{key, x, y, w, h, min_w, min_h, hidden}` per panel,
      * ur ReadOverviewLayout (issue 734 · ADR-0126 § 2–4).
