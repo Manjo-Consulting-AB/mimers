@@ -206,8 +206,24 @@ it('sparar med PUT och återställer med DELETE mot overview-layout', function (
         ->toContain("router.delete('/settings/overview-layout'");
     expect($vy)->not->toContain('/settings/overview-panels');
     expect($vy)->not->toContain('movePanelTo');
+    expect($vy)->toContain('({ i, x, y, w, h }) => ({ key: i, x, y, w, h })');
 
     expect(File::exists(resource_path('js/support/overviewPanels.js')))->toBeFalse();
+});
+
+/*
+ * Klart när: *Customize overview* ritas inte under `lg:`, och maxstorleken
+ * och hintraden i läget står i vyn.
+ */
+it('döljer Customize under lg och har maxstorlek och hintrad', function () {
+    $vy = rutnatVy();
+
+    expect($vy)->toContain('class="max-lg:hidden" @click="startEditing"');
+    expect($vy)->not->toContain('hidden lg:inline-flex');
+    expect($vy)->toContain('maxW: 12')
+        ->toContain('maxH: 20')
+        ->toContain('<p v-if="editing"')
+        ->toContain("t('container.overview.customize.hint')");
 });
 
 /*

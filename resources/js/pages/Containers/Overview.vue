@@ -296,7 +296,7 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
     <!-- Knappraden ovanför panelerna. Knappen ritas bara från `lg:`
          (ADR-0126 § 5); i läget `Done` (primär) och `Reset to default`. -->
     <div class="mb-2 flex flex-wrap gap-2">
-        <UiButton v-if="!editing" variant="secondary" class="hidden lg:inline-flex" @click="startEditing">
+        <UiButton v-if="!editing" variant="secondary" class="max-lg:hidden" @click="startEditing">
             {{ t('container.overview.customize.open') }}
         </UiButton>
         <template v-else>
