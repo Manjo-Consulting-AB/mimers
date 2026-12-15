@@ -3839,6 +3839,7 @@ return [
             'account' => 'Account',
             'created' => 'Created',
             'view_all' => 'View all',
+            'more' => '+:count more',
 
             // The edit mode of the overview (issue 1114 · ADR-0073 § 5). The
             // panel's name in `:panel` is the panel's own heading above.

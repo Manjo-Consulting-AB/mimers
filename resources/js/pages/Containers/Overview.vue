@@ -17,6 +17,7 @@ import UiCard from '../../components/UiCard.vue';
 import UiEmptyState from '../../components/UiEmptyState.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import UiStat from '../../components/UiStat.vue';
+import { useFitRows } from '../../composables/useFitRows.js';
 import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { moveTile, readingOrder, resizeTile } from '../../support/overviewLayout.js';
@@ -181,6 +182,8 @@ const props = defineProps({
      * ur ReadOverviewLayout (issue 734 · ADR-0126 § 2–4).
      */
     layout: { type: Array, required: true },
+    /* Rader per panel under `lg:`: `{tasks, items, activity, images}` (ADR-0126 § 6). */
+    stackLimits: { type: Object, required: true },
     /*
      * Plusknappens mål, ur App\Support\Frontend\CreateTarget (issue 152 ·
      * [[ADR-0048 Mobilen och plusknappen]] § 2), eller null. Här skapar
@@ -312,6 +315,12 @@ function resetEditing() {
     });
 }
 
+const itemsBox = ref(null);
+const activityBox = ref(null);
+const { shown: itemsShown } = useFitRows(itemsBox, isWide, computed(() => props.stackLimits.items));
+const { shown: activityShown } = useFitRows(activityBox, isWide, computed(() => props.stackLimits.activity));
+const activityUrl = computed(() => `/containers/${props.container.ulid}/history`);
+
 const itemListUrl = computed(() => `/containers/${props.container.ulid}/items`);
 const costsHaveIncome = computed(() => props.costs.totals.some((total) => (total.income ?? 0) !== 0));
 const costsUrl = computed(() => `/containers/${props.container.ulid}/costs`);
@@ -409,7 +418,12 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
             @move="(direction) => step(tile.i, direction, moveTile)"
             @resize="(direction) => step(tile.i, direction, resizeTile)"
         >
-            <ContainerTasksPanel v-if="tile.i === 'tasks'" :tasks="props.tasks" :fill="isWide" />
+            <ContainerTasksPanel
+                v-if="tile.i === 'tasks'"
+                :tasks="props.tasks"
+                :fill="isWide"
+                :stack-limit="props.stackLimits.tasks"
+            />
 
             <!-- Kostnaderna. Utan kostnadsrader visas det tomma läget i
                  stället för ringen (ADR-0073 § 4). Bildtexten i ringens mitt
@@ -471,15 +485,26 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                         innan den läser den första. Två kolumner över `lg:`
                         enligt docs/Design/container.jpeg, en under.
                     -->
-                    <ul v-else class="lg:grid lg:grid-cols-2 lg:gap-x-8">
-                        <ItemRow
-                            v-for="item in props.items"
-                            :key="item.ulid"
-                            :item="item"
-                            :cover="props.covers[item.ulid]"
-                            :container-ulid="props.container.ulid"
-                        />
-                    </ul>
+                    <div v-else ref="itemsBox" class="@container min-h-0 flex-1 overflow-hidden">
+                        <ul class="@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-8">
+                            <ItemRow
+                                v-for="(item, index) in props.items"
+                                v-show="itemsShown === null || index < itemsShown"
+                                :key="item.ulid"
+                                :item="item"
+                                :cover="props.covers[item.ulid]"
+                                :container-ulid="props.container.ulid"
+                            />
+                        </ul>
+                    </div>
+
+                    <Link
+                        v-if="itemsShown !== null"
+                        :href="itemListUrl"
+                        class="inline-flex min-h-11 shrink-0 items-center text-accent hover:underline"
+                    >
+                        {{ t('container.overview.more', { count: props.items.length - itemsShown }) }}
+                    </Link>
             </UiCard>
 
             <!-- Senaste bilder (ADR-0126 § 4): en egen panel med ett tomt läge. -->
@@ -488,6 +513,7 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                 :images="props.recentImages"
                 :container-ulid="props.container.ulid"
                 :fill="isWide"
+                :stack-limit="props.stackLimits.images"
             />
 
             <!-- Senaste aktiviteter. Raden är `HistoryRow` och ber INTE om
@@ -503,13 +529,24 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                     {{ t('audit.history.empty') }}
                 </UiEmptyState>
 
-                <ul v-else class="flex flex-col divide-y divide-slate-200">
-                    <HistoryRow
-                        v-for="event in props.events"
-                        :key="event.ulid"
-                        :row="event"
-                    />
-                </ul>
+                <div v-else ref="activityBox" class="@container min-h-0 flex-1 overflow-hidden">
+                    <ul class="flex flex-col divide-y divide-slate-200">
+                        <HistoryRow
+                            v-for="(event, index) in props.events"
+                            v-show="activityShown === null || index < activityShown"
+                            :key="event.ulid"
+                            :row="event"
+                        />
+                    </ul>
+                </div>
+
+                <Link
+                    v-if="activityShown !== null"
+                    :href="activityUrl"
+                    class="inline-flex min-h-11 shrink-0 items-center text-accent hover:underline"
+                >
+                    {{ t('container.overview.more', { count: props.events.length - activityShown }) }}
+                </Link>
             </UiCard>
         </OverviewPanelFrame>
         </component>

@@ -161,6 +161,12 @@ const props = defineProps({
      * sina ikoner i en senare milstolpe ([[M32 Formspråket]]).
      */
     iconTile: { type: Boolean, default: false },
+    /*
+     * Raden som en enda rad i en smal panel (ADR-0126 § 6): cirkel, avkortad
+     * titel och datum, tills närmaste `@container` är minst `@xl` (36rem) bred.
+     * `false` är förvalet och ritar raden som förut.
+     */
+    compact: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -504,8 +510,11 @@ function toggleProgress() {
 
 <template>
     <li
-        class="flex flex-wrap items-start gap-x-4 gap-y-2 py-4"
-        :class="{ 'bg-danger/5': entry.overdue }"
+        class="flex gap-x-4 gap-y-2 py-4"
+        :class="[
+            compact ? 'flex-nowrap items-center @xl:flex-wrap @xl:items-start' : 'flex-wrap items-start',
+            { 'bg-danger/5': entry.overdue },
+        ]"
     >
         <!-- Ikonrutan (M32 · issue 287): rollen följer schemat, tonen
              datumet. En avbockad rad är neutral i både ruta och datumtext —
@@ -513,7 +522,11 @@ function toggleProgress() {
              avslutad rad. Panelen på containerns översikt slår på rutan; de
              andra ytorna ritar samma rad utan ruta till dess att deras
              milstolpe ger dem ikoner. -->
-        <span v-if="props.iconTile" class="inline-flex min-h-11 shrink-0 items-center">
+        <span
+            v-if="props.iconTile"
+            class="min-h-11 shrink-0 items-center"
+            :class="compact ? 'hidden @xl:inline-flex' : 'inline-flex'"
+        >
             <UiIcon :name="iconRole" :tile="isDone ? 'neutral' : due.state" />
         </span>
 
@@ -585,9 +598,15 @@ function toggleProgress() {
         </template>
 
         <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-x-2">
-                <Link :href="showHref" class="inline-flex min-h-11 items-center font-medium text-accent hover:underline">
-                    {{ entry.schedule.title }}
+            <div
+                class="flex items-center gap-x-2"
+                :class="compact ? 'flex-nowrap @xl:flex-wrap' : 'flex-wrap'"
+            >
+                <Link :href="showHref"
+                    class="inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+                    :class="compact ? 'max-w-full min-w-0' : ''"
+                >
+                    <span :class="compact ? 'min-w-0 truncate @xl:overflow-visible @xl:text-clip @xl:whitespace-normal' : ''">{{ entry.schedule.title }}</span>
                 </Link>
 
                 <!-- Pausad: schemat öppnar inga nya förekomster (Beslut 4), men
@@ -596,6 +615,7 @@ function toggleProgress() {
                 <span
                     v-if="entry.paused"
                     class="rounded-pill border border-border bg-surface-sunken px-2 py-0.5 text-meta font-medium text-ink-muted"
+                    :class="compact ? 'hidden @xl:inline' : ''"
                 >
                     {{ t('item.schedule.paused') }}
                 </span>
@@ -605,6 +625,7 @@ function toggleProgress() {
                 <span
                     v-if="entry.blocked"
                     class="rounded-pill border border-border bg-surface-sunken px-2 py-0.5 text-meta font-medium text-ink-muted"
+                    :class="compact ? 'hidden @xl:inline' : ''"
                 >
                     {{ t('todo.blocked') }}
                 </span>
@@ -629,6 +650,7 @@ function toggleProgress() {
                         :disabled="listForm.processing"
                         :aria-label="t('todo.list.label')"
                         class="min-h-11 rounded-control border border-border bg-surface px-2 text-meta text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50"
+                        :class="compact ? 'hidden @xl:inline-block' : ''"
                         @change="changeList"
                     >
                         <option v-for="list in lists" :key="list" :value="list">
@@ -640,8 +662,11 @@ function toggleProgress() {
                         type="button"
                         :aria-pressed="inProgress"
                         :disabled="listForm.processing"
-                        class="inline-flex min-h-11 items-center rounded-control border px-3 text-meta font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50"
-                        :class="inProgress ? 'border-accent bg-accent-soft text-accent' : 'border-border text-ink-muted'"
+                        class="min-h-11 items-center rounded-control border px-3 text-meta font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50"
+                        :class="[
+                            compact ? 'hidden @xl:inline-flex' : 'inline-flex',
+                            inProgress ? 'border-accent bg-accent-soft text-accent' : 'border-border text-ink-muted',
+                        ]"
                         @click="toggleProgress"
                     >
                         {{ inProgress ? t('todo.in_progress') : t('todo.mark_in_progress') }}
@@ -651,12 +676,16 @@ function toggleProgress() {
                 <span
                     v-else-if="! isDone && ! inInbox"
                     class="rounded-pill border border-border bg-surface-sunken px-2 py-0.5 text-meta font-medium text-ink-muted"
+                    :class="compact ? 'hidden @xl:inline' : ''"
                 >
                     {{ t(`todo.list.${entry.gtd_list}`) }}
                 </span>
             </div>
 
-            <p class="mt-1 flex flex-wrap items-center gap-x-2 text-body text-ink-muted">
+            <p
+                class="mt-1 flex-wrap items-center gap-x-2 text-body text-ink-muted"
+                :class="compact ? 'hidden @xl:flex' : 'flex'"
+            >
                 <!-- Platsen (M28 · issue 774, ADR-0054 § 1 och § 7): en rad i
                      inboxen visar EN plats — *Inbox* — och aldrig det dolda
                      itemet och den dolda containern. Titeln ovan länkar
@@ -723,7 +752,10 @@ function toggleProgress() {
              mitten, och miniatyren döljs — en telefon bär datumet, inte
              bilden. `md:` är skalets brytpunkt, inte `sm:` (GenomgangTest
              § brytpunkter, [[ADR-0050 Desktopdesignen]] § 6). -->
-        <div class="flex w-full items-center gap-3 md:w-auto">
+        <div
+            class="flex items-center gap-3"
+            :class="compact ? 'ml-auto w-auto shrink-0 @xl:ml-0 @xl:w-full @xl:shrink md:@xl:w-auto' : 'w-full md:w-auto'"
+        >
             <time
                 v-if="hasDateText"
                 :datetime="isDone ? entry.completed_at : entry.due_at"
@@ -747,13 +779,14 @@ function toggleProgress() {
                  färg — brickan bär ordet, inte en nyans. Saknar itemet
                  kategori ritas ingen etikett och ingen tom plats: `v-if` styr
                  båda. Uppgifter har ingen egen tagg- eller kategorimodell. -->
-            <UiBadge v-if="entry.category">{{ entry.category.name }}</UiBadge>
+            <UiBadge v-if="entry.category" :class="compact ? '@max-xl:hidden' : ''">{{ entry.category.name }}</UiBadge>
 
             <img
                 v-if="entry.cover?.hasThumb"
                 :src="`/files/${entry.cover.ulid}?variant=thumb`"
                 alt=""
-                class="hidden h-10 w-10 rounded object-cover md:block"
+                class="h-10 w-10 rounded object-cover"
+                :class="compact ? 'hidden md:@xl:block' : 'hidden md:block'"
             >
 
             <!-- Utan derivat ritas samma lådikon som itemlistan
@@ -762,7 +795,8 @@ function toggleProgress() {
             <span
                 v-else
                 aria-hidden="true"
-                class="hidden h-10 w-10 shrink-0 items-center justify-center rounded border border-border bg-surface-sunken text-ink-subtle md:flex"
+                class="h-10 w-10 shrink-0 items-center justify-center rounded border border-border bg-surface-sunken text-ink-subtle"
+                :class="compact ? 'hidden md:@xl:flex' : 'hidden md:flex'"
             >
                 <UiIcon name="item" :size="20" class="h-5 w-5" />
             </span>

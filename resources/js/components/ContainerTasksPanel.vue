@@ -1,9 +1,11 @@
 <script setup>
+import { computed, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import UiCard from './UiCard.vue';
 import UiEmptyState from './UiEmptyState.vue';
 import UiIcon from './UiIcon.vue';
 import TodoRow from './TodoRow.vue';
+import { useFitRows } from '../composables/useFitRows.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -50,9 +52,14 @@ const props = defineProps({
     fill: { type: Boolean, default: false },
     /* Högst fem rader ur containerns todo-urval, i serverns ordning. */
     tasks: { type: Array, required: true },
+    /* Antalet rader under `lg:`, där panelen saknar fast höjd (ADR-0126 § 6). */
+    stackLimit: { type: Number, default: null },
 });
 
 const { t } = useTranslations();
+
+const box = ref(null);
+const { shown } = useFitRows(box, computed(() => props.fill), computed(() => props.stackLimit));
 </script>
 
 <template>
@@ -72,8 +79,25 @@ const { t } = useTranslations();
             {{ t('todo.empty.nothing') }}
         </UiEmptyState>
 
-        <ul v-else class="flex flex-col divide-y divide-slate-200">
-            <TodoRow v-for="task in props.tasks" :key="task.ulid" :entry="task" icon-tile />
-        </ul>
+        <div v-else ref="box" class="@container min-h-0 flex-1 overflow-hidden">
+            <ul class="flex flex-col divide-y divide-slate-200">
+                <TodoRow
+                    v-for="(task, index) in props.tasks"
+                    v-show="shown === null || index < shown"
+                    :key="task.ulid"
+                    :entry="task"
+                    icon-tile
+                    compact
+                />
+            </ul>
+        </div>
+
+        <Link
+            v-if="shown !== null"
+            href="/tasks"
+            class="inline-flex min-h-11 shrink-0 items-center text-accent hover:underline"
+        >
+            {{ t('container.overview.more', { count: props.tasks.length - shown }) }}
+        </Link>
     </UiCard>
 </template>

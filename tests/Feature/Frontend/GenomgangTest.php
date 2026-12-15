@@ -296,12 +296,14 @@ it('sätter ett vänteläge runt varje router-anrop', function () {
  * till `sm:` för filterraden ([[ADR-0062 Kartans luft, listans ruta och den
  * löpande sökningen]] § 8). `xl:` och de grövre är fortfarande förbjudna —
  * de hade gjort brytpunkterna till en glidande skala i stället för tre beslut.
+ * Container queries (`@xl:`, `@2xl:`) är panelens bredd och inte skärmens
+ * ([[ADR-0126 Översiktens fria rutnät]] § 6) och räknas inte hit.
  */
 it('använder sm:, md: och lg: som brytpunkter', function () {
     $avvikelser = [];
 
     foreach (genomgangKod() as $sokvag => $kod) {
-        preg_match_all('/(?<![\w-])(xl|2xl|3xl):/', $kod, $träffar, PREG_OFFSET_CAPTURE);
+        preg_match_all('/(?<![\w@-])(xl|2xl|3xl):/', $kod, $träffar, PREG_OFFSET_CAPTURE);
 
         foreach ($träffar[0] as $träff) {
             $avvikelser[] = sprintf(

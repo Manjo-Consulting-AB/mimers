@@ -695,7 +695,7 @@ it('kostar samma antal frågor med ett och sex items', function () {
 it('ritar itempanelen i två kolumner över lg med samma rad som listan', function () {
     $vy = oversiktUtanKommentarer(File::get(resource_path('js/pages/Containers/Overview.vue')));
 
-    expect($vy)->toContain('lg:grid lg:grid-cols-2 lg:gap-x-8');
+    expect($vy)->toContain('@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-8');
     expect($vy)->toContain("import ItemRow from '../../components/ItemRow.vue'");
     expect($vy)->toContain('<ItemRow');
 
@@ -1007,21 +1007,25 @@ it('monterar panelerna i rutnätet över lg', function () {
     expect($vy)->not->toContain('lg:grid-cols-3');
 
     expect($vy)->toContain('import ContainerTasksPanel from')
-        ->toContain('<ContainerTasksPanel v-if="tile.i === \'tasks\'" :tasks="props.tasks" :fill="isWide" />')
+        ->toContain('<ContainerTasksPanel')
+        ->toContain('v-if="tile.i === \'tasks\'"')
+        ->toContain(':tasks="props.tasks"')
+        ->toContain(':fill="isWide"')
         ->toContain('import ContainerDetailsPanel from')
         ->toContain('<ContainerDetailsPanel v-else-if="tile.i === \'details\'" :details="props.details" :fill="isWide" />')
         ->toContain('import TransactionDonut')
         ->toContain('<TransactionDonut')
         ->toContain('import HistoryRow from')
-        ->toContain('v-for="event in props.events"')
-        ->toContain('v-for="item in props.items"');
+        ->toContain('v-for="(event, index) in props.events"')
+        ->toContain('v-for="(item, index) in props.items"');
 
     // Uppgiftspanelen ritar samma rad som `/tasks` och länkar dit till dess
     // att containerns uppgiftsflik finns (issue 174).
     $uppgifter = oversiktUtanKommentarer(File::get(resource_path('js/components/ContainerTasksPanel.vue')));
 
     expect($uppgifter)->toContain("import TodoRow from './TodoRow.vue'")
-        ->toContain('<TodoRow v-for="task in props.tasks"')
+        ->toContain('<TodoRow')
+        ->toContain('v-for="(task, index) in props.tasks"')
         ->toContain('href="/tasks"');
 
     // Panelen formulerar ingen fråga och sorterar ingenting själv.
