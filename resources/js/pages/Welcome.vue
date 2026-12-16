@@ -285,8 +285,8 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
 
             <!-- 10 – Final CTA -->
             <section data-section="final-cta" class="bg-success-soft">
-                <div class="mx-auto w-full max-w-4xl px-4 py-16 text-center md:py-24">
-                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.final.heading') }}</h2>
+                <div class="mx-auto w-full max-w-4xl px-4 py-16 text-center md:py-32">
+                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl">{{ t('landing.final.heading') }}</h2>
                     <p class="mx-auto mt-3 max-w-2xl text-ink-muted">{{ t('landing.final.body') }}</p>
 
                     <Link

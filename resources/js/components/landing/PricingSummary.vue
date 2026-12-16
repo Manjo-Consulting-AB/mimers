@@ -17,6 +17,9 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * **Startsidan informerar, `/pricing` säljer** (§ 2). Korten har ingen
  * köpknapp; den enda vägen vidare är *See plans and pricing* till `/pricing`.
  *
+ * **Pro framhävs** med grön kant och etiketten *Recommended* (§ Tillägg
+ * 2026-12-16 (2) punkt 12).
+ *
  * **Grundarpriset står bredvid listpriset**, aldrig i stället för det, och
  * bara när `config('pricing.show_founder_price')` gett proppen ett belopp
  * (§ 8). Förklaringen är prissidans egen nyckel — samma beslut, samma mening.
@@ -63,8 +66,16 @@ function containersLabel(plan) {
             <article
                 v-for="plan in props.plans"
                 :key="plan.code"
-                class="flex flex-col rounded-card border border-border bg-surface p-6"
+                class="flex flex-col rounded-card border bg-surface p-6"
+                :class="plan.code === 'pro' ? 'border-success ring-1 ring-success' : 'border-border'"
             >
+                <p
+                    v-if="plan.code === 'pro'"
+                    class="self-start rounded-pill bg-success-soft px-3 py-0.5 text-meta font-semibold text-success"
+                >
+                    {{ t('landing.pricing.recommended') }}
+                </p>
+
                 <h3 class="text-xl font-semibold text-ink">{{ plan.name }}</h3>
 
                 <p class="mt-2">
@@ -72,7 +83,10 @@ function containersLabel(plan) {
                     <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
                 </p>
 
-                <p v-if="plan.founder_price" class="mt-1 text-body text-ink-muted">
+                <p
+                    v-if="plan.founder_price"
+                    class="mt-2 inline-flex self-start rounded-pill bg-success-soft px-3 py-0.5 text-meta font-medium text-success"
+                >
                     {{ t('pricing.rows.founder_price') }}: {{ priceLabel(plan.founder_price) }}
                 </p>
 

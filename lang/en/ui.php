@@ -3402,6 +3402,7 @@ return [
             'heading' => 'Simple pricing.',
             'body' => 'Start with the essentials and choose more room and capabilities as your needs grow.',
             'see_plans' => 'See plans and pricing →',
+            'recommended' => 'Recommended',
         ],
 
         // 10 – Final CTA.
