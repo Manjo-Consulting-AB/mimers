@@ -1119,3 +1119,22 @@ it('låter fotot i användningsområdenas panel gå ut till kanten på 7/12', fu
 
     expect($panel[0] ?? '')->not->toContain('md:grid-cols-2');
 });
+
+/*
+ * Klart när: `De fem förtroendepunkterna står i två kolumner från md:, i serif
+ * text-2xl med en tunn linje ovanför varje, utan bockikoner` och `Texterna och
+ * de tre länkarna är oförändrade` (M166 · issue #2449 · [[ADR-0119 Startsidan
+ * och prissidan]] § Tillägg 2026-12-16 (2) punkt 11).
+ */
+it('ritar förtroendepunkterna som stor typografi i två kolumner utan bockar', function () {
+    preg_match('#data-section="trust".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('md:grid-cols-2')
+        ->toContain('font-serif text-2xl')
+        ->toContain('border-t')
+        ->toContain('href="/security"')
+        ->toContain('href="/privacy"')
+        ->toContain('href="/subprocessors"');
+
+    expect($avsnitt[0])->not->toContain('name="check"');
+});
