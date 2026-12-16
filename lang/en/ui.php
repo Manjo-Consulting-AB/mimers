@@ -3253,6 +3253,32 @@ return [
         'product' => [
             'heading' => 'Everything connected.',
             'body' => 'Organise the things you own with documents, structured details, costs, tasks and records in one place. Mimers gives each item its own context, so information is useful when you need it.',
+
+            // Rundturen under bilden, se [[ADR-0119 Startsidan och
+            // prissidan]] § Tillägg 2026-12-14. Varje bild har sin alt-text.
+            'tour' => [
+                'label' => 'Parts of an item',
+                'pause' => 'Pause',
+                'play' => 'Play',
+                'labels' => [
+                    'details' => 'Details',
+                    'documents' => 'Documents',
+                    'costs' => 'Costs',
+                    'tasks' => 'Tasks',
+                    'history' => 'History',
+                    'relations' => 'Relations',
+                ],
+                'alts' => [
+                    'details' => 'The structured details of a car',
+                    'documents' => 'The documents attached to the car',
+                    'costs' => 'The costs recorded for the car',
+                    'tasks' => "The car's tasks and maintenance schedule",
+                    'history' => 'The history of changes to the car',
+                    'relations_focus' => 'The car and the items it is related to',
+                    'relations_neighbourhood' => "The car's relations, two steps out",
+                    'relations_whole' => 'Every item in the container and the relations between them',
+                ],
+            ],
         ],
 
         // 05 – Sharing and permissions.
@@ -3340,7 +3366,6 @@ return [
             'use-projects' => 'Rolled-up building plans',
             'use-something-else' => 'A bowl of spaghetti with meatballs',
             'reminders' => 'Upcoming tasks and reminders',
-            'product' => 'An overview of several containers and an item',
             'sharing' => 'Sharing with permissions',
             'ownership' => 'An ownership transfer',
             'ai' => 'An AI assistant working with a container',

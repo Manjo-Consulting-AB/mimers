@@ -5,6 +5,7 @@ import UiIcon from '../components/UiIcon.vue';
 import LandingImage from '../components/landing/LandingImage.vue';
 import PanningImage from '../components/landing/PanningImage.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
+import ProductTour from '../components/landing/ProductTour.vue';
 import UseCases from '../components/landing/UseCases.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -29,7 +30,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * **Bilderna är platshållare i samma format** tills Tony levererat dem (§ 7).
  * Se `LandingImage.vue` och public/images/landing/. Sektion 03 har sin riktiga
- * skärmbild och ritar den med `PanningImage.vue` (§ Tillägg 2026-12-13).
+ * skärmbild och ritar den med `PanningImage.vue` (§ Tillägg 2026-12-13), och
+ * sektion 04 en rundtur med `ProductTour.vue` (§ Tillägg 2026-12-14).
  *
  * **CTA:erna** (§ 6): *Get started for free* går till registreringen, *See how
  * it works* rullar till produktsektionen via ankaret `#product`.
@@ -171,12 +173,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             <!-- 04 – Product overview -->
             <section id="product" data-section="product" class="scroll-mt-20">
                 <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-20">
-                    <LandingImage
-                        name="product"
-                        :alt="t('landing.images.product')"
-                        :width="1600"
-                        :height="1000"
-                    />
+                    <ProductTour />
 
                     <div>
                         <h2 class="font-serif text-3xl text-ink md:text-4xl">{{ t('landing.product.heading') }}</h2>

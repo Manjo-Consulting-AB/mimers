@@ -359,7 +359,6 @@ it('sammanfattar planerna utan köpknappar och länkar till prissidan', function
 it('har en platshållare för varje bild i listan', function () {
     $bilder = [
         'hero',
-        'product',
         'sharing',
         'ownership',
         'ai',
@@ -806,4 +805,64 @@ it('ritar Something else som sex förslag med länkar till /use-cases', function
     foreach (['landing-recipes', 'landing-pets', 'landing-network', 'landing-finances', 'landing-travel', 'landing-studies'] as $roll) {
         expect($ikoner)->toContain("'{$roll}':");
     }
+});
+
+/*
+ * Klart när: `Avsnittet *Everything connected* ritar de åtta skärmbilderna` och
+ * ``product.svg` och `landing.images.product` är borttagna` (M161 · issue #2399
+ * · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-14).
+ */
+it('ritar Everything connected som en rundtur med översatta texter', function () {
+    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations-focus', 'relations-neighbourhood', 'relations-whole'] as $bild) {
+        expect(file_exists(public_path("images/landing/product-{$bild}.webp")))->toBeTrue("product-{$bild}.webp saknas");
+    }
+
+    expect(file_exists(public_path('images/landing/product.svg')))->toBeFalse();
+
+    preg_match('#data-section="product".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('<ProductTour />');
+    expect($avsnitt[0] ?? '')->not->toContain('name="product"');
+
+    $delar = ['details', 'documents', 'costs', 'tasks', 'history'];
+
+    $nycklar = [
+        'label',
+        'pause',
+        'play',
+        ...array_map(fn (string $del) => "labels.{$del}", [...$delar, 'relations']),
+        ...array_map(fn (string $del) => "alts.{$del}", [...$delar, 'relations_focus', 'relations_neighbourhood', 'relations_whole']),
+    ];
+
+    foreach ($nycklar as $nyckel) {
+        $text = trans("ui.landing.product.tour.{$nyckel}", [], 'en');
+
+        expect($text)->not->toBe("ui.landing.product.tour.{$nyckel}")
+            ->and($text)->not->toBe('');
+    }
+
+    expect(trans('ui.landing.images.product', [], 'en'))->toBe('ui.landing.images.product');
+});
+
+/*
+ * Klart när: `Loopen går bara när ramen syns och varken muspekaren eller fokus
+ * är inne i avsnittet` och `Med `prefers-reduced-motion: reduce` startar loopen
+ * inte av sig själv` (M161 · issue #2399).
+ */
+it('loopar rundturen bara när den får och märker den visade bilden', function () {
+    $kod = landningsKod('components/landing/ProductTour.vue');
+
+    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations-focus', 'relations-neighbourhood', 'relations-whole'] as $bild) {
+        expect($kod)->toContain("product-{$bild}.webp");
+    }
+
+    expect($kod)->toContain('prefers-reduced-motion')
+        ->toContain('IntersectionObserver')
+        ->toContain('5000')
+        ->toContain('duration-700')
+        ->toContain('aria-hidden')
+        ->toContain('aria-pressed')
+        ->toContain('role="group"')
+        ->toContain('aspect-[16/10]')
+        ->toContain('onBeforeUnmount');
 });
