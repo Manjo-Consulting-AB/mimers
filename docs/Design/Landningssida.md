@@ -113,6 +113,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 **Skärmbild behövs:** En verklig vy för inbjudningar och behörighetsnivåer. Påstå inte att en mottagare kan utföra handlingar som dennes roll inte tillåter.
 
+*Ändrat 2026-12-16: bilden är en AI-genererad illustration och ingen skärmbild. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16.*
+
 ### 06 – Ownership transfer
 
 **H2:** When it changes hands, its records go with it.
@@ -132,6 +134,8 @@ Det som byter ägare är hela containern (båten, bilen, huset), inte ett enskil
 Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkoren i fotnoten är exakt de i [[ADR-0093 Ägarbytets bonus till nya kunder]] och får inte kortas bort.
 
 **Skärmbild behövs:** Verkligt ägarbytesflöde och/eller vy för överförd container. Säkerställ att bilden inte antyder att versionshistorik eller agentregler följer med.
+
+*Ändrat 2026-12-16: bilden är ett foto av en överlämning, inte ett ägarbytesflöde. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16.*
 
 ### 07 – AI assistants and agents
 
