@@ -865,63 +865,86 @@ it('ritar Something else som sex förslag med länkar till /use-cases', function
 });
 
 /*
- * Klart när: `Avsnittet *Everything connected* ritar de åtta skärmbilderna` och
- * ``product.svg` och `landing.images.product` är borttagna` (M161 · issue #2399
- * · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-14).
+ * Klart när: avsnittet har den mörka ytan, och `ProductTour.vue`, kartbilderna
+ * och `landing.product.tour` är borta (M166 · issue #2445 · [[ADR-0119
+ * Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 4 och 6).
  */
-it('ritar Everything connected som en rundtur med översatta texter', function () {
-    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations-focus', 'relations-neighbourhood', 'relations-whole'] as $bild) {
+it('ritar Everything connected mörk med delarna i stället för rundturen', function () {
+    expect(file_exists(resource_path('js/components/landing/ProductTour.vue')))->toBeFalse();
+
+    foreach (['focus', 'neighbourhood'] as $bild) {
+        expect(file_exists(public_path("images/landing/product-relations-{$bild}.webp")))->toBeFalse();
+    }
+
+    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations-whole'] as $bild) {
         expect(file_exists(public_path("images/landing/product-{$bild}.webp")))->toBeTrue("product-{$bild}.webp saknas");
     }
 
-    expect(file_exists(public_path('images/landing/product.svg')))->toBeFalse();
+    preg_match('#<section\b[^>]*data-section="product".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
 
-    preg_match('#data-section="product".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+    expect($avsnitt[0] ?? '')->toContain('bg-shell')
+        ->toContain('shell-tone')
+        ->toContain('id="product"')
+        ->toContain('<ItemParts');
 
-    expect($avsnitt[0] ?? '')->toContain('<ProductTour />');
-    expect($avsnitt[0] ?? '')->not->toContain('name="product"');
+    expect(trans('ui.landing.product.tour', [], 'en'))->toBe('ui.landing.product.tour');
 
-    $delar = ['details', 'documents', 'costs', 'tasks', 'history'];
+    $nycklar = ['item.alt'];
 
-    $nycklar = [
-        'label',
-        'pause',
-        'play',
-        ...array_map(fn (string $del) => "labels.{$del}", [...$delar, 'relations']),
-        ...array_map(fn (string $del) => "alts.{$del}", [...$delar, 'relations_focus', 'relations_neighbourhood', 'relations_whole']),
-    ];
-
-    foreach ($nycklar as $nyckel) {
-        $text = trans("ui.landing.product.tour.{$nyckel}", [], 'en');
-
-        expect($text)->not->toBe("ui.landing.product.tour.{$nyckel}")
-            ->and($text)->not->toBe('');
+    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations'] as $del) {
+        $nycklar = [...$nycklar, "{$del}.label", "{$del}.alt"];
     }
 
-    expect(trans('ui.landing.images.product', [], 'en'))->toBe('ui.landing.images.product');
+    foreach ($nycklar as $nyckel) {
+        $text = trans("ui.landing.product.parts.{$nyckel}", [], 'en');
+
+        expect($text)->not->toBe("ui.landing.product.parts.{$nyckel}")
+            ->and($text)->not->toBe('');
+    }
 });
 
 /*
- * Klart när: `Loopen går bara när ramen syns och varken muspekaren eller fokus
- * är inne i avsnittet` och `Med `prefers-reduced-motion: reduce` startar loopen
- * inte av sig själv` (M161 · issue #2399).
+ * Klart när: huvudet står överst och de sex delarna under det i två kolumner,
+ * var och en med sin etikett, utan timer, rörelse eller knappar (M166 · issue
+ * #2445).
  */
-it('loopar rundturen bara när den får och märker den visade bilden', function () {
-    $kod = landningsKod('components/landing/ProductTour.vue');
+it('ritar itemets huvud och de sex delarna samtidigt i tabellens ordning', function () {
+    $kod = landningsKod('components/landing/ItemParts.vue');
 
-    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations-focus', 'relations-neighbourhood', 'relations-whole'] as $bild) {
-        expect($kod)->toContain("product-{$bild}.webp");
-    }
+    preg_match_all("#\{ key: '(\w+)', name: '([\w-]+)', x: (\d+), y: (\d+), w: (\d+), h: (\d+) \}#", $kod, $traffar, PREG_SET_ORDER);
 
-    expect($kod)->toContain('prefers-reduced-motion')
-        ->toContain('IntersectionObserver')
-        ->toContain('5000')
-        ->toContain('duration-700')
-        ->toContain('aria-hidden')
-        ->toContain('aria-pressed')
-        ->toContain('role="group"')
-        ->toContain('aspect-[16/10]')
-        ->toContain('onBeforeUnmount');
+    expect(array_map(fn (array $traff) => implode(' ', array_slice($traff, 1)), $traffar))->toBe([
+        'item product-details 100 80 940 200',
+        'details product-details 100 300 940 360',
+        'documents product-documents 100 730 940 270',
+        'costs product-costs 100 620 940 330',
+        'tasks product-tasks 100 700 940 300',
+        'history product-history 100 510 940 490',
+        'relations product-relations-whole 520 80 960 720',
+    ]);
+
+    expect($kod)->toContain('md:grid-cols-2')
+        ->toContain('md:col-span-2')
+        ->toContain('<figcaption')
+        ->toContain('<ScreenCrop')
+        ->toContain('landing.product.parts.${part.key}.alt');
+
+    expect($kod)->not->toContain('setTimeout');
+    expect($kod)->not->toContain('setInterval');
+    expect($kod)->not->toContain('<button');
+});
+
+/*
+ * Klart när: varje utsnitt visar sin del av källbilden och ritas aldrig större
+ * än halva källans bredd (M166 · issue #2445).
+ */
+it('klipper ut delen ur källbilden i högst halva källans storlek', function () {
+    expect(landningsKod('components/landing/ScreenCrop.vue'))->toContain('aspect-ratio')
+        ->toContain('max-width: ${w / 2}px')
+        ->toContain('max-w-none')
+        ->toContain('1600')
+        ->toContain('overflow-hidden')
+        ->toContain('loading="lazy"');
 });
 
 /*
