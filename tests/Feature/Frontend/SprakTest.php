@@ -768,6 +768,8 @@ it('hämtar containerns översiktssträngar ur ui.php', function () {
     foreach ([
         'js/pages/Containers/Overview.vue',
         'js/components/ContainerTasksPanel.vue',
+        'js/components/ContainerItemsPanel.vue',
+        'js/components/ContainerActivityPanel.vue',
         'js/components/ContainerDetailsPanel.vue',
         'js/components/RecentImagesPanel.vue',
         'js/components/OverviewPanelFrame.vue',

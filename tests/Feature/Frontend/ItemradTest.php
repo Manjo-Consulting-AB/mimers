@@ -64,16 +64,22 @@ function itemradTagg(string $kod, string $komponent): string
 it('ritar ItemRow på översikten och inte på itemfliken', function () {
     $fliken = itemradKod('pages/Containers/Items/Index.vue');
     $oversikten = itemradKod('pages/Containers/Overview.vue');
+    $panelen = itemradKod('components/ContainerItemsPanel.vue');
 
     // Listläget är borta: vyn importerar varken raden eller listans data.
     expect($fliken)->not->toContain('ItemRow')
         ->and($fliken)->not->toContain('covers');
 
-    expect($oversikten)->toContain("import ItemRow from '../../components/ItemRow.vue'");
-    expect($oversikten)->toContain('<ItemRow');
-    expect($oversikten)->toContain('v-for="(item, index) in props.items"');
-    expect($oversikten)->toContain(':cover="props.covers[item.ulid]"');
+    expect($oversikten)->toContain("import ContainerItemsPanel from '../../components/ContainerItemsPanel.vue'");
+    expect($oversikten)->toContain('<ContainerItemsPanel');
+    expect($oversikten)->toContain(':covers="props.covers"');
     expect($oversikten)->toContain(':container-ulid="props.container.ulid"');
+
+    expect($panelen)->toContain("import ItemRow from './ItemRow.vue'");
+    expect($panelen)->toContain('<ItemRow');
+    expect($panelen)->toContain('v-for="(item, index) in props.items"');
+    expect($panelen)->toContain(':cover="props.covers[item.ulid]"');
+    expect($panelen)->toContain(':container-ulid="props.containerUlid"');
 });
 
 /*

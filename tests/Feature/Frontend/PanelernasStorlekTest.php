@@ -32,7 +32,8 @@ it('mäter raderna i composablen useFitRows', function () {
 
 it('döljer rader som inte får plats och länkar vidare', function () {
     $uppgifter = storlekUtanKommentarer('resources/js/components/ContainerTasksPanel.vue');
-    $oversikt = storlekUtanKommentarer('resources/js/pages/Containers/Overview.vue');
+    $items = storlekUtanKommentarer('resources/js/components/ContainerItemsPanel.vue');
+    $aktivitet = storlekUtanKommentarer('resources/js/components/ContainerActivityPanel.vue');
 
     expect($uppgifter)->toContain('useFitRows')
         ->toContain('@container')
@@ -40,13 +41,17 @@ it('döljer rader som inte får plats och länkar vidare', function () {
         ->toContain('container.overview.more')
         ->toContain('href="/tasks"');
 
-    expect($oversikt)->toContain('useFitRows')
+    expect($items)->toContain('useFitRows')
         ->toContain('@container')
         ->toContain('container.overview.more')
         ->toContain(':href="itemListUrl"')
+        ->toContain('v-show="shown === null || index < shown"');
+
+    expect($aktivitet)->toContain('useFitRows')
+        ->toContain('@container')
+        ->toContain('container.overview.more')
         ->toContain('/history')
-        ->toContain('itemsShown === null || index < itemsShown')
-        ->toContain('activityShown === null || index < activityShown');
+        ->toContain('v-show="shown === null || index < shown"');
 });
 
 it('skickar stackLimits till rätt panel', function () {
@@ -95,10 +100,33 @@ it('sätter varje @xl-klass i ett uttryck som beror på compact', function () {
 });
 
 it('ger items två kolumner först när panelen är bred nog', function () {
+    $items = storlekUtanKommentarer('resources/js/components/ContainerItemsPanel.vue');
+
+    expect($items)->toContain('@2xl:grid-cols-2');
+    expect($items)->not->toContain('lg:grid-cols-2');
+});
+
+it('mäter inte rader på en ref inne i översiktens loop', function () {
     $oversikt = storlekUtanKommentarer('resources/js/pages/Containers/Overview.vue');
 
-    expect($oversikt)->toContain('@2xl:grid-cols-2');
-    expect($oversikt)->not->toContain('lg:grid-cols-2');
+    expect($oversikt)->not->toContain('useFitRows')
+        ->toContain('v-for="tile in shownTiles"');
+
+    // En sträng-ref i en v-for blir en array av element, och composablen
+    // väntar sig ett element.
+    $start = (int) strpos($oversikt, 'v-for="tile in shownTiles"');
+    $loop = substr($oversikt, $start, (int) strpos($oversikt, '</component>', $start) - $start);
+
+    expect($loop)->toContain('<ContainerItemsPanel')
+        ->toContain('<ContainerActivityPanel');
+
+    // Blanktecknet före `ref` håller `href="` utanför.
+    expect($loop)->not->toMatch('~\s:?ref="~');
+
+    foreach (['ContainerItemsPanel', 'ContainerActivityPanel'] as $panel) {
+        expect(storlekUtanKommentarer("resources/js/components/{$panel}.vue"))
+            ->toContain('useFitRows(box, computed(() => props.fill), computed(() => props.stackLimit))');
+    }
 });
 
 it('har ordet för +N more', function () {
