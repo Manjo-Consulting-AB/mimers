@@ -1092,7 +1092,10 @@ it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1',
     expect($rubriker)->toHaveCount(9);
 
     foreach ($rubriker as $rubrik) {
-        expect($rubrik)->toContain('text-4xl leading-tight tracking-tight text-ink md:text-5xl');
+        // Avslutets rubrik är större (§ Tillägg 2026-12-16 (2) punkt 12).
+        $skala = str_contains($rubrik, 'landing.final.heading') ? 'md:text-6xl' : 'md:text-5xl';
+
+        expect($rubrik)->toContain("text-4xl leading-tight tracking-tight text-ink {$skala}");
     }
 
     expect(trans('ui.landing.hero.eyebrow', [], 'en'))->toBe('ui.landing.hero.eyebrow');
@@ -1137,4 +1140,30 @@ it('ritar förtroendepunkterna som stor typografi i två kolumner utan bockar', 
         ->toContain('href="/subprocessors"');
 
     expect($avsnitt[0])->not->toContain('name="check"');
+});
+
+/*
+ * Klart när: Pro-kortet har grön kant och *Recommended* överst, grundarpriset
+ * står som en grön pill utan överstruket pris och avslutet har större rubrik
+ * och mer luft (M166 · issue #2450 · [[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-16 (2) punkt 12).
+ */
+it('framhäver Pro, ritar grundarpriset som pill och ger avslutet mer luft', function () {
+    $summering = landningsKod('components/landing/PricingSummary.vue');
+
+    expect($summering)->toContain("t('landing.pricing.recommended')")
+        ->toContain('ring-success')
+        ->toContain("'pro'");
+    expect($summering)->not->toContain('line-through');
+
+    preg_match('#<p\s+v-if="plan\.founder_price"[^>]*>#', $summering, $rad);
+
+    expect($rad[0] ?? '')->toContain('rounded-pill');
+
+    expect(trans('ui.landing.pricing.recommended', [], 'en'))->toBe('Recommended');
+
+    preg_match('#data-section="final-cta".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('md:text-6xl')
+        ->toContain('md:py-32');
 });
