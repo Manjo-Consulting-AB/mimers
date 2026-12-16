@@ -890,3 +890,45 @@ it('loopar rundturen bara när den får och märker den visade bilden', function
         ->toContain('aspect-[16/10]')
         ->toContain('onBeforeUnmount');
 });
+
+/*
+ * Klart när: den versala raden ovanför H1 är borta, rubrikerna har den större
+ * skalan och avsnitten `md:py-24` (M166 · issue #2442, [[ADR-0119 Startsidan
+ * och prissidan]] § Tillägg 2026-12-16 (2) punkt 3).
+ */
+it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1', function () {
+    $sida = landningsKod('pages/Welcome.vue');
+    $filer = [
+        $sida,
+        landningsKod('components/landing/UseCases.vue'),
+        landningsKod('components/landing/PricingSummary.vue'),
+    ];
+
+    expect($sida)->not->toContain('md:py-20');
+    expect($sida)->not->toContain('landing.hero.eyebrow');
+
+    expect($sida)->toContain('<h1 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl">');
+
+    $rubriker = [];
+
+    foreach ($filer as $kod) {
+        expect($kod)->not->toContain('text-3xl text-ink md:text-4xl');
+
+        preg_match_all('#<h2 class="font-serif[^"]*"[^>]*>\s*(?:\{\{\s*t\(\'([^\']+)\')?#', $kod, $traffar, PREG_SET_ORDER);
+
+        foreach ($traffar as $traff) {
+            // Hjältens H2 behåller sin egen skala.
+            if (($traff[1] ?? '') !== 'landing.hero.subheading') {
+                $rubriker[] = $traff[0];
+            }
+        }
+    }
+
+    expect($rubriker)->toHaveCount(9);
+
+    foreach ($rubriker as $rubrik) {
+        expect($rubrik)->toContain('text-4xl leading-tight tracking-tight text-ink md:text-5xl');
+    }
+
+    expect(trans('ui.landing.hero.eyebrow', [], 'en'))->toBe('ui.landing.hero.eyebrow');
+});
