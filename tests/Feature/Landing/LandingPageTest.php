@@ -402,6 +402,39 @@ it('ritar Reminders and time med den panorerande skärmbilden', function () {
 });
 
 /*
+ * Klart när: `Avsnittet *Reminders and time* visar tre uppgiftskort med titel,
+ * item och tid, i ordningen heat pump, smoke alarms, car insurance`, `Från
+ * `md:` överlappar korten telefonbildens vänstra nederkant, och under `md:`
+ * står de under bilden` och `Korten är `aria-hidden` och ritar ingen egen
+ * `<svg>`` (M166 · issue #2444 · [[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-16 (2) punkt 7).
+ */
+it('lägger tre uppgiftskort med sina item över telefonbilden', function () {
+    preg_match('#data-section="reminders".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('<PanningImage')
+        ->toContain('<TaskCards />')
+        ->toMatch('#<div class="relative">\s*<PanningImage\b[^>]*/>\s*<div class="mt-4 md:absolute md:bottom-8 md:-left-12 md:mt-0 md:w-80">\s*<TaskCards />#s');
+
+    $kod = landningsKod('components/landing/TaskCards.vue');
+
+    expect($kod)->toContain('aria-hidden="true"')
+        ->toContain("const TASKS = ['heat_pump', 'smoke_alarms', 'car_insurance'];")
+        ->toContain('rounded-full border-2 border-border')
+        ->toContain('landing.reminders.tasks.${task}.title')
+        ->toContain('landing.reminders.tasks.${task}.item')
+        ->toContain('landing.reminders.tasks.${task}.when');
+
+    expect($kod)->not->toContain('<svg');
+
+    expect(trans('ui.landing.reminders.tasks', [], 'en'))->toBe([
+        'heat_pump' => ['title' => 'Service the heat pump', 'item' => 'Heat pump', 'when' => 'In 5 days'],
+        'smoke_alarms' => ['title' => 'Replace smoke alarm batteries', 'item' => 'The house', 'when' => 'In 2 weeks'],
+        'car_insurance' => ['title' => 'Renew the car insurance', 'item' => 'Car insurance', 'when' => 'Next month'],
+    ]);
+});
+
+/*
  * Klart när: `Avsnitt 05 ritar `sharing.webp` och avsnitt 06 `ownership.webp`,
  * båda i 1600×1000` och `Alt-texterna är exakt de i ADR-0119 § Tillägg
  * 2026-12-16` (M165 · issue #2435).
