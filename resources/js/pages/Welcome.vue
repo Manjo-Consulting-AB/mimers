@@ -3,9 +3,9 @@ import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
 import UiIcon from '../components/UiIcon.vue';
 import LandingImage from '../components/landing/LandingImage.vue';
+import ItemParts from '../components/landing/ItemParts.vue';
 import PanningImage from '../components/landing/PanningImage.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
-import ProductTour from '../components/landing/ProductTour.vue';
 import TaskCards from '../components/landing/TaskCards.vue';
 import UseCases from '../components/landing/UseCases.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -32,7 +32,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Bilderna är platshållare i samma format** tills Tony levererat dem (§ 7).
  * Se `LandingImage.vue` och public/images/landing/. Sektion 03 har sin riktiga
  * skärmbild och ritar den med `PanningImage.vue` (§ Tillägg 2026-12-13), och
- * sektion 04 en rundtur med `ProductTour.vue` (§ Tillägg 2026-12-14).
+ * sektion 04 ritar utsnitt ur skärmbilderna på mörk yta med `ItemParts.vue`
+ * (§ Tillägg 2026-12-16 (2)).
  *
  * **CTA:erna** (§ 6): *Get started for free* går till registreringen, *See how
  * it works* rullar till produktsektionen via ankaret `#product`.
@@ -175,13 +176,15 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             </section>
 
             <!-- 04 – Product overview -->
-            <section id="product" data-section="product" class="scroll-mt-20">
-                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
-                    <ProductTour />
-
-                    <div>
+            <section id="product" data-section="product" class="shell-tone scroll-mt-20 bg-shell">
+                <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-24">
+                    <div class="max-w-3xl">
                         <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.product.heading') }}</h2>
                         <p class="mt-3 text-ink-muted">{{ t('landing.product.body') }}</p>
+                    </div>
+
+                    <div class="mt-10">
+                        <ItemParts />
                     </div>
                 </div>
             </section>

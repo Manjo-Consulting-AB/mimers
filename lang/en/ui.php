@@ -3273,29 +3273,35 @@ return [
             'heading' => 'Everything connected.',
             'body' => 'Organise the things you own with documents, structured details, costs, tasks and records in one place. Mimers gives each item its own context, so information is useful when you need it.',
 
-            // Rundturen under bilden, se [[ADR-0119 Startsidan och
-            // prissidan]] § Tillägg 2026-12-14. Varje bild har sin alt-text.
-            'tour' => [
-                'label' => 'Parts of an item',
-                'pause' => 'Pause',
-                'play' => 'Play',
-                'labels' => [
-                    'details' => 'Details',
-                    'documents' => 'Documents',
-                    'costs' => 'Costs',
-                    'tasks' => 'Tasks',
-                    'history' => 'History',
-                    'relations' => 'Relations',
+            // Itemets huvud och sex utsnitt ur skärmbilderna, se [[ADR-0119
+            // Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 6.
+            'parts' => [
+                'item' => [
+                    'alt' => "The car's name, category and tabs",
                 ],
-                'alts' => [
-                    'details' => 'The structured details of a car',
-                    'documents' => 'The documents attached to the car',
-                    'costs' => 'The costs recorded for the car',
-                    'tasks' => "The car's tasks and maintenance schedule",
-                    'history' => 'The history of changes to the car',
-                    'relations_focus' => 'The car and the items it is related to',
-                    'relations_neighbourhood' => "The car's relations, two steps out",
-                    'relations_whole' => 'Every item in the container and the relations between them',
+                'details' => [
+                    'label' => 'Details',
+                    'alt' => 'The structured details of a car',
+                ],
+                'documents' => [
+                    'label' => 'Documents',
+                    'alt' => 'The documents attached to the car',
+                ],
+                'costs' => [
+                    'label' => 'Costs',
+                    'alt' => 'The costs recorded for the car',
+                ],
+                'tasks' => [
+                    'label' => 'Tasks',
+                    'alt' => 'An overdue task on the car',
+                ],
+                'history' => [
+                    'label' => 'History',
+                    'alt' => 'The history of changes to the car',
+                ],
+                'relations' => [
+                    'label' => 'Relations',
+                    'alt' => 'Every item in the container and the relations between them',
                 ],
             ],
         ],
