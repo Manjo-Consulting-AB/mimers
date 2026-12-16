@@ -3366,8 +3366,10 @@ return [
             'use-projects' => 'Rolled-up building plans',
             'use-something-else' => 'A bowl of spaghetti with meatballs',
             'reminders' => 'Upcoming tasks and reminders',
-            'sharing' => 'Sharing with permissions',
-            'ownership' => 'An ownership transfer',
+            // Illustrationen och fotot, [[ADR-0119 Startsidan och prissidan]]
+            // § Tillägg 2026-12-16.
+            'sharing' => 'An illustration of a boat shared with a partner, a service yard and an insurer, each with their own access level',
+            'ownership' => 'One hand passing a stack of folders to another',
             'ai' => 'An AI assistant working with a container',
         ],
     ],

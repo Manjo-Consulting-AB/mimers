@@ -192,6 +192,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
 
                     <LandingImage
                         name="sharing"
+                        extension="webp"
                         :alt="t('landing.images.sharing')"
                         :width="1600"
                         :height="1000"
@@ -204,6 +205,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                 <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-20">
                     <LandingImage
                         name="ownership"
+                        extension="webp"
                         :alt="t('landing.images.ownership')"
                         :width="1600"
                         :height="1000"
