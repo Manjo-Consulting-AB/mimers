@@ -9,8 +9,11 @@
  * `agents.level.read`, så att startsidan inte säger något annat än appen.
  *
  * **Foten finns för att assistenten arbetar inom en container och en nivå.**
- * Utan den blir kortet en generisk AI-chatt ([[Landningssida]] § 07). Kortet
- * visar varken radering eller export.
+ * Utan den blir kortet en generisk AI-chatt ([[Landningssida]] § 07).
+ *
+ * **Kortet visar varken radering eller export.** Assistenter kan inte exportera
+ * data (stödtexten i [[Landningssida]] § 07), och assistenten i kortet har
+ * nivån Read, som inte får radera något.
  *
  * **Kortet är en bild av gränssnittet och dekorativt.** Roten bär
  * `aria-hidden="true"`, och komponenten har inga knappar eller fält, eftersom
