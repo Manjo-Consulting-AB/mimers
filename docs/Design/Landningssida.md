@@ -91,6 +91,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 *Ändrat 2026-12-13: bilden är en riktig skärmbild av uppgiftslistan med demonstrationsdata, som panorerar i sin ram när man scrollar. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-13.*
 
+*Ändrat 2026-12-16: tre uppgiftskort, vart och ett med sitt item, överlappar skärmbilden. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
+
 ### 04 – Product overview
 
 **H2:** Everything connected.
@@ -103,6 +105,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 *Ändrat 2026-12-14: bilden är en rundtur genom ett och samma item, åtta skärmbilder som tonar över i varandra och slutar i relationskartans tre nivåer. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-14.*
 
+*Ändrat 2026-12-16: avsnittet är mörkt och visar itemets huvud och sex utsnitt i verklig storlek i stället för rundturen. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
+
 ### 05 – Sharing and permissions
 
 **H2:** Share without losing control.
@@ -114,6 +118,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 **Skärmbild behövs:** En verklig vy för inbjudningar och behörighetsnivåer. Påstå inte att en mottagare kan utföra handlingar som dennes roll inte tillåter.
 
 *Ändrat 2026-12-16: bilden är en AI-genererad illustration och ingen skärmbild. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16.*
+
+*Ändrat 2026-12-16: illustrationen är ersatt av ett kort i HTML med appens roller och nivåer. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
 
 ### 06 – Ownership transfer
 
@@ -137,6 +143,8 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 
 *Ändrat 2026-12-16: bilden är ett foto av en överlämning, inte ett ägarbytesflöde. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16.*
 
+*Ändrat 2026-12-16: fotot är ersatt av ett kort i HTML som visar vad som följer med och vad säljaren behåller. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
+
 ### 07 – AI assistants and agents
 
 **H2:** Make your information work for you.
@@ -154,6 +162,8 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 **Skriv inte** att varje agenthandling syns i itemets historik. Den loggas som agentens egen handling. Skriv inte heller att allt en agent gör kan ångras: det som garanteras är att det agenten raderat hamnar i papperskorgen, att agenten aldrig får tömma den och att allt från ett tillfälle kan återställas på en gång ([[ADR-0087 MCP-server för agenter]] Riktning 8).
 
 **Skärmbild/video behövs:** Ett verkligt arbetsflöde som visar aktivering per container, behörighetskontroll och agentens resultat. Visa inte enbart en generisk AI-chatt. Nämn MCP om det hjälper en tekniskt kunnig målgrupp, men låt inte protokollnamnet bära huvudbudskapet.
+
+*Ändrat 2026-12-16: platshållaren är ersatt av ett agentkort i HTML. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
 
 ### 08 – Trust, privacy and control
 
@@ -261,6 +271,8 @@ Håll navigeringen kort. Use cases kan öppna en meny eller leda till sektionen.
 - Undvik att göra båtar, hem eller någon annan enskild kategori till sidans visuella huvudtema.
 - Sektion 5 och 6 ska ha ett gemensamt visuellt mönster med växlande bild-/textplacering.
 - AI-sektionen ska vara tydlig men visuellt mindre dominerande än produktens grundfunktioner.
+
+*Ändrat 2026-12-16: avsnitten fördelas på fyra kompositioner, skärmbilder visas som utsnitt i verklig storlek, och gränssnitt som bara illustrerar en idé ritas i HTML. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
 
 ## 5. Video och rörelse
 
