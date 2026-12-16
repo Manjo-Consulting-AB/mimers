@@ -3054,7 +3054,6 @@ return [
         // 01 – Hero. H2:an är briefens konkreta beskrivning och har nästan
         // samma visuella tyngd som H1 (§ 1).
         'hero' => [
-            'eyebrow' => 'A PLACE FOR EVERYTHING THAT MATTERS',
             'heading' => 'A place for everything that matters.',
             'subheading' => 'Keep track of what you own, what it needs and everything that goes with it.',
             'body' => 'Bring together documents, costs, service records and tasks for your home, vehicles, equipment and more. Mimers keeps the details organised and reminds you before anything is due.',
