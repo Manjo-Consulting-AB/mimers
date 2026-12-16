@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · Tillägg 2026-12-16: bilderna i delningen och ägarbytet · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -216,3 +216,17 @@ Avsnitt 04 har ritat platshållaren `product.svg` sedan startsidan byggdes. [[La
 7. **Alt-text per bild (utformat av Claude).** Varje bild har en egen alt-text under `landing.product.tour`. Bara bilden som visas läses upp, och de andra är `aria-hidden`. Nyckeln `landing.images.product` tas bort.
 
 Rad: *Byggs som issue 730 (#2399) i [[M161 Rundturen i Everything connected]].*
+
+## Tillägg 2026-12-16 — Share without losing control och When it changes hands får riktiga bilder
+
+Tonys beslut 2026-12-16, [[M165 Bilderna i delningen och ägarbytet]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen.
+
+Avsnitt 05 och 06 har ritat platshållarna `sharing.svg` och `ownership.svg` sedan startsidan byggdes. [[Landningssida]] § 05 bad om en verklig vy för inbjudningar och behörighetsnivåer, och § 06 om ett verkligt ägarbytesflöde.
+
+1. **Share without losing control får en illustration, inte en skärmbild (Tony 2026-12-16).** En vy med behörigheter är svår att göra tilltalande, och bilden ska visa idén: en sak, flera personer och en nivå för var och en. Bilden är AI-genererad och visar en båt som delas med en partner, ett varv och ett försäkringsbolag. Den presenteras som illustration och aldrig som skärmbild ([[Landningssida]] § 9). Ansiktena är också AI-genererade och föreställer inga verkliga personer. Tony har rätt att använda bilden.
+2. **Nivåerna i illustrationen (utformat av Claude).** Illustrationen skriver *Read only*, *Add only*, *Read & write* och *Delete*, medan appen säger *Read*, *Add*, *Edit* och *Delete*. Ingen mottagare påstås kunna mer än sin nivå tillåter ([[Landningssida]] § 05): varvet lägger till, försäkringsbolaget läser och ägaren har full åtkomst. Byts illustrationen ut ska den nya använda appens ord.
+3. **When it changes hands får ett foto (Tony 2026-12-16).** En hand lämnar över en bunt pärmar till en annan. Fotot kommer från en bildbank, och Tony har rätt att använda det. Det antyder inte att versionshistorik eller agentregler följer med ([[Landningssida]] § 06).
+4. **Filerna (utformat av Claude).** `public/images/landing/sharing.webp` och `public/images/landing/ownership.webp`, båda i 1600×1000 i WebP, alltså avsnittens format 16:10. Illustrationen är utfylld upptill och nedtill med sin egen bakgrundsfärg, och fotot är beskuret upptill och nedtill. De ersätter platshållarna `sharing.svg` och `ownership.svg`.
+5. **Alt-texterna (utformat av Claude).** `landing.images.sharing` blir *An illustration of a boat shared with a partner, a service yard and an insurer, each with their own access level*, och `landing.images.ownership` blir *One hand passing a stack of folders to another*.
+
+Rad: *Byggs som issue 743 (#2435) i [[M165 Bilderna i delningen och ägarbytet]].*
