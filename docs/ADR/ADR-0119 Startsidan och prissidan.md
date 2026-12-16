@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · Tillägg 2026-12-16: bilderna i delningen och ägarbytet · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · Tillägg 2026-12-16: bilderna i delningen och ägarbytet · Tillägg 2026-12-16 (2): startsidans komposition · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -230,3 +230,40 @@ Avsnitt 05 och 06 har ritat platshållarna `sharing.svg` och `ownership.svg` sed
 5. **Alt-texterna (utformat av Claude).** `landing.images.sharing` blir *An illustration of a boat shared with a partner, a service yard and an insurer, each with their own access level*, och `landing.images.ownership` blir *One hand passing a stack of folders to another*.
 
 Rad: *Byggs som issue 743 (#2435) i [[M165 Bilderna i delningen och ägarbytet]].*
+
+## Tillägg 2026-12-16 (2) — Startsidan får en varierad komposition
+
+Tonys beslut 2026-12-16, [[M166 Startsidans komposition]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen.
+
+Skärmbilderna i rundturen i avsnitt 04 visas i högst cirka 540 px bredd. Det är ungefär 68 % av appens storlek på dator och 43 % på mobil, och texten i dem går inte att läsa. En genomgång av hela sidan (Claude och en extern granskning, Tony 2026-12-16) visade att problemet är större än bildstorleken: avsnitt 03–07 använder samma tvåkolumnsrutnät med text och bild som byter sida, och det är det som ger sidan mallkänsla. Riktningen i [[Landningssida]] § 4 står kvar. Det som ändras är skala, variation och vad bilderna visar.
+
+1. **Riktningen (Tony 2026-12-16).** Redaktionell premium med inslag av modern produktsajt. Färger, typsnitt och knappar ändras inte, och sidans avsnitt, ordning och texter står kvar om inget annat sägs nedan.
+2. **Hela sidan före lansering, i sidans ordning (Tony 2026-12-16).** Avsnitten görs i ordningen 02–10, utan inbördes prioritering. Hjälten blir ett eget spår, eftersom produktdemon kräver material som tas fram utanför repot. Den får en egen milstolpe när materialet finns. I den här milstolpen ändras hjälten bara i rubrikskalan och den versala raden (punkt 3).
+3. **Rubrikerna och rytmen (utformat av Claude).** H1 får `text-4xl md:text-6xl` och varje H2 på startsidan `text-4xl md:text-5xl`, alla med `leading-tight tracking-tight`. Avsnitten får `md:py-24` i stället för `md:py-20`. Den versala raden ovanför H1 (`landing.hero.eyebrow`) tas bort: den tillför inget som rubriken inte redan säger.
+4. **Utsnitt i verklig storlek, inte hela skärmar (utformat av Claude).** En skärmbild visas som ett utsnitt av det som bär budskapet, i högst sin naturliga storlek. Bilderna är tagna i dubbel upplösning, så den naturliga storleken är halva källans pixlar, alltså 100 % av appen. Ett gränssnitt som bara illustrerar en idé ritas i HTML med designsystemets klasser och appens egna ord, på samma sätt som bevisen i användningsområdena (§ Tillägg 2026-12-11 (3)). Det är dekorativt (`aria-hidden`), eftersom texten bredvid redan säger samma sak. Ingen AI-genererad bild av ett gränssnitt används ([[Landningssida]] § 9).
+5. **Fyra kompositioner (utformat av Claude).** *Delad* (text och bild sida vid sida), *fullbredd*, *redaktionell* (bara typografi) och *mörk*. Avsnitten fördelas så här:
+
+| Avsnitt | Komposition | Bilden |
+|---|---|---|
+| 02 Use cases | delad i panelen | fotot går ut till panelens kant och tar 7/12 av bredden |
+| 03 Reminders and time | delad | telefonbilden står kvar; tre uppgiftskort, vart och ett med sitt item, överlappar ramen |
+| 04 Everything connected | mörk, fullbredd | itemets huvud och sex utsnitt i verklig storlek |
+| 05 Sharing and permissions | delad, text till vänster | ett delningskort i HTML |
+| 06 Ownership transfer | delad, kortet till vänster | ett ägarbyteskort i HTML |
+| 07 AI assistants and agents | delad, text till vänster | ett agentkort i HTML |
+| 08 Trust, privacy and control | redaktionell | punkterna som stor typografi, ingen bild |
+| 09 Pricing | korten | Pro framhävt |
+| 10 Final CTA | redaktionell | större rubrik |
+
+05 och 06 behåller det gemensamma mönstret med växlande sida ([[Landningssida]] § 4).
+
+6. **Everything connected blir mörk och visar delarna samtidigt (Tony 2026-12-16: mörk ur vår egen palett; utformningen av Claude).** Ytan är `bg-shell` med klassen `.shell-tone`, produktens befintliga mörka yta ([[ADR-0042 Designsystemet]] § Beslut), så ingen ny färg tillkommer. Rubriken och brödtexten står överst. Under dem kommer itemets huvud (Volvo V60 med kategori, tagg och flikar) och sedan sex rutor i två kolumner: *Details*, *Documents*, *Costs*, *Tasks*, *History* och *Relations*. Varje ruta är ett utsnitt ur rundturens bilder, och den sista är hela containerns relationskarta. Avsnittet rör sig inte. Principen i § Tillägg 2026-12-14 punkt 1 och 2 står kvar: samma item genom hela avsnittet, och relationerna sist. Övertoningen, loopen, etiketterna och pausknappen (§ Tillägg 2026-12-14 punkt 4–6) ersätts. `product-relations-focus.webp` och `product-relations-neighbourhood.webp` används inte längre och tas bort.
+7. **Reminders and time visar vad uppgiften hör till (utformat av Claude).** Ingen vanlig att-göra-app knyter uppgiften till en sak, och det är det avsnittet ska visa. Tre kort överlappar telefonbildens ram: *Service the heat pump* (Heat pump, *In 5 days*), *Replace smoke alarm batteries* (The house, *In 2 weeks*) och *Renew the car insurance* (Car insurance, *Next month*). Itemen finns i demonstrationscontainern *Home*.
+8. **Share without losing control i appens ord (Tony 2026-12-16: illustrationen ersätts; utformningen av Claude).** Illustrationen från § Tillägg 2026-12-16 använder nivåer som inte finns i appen, och den ser ut som en skärmbild av en flik som inte finns. Den ersätts av ett kort för containern *Freya* med tre personer: *Partner* (Member, Edit, och partnerns assistent på Read), *Service yard* (Organisation, Add) och *Insurer* (Guest, Read, *Until 31 Mar 2027*). Roller och nivåer läses ur appens egna nycklar `sharing.role.*` och `sharing.level.*.label`, och agentnivån ur `agents.level.*`, så att startsidan aldrig säger något annat än appen. Ingen mottagare påstås kunna mer än sin nivå ([[Landningssida]] § 05). `sharing.webp` tas bort, och § Tillägg 2026-12-16 punkt 1, 2, 4 och 5 gäller inte längre för delningen.
+9. **When it changes hands som ett ägarbyteskort (Tony 2026-12-16: fotot ersätts; utformningen av Claude).** Kortet visar containern *Freya* som går från *You* till *New owner*. Under *Goes with it* står *Documents*, *Schedules*, *Fields* och *Costs*, och under *You keep* ett behållet item, *Purchase receipt* ([[Konton och åtkomst]] § ownership_transfer, `excluded_item_ids`). Kortet nämner inte historik: versionshistorik och agentregler följer inte med, och inget på sidan får antyda det ([[Landningssida]] § 06). Kroken och fotnoten står kvar ordagrant. `ownership.webp` tas bort, och § Tillägg 2026-12-16 punkt 3–5 gäller inte längre för ägarbytet.
+10. **AI som ett agentkort (utformat av Claude).** Kortet visar frågan *When were the tyres on the Volvo last changed?*, en rad om vad assistenten gjorde, *Searched the container Home*, svaret *On 2 November 2026 at Tyre Centre, for 450 kr.* och en fot med *Claude*, *Home* och *Read*. Svaret är demonstrationsdatan i rundturens bilder. Foten visar att assistenten arbetar inom en container och en nivå, så att kortet inte blir en generisk AI-chatt ([[Landningssida]] § 07). Kortet visar varken radering eller export. Avsnittet hålls visuellt mindre än avsnitt 04 ([[Landningssida]] § 4). `ai.svg` tas bort.
+11. **Trust utan bild (utformat av Claude).** De fem punkterna ritas som en lista i två kolumner, med serif i `text-2xl` och en tunn linje ovanför varje punkt, utan bockikoner. Länkarna till /security, /privacy och /subprocessors står kvar.
+12. **Pricing och avslutet (utformat av Claude).** I startsidans sammanfattning får Pro-kortet en grön kant och etiketten *Recommended* överst. Grundarpriset visas som en pill i stället för en rad med grå text. Inga priser stryks över. Prissidan `/pricing` ändras inte. I avsnitt 10 får rubriken `text-4xl md:text-6xl`, och avsnittet får `md:py-32`.
+13. **Mobil (utformat av Claude).** Varje delad komposition staplas med texten först. Utsnitten i 04 fyller bredden och skalas ned, och korten i 03 hamnar under telefonbilden. Ingenting skrollar i sidled utöver användningsområdenas band.
+
+Rad: *Byggs som issue 745–753 i [[M166 Startsidans komposition]].*
