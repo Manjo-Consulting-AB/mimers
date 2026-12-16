@@ -403,8 +403,8 @@ it('ritar Reminders and time med den panorerande skärmbilden', function () {
 /*
  * Klart när: `Avsnittet *Reminders and time* visar tre uppgiftskort med titel,
  * item och tid, i ordningen heat pump, smoke alarms, car insurance`, `Från
- * `md:` överlappar korten telefonbildens vänstra nederkant, och under `md:`
- * står de under bilden` och `Korten är `aria-hidden` och ritar ingen egen
+ * `md:` överlappar korten telefonbildens högra kant och sticker ut åt höger
+ * från `xl:`, och under `md:` står de under bilden` och `Korten är `aria-hidden` och ritar ingen egen
  * `<svg>`` (M166 · issue #2444 · [[ADR-0119 Startsidan och prissidan]]
  * § Tillägg 2026-12-16 (2) punkt 7).
  */
@@ -413,7 +413,9 @@ it('lägger tre uppgiftskort med sina item över telefonbilden', function () {
 
     expect($avsnitt[0] ?? '')->toContain('<PanningImage')
         ->toContain('<TaskCards />')
-        ->toMatch('#<div class="relative">\s*<PanningImage\b[^>]*/>\s*<div class="mt-4 md:absolute md:bottom-8 md:-left-12 md:mt-0 md:w-80">\s*<TaskCards />#s');
+        ->toMatch('#<div class="relative">\s*<PanningImage\b[^>]*/>\s*<div class="mt-4 md:absolute md:bottom-8 md:right-0 md:mt-0 md:w-80 xl:-right-12">\s*<TaskCards />#s');
+
+    expect($avsnitt[0] ?? '')->not->toContain('-left-');
 
     $kod = landningsKod('components/landing/TaskCards.vue');
 

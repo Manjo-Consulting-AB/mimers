@@ -298,11 +298,19 @@ it('sätter ett vänteläge runt varje router-anrop', function () {
  * de hade gjort brytpunkterna till en glidande skala i stället för tre beslut.
  * Container queries (`@xl:`, `@2xl:`) är panelens bredd och inte skärmens
  * ([[ADR-0126 Översiktens fria rutnät]] § 6) och räknas inte hit.
+ *
+ * Ett enda undantag: startsidans uppgiftskort får `xl:-right-12` (issue
+ * #2464). Först från 1280 px är marginalen bredvid `max-w-6xl` bred nog för
+ * att korten ska sticka ut utan att sidan rullar i sidled.
  */
 it('använder sm:, md: och lg: som brytpunkter', function () {
     $avvikelser = [];
 
     foreach (genomgangKod() as $sokvag => $kod) {
+        if ($sokvag === 'pages/Welcome.vue') {
+            $kod = str_replace('xl:-right-12', '', $kod);
+        }
+
         preg_match_all('/(?<![\w@-])(xl|2xl|3xl):/', $kod, $träffar, PREG_OFFSET_CAPTURE);
 
         foreach ($träffar[0] as $träff) {

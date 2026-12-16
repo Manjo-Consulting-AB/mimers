@@ -160,7 +160,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                         <p class="mt-3 text-ink-muted">{{ t('landing.reminders.body') }}</p>
                     </div>
 
-                    <!-- Korten överlappar ramen från `md:` och står under den på mobil. -->
+                    <!-- Korten överlappar ramens högra kant från `md:`, sticker ut från `xl:` och står under den på mobil. -->
                     <div class="relative">
                         <PanningImage
                             name="reminders"
@@ -170,7 +170,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                             :height="2324"
                         />
 
-                        <div class="mt-4 md:absolute md:bottom-8 md:-left-12 md:mt-0 md:w-80">
+                        <div class="mt-4 md:absolute md:bottom-8 md:right-0 md:mt-0 md:w-80 xl:-right-12">
                             <TaskCards />
                         </div>
                     </div>
