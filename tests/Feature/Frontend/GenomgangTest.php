@@ -472,6 +472,17 @@ it('skrollar ingen sida i sidled', function () {
             continue;
         }
 
+        // **Delarna i *Everything connected* är en karusell på mobilen**
+        // ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (3)
+        // punkt 4): de sveps för hand under `md:`. Över brytpunkten är raden
+        // ett rutnät och inte en radbrytande rad.
+        if ($sokvag === 'components/landing/ItemParts.vue') {
+            expect($kod)->toMatch('/overflow-x-auto/', 'delarna skrollar inte i sidled under md:')
+                ->and($kod)->toMatch('/md:overflow-x-visible/', 'delarna slutar inte skrolla över md:');
+
+            continue;
+        }
+
         // **Containerns meny i hjälten är det tredje namngivna undantaget**
         // (M142 · issue #2243 · [[ADR-0050 Desktopdesignen]] § Uppföljning
         // 2026-12-09 § 3): menyn bryts ned under brickorna när hjälten är

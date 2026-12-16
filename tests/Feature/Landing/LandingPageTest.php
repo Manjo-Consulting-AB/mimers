@@ -983,11 +983,11 @@ it('ritar Something else som sex förslag med länkar till /use-cases', function
 it('ritar Everything connected mörk med delarna i stället för rundturen', function () {
     expect(file_exists(resource_path('js/components/landing/ProductTour.vue')))->toBeFalse();
 
-    foreach (['focus', 'neighbourhood'] as $bild) {
+    foreach (['neighbourhood', 'whole'] as $bild) {
         expect(file_exists(public_path("images/landing/product-relations-{$bild}.webp")))->toBeFalse();
     }
 
-    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations-whole'] as $bild) {
+    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations-focus'] as $bild) {
         expect(file_exists(public_path("images/landing/product-{$bild}.webp")))->toBeTrue("product-{$bild}.webp saknas");
     }
 
@@ -1000,7 +1000,7 @@ it('ritar Everything connected mörk med delarna i stället för rundturen', fun
 
     expect(trans('ui.landing.product.tour', [], 'en'))->toBe('ui.landing.product.tour');
 
-    $nycklar = ['item.alt'];
+    $nycklar = ['region', 'item.alt'];
 
     foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations'] as $del) {
         $nycklar = [...$nycklar, "{$del}.label", "{$del}.alt"];
@@ -1015,27 +1015,37 @@ it('ritar Everything connected mörk med delarna i stället för rundturen', fun
 });
 
 /*
- * Klart när: huvudet står överst och de sex delarna under det i två kolumner,
- * var och en med sin etikett, utan timer, rörelse eller knappar (M166 · issue
- * #2445).
+ * Klart när: delarna står i två kolumner från `md:` och i en karusell som sveps
+ * för hand under `md:`, i tabellens ordning och med tabellens utsnitt, och
+ * raden är en namngiven region som nås med tangentbordet (M166 · issue #2468,
+ * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (3)).
  */
-it('ritar itemets huvud och de sex delarna samtidigt i tabellens ordning', function () {
+it('ritar huvudet och delarna i två kolumner på dator och i en karusell på mobil', function () {
     $kod = landningsKod('components/landing/ItemParts.vue');
 
-    preg_match_all("#\{ key: '(\w+)', name: '([\w-]+)', x: (\d+), y: (\d+), w: (\d+), h: (\d+) \}#", $kod, $traffar, PREG_SET_ORDER);
+    preg_match_all("#\{ key: '(\w+)', name: '([\w-]+)', x: (\d+), y: (\d+), w: (\d+), h: (\d+)(?:, column: '(\w+)', order: '(order-\d)')? \}#", $kod, $traffar, PREG_SET_ORDER);
 
     expect(array_map(fn (array $traff) => implode(' ', array_slice($traff, 1)), $traffar))->toBe([
         'item product-details 100 80 940 200',
-        'details product-details 100 300 940 360',
-        'documents product-documents 100 730 940 270',
-        'costs product-costs 100 620 940 330',
-        'tasks product-tasks 100 700 940 300',
-        'history product-history 100 510 940 490',
-        'relations product-relations-whole 520 80 960 720',
+        'details product-details 100 300 940 360 left order-1',
+        'documents product-documents 100 5 940 810 right order-2',
+        'costs product-costs 100 620 940 330 left order-3',
+        'tasks product-tasks 100 5 940 965 right order-4',
+        'history product-history 100 510 940 490 left order-5',
+        'relations product-relations-focus 180 150 1240 700 left order-6',
     ]);
 
     expect($kod)->toContain('md:grid-cols-2')
-        ->toContain('md:col-span-2')
+        ->toContain('snap-x')
+        ->toContain('snap-mandatory')
+        ->toContain('overflow-x-auto')
+        ->toContain('md:overflow-x-visible')
+        ->toContain('w-[85%]')
+        ->toContain('snap-start')
+        ->toContain('md:flex-col')
+        ->toContain('role="region"')
+        ->toContain('tabindex="0"')
+        ->toContain('landing.product.parts.region')
         ->toContain('<figcaption')
         ->toContain('<ScreenCrop')
         ->toContain('landing.product.parts.${part.key}.alt');
@@ -1043,6 +1053,7 @@ it('ritar itemets huvud och de sex delarna samtidigt i tabellens ordning', funct
     expect($kod)->not->toContain('setTimeout');
     expect($kod)->not->toContain('setInterval');
     expect($kod)->not->toContain('<button');
+    expect($kod)->not->toContain('md:col-span-2');
 });
 
 /*
