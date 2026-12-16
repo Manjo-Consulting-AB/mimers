@@ -3274,8 +3274,10 @@ return [
             'body' => 'Organise the things you own with documents, structured details, costs, tasks and records in one place. Mimers gives each item its own context, so information is useful when you need it.',
 
             // Itemets huvud och sex utsnitt ur skärmbilderna, se [[ADR-0119
-            // Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 6.
+            // Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 6 och
+            // Tillägg 2026-12-16 (3).
             'parts' => [
+                'region' => 'The parts of an item',
                 'item' => [
                     'alt' => "The car's name, category and tabs",
                 ],
@@ -3285,7 +3287,7 @@ return [
                 ],
                 'documents' => [
                     'label' => 'Documents',
-                    'alt' => 'The documents attached to the car',
+                    'alt' => 'The documents attached to the car, some with the cost they belong to',
                 ],
                 'costs' => [
                     'label' => 'Costs',
@@ -3293,7 +3295,7 @@ return [
                 ],
                 'tasks' => [
                     'label' => 'Tasks',
-                    'alt' => 'An overdue task on the car',
+                    'alt' => "The car's tasks, grouped as overdue, this week and upcoming",
                 ],
                 'history' => [
                     'label' => 'History',
@@ -3301,7 +3303,7 @@ return [
                 ],
                 'relations' => [
                     'label' => 'Relations',
-                    'alt' => 'Every item in the container and the relations between them',
+                    'alt' => 'The car with its container, its related items and its child items',
                 ],
             ],
         ],
