@@ -1,23 +1,22 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { GridItem, GridLayout } from 'grid-layout-plus';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ContainerLayout from '../../layouts/ContainerLayout.vue';
+import ContainerActivityPanel from '../../components/ContainerActivityPanel.vue';
 import ContainerDetailsPanel from '../../components/ContainerDetailsPanel.vue';
+import ContainerItemsPanel from '../../components/ContainerItemsPanel.vue';
 import ContainerTasksPanel from '../../components/ContainerTasksPanel.vue';
 import TransactionDonut from '../../components/TransactionDonut.vue';
-import HistoryRow from '../../components/HistoryRow.vue';
 import OverviewPanelFrame from '../../components/OverviewPanelFrame.vue';
 import UiButton from '../../components/UiButton.vue';
-import ItemRow from '../../components/ItemRow.vue';
 import LinkedText from '../../components/LinkedText.vue';
 import RecentImagesPanel from '../../components/RecentImagesPanel.vue';
 import UiCard from '../../components/UiCard.vue';
 import UiEmptyState from '../../components/UiEmptyState.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import UiStat from '../../components/UiStat.vue';
-import { useFitRows } from '../../composables/useFitRows.js';
 import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { moveTile, readingOrder, resizeTile, settle } from '../../support/overviewLayout.js';
@@ -102,12 +101,12 @@ defineOptions({
  * och ritar vad servern gav den — vyn räknar ingenting, filtrerar ingenting
  * och formulerar ingen fråga.
  *
- * - *Kommande uppgifter* och *Items* är egna komponenter respektive egna
- *   rader, och båda länkar vidare: uppgifterna till `/tasks` till dess att
+ * - *Kommande uppgifter*, *Items* och *Senaste aktiviteter* är egna
+ *   komponenter, och de länkar vidare: uppgifterna till `/tasks` till dess att
  *   containerns uppgiftsflik finns (issue 174), itemen till itemlistan.
  *   *Items* ritar `ItemRow` — samma rad som itemlistan (issue 285 ·
- *   [[M32 Formspråket]]) — i två kolumner över `lg:` och en under. Servern
- *   skickar `covers` för exakt de sex rader panelen visar.
+ *   [[M32 Formspråket]]) — i två kolumner när panelen är bred nog. Servern
+ *   skickar `covers` för exakt de rader panelen får.
  * - *Kostnader* ritas av `TransactionDonut` — samma komponent som dashboardens — och
  *   panelen ritas inte alls när containern saknar kostnadsrader: en rubrik över
  *   en tom ring är en yta som påstår att det finns något att visa.
@@ -373,13 +372,6 @@ function resetEditing() {
     });
 }
 
-const itemsBox = ref(null);
-const activityBox = ref(null);
-const { shown: itemsShown } = useFitRows(itemsBox, isWide, computed(() => props.stackLimits.items));
-const { shown: activityShown } = useFitRows(activityBox, isWide, computed(() => props.stackLimits.activity));
-const activityUrl = computed(() => `/containers/${props.container.ulid}/history`);
-
-const itemListUrl = computed(() => `/containers/${props.container.ulid}/items`);
 const costsHaveIncome = computed(() => props.costs.totals.some((total) => (total.income ?? 0) !== 0));
 const costsUrl = computed(() => `/containers/${props.container.ulid}/costs`);
 const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${ulid}`;
@@ -524,52 +516,14 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
             <ContainerDetailsPanel v-else-if="tile.i === 'details'" :details="props.details" :fill="isWide" />
 
             <!-- Items (ADR-0126 § 4): bilderna är en egen panel. -->
-            <UiCard v-else-if="tile.i === 'items'" :fill="isWide">
-                    <template #heading>
-                        <UiIcon name="item" />
-                        {{ t('container.overview.items') }}
-                    </template>
-
-                    <template #action>
-                        <Link
-                            :href="itemListUrl"
-                            class="inline-flex min-h-11 items-center text-accent hover:underline"
-                        >
-                            {{ t('container.overview.view_all') }}
-                        </Link>
-                    </template>
-
-                    <UiEmptyState v-if="props.items.length === 0">
-                        {{ t('item.index.empty') }}
-                    </UiEmptyState>
-
-                    <!--
-                        Listan är en <ul> och raderna är <li> — formen `ItemRow`
-                        ritar — så en skärmläsare hör hur många rader det finns
-                        innan den läser den första. Två kolumner över `lg:`
-                        enligt docs/Design/container.jpeg, en under.
-                    -->
-                    <div v-else ref="itemsBox" class="@container min-h-0 flex-1 overflow-hidden">
-                        <ul class="@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-8">
-                            <ItemRow
-                                v-for="(item, index) in props.items"
-                                v-show="itemsShown === null || index < itemsShown"
-                                :key="item.ulid"
-                                :item="item"
-                                :cover="props.covers[item.ulid]"
-                                :container-ulid="props.container.ulid"
-                            />
-                        </ul>
-                    </div>
-
-                    <Link
-                        v-if="itemsShown !== null && props.items.length > itemsShown"
-                        :href="itemListUrl"
-                        class="inline-flex min-h-11 shrink-0 items-center text-accent hover:underline"
-                    >
-                        {{ t('container.overview.more', { count: props.items.length - itemsShown }) }}
-                    </Link>
-            </UiCard>
+            <ContainerItemsPanel
+                v-else-if="tile.i === 'items'"
+                :items="props.items"
+                :covers="props.covers"
+                :container-ulid="props.container.ulid"
+                :fill="isWide"
+                :stack-limit="props.stackLimits.items"
+            />
 
             <!-- Senaste bilder (ADR-0126 § 4): en egen panel med ett tomt läge. -->
             <RecentImagesPanel
@@ -580,38 +534,13 @@ const costSliceHref = (ulid) => `/containers/${props.container.ulid}/items/${uli
                 :stack-limit="props.stackLimits.images"
             />
 
-            <!-- Senaste aktiviteter. Raden är `HistoryRow` och ber INTE om
-                 containerraden (issue 126). Det tomma läget är
-                 historikflikens eget ord. -->
-            <UiCard v-else-if="tile.i === 'activity'" :fill="isWide">
-                <template #heading>
-                    <UiIcon name="history" />
-                    {{ t('container.overview.activity') }}
-                </template>
-
-                <UiEmptyState v-if="props.events.length === 0">
-                    {{ t('audit.history.empty') }}
-                </UiEmptyState>
-
-                <div v-else ref="activityBox" class="@container min-h-0 flex-1 overflow-hidden">
-                    <ul class="flex flex-col divide-y divide-slate-200">
-                        <HistoryRow
-                            v-for="(event, index) in props.events"
-                            v-show="activityShown === null || index < activityShown"
-                            :key="event.ulid"
-                            :row="event"
-                        />
-                    </ul>
-                </div>
-
-                <Link
-                    v-if="activityShown !== null && props.events.length > activityShown"
-                    :href="activityUrl"
-                    class="inline-flex min-h-11 shrink-0 items-center text-accent hover:underline"
-                >
-                    {{ t('container.overview.more', { count: props.events.length - activityShown }) }}
-                </Link>
-            </UiCard>
+            <ContainerActivityPanel
+                v-else-if="tile.i === 'activity'"
+                :events="props.events"
+                :container-ulid="props.container.ulid"
+                :fill="isWide"
+                :stack-limit="props.stackLimits.activity"
+            />
         </OverviewPanelFrame>
         </component>
         </component>

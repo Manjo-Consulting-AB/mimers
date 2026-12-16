@@ -695,11 +695,16 @@ it('kostar samma antal frågor med ett och sex items', function () {
 it('ritar itempanelen i två kolumner över lg med samma rad som listan', function () {
     $vy = oversiktUtanKommentarer(File::get(resource_path('js/pages/Containers/Overview.vue')));
 
-    expect($vy)->toContain('@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-8');
-    expect($vy)->toContain("import ItemRow from '../../components/ItemRow.vue'");
-    expect($vy)->toContain('<ItemRow');
+    expect($vy)->toContain("import ContainerItemsPanel from '../../components/ContainerItemsPanel.vue'")
+        ->toContain('<ContainerItemsPanel');
 
-    expect($vy)->not->toContain('<UiListRow');
+    $panel = oversiktUtanKommentarer(File::get(resource_path('js/components/ContainerItemsPanel.vue')));
+
+    expect($panel)->toContain('@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-8');
+    expect($panel)->toContain("import ItemRow from './ItemRow.vue'");
+    expect($panel)->toContain('<ItemRow');
+
+    expect($panel)->not->toContain('<UiListRow');
 });
 
 // --- aktivitetspanelen -----------------------------------------------------
@@ -1015,9 +1020,18 @@ it('monterar panelerna i rutnätet över lg', function () {
         ->toContain('<ContainerDetailsPanel v-else-if="tile.i === \'details\'" :details="props.details" :fill="isWide" />')
         ->toContain('import TransactionDonut')
         ->toContain('<TransactionDonut')
-        ->toContain('import HistoryRow from')
-        ->toContain('v-for="(event, index) in props.events"')
+        ->toContain('import ContainerActivityPanel from')
+        ->toContain('<ContainerActivityPanel')
+        ->toContain('import ContainerItemsPanel from')
+        ->toContain('<ContainerItemsPanel');
+
+    $items = oversiktUtanKommentarer(File::get(resource_path('js/components/ContainerItemsPanel.vue')));
+    $aktivitet = oversiktUtanKommentarer(File::get(resource_path('js/components/ContainerActivityPanel.vue')));
+
+    expect($items)->toContain("import ItemRow from './ItemRow.vue'")
         ->toContain('v-for="(item, index) in props.items"');
+    expect($aktivitet)->toContain("import HistoryRow from './HistoryRow.vue'")
+        ->toContain('v-for="(event, index) in props.events"');
 
     // Uppgiftspanelen ritar samma rad som `/tasks` och länkar dit till dess
     // att containerns uppgiftsflik finns (issue 174).
@@ -1034,8 +1048,9 @@ it('monterar panelerna i rutnätet över lg', function () {
 
     // Itempanelen leder vidare till itemlistan, och aktivitetspanelen ber inte
     // om containerraden: raderna står inuti sin container här (issue 126).
-    expect($vy)->toContain('itemListUrl');
+    expect($items)->toContain('itemListUrl');
     expect($vy)->not->toContain('show-container');
+    expect($aktivitet)->not->toContain('show-container');
 });
 
 /*

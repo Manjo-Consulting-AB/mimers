@@ -140,7 +140,7 @@ it('låter alla ytor rita samma rad', function () {
         'components/DashboardActivityPanel.vue',
         'components/ItemActivityPanel.vue',
         'pages/Containers/History.vue',
-        'pages/Containers/Overview.vue',
+        'components/ContainerActivityPanel.vue',
         'pages/Containers/Items/Show.vue',
         'pages/History/Index.vue',
     ];

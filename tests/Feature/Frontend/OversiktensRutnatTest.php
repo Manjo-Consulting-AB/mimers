@@ -293,17 +293,17 @@ it('ritar Costs med tomt läge utan kostnadsrader', function () {
  * Klart när: varje panelrubrik på översikten bär en `UiIcon` ur listan.
  *
  * Översiktens egna paneler — kostnader, items och aktiviteter — ritar ikonen
- * i `heading`-slotten; de tre egna panelkomponenterna gör det samma.
+ * i `heading`-slotten; de egna panelkomponenterna gör det samma.
  */
 it('ger varje panelrubrik en ikon ur listan', function () {
     $vy = rutnatVy();
 
-    expect($vy)->toMatch('~<template #heading>\s*<UiIcon name="cost" />~s')
-        ->toMatch('~<template #heading>\s*<UiIcon name="item" />~s')
-        ->toMatch('~<template #heading>\s*<UiIcon name="history" />~s');
+    expect($vy)->toMatch('~<template #heading>\s*<UiIcon name="cost" />~s');
 
     $ikoner = [
         'components/ContainerTasksPanel.vue' => 'tasks',
+        'components/ContainerItemsPanel.vue' => 'item',
+        'components/ContainerActivityPanel.vue' => 'history',
         'components/ContainerDetailsPanel.vue' => 'container',
         'components/RecentImagesPanel.vue' => 'image',
     ];
@@ -327,11 +327,20 @@ it('ger varje panelrubrik en ikon ur listan', function () {
 it('ritar varje tomt läge med UiEmptyState', function () {
     $vy = rutnatVy();
 
-    expect($vy)->toContain("import UiEmptyState from '../../components/UiEmptyState.vue'")
-        ->toMatch("~<UiEmptyState v-if=\"props\\.items\\.length === 0\">\\s*\\{\\{ t\\('item\\.index\\.empty'\\) \\}\\}\\s*</UiEmptyState>~s")
+    expect($vy)->toContain("import UiEmptyState from '../../components/UiEmptyState.vue'");
+
+    $items = rutnatKod('components/ContainerItemsPanel.vue');
+    $aktivitet = rutnatKod('components/ContainerActivityPanel.vue');
+
+    expect($items)->toContain("import UiEmptyState from './UiEmptyState.vue'")
+        ->toMatch("~<UiEmptyState v-if=\"props\\.items\\.length === 0\">\\s*\\{\\{ t\\('item\\.index\\.empty'\\) \\}\\}\\s*</UiEmptyState>~s");
+
+    expect($aktivitet)->toContain("import UiEmptyState from './UiEmptyState.vue'")
         ->toMatch("~<UiEmptyState v-if=\"props\\.events\\.length === 0\">\\s*\\{\\{ t\\('audit\\.history\\.empty'\\) \\}\\}\\s*</UiEmptyState>~s");
 
-    expect($vy)->not->toMatch('~<p[^>]*v-if="props\\.(items|events)\\.length === 0"~s');
+    foreach ([$vy, $items, $aktivitet] as $kod) {
+        expect($kod)->not->toMatch('~<p[^>]*v-if="props\\.(items|events)\\.length === 0"~s');
+    }
 
     $uppgifter = rutnatKod('components/ContainerTasksPanel.vue');
 
