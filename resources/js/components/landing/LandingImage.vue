@@ -19,6 +19,9 @@
  * **Alt-texten är beskrivande, inte dekorativ.** Bilden bär sektionens mening
  * och texten kommer ur `landing.images.*` i lang/en/ui.php, så den byts ut när
  * Tonys bild gör det.
+ *
+ * **`fill` låter bilden fylla sin behållare** och beskäras med `object-cover`,
+ * utan egen ram och egna hörn; anroparen äger ytan och klipper den.
  */
 const props = defineProps({
     /* Filnamnet utan ändelse under public/images/landing/. */
@@ -35,6 +38,9 @@ const props = defineProps({
 
     /* Hjältebilden laddas direkt; resten väntar till den syns. */
     eager: { type: Boolean, default: false },
+
+    /* Fyller behållaren utan egen ram och egna hörn. */
+    fill: { type: Boolean, default: false },
 });
 </script>
 
@@ -46,6 +52,6 @@ const props = defineProps({
         :height="props.height"
         :loading="props.eager ? 'eager' : 'lazy'"
         decoding="async"
-        class="h-auto w-full rounded-card border border-border bg-surface-muted"
+        :class="props.fill ? 'h-full w-full object-cover' : 'h-auto w-full rounded-card border border-border bg-surface-muted'"
     />
 </template>

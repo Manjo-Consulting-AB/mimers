@@ -932,3 +932,25 @@ it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1',
 
     expect(trans('ui.landing.hero.eyebrow', [], 'en'))->toBe('ui.landing.hero.eyebrow');
 });
+
+/*
+ * Klart när: `Panelens foto tar 7/12 av bredden från `md:` och går ut till
+ * panelens kant`, `Under `md:` står fotot överst i 3:2` och `LandingImage utan
+ * fill ritar exakt som förut` (M166 · issue #2443 · [[ADR-0119 Startsidan och
+ * prissidan]] § Tillägg 2026-12-16 (2) punkt 5).
+ */
+it('låter fotot i användningsområdenas panel gå ut till kanten på 7/12', function () {
+    $bild = landningsKod('components/landing/LandingImage.vue');
+
+    expect($bild)->toContain('fill: { type: Boolean, default: false }')
+        ->toContain("props.fill ? 'h-full w-full object-cover' : 'h-auto w-full rounded-card border border-border bg-surface-muted'");
+
+    preg_match('#:id="`use-case-panel-.*</template>#s', landningsKod('components/landing/UseCases.vue'), $panel);
+
+    expect($panel[0] ?? '')->toContain('grid overflow-hidden rounded-card border border-border bg-surface content-start md:grid-cols-12 md:content-stretch')
+        ->toContain('aspect-[3/2] md:col-span-7 md:aspect-auto md:min-h-96')
+        ->toContain('p-6 md:col-span-5 md:self-center md:p-8')
+        ->toMatch('#<LandingImage\b[^>]*\sfill\s*/>#s');
+
+    expect($panel[0] ?? '')->not->toContain('md:grid-cols-2');
+});
