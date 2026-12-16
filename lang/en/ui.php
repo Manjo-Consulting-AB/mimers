@@ -3310,6 +3310,21 @@ return [
         'sharing' => [
             'heading' => 'Share without losing control.',
             'body' => 'Give family members, service professionals or other people access to the information they need. You decide what each person can see and do.',
+
+            // Delningskortet, [[ADR-0119 Startsidan och prissidan]]
+            // § Tillägg 2026-12-16 (2) punkt 8. Roller och nivåer står inte
+            // här: de läses ur `sharing.*` och `agents.*`.
+            'card' => [
+                'container' => 'Freya',
+                'heading' => 'People with access',
+                'people' => [
+                    'partner' => ['name' => 'Partner'],
+                    'service_yard' => ['name' => 'Service yard'],
+                    'insurer' => ['name' => 'Insurer'],
+                ],
+                'assistant' => 'Their assistant: :level',
+                'until' => 'Until 31 Mar 2027',
+            ],
         ],
 
         // 06 – Ownership transfer. Kroken och fotnoten är beslutade
@@ -3391,9 +3406,8 @@ return [
             'use-projects' => 'Rolled-up building plans',
             'use-something-else' => 'A bowl of spaghetti with meatballs',
             'reminders' => 'Upcoming tasks and reminders',
-            // Illustrationen och fotot, [[ADR-0119 Startsidan och prissidan]]
-            // § Tillägg 2026-12-16.
-            'sharing' => 'An illustration of a boat shared with a partner, a service yard and an insurer, each with their own access level',
+            // Fotot, [[ADR-0119 Startsidan och prissidan]] § Tillägg
+            // 2026-12-16.
             'ownership' => 'One hand passing a stack of folders to another',
             'ai' => 'An AI assistant working with a container',
         ],

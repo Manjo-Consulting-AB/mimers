@@ -435,29 +435,60 @@ it('lägger tre uppgiftskort med sina item över telefonbilden', function () {
 });
 
 /*
- * Klart när: `Avsnitt 05 ritar `sharing.webp` och avsnitt 06 `ownership.webp`,
- * båda i 1600×1000` och `Alt-texterna är exakt de i ADR-0119 § Tillägg
- * 2026-12-16` (M165 · issue #2435).
+ * Klart när: `Avsnitt 06 ritar `ownership.webp` i 1600×1000` och `Alt-texten
+ * är exakt den i ADR-0119 § Tillägg 2026-12-16` (M165 · issue #2435).
  */
-it('ritar delningen och ägarbytet med riktiga bilder', function () {
-    $bilder = [
-        'sharing' => 'An illustration of a boat shared with a partner, a service yard and an insurer, each with their own access level',
-        'ownership' => 'One hand passing a stack of folders to another',
-    ];
+it('ritar ägarbytet med en riktig bild', function () {
+    expect(file_exists(public_path('images/landing/ownership.webp')))->toBeTrue()
+        ->and(file_exists(public_path('images/landing/ownership.svg')))->toBeFalse()
+        ->and(trans('ui.landing.images.ownership', [], 'en'))->toBe('One hand passing a stack of folders to another');
 
-    foreach ($bilder as $bild => $alt) {
-        expect(file_exists(public_path("images/landing/{$bild}.webp")))->toBeTrue()
-            ->and(file_exists(public_path("images/landing/{$bild}.svg")))->toBeFalse()
-            ->and(trans("ui.landing.images.{$bild}", [], 'en'))->toBe($alt);
+    preg_match('#data-section="ownership".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
 
-        preg_match('#data-section="'.$bild.'".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+    expect($avsnitt[0] ?? '')->toContain('<LandingImage')
+        ->toContain('name="ownership"')
+        ->toContain('extension="webp"')
+        ->toContain(':width="1600"')
+        ->toContain(':height="1000"');
+});
 
-        expect($avsnitt[0] ?? '')->toContain('<LandingImage')
-            ->toContain('name="'.$bild.'"')
-            ->toContain('extension="webp"')
-            ->toContain(':width="1600"')
-            ->toContain(':height="1000"');
+/*
+ * Klart när: `Avsnittet *Share without losing control* visar delningskortet`,
+ * `Varje persons roll och nivå kommer ur appens nycklar` och `sharing.webp`
+ * och `landing.images.sharing` är borttagna (M166 · issue #2446 ·
+ * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 8).
+ */
+it('ritar delningen som ett kort med appens roller och nivåer', function () {
+    expect(file_exists(public_path('images/landing/sharing.webp')))->toBeFalse()
+        ->and(trans()->has('ui.landing.images.sharing', 'en', false))->toBeFalse();
+
+    preg_match('#data-section="sharing".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('<SharingCard');
+
+    $kod = File::get(resource_path('js/components/landing/SharingCard.vue'));
+
+    expect(landningsKod('components/landing/SharingCard.vue'))
+        ->toContain('aria-hidden="true"')
+        ->toContain('sharing.role.')
+        ->toContain('sharing.level.')
+        ->toContain('agents.level.');
+
+    foreach (['Add only', 'Read only', 'Read & write'] as $påhittad) {
+        expect($kod)->not->toContain($påhittad);
     }
+
+    expect(trans('ui.landing.sharing.card', [], 'en'))->toBe([
+        'container' => 'Freya',
+        'heading' => 'People with access',
+        'people' => [
+            'partner' => ['name' => 'Partner'],
+            'service_yard' => ['name' => 'Service yard'],
+            'insurer' => ['name' => 'Insurer'],
+        ],
+        'assistant' => 'Their assistant: :level',
+        'until' => 'Until 31 Mar 2027',
+    ]);
 });
 
 /*

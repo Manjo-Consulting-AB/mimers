@@ -6,6 +6,7 @@ import LandingImage from '../components/landing/LandingImage.vue';
 import ItemParts from '../components/landing/ItemParts.vue';
 import PanningImage from '../components/landing/PanningImage.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
+import SharingCard from '../components/landing/SharingCard.vue';
 import TaskCards from '../components/landing/TaskCards.vue';
 import UseCases from '../components/landing/UseCases.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -197,13 +198,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                         <p class="mt-3 text-ink-muted">{{ t('landing.sharing.body') }}</p>
                     </div>
 
-                    <LandingImage
-                        name="sharing"
-                        extension="webp"
-                        :alt="t('landing.images.sharing')"
-                        :width="1600"
-                        :height="1000"
-                    />
+                    <SharingCard />
                 </div>
             </section>
 
