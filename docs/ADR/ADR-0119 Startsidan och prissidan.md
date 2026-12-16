@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -200,3 +200,19 @@ Avsnitt 03 har ritat en neutral platshållare sedan startsidan byggdes. [[Landni
 5. **Alt-texten står kvar (utformat av Claude).** *Upcoming tasks and reminders* beskriver också den nya bilden, och `DashboardTest` håller den skild från växeln *Show upcoming tasks*.
 
 Rad: *Byggs som issue 711 (#2360) i [[M154 Skärmbilden i Reminders and time]].*
+
+## Tillägg 2026-12-14 — Everything connected visar ett item från flera håll
+
+Tonys beslut 2026-12-14, [[M161 Rundturen i Everything connected]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen.
+
+Avsnitt 04 har ritat platshållaren `product.svg` sedan startsidan byggdes. [[Landningssida]] § 04 bad om en containeröversikt och en detaljvy av ett item.
+
+1. **Rundtur genom ett och samma item (Tony 2026-12-14).** Bilden byts mot en serie skärmbilder som tonar över i varandra i en loop utan slut. Alla visar **samma item** ur olika delar av Mimers, så att bilden visar det rubriken säger: allt hör ihop med saken det gäller. Blandade bilder från olika delar av tjänsten hade sett ut som en funktionskatalog, och det är vad [[Landningssida]] § 04 varnar för.
+2. **Relationerna är med, med kartans tre nivåer (Tony 2026-12-14).** Rundturen slutar i relationskartan, i nivåerna *Focus*, *Neighbourhood* och *Whole container* ([[ADR-0082 Kartan är relationernas yta]]). Den sista bilden visar hela containern med alla relationer, och det är rubrikens poäng.
+3. **Bilderna och ordningen (utformat av Claude).** Åtta skärmbilder av bilen i demonstrationscontainern *Home*, i den här ordningen: `product-details`, `product-documents`, `product-costs`, `product-tasks`, `product-history`, `product-relations-focus`, `product-relations-neighbourhood` och `product-relations-whole`. Var och en ligger i `public/images/landing/` som WebP i 1600×1000, alltså avsnittets format 16:10, och är tagen i dubbel upplösning med frusen klocka. Sidomenyn och sidhuvudet är bortskurna. På kartbilderna syns kartans nivåväljare, så att det framgår vilken nivå som visas. Datan är påhittad och innehåller inga verkliga personuppgifter ([[Landningssida]] § 6). Bilderna ersätter platshållaren `product.svg`.
+4. **Etiketter under bilden (Tony 2026-12-14, utformningen av Claude).** Under bilden står sex etiketter: *Details*, *Documents*, *Costs*, *Tasks*, *History* och *Relations*. Det är brödtextens egna ord plus relationerna. Etiketten för bilden som visas är markerad, och *Relations* är markerad under alla tre kartbilderna. Etiketterna är knappar: ett klick visar den bilden (för *Relations* nivån *Focus*) och stoppar loopen. Då vet besökaren vad hen tittar på utan att behöva läsa skärmbilden.
+5. **Tempot (utformat av Claude).** Varje bild visas i 5 sekunder och övertoningen tar 700 ms. Loopen startar först när bilden syns, och den pausar när den inte syns, när muspekaren är över bilden och när fokus är inne i den.
+6. **Att stoppa loopen (utformat av Claude).** En textknapp, *Pause* eller *Play*, stoppar och startar loopen, så att rörelsen går att stänga av även med tangentbord och på pekskärm (WCAG 2.2.2). Med `prefers-reduced-motion: reduce` startar loopen inte av sig själv och bilderna byts utan övertoning. Etiketterna och knappen fungerar ändå.
+7. **Alt-text per bild (utformat av Claude).** Varje bild har en egen alt-text under `landing.product.tour`. Bara bilden som visas läses upp, och de andra är `aria-hidden`. Nyckeln `landing.images.product` tas bort.
+
+Rad: *Byggs som issue 730 (#2399) i [[M161 Rundturen i Everything connected]].*

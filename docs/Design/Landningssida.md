@@ -101,6 +101,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 **Skärmbild behövs:** Dashboard/containeröversikt med flera olika typer av containrar samt en detaljvy av ett item. Använd verkliga UI-komponenter, inte en påhittad dashboard.
 
+*Ändrat 2026-12-14: bilden är en rundtur genom ett och samma item, åtta skärmbilder som tonar över i varandra och slutar i relationskartans tre nivåer. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-14.*
+
 ### 05 – Sharing and permissions
 
 **H2:** Share without losing control.
