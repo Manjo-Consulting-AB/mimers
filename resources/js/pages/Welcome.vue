@@ -4,6 +4,7 @@ import BrandMark from '../components/BrandMark.vue';
 import UiIcon from '../components/UiIcon.vue';
 import LandingImage from '../components/landing/LandingImage.vue';
 import ItemParts from '../components/landing/ItemParts.vue';
+import OwnershipCard from '../components/landing/OwnershipCard.vue';
 import PanningImage from '../components/landing/PanningImage.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
 import SharingCard from '../components/landing/SharingCard.vue';
@@ -202,16 +203,10 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                 </div>
             </section>
 
-            <!-- 06 – Ownership transfer: bild till vänster, så att 05 och 06 byter sida. -->
+            <!-- 06 – Ownership transfer: kortet till vänster, så att 05 och 06 byter sida. -->
             <section data-section="ownership">
                 <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
-                    <LandingImage
-                        name="ownership"
-                        extension="webp"
-                        :alt="t('landing.images.ownership')"
-                        :width="1600"
-                        :height="1000"
-                    />
+                    <OwnershipCard />
 
                     <div>
                         <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.ownership.heading') }}</h2>

@@ -435,21 +435,50 @@ it('lägger tre uppgiftskort med sina item över telefonbilden', function () {
 });
 
 /*
- * Klart när: `Avsnitt 06 ritar `ownership.webp` i 1600×1000` och `Alt-texten
- * är exakt den i ADR-0119 § Tillägg 2026-12-16` (M165 · issue #2435).
+ * Klart när: `Avsnittet *When it changes hands* visar ägarbyteskortet till
+ * vänster`, `Varken kortet eller dess texter nämner historik` och
+ * `ownership.webp` och `landing.images.ownership` är borttagna (M166 ·
+ * issue #2447 · [[ADR-0119 Startsidan och prissidan]] § Tillägg
+ * 2026-12-16 (2) punkt 9).
  */
-it('ritar ägarbytet med en riktig bild', function () {
-    expect(file_exists(public_path('images/landing/ownership.webp')))->toBeTrue()
-        ->and(file_exists(public_path('images/landing/ownership.svg')))->toBeFalse()
-        ->and(trans('ui.landing.images.ownership', [], 'en'))->toBe('One hand passing a stack of folders to another');
+it('ritar ägarbytet som ett kort utan historik', function () {
+    expect(file_exists(public_path('images/landing/ownership.webp')))->toBeFalse()
+        ->and(trans()->has('ui.landing.images.ownership', 'en', false))->toBeFalse();
 
     preg_match('#data-section="ownership".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
 
-    expect($avsnitt[0] ?? '')->toContain('<LandingImage')
-        ->toContain('name="ownership"')
-        ->toContain('extension="webp"')
-        ->toContain(':width="1600"')
-        ->toContain(':height="1000"');
+    expect($avsnitt[0] ?? '')->toContain('<OwnershipCard />')
+        ->toContain('<h2');
+
+    expect($avsnitt[0])->not->toContain('<LandingImage');
+
+    expect(strpos($avsnitt[0], '<OwnershipCard />'))->toBeLessThan(strpos($avsnitt[0], '<h2'));
+
+    $kod = File::get(resource_path('js/components/landing/OwnershipCard.vue'));
+
+    expect(landningsKod('components/landing/OwnershipCard.vue'))
+        ->toContain('aria-hidden="true"')
+        ->toContain("const RECORDS = ['documents', 'schedules', 'fields', 'costs'];");
+
+    $kort = trans('ui.landing.ownership.card', [], 'en');
+
+    expect(stripos($kod, 'history'))->toBeFalse()
+        ->and(stripos((string) json_encode($kort), 'history'))->toBeFalse();
+
+    expect($kort)->toBe([
+        'container' => 'Freya',
+        'from' => 'You',
+        'to' => 'New owner',
+        'goes' => 'Goes with it',
+        'records' => [
+            'documents' => 'Documents',
+            'schedules' => 'Schedules',
+            'fields' => 'Fields',
+            'costs' => 'Costs',
+        ],
+        'keep' => 'You keep',
+        'kept' => 'Purchase receipt',
+    ]);
 });
 
 /*
