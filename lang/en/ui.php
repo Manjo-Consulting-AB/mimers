@@ -3335,6 +3335,24 @@ return [
             'body' => 'When something changes owner, its documents, schedules and structured details can go with it. The new owner continues where you left off.',
             'hook' => 'Selling? The buyer gets a year of Pro, on us.',
             'footnote' => 'For buyers new to Mimers, from a paid Pro account. Up to two per year. Ownership transfer is included in Pro.',
+
+            // Ägarbyteskortet, [[ADR-0119 Startsidan och prissidan]] § Tillägg
+            // 2026-12-16 (2) punkt 9. Versionshistorik och agentregler följer
+            // inte med vid ett ägarbyte och står därför inte bland posterna.
+            'card' => [
+                'container' => 'Freya',
+                'from' => 'You',
+                'to' => 'New owner',
+                'goes' => 'Goes with it',
+                'records' => [
+                    'documents' => 'Documents',
+                    'schedules' => 'Schedules',
+                    'fields' => 'Fields',
+                    'costs' => 'Costs',
+                ],
+                'keep' => 'You keep',
+                'kept' => 'Purchase receipt',
+            ],
         ],
 
         // 07 – AI assistants and agents. Mikrotexten säger bara Pro och Pro+,
@@ -3406,9 +3424,6 @@ return [
             'use-projects' => 'Rolled-up building plans',
             'use-something-else' => 'A bowl of spaghetti with meatballs',
             'reminders' => 'Upcoming tasks and reminders',
-            // Fotot, [[ADR-0119 Startsidan och prissidan]] § Tillägg
-            // 2026-12-16.
-            'ownership' => 'One hand passing a stack of folders to another',
             'ai' => 'An AI assistant working with a container',
         ],
     ],
