@@ -6,6 +6,7 @@ import LandingImage from '../components/landing/LandingImage.vue';
 import PanningImage from '../components/landing/PanningImage.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
 import ProductTour from '../components/landing/ProductTour.vue';
+import TaskCards from '../components/landing/TaskCards.vue';
 import UseCases from '../components/landing/UseCases.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -156,13 +157,20 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                         <p class="mt-3 text-ink-muted">{{ t('landing.reminders.body') }}</p>
                     </div>
 
-                    <PanningImage
-                        name="reminders"
-                        extension="webp"
-                        :alt="t('landing.images.reminders')"
-                        :width="1320"
-                        :height="2324"
-                    />
+                    <!-- Korten överlappar ramen från `md:` och står under den på mobil. -->
+                    <div class="relative">
+                        <PanningImage
+                            name="reminders"
+                            extension="webp"
+                            :alt="t('landing.images.reminders')"
+                            :width="1320"
+                            :height="2324"
+                        />
+
+                        <div class="mt-4 md:absolute md:bottom-8 md:-left-12 md:mt-0 md:w-80">
+                            <TaskCards />
+                        </div>
+                    </div>
                 </div>
             </section>
 

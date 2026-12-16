@@ -3246,6 +3246,26 @@ return [
         'reminders' => [
             'heading' => 'Never lose track of what needs attention.',
             'body' => 'Mimers connects tasks and schedules to the things they belong to. Get reminders before maintenance, renewals and other important dates are due.',
+
+            // Uppgiftskorten ovanpå skärmbilden, se [[ADR-0119 Startsidan och
+            // prissidan]] § Tillägg 2026-12-16 (2) punkt 7.
+            'tasks' => [
+                'heat_pump' => [
+                    'title' => 'Service the heat pump',
+                    'item' => 'Heat pump',
+                    'when' => 'In 5 days',
+                ],
+                'smoke_alarms' => [
+                    'title' => 'Replace smoke alarm batteries',
+                    'item' => 'The house',
+                    'when' => 'In 2 weeks',
+                ],
+                'car_insurance' => [
+                    'title' => 'Renew the car insurance',
+                    'item' => 'Car insurance',
+                    'when' => 'Next month',
+                ],
+            ],
         ],
 
         // 04 – Product overview.
