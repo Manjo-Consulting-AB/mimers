@@ -1,7 +1,6 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
-import UiIcon from '../components/UiIcon.vue';
 import LandingImage from '../components/landing/LandingImage.vue';
 import AgentCard from '../components/landing/AgentCard.vue';
 import ItemParts from '../components/landing/ItemParts.vue';
@@ -253,18 +252,17 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                     <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.trust.heading') }}</h2>
                     <p class="mt-3 max-w-3xl text-ink-muted">{{ t('landing.trust.body') }}</p>
 
-                    <ul class="mt-8 grid gap-3 sm:grid-cols-2">
+                    <ul class="mt-10 grid gap-x-10 gap-y-6 md:grid-cols-2">
                         <li
                             v-for="point in TRUST_POINTS"
                             :key="point"
-                            class="flex items-start gap-2 text-body text-ink"
+                            class="border-t border-border pt-4 font-serif text-2xl leading-snug text-ink"
                         >
-                            <span class="mt-0.5 text-success"><UiIcon name="check" :size="16" /></span>
                             {{ t(`landing.trust.points.${point}`) }}
                         </li>
                     </ul>
 
-                    <p class="mt-6 flex flex-wrap gap-x-4 text-body">
+                    <p class="mt-10 flex flex-wrap gap-x-4 text-body">
                         <Link href="/security" class="inline-flex min-h-11 items-center text-success hover:underline">
                             {{ t('landing.trust.links.security') }}
                         </Link>
