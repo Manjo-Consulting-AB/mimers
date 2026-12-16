@@ -359,8 +359,6 @@ it('sammanfattar planerna utan köpknappar och länkar till prissidan', function
 it('har en platshållare för varje bild i listan', function () {
     $bilder = [
         'hero',
-        'sharing',
-        'ownership',
         'ai',
     ];
 
@@ -401,6 +399,32 @@ it('ritar Reminders and time med den panorerande skärmbilden', function () {
         ->toContain('extension="webp"')
         ->toContain(':width="1320"')
         ->toContain(':height="2324"');
+});
+
+/*
+ * Klart när: `Avsnitt 05 ritar `sharing.webp` och avsnitt 06 `ownership.webp`,
+ * båda i 1600×1000` och `Alt-texterna är exakt de i ADR-0119 § Tillägg
+ * 2026-12-16` (M165 · issue #2435).
+ */
+it('ritar delningen och ägarbytet med riktiga bilder', function () {
+    $bilder = [
+        'sharing' => 'An illustration of a boat shared with a partner, a service yard and an insurer, each with their own access level',
+        'ownership' => 'One hand passing a stack of folders to another',
+    ];
+
+    foreach ($bilder as $bild => $alt) {
+        expect(file_exists(public_path("images/landing/{$bild}.webp")))->toBeTrue()
+            ->and(file_exists(public_path("images/landing/{$bild}.svg")))->toBeFalse()
+            ->and(trans("ui.landing.images.{$bild}", [], 'en'))->toBe($alt);
+
+        preg_match('#data-section="'.$bild.'".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+        expect($avsnitt[0] ?? '')->toContain('<LandingImage')
+            ->toContain('name="'.$bild.'"')
+            ->toContain('extension="webp"')
+            ->toContain(':width="1600"')
+            ->toContain(':height="1000"');
+    }
 });
 
 /*
