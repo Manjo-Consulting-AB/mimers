@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · Tillägg 2026-12-16: bilderna i delningen och ägarbytet · Tillägg 2026-12-16 (2): startsidans komposition · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · Tillägg 2026-12-16: bilderna i delningen och ägarbytet · Tillägg 2026-12-16 (2): startsidans komposition · Tillägg 2026-12-16 (3): kolumnerna och karusellen i Everything connected · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -267,3 +267,16 @@ Skärmbilderna i rundturen i avsnitt 04 visas i högst cirka 540 px bredd. Det �
 13. **Mobil (utformat av Claude).** Varje delad komposition staplas med texten först. Utsnitten i 04 fyller bredden och skalas ned, och korten i 03 hamnar under telefonbilden. Ingenting skrollar i sidled utöver användningsområdenas band.
 
 Rad: *Byggs som issue 745–753 i [[M166 Startsidans komposition]].*
+
+## Tillägg 2026-12-16 (3) — Kolumnerna och karusellen i Everything connected
+
+Tonys beslut 2026-12-16, [[M166 Startsidans komposition]]. Det som står som *utformat av Claude* har Tony inte godkänt uttryckligen.
+
+Avsnittet som byggdes i issue 748 (#2445) ställde delarna i par i ett rutnät, och varje rad blev lika hög som sin högsta del. *Documents* och *Tasks* klipptes därför efter ett dokument och en uppgift, och hela containerns relationskarta var för rörig för att visa hur bilen hänger ihop med resten.
+
+1. **Två kolumner med olika höjder (Tony 2026-12-16).** Från `md:` står delarna i två kolumner som inte följer varandra rad för rad. Till vänster står *Details*, *Costs*, *History* och *Relations*, till höger *Documents* och *Tasks*. Kolumnerna får sluta på olika höjd. Avsnittet slutar med dem, så det finns inget under dem som gör skillnaden till ett hål.
+2. **Längre listor (Tony 2026-12-16).** *Documents* visar fyra dokument, två av dem med sin transaktion, och *Tasks* visar grupperna *Overdue*, *This week* och *Upcoming*. Källbilderna är tagna om för det (bild-PR #2466).
+3. **Fokuskartan i stället för hela containern (Tony 2026-12-16).** *Relations* visar kartans fokusnivå: bilen i mitten, *Home* ovanför, de relaterade itemen vid sidorna och barnen under. Hela containerns karta tas bort ur avsnittet. `product-relations-focus.webp` återställs och `product-relations-whole.webp` tas bort. Principen i § Tillägg 2026-12-14 punkt 2 står kvar: relationerna kommer sist i läsordningen. § Tillägg 2026-12-16 (2) punkt 6 gäller inte längre i de här delarna.
+4. **En karusell som sveps för hand på mobil (Tony 2026-12-16: karusell med cirka 1,2 kort synliga; utformningen av Claude).** Under `md:` står delarna på en rad som sveps i sidled. Ett kort tar 85 % av bredden, så att kanten på nästa kort syns och visar att det finns fler. Med 2,5 kort hade texten i utsnitten krympt till cirka 5 px, samma fel som rundturen hade. Ordningen är *Details*, *Documents*, *Costs*, *Tasks*, *History* och *Relations*. Raden har ingen automatik, inga pilar och inga prickar. Den fäster ett kort i taget, går att nå med tangentbordet och har en etikett för skärmläsare. Itemets huvud står kvar ovanför raden. Därmed ändras § Tillägg 2026-12-16 (2) punkt 13: utöver användningsområdenas band skrollar även delarna i 04 i sidled på mobil.
+
+Rad: *Byggs som issue 755 i [[M166 Startsidans komposition]].*

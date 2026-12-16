@@ -107,6 +107,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 *Ändrat 2026-12-16: avsnittet är mörkt och visar itemets huvud och sex utsnitt i verklig storlek i stället för rundturen. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
 
+*Ändrat 2026-12-16 (3): delarna står i två kolumner med olika höjder på dator och i en karusell som sveps för hand på mobil, och relationerna visas som kartans fokusnivå i stället för hela containern. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (3).*
+
 ### 05 – Sharing and permissions
 
 **H2:** Share without losing control.
