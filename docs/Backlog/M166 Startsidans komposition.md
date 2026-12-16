@@ -99,3 +99,21 @@ GitHub #2450. Pro framhävs i startsidans prissammanfattning, grundarpriset blir
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
 **Användartext:** `improved` The pricing summary on the start page highlights Pro.
 **Beror på:** 752
+
+### 754. Kolumnerna och karusellen i valvet
+
+GitHub #2467. Docs-issue: tillägget 2026-12-16 (3) i ADR-0119, raden i [[Landningssida]], de här två avsnitten och raderna i [[ADR-index]] och [[Backlog]].
+
+**Läs:** [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2)
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+**Användartext:** —
+**Beror på:** 753
+
+### 755. Kolumnerna och karusellen i Everything connected
+
+GitHub #2468. Delarna står i två kolumner med olika höjder på dator och i en karusell som sveps för hand på mobil. *Documents* och *Tasks* visar längre listor, och *Relations* visar kartans fokusnivå i stället för hela containern. Bilderna kommer från bild-PR #2466.
+
+**Läs:** [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (3)
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+**Användartext:** `improved` The Everything connected section on the start page shows more documents and tasks, and can be swiped through on a phone.
+**Beror på:** 754
