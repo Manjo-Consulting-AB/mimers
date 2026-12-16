@@ -145,18 +145,26 @@ function toggle(key) {
                 v-for="useCase in USE_CASES"
                 :id="`use-case-panel-${useCase.key}`"
                 :key="useCase.key"
-                class="col-start-1 row-start-1 grid gap-6 rounded-card border border-border bg-surface p-6 md:grid-cols-2 md:items-center"
+                class="col-start-1 row-start-1 grid overflow-hidden rounded-card border border-border bg-surface content-start md:grid-cols-12 md:content-stretch"
                 :class="open === useCase.key ? '' : 'invisible'"
             >
-                <LandingImage
-                    :name="useCase.image"
-                    :alt="t(`landing.images.${useCase.alt ?? useCase.image}`)"
-                    extension="webp"
-                    :width="1500"
-                    :height="1000"
-                />
+                <!--
+                    Fotot går ut till panelens kant; panelens hörn klipper det.
+                    `content-start` under `md:`: utsträckta rader skulle annars
+                    låta `aspect-[3/2]` räkna bredden ur höjden.
+                -->
+                <div class="aspect-[3/2] md:col-span-7 md:aspect-auto md:min-h-96">
+                    <LandingImage
+                        :name="useCase.image"
+                        :alt="t(`landing.images.${useCase.alt ?? useCase.image}`)"
+                        extension="webp"
+                        :width="1500"
+                        :height="1000"
+                        fill
+                    />
+                </div>
 
-                <div>
+                <div class="p-6 md:col-span-5 md:self-center md:p-8">
                     <p v-if="useCase.eyebrow" class="text-meta font-semibold uppercase tracking-widest text-success">
                         {{ t(`landing.use_cases.items.${useCase.key}.eyebrow`) }}
                     </p>
