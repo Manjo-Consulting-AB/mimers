@@ -25,6 +25,6 @@ GitHub #2399. Avsnittet ritar de åtta skärmbilderna i en ram med formatet 16:1
 
 **Läs:** [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-14
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
-**Användartext:** `new` The Everything connected section on the front page now takes you on a tour through one item.  
+**Användartext:** —  
 **Nya strängar:** *Details*, *Documents*, *Costs*, *Tasks*, *History*, *Relations*, *Pause*, *Play* och åtta alt-texter
 **Beror på:** 729, bildernas PR
