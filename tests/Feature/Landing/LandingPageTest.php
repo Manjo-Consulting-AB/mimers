@@ -472,7 +472,17 @@ it('ritar delningen som ett kort med appens roller och nivåer', function () {
         ->toContain('aria-hidden="true"')
         ->toContain('sharing.role.')
         ->toContain('sharing.level.')
-        ->toContain('agents.level.');
+        ->toContain('agents.level.read');
+
+    // Hela listan jämförs, så att ordning, antal, roll, nivå och extra rad är låsta.
+    preg_match('#const PEOPLE = \[(.*?)\];#s', $kod, $lista);
+    preg_match_all("#\{ key: '(\w+)', role: '(\w+)', level: '(\w+)', extra: (?:'(\w+)'|null) \}#", $lista[1] ?? '', $rader, PREG_SET_ORDER);
+
+    expect(array_map(fn (array $rad) => [$rad[1], $rad[2], $rad[3], $rad[4] ?? null], $rader))->toBe([
+        ['partner', 'member', 'write', 'assistant'],
+        ['service_yard', 'managed', 'create', null],
+        ['insurer', 'guest', 'read', 'until'],
+    ]);
 
     foreach (['Add only', 'Read only', 'Read & write'] as $påhittad) {
         expect($kod)->not->toContain($påhittad);
