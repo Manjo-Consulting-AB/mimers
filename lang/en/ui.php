@@ -3362,6 +3362,17 @@ return [
             'body' => 'Connect AI assistants such as Claude to the Mimers information you choose to share. Access is off by default, is enabled per container and stays within the permissions you grant.',
             'supporting' => 'Agents can never have more access than you do. Everything an assistant does is logged as its own action, and anything it deletes can be restored. Assistants cannot export your data or transfer ownership.',
             'included' => 'Included in Pro and Pro+.',
+
+            // Agentkortet ([[ADR-0119 Startsidan och prissidan]] § Tillägg
+            // 2026-12-16 (2) punkt 10). Svaret är demonstrationsdatan i
+            // skärmbilderna i avsnitt 04.
+            'card' => [
+                'question' => 'When were the tyres on the Volvo last changed?',
+                'step' => 'Searched the container Home',
+                'answer' => 'On 2 November 2026 at Tyre Centre, for 450 kr.',
+                'assistant' => 'Claude',
+                'container' => 'Home',
+            ],
         ],
 
         // 08 – Trust, privacy and control. Sektionen lovar bara det som står i
@@ -3424,7 +3435,6 @@ return [
             'use-projects' => 'Rolled-up building plans',
             'use-something-else' => 'A bowl of spaghetti with meatballs',
             'reminders' => 'Upcoming tasks and reminders',
-            'ai' => 'An AI assistant working with a container',
         ],
     ],
 

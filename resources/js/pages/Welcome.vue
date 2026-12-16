@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
 import UiIcon from '../components/UiIcon.vue';
 import LandingImage from '../components/landing/LandingImage.vue';
+import AgentCard from '../components/landing/AgentCard.vue';
 import ItemParts from '../components/landing/ItemParts.vue';
 import OwnershipCard from '../components/landing/OwnershipCard.vue';
 import PanningImage from '../components/landing/PanningImage.vue';
@@ -239,12 +240,10 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                         </p>
                     </div>
 
-                    <LandingImage
-                        name="ai"
-                        :alt="t('landing.images.ai')"
-                        :width="1600"
-                        :height="1000"
-                    />
+                    <!-- Kortet hålls mindre än delarna i 04 ([[Landningssida]] § 4). -->
+                    <div class="md:max-w-md md:justify-self-end">
+                        <AgentCard />
+                    </div>
                 </div>
             </section>
 
