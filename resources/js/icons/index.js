@@ -427,4 +427,65 @@ export const icons = {
         ['path', { d: 'M2 18h4' }],
         ['path', { d: 'M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z' }],
     ],
+    // Anteckningens verktygsrad (M167 · issue 2483 · [[ADR-0127 Anteckningens verktyg]] § 2).
+    // bold · lucide-static 1.59.0
+    'format-bold': [
+        ['path', { d: 'M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8' }],
+    ],
+    // italic · lucide-static 1.59.0
+    'format-italic': [
+        ['line', { x1: '19', x2: '10', y1: '4', y2: '4' }],
+        ['line', { x1: '14', x2: '5', y1: '20', y2: '20' }],
+        ['line', { x1: '15', x2: '9', y1: '4', y2: '20' }],
+    ],
+    // strikethrough · lucide-static 1.59.0
+    'format-strikethrough': [
+        ['path', { d: 'M16 4H9a3 3 0 0 0-2.83 4' }],
+        ['path', { d: 'M14 12a4 4 0 0 1 0 8H6' }],
+        ['line', { x1: '4', x2: '20', y1: '12', y2: '12' }],
+    ],
+    // heading-2 · lucide-static 1.59.0
+    'format-heading': [
+        ['path', { d: 'M4 12h8' }],
+        ['path', { d: 'M4 18V6' }],
+        ['path', { d: 'M12 18V6' }],
+        ['path', { d: 'M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1' }],
+    ],
+    // list · lucide-static 1.59.0
+    'format-list': [
+        ['path', { d: 'M3 5h.01' }],
+        ['path', { d: 'M3 12h.01' }],
+        ['path', { d: 'M3 19h.01' }],
+        ['path', { d: 'M8 5h13' }],
+        ['path', { d: 'M8 12h13' }],
+        ['path', { d: 'M8 19h13' }],
+    ],
+    // list-ordered · lucide-static 1.59.0
+    'format-list-ordered': [
+        ['path', { d: 'M11 5h10' }],
+        ['path', { d: 'M11 12h10' }],
+        ['path', { d: 'M11 19h10' }],
+        ['path', { d: 'M4 4h1v5' }],
+        ['path', { d: 'M4 9h2' }],
+        ['path', { d: 'M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02' }],
+    ],
+    // list-todo · lucide-static 1.59.0
+    'format-checklist': [
+        ['path', { d: 'M13 5h8' }],
+        ['path', { d: 'M13 12h8' }],
+        ['path', { d: 'M13 19h8' }],
+        ['path', { d: 'm3 17 2 2 4-4' }],
+        ['rect', { x: '3', y: '4', width: '6', height: '6', rx: '1' }],
+    ],
+    // link · lucide-static 1.59.0
+    'format-link': [
+        ['path', { d: 'm11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13' }],
+        ['path', { d: 'm13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11' }],
+        ['path', { d: 'm9 15 6-6' }],
+    ],
+    // brackets · lucide-static 1.59.0
+    'format-item-link': [
+        ['path', { d: 'M16 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3' }],
+        ['path', { d: 'M8 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h3' }],
+    ],
 };

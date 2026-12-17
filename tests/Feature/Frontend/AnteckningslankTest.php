@@ -189,7 +189,7 @@ it('stänger listan när sökordet tar slut eller fältet lämnas', function () 
         ->and($komponent)->toContain('@keyup="onFieldKeyup"')
         ->and($komponent)->toContain('@click="onFieldClick"');
 
-    preg_match('/function onBlur\(\) \{([\s\S]*?)\n\}/', $komponent, $träffar);
+    preg_match('/function onBlur\([^)]*\) \{([\s\S]*?)\n\}/', $komponent, $träffar);
 
     expect($träffar[1] ?? '')->toContain('closeSuggestions();');
 });

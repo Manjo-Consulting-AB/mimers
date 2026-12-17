@@ -123,6 +123,17 @@ function ikonRoller(): array
         'landing-studies' => 'graduation-cap',
         // Ägarbyteskortet på startsidan (M166 · issue 759 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 4).
         'landing-logbook' => 'notebook-pen',
+        // Anteckningens verktygsrad (M167 · issue 2483 · [[ADR-0127
+        // Anteckningens verktyg]] § 2).
+        'format-bold' => 'bold',
+        'format-italic' => 'italic',
+        'format-strikethrough' => 'strikethrough',
+        'format-heading' => 'heading-2',
+        'format-list' => 'list',
+        'format-list-ordered' => 'list-ordered',
+        'format-checklist' => 'list-todo',
+        'format-link' => 'link',
+        'format-item-link' => 'brackets',
     ];
 }
 

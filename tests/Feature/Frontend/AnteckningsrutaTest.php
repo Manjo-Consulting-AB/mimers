@@ -162,7 +162,7 @@ it('sparar en sekund efter sista tangenttrycket och direkt vid fokusförlust', f
         ->and($komponent)->toContain('clearTimeout(timer)');
 
     // Fokusförlusten sparar direkt i stället för att vänta på timern.
-    expect($komponent)->toMatch('/function onBlur\(\)[\s\S]*?saveNow\(\)/');
+    expect($komponent)->toMatch('/function onBlur\([^)]*\)[\s\S]*?saveNow\(\)/');
 
     // Ingen sidnavigering i komponenten.
     expect($komponent)->not->toContain('router.')
