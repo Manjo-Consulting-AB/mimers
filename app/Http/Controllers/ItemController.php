@@ -22,6 +22,7 @@ use App\Actions\Item\ResolveItemPaths;
 use App\Actions\Item\ResolveItemTree;
 use App\Actions\Item\ResolveItemTreeRows;
 use App\Actions\Item\ResolveVisibleDescendants;
+use App\Actions\Item\SetItemNoteTask;
 use App\Actions\Item\UpdateItem;
 use App\Actions\Item\UpdateItemNotes;
 use App\Actions\Schedule\ListItemTasks;
@@ -31,6 +32,7 @@ use App\Actions\Usage\CountFeatureUse;
 use App\Exceptions\Api\ApiException;
 use App\Http\Requests\Item\StoreItemRequest;
 use App\Http\Requests\Item\UpdateItemNotesRequest;
+use App\Http\Requests\Item\UpdateItemNoteTaskRequest;
 use App\Http\Requests\Item\UpdateItemRequest;
 use App\Http\Resources\AttachmentResource;
 use App\Http\Resources\CategoryResource;
@@ -2221,6 +2223,23 @@ class ItemController extends Controller
         Gate::authorize('update', $item);
 
         $updateItemNotes->handle($item, $request->user(), $request->validated('notes'));
+
+        return response()->json([
+            'notes' => $item->notes,
+            'notes_html' => $renderItemNotes->handle($item->notes, $request->user()),
+        ]);
+    }
+
+    /**
+     * PATCH /containers/{container}/items/{item}/notes/tasks — sätter en
+     * kryssruta i anteckningen och svarar som `updateNotes()` ([[ADR-0127
+     * Anteckningens verktyg]] § 4).
+     */
+    public function updateNoteTask(UpdateItemNoteTaskRequest $request, Container $container, Item $item, SetItemNoteTask $setItemNoteTask, RenderItemNotes $renderItemNotes): JsonResponse
+    {
+        Gate::authorize('update', $item);
+
+        $setItemNoteTask->handle($item, $request->user(), $request->integer('index'), $request->boolean('checked'));
 
         return response()->json([
             'notes' => $item->notes,

@@ -1504,6 +1504,11 @@ Route::middleware('auth')->group(function () {
         ->scopeBindings()
         ->name('containers.items.notes.update');
 
+    // M167 · issue 2485 — en kryssruta i anteckningen sätts på servern (ADR-0127 § 4).
+    Route::patch('/containers/{container}/items/{item}/notes/tasks', [ItemController::class, 'updateNoteTask'])
+        ->scopeBindings()
+        ->name('containers.items.notes.tasks.update');
+
     Route::delete('/containers/{container}/items/{item}', [ItemController::class, 'destroy'])
         ->scopeBindings()
         ->name('containers.items.destroy');

@@ -272,6 +272,10 @@
     margin-left: -1.25rem;
 }
 
+.item-notes-content input[data-task-index]:not(:disabled) {
+    cursor: pointer;
+}
+
 .item-notes-content a,
 .help-content a {
     color: var(--color-accent);

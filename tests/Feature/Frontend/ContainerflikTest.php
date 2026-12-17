@@ -417,7 +417,8 @@ it('uppgifter och underhåll är en flik', function () {
 
     $uppgiftsrutter = array_values(array_filter(
         $rutter,
-        fn (string $uri): bool => (bool) preg_match('#/tasks?(/|$)#', $uri),
+        // Anteckningens kryssruta (`notes/tasks`, M167 · issue 2485) är ingen uppgiftsrutt.
+        fn (string $uri): bool => (bool) preg_match('#/tasks?(/|$)#', $uri) && ! str_ends_with($uri, '/notes/tasks'),
     ));
 
     expect($underhallsrutter)->toBe([], 'underhållet har fått en egen rutt');
