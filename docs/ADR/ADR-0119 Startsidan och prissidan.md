@@ -309,4 +309,4 @@ Tony har spelat in en riktig session i Claude-appen på en telefon, mot demonstr
 6. **Ett klick förstorar filmen (Tony 2026-12-17; utformningen av Claude).** Filmen är en knapp som öppnar den i en dialog, på samma sätt som delarna i avsnitt 04 (§ Tillägg 2026-12-17 punkt 3): webbläsarens `<dialog>`, som stängs med Esc, med en stängknapp och med ett klick utanför där `closedby="any"` stöds, och fokus går tillbaka till knappen. I dialogen visas filmen i högst 85 % av fönstrets höjd, med webbläsarens egna kontroller, så att den går att pausa, spola och läsa. Den fortsätter från samma ställe som filmen på sidan, och filmen på sidan pausar medan dialogen är öppen. På en telefon fyller filmen höjden.
 7. **Filmen bär innehåll (utformat av Claude).** Kortet var dekorativt (`aria-hidden`). Filmen är det inte. Knappen får en etikett som säger vad filmen visar och att den öppnas större, och dialogen en egen rubrik för skärmläsare. Texterna läggs i `lang/en/ui.php` under `landing.ai.video.*`.
 
-Rad: *Inga issues ännu (Tony 2026-12-17).*
+Rad: *Byggs som issue 772 i [[M169 Filmen i AI-avsnittet]].*
