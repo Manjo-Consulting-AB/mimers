@@ -306,7 +306,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
         <footer class="border-t border-border bg-surface">
             <nav
                 :aria-label="t('landing.footer.label')"
-                class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 px-4 py-4 text-body"
+                class="mx-auto flex w-full max-w-6xl flex-wrap justify-center items-center gap-x-4 px-4 py-4 text-body"
             >
                 <Link href="/about" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
                     {{ t('landing.footer.about') }}

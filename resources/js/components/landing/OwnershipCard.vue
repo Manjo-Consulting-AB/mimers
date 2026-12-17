@@ -5,7 +5,9 @@
  *
  * **Kortet visar vad som följer med containern till den nya ägaren och vad
  * säljaren behåller.** Posterna under *Goes with it* är dokument, scheman, fält
- * och kostnader, och det behållna är ett item som säljaren valt att undanta.
+ * och kostnader, och det behållna är två item som säljaren valt att undanta, så att det syns
+ * att det kan vara fler än ett ([[ADR-0119 Startsidan och prissidan]] §
+ * Tillägg 2026-12-17 punkt 4).
  *
  * **Tidigare versioner står inte bland posterna.** Versionshistorik och
  * agentregler följer inte med vid ett ägarbyte, och inget på sidan får antyda
@@ -22,6 +24,7 @@ import { useTranslations } from '../../composables/useTranslations.js';
 const { t } = useTranslations();
 
 const RECORDS = ['documents', 'schedules', 'fields', 'costs'];
+const KEPT = [{ key: 'receipt', icon: 'document' }, { key: 'logbook', icon: 'landing-logbook' }];
 </script>
 
 <template>
@@ -47,10 +50,12 @@ const RECORDS = ['documents', 'schedules', 'fields', 'costs'];
 
         <div class="mt-4 border-t border-border pt-4">
             <p class="text-meta font-semibold uppercase tracking-widest text-ink-muted">{{ t('landing.ownership.card.keep') }}</p>
-            <p class="mt-2 flex items-center gap-2 text-ink">
-                <span class="shrink-0 text-ink-muted"><UiIcon name="document" :size="16" /></span>
-                {{ t('landing.ownership.card.kept') }}
-            </p>
+            <ul class="mt-2 space-y-2">
+                <li v-for="kept in KEPT" :key="kept.key" class="flex items-center gap-2 text-ink">
+                    <span class="shrink-0 text-ink-muted"><UiIcon :name="kept.icon" :size="16" /></span>
+                    {{ t(`landing.ownership.card.kept.${kept.key}`) }}
+                </li>
+            </ul>
         </div>
     </div>
 </template>

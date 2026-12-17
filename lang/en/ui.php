@@ -3344,6 +3344,7 @@ return [
             // Ägarbyteskortet, [[ADR-0119 Startsidan och prissidan]] § Tillägg
             // 2026-12-16 (2) punkt 9. Versionshistorik och agentregler följer
             // inte med vid ett ägarbyte och står därför inte bland posterna.
+            // Under *You keep* står två item, se Tillägg 2026-12-17 punkt 4.
             'card' => [
                 'container' => 'Freya',
                 'from' => 'You',
@@ -3356,7 +3357,10 @@ return [
                     'costs' => 'Costs',
                 ],
                 'keep' => 'You keep',
-                'kept' => 'Purchase receipt',
+                'kept' => [
+                    'receipt' => 'Purchase receipt',
+                    'logbook' => 'Private logbook',
+                ],
             ],
         ],
 

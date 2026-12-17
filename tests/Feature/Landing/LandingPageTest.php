@@ -223,6 +223,8 @@ it('har menyns och sidfotens länkar', function () {
 
     expect($sidfot)->not->toBe('');
 
+    expect($sidfot)->toContain('justify-center');
+
     foreach (['/about', '/security', '/privacy', '/terms', '/refund-policy', '/subprocessors', '/contact', '/pricing'] as $mål) {
         expect(str_contains($sidfot, 'href="'.$mål.'"'))->toBeTrue("sidfoten saknar {$mål}");
     }
@@ -459,7 +461,8 @@ it('ritar ägarbytet som ett kort utan historik', function () {
 
     expect(landningsKod('components/landing/OwnershipCard.vue'))
         ->toContain('aria-hidden="true"')
-        ->toContain("const RECORDS = ['documents', 'schedules', 'fields', 'costs'];");
+        ->toContain("const RECORDS = ['documents', 'schedules', 'fields', 'costs'];")
+        ->toContain("const KEPT = [{ key: 'receipt', icon: 'document' }, { key: 'logbook', icon: 'landing-logbook' }];");
 
     $kort = trans('ui.landing.ownership.card', [], 'en');
 
@@ -478,7 +481,10 @@ it('ritar ägarbytet som ett kort utan historik', function () {
             'costs' => 'Costs',
         ],
         'keep' => 'You keep',
-        'kept' => 'Purchase receipt',
+        'kept' => [
+            'receipt' => 'Purchase receipt',
+            'logbook' => 'Private logbook',
+        ],
     ]);
 });
 
