@@ -7,6 +7,7 @@ import SearchField from '../components/SearchField.vue';
 import SearchFilterColumn from '../components/SearchFilterColumn.vue';
 import UiEmptyState from '../components/UiEmptyState.vue';
 import { useTranslations } from '../composables/useTranslations.js';
+import { excerpt } from '../support/searchExcerpt.js';
 
 defineOptions({ layout: AppLayout });
 
@@ -168,6 +169,14 @@ watch(
         cursor.value = props.nextCursor;
     },
 );
+
+/*
+ * Utdraget per rad ([[ADR-0127 Anteckningens verktyg]] § 7), räknat en gång
+ * här och inte i mallen. Segmenten ritas som text och `<mark>`, aldrig som HTML.
+ */
+const excerpts = computed(() => new Map(
+    rows.value.map((row) => [row.ulid, excerpt(row, props.q ?? '')]),
+));
 
 /* Raden i den hopfällda panelen under `lg:`: vad som är valt, med ord. */
 const filterSummary = computed(() => {
@@ -396,6 +405,13 @@ function loadMore() {
                         >
                             {{ result.name }}
                         </Link>
+
+                        <p v-if="excerpts.get(result.ulid)" class="text-sm text-slate-600">
+                            <template v-for="(segment, index) in excerpts.get(result.ulid).segments" :key="index">
+                                <mark v-if="segment.match">{{ segment.text }}</mark>
+                                <template v-else>{{ segment.text }}</template>
+                            </template>
+                        </p>
 
                         <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
                             <span>{{ t('search.in_container') }}</span>

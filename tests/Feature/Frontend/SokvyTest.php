@@ -1051,3 +1051,34 @@ it('kombinerar sökordet med kategori, taggar, omfång och urval', function () {
 
     expect(sokvyNamn($svar))->toBe(['Impellern motor']);
 });
+
+/*
+ * Issue 2488 · Utdraget under en träff (ADR-0127 § 7). Servern är oförändrad:
+ * utdraget bygger på att träffarna redan bär `description` och `notes`.
+ */
+it('bär beskrivning och anteckning på varje träff så att utdraget har sitt underlag', function () {
+    withoutVite();
+
+    [$konto, $anvandare] = sokvyKonto();
+    $pärm = sokvyPärm($konto);
+    sokvyItem($pärm, 'Pumpen', $anvandare, [
+        'description' => 'Sitter under durken',
+        'notes' => 'Byt impellern varje år',
+    ]);
+
+    actingAs($anvandare)->get(sokvyUrl('impellern'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('results', 1)
+            ->where('results.0.description', 'Sitter under durken')
+            ->where('results.0.notes', 'Byt impellern varje år')
+        );
+});
+
+it('ritar utdraget med mark och utan v-html', function () {
+    $vy = File::get(resource_path('js/pages/Search.vue'));
+
+    expect($vy)->toContain("from '../support/searchExcerpt.js'")
+        ->and($vy)->toContain('<mark')
+        ->and(str_contains($vy, 'v-html'))->toBeFalse()
+        ->and(File::exists(resource_path('js/support/searchExcerpt.js')))->toBeTrue();
+});
