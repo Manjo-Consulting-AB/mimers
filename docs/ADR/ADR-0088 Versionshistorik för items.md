@@ -78,6 +78,20 @@ Tillägget 2026-11-28 valde bort `audit_log` med meningen *`audit_log` följer i
 - Exportsidans intro och hjälpartikeln nämner loggen.
 - Byggs i issue 567 i [[M111 Händelseloggen i exporten]].
 
+## Tillägg 2026-12-17: planen sätter det högsta taket
+
+Tonys beslut 2026-12-17: Free 3, Pro 10 och Pro+ 20 versioner per item ([[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17). Det som står som *utformat av Claude* har Tony inte godkänt punkt för punkt.
+
+*Utformat av Claude:*
+
+- **Planens tak är ett tak över kontots.** `limits.versioning_max_versions` på kontots plan ersätter `config('konton.versioning.max_versions_limit')` som det högsta värde kontot kan välja. Det som gäller vid en skrivning räknas som förut, men med planens tak som ett tredje värde: 0 om något är 0, annars det lägsta av kontots, containerns och planens. Förvalet 3 ändras inte.
+- **Inställningen på `/settings/storage` tar högst planens tak.** Fältet och valideringen följer planen, och sidan säger vilket tak planen ger.
+- **Kontots eget värde skrivs aldrig om av ett planbyte.** Går ett Pro+-konto med 20 ner till Pro gäller 10 direkt, men värdet 20 ligger kvar och gäller igen om kontot går upp. Det som redan raderats kommer inte tillbaka.
+- **Ett lägre tak efter ett planbyte tar inte bort något i förväg.** Listan visar bara så många versioner som det som gäller tillåter, och överskottet rensas vid nästa skrivning till itemet, som i § Taket hålls vid varje skrivning. Inget jobb och ingen bekräftelsedialog, eftersom planbytet redan har sina varningar i [[Planer och kvoter]] § Nedgradering. Exporten bär högst det som gäller.
+- **Rättslig spärr** gäller som förut: inget överskott rensas under en spärr.
+
+*Byggs som issue 777 i [[M171 Planerna får nya gränser]].*
+
 ## Konsekvenser
 
 - Ny tabell `item_version`, två nya kolumner (`account.versioning_max_versions`, `container.versioning_max_versions`) och en ny räknad tabell i `MetadataSize` och `CountedRows`, med `billed_account_id` som betalare.

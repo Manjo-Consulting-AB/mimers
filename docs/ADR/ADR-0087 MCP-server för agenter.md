@@ -317,6 +317,29 @@ En agent (Claude Haiku) ombads 2026-12-17 hitta en anteckning som användaren ju
 
 *Byggs som issue 770 i [[M168 Versionen är det som var]].*
 
+## Tillägg 2026-12-17 (2): Pro+ får dubbla gränser
+
+Tonys beslut 2026-12-17. Det som står som *utformat av Claude* har Tony inte godkänt punkt för punkt.
+
+**Pro+ får dubbelt så många anrop som Pro** (Tony 2026-12-17). Siffrorna i Riktning 13 är Pros:
+
+| Slag | Per agent, Pro | Per agent, Pro+ | Per konto, Pro | Per konto, Pro+ |
+|---|---|---|---|---|
+| Läsning | 120 per minut | 240 per minut | 300 per minut | 600 per minut |
+| Skapa och ändra | 30 per minut, 500 per timme | 60 per minut, 1 000 per timme | 60 per minut | 120 per minut |
+| Radera | 20 per timme | 20 per timme | 40 per timme | 40 per timme |
+| Uppladdning | 10 per minut | 20 per minut | räknas i `uploads`-gränsen | oförändrat |
+
+*Utformat av Claude:*
+
+- **En faktor ur planen.** `limits.mcp_rate_factor` på kontots plan multiplicerar antalet i varje post i `config('mcp.rate_limits')` för läsning, skapa och ändra, och uppladdning per agent, i både agentens och kontots tak. Sekunderna ändras inte. Faktorn är 1 för Pro, 2 för Pro+ och 0 för Free, som inte har någon agent och avvisas som förut. Värdena i `config` förblir Pros.
+- **Raderingstaket är lika för alla.** Det är en säkerhetsspärr och ingen kapacitet (Riktning 9 och 13), och den som betalar mer ska inte få en lösare spärr mot en agent som raderar fel.
+- **`uploads`-gränsen i `config/files.php` och taket på tio agenter per konto ändras inte.**
+- **Planen är agentens kontos, och prövas vid varje anrop** som planen i övrigt. Byter kontot plan gäller de nya talen från nästa anrop. En agent i någon annans container följer sitt eget kontos plan.
+- **Gränsstycket i `instructions`** (tillägget 2026-12-01) byggs ur samma tal, med faktorn, så att en Pro+-agent får veta sina egna gränser och inte Pros.
+
+*Byggs som issue 778 i [[M171 Planerna får nya gränser]].*
+
 ## Frågorna från diskussionen och var de besvaras
 
 Alla är besvarade 2026-11-18. 1b besvaras i [[ADR-0088 Versionshistorik för items]], utom relationer som tas bort.
