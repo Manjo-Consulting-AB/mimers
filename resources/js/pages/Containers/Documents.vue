@@ -895,8 +895,14 @@ function destroy() {
             Typen ritas som en neutral bricka; UiBadge har inga typfärger, och
             en egen färg per typ hade varit en femte färg vid sidan av tokens
             ([[ADR-0042 Designsystemet]]).
+
+            Ramen klipper inte (inget `overflow-hidden`): radmenyn är en
+            absolut panel som annars klipptes på de sista raderna, och
+            AttachmentRowActions kan öppna den uppåt. Den markerade radens
+            bakgrund får ändå inte sticka ut i hörnen, så den sista radens
+            yttre celler rundas med ramens radie.
         -->
-        <div v-else-if="view === 'list'" class="mt-4 overflow-hidden rounded-card border border-border bg-surface">
+        <div v-else-if="view === 'list'" class="mt-4 rounded-card border border-border bg-surface">
             <table class="w-full border-collapse text-left">
                 <thead>
                     <tr class="border-b border-border">
@@ -925,7 +931,7 @@ function destroy() {
                     <tr
                         v-for="row in attachments.data"
                         :key="row.ulid"
-                        class="border-b border-border last:border-b-0"
+                        class="border-b border-border last:border-b-0 last:[&>td:first-child]:rounded-bl-card last:[&>td:last-child]:rounded-br-card"
                         :class="{ 'bg-accent-soft': highlight.includes(row.ulid) }"
                     >
                         <td class="py-1 pl-4 pr-4">

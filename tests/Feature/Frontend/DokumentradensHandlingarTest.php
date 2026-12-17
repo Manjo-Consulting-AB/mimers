@@ -65,7 +65,19 @@ it('ritar menyn som en högerställd absolut panel i en details', function () {
 
     expect($kod)->toContain('<details');
     expect($kod)->toContain('class="relative"');
-    expect($kod)->toContain('class="absolute right-0 z-10 mt-2 w-48 rounded-card border border-border bg-surface p-1 shadow-sm"');
+    expect($kod)->toContain('class="absolute right-0 z-10 w-48 rounded-card border border-border bg-surface p-1 shadow-sm"');
+});
+
+it('öppnar menyn uppåt eller nedåt efter plats och låter listvyns ram inte klippa', function () {
+    $kod = dokradensKomponent();
+
+    expect($kod)->toContain("openUp ? 'bottom-full mb-2' : 'mt-2'");
+    expect($kod)->toContain('getBoundingClientRect()')->toContain('window.innerHeight');
+
+    $sida = file_get_contents(base_path('resources/js/pages/Containers/Documents.vue'));
+    expect($sida)->toContain('class="mt-4 rounded-card border border-border bg-surface"');
+    expect($sida)->not->toContain('mt-4 overflow-hidden');
+    expect($sida)->toContain('last:[&>td:first-child]:rounded-bl-card')->toContain('last:[&>td:last-child]:rounded-br-card');
 });
 
 it('visar menyns rader efter can.delete och containerIsInbox', function () {
