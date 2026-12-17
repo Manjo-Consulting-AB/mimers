@@ -5307,6 +5307,21 @@ return [
             'saved' => 'Saved',
             'not_saved' => 'Not saved',
             'try_again' => 'Try again',
+            // The toolbar above the note field — M167 · issue 2483 ·
+            // [[ADR-0127 Anteckningens verktyg]] § 2. `label` names the
+            // toolbar; the rest name its buttons, in the order they stand.
+            'toolbar' => [
+                'label' => 'Formatting',
+                'bold' => 'Bold',
+                'italic' => 'Italic',
+                'strikethrough' => 'Strikethrough',
+                'heading' => 'Heading',
+                'bullet_list' => 'Bulleted list',
+                'numbered_list' => 'Numbered list',
+                'checklist' => 'Checklist',
+                'link' => 'Link',
+                'item_link' => 'Link to item',
+            ],
             // The list that opens on `[[` in the note field — M127 · issue 627
             // · [[ADR-0117 Länkar mellan items i anteckningen]] § 7. `empty`
             // is the answer when the query matches nothing; `hint` is the

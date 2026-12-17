@@ -2,8 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useHttp } from '@inertiajs/vue3';
 import ItemLinkSuggestions from './ItemLinkSuggestions.vue';
+import MarkdownToolbar from './MarkdownToolbar.vue';
 import UiCard from './UiCard.vue';
 import { useItemLinkInput } from '../composables/useItemLinkInput.js';
+import { useMarkdownToolbar } from '../composables/useMarkdownToolbar.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -110,6 +112,22 @@ const {
     field,
     enabled: () => editing.value,
     onInsert: (next) => {
+        draft.value = next;
+        status.value = saving.value ? 'saving' : null;
+        fit();
+        scheduleSave();
+    },
+});
+
+/*
+ * Verktygsraden — M167 · issue 2483 · [[ADR-0127 Anteckningens verktyg]] § 2.
+ * En knapptryckning är en vanlig ändring (krav 6): `onChange` gör samma sak
+ * som en tangenttryckning och som `onInsert` ovan.
+ */
+const toolbar = useMarkdownToolbar({
+    field,
+    refreshSuggestions,
+    onChange: (next) => {
         draft.value = next;
         status.value = saving.value ? 'saving' : null;
         fit();
@@ -305,6 +323,11 @@ function onFieldKeydown(event) {
         return;
     }
 
+    // Kortkommandona kommer efter listan: den får Enter, pilarna och Esc först.
+    if (toolbar.onKeydown(event)) {
+        return;
+    }
+
     if (event.key !== 'Escape') {
         return;
     }
@@ -400,6 +423,8 @@ onBeforeUnmount(() => {
 
         <div ref="box">
             <div v-if="editing" class="relative">
+                <MarkdownToolbar :actions="toolbar" />
+
                 <textarea
                     id="item-notes"
                     ref="field"

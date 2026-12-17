@@ -495,6 +495,16 @@ it('skrollar ingen sida i sidled', function () {
             continue;
         }
 
+        // **Anteckningens verktygsrad är det fjärde namngivna undantaget**
+        // (M167 · issue 2483 · [[ADR-0127 Anteckningens verktyg]] § 2): nio
+        // knappar på 44 px får inte plats på en telefon, så raden skrollar i
+        // sidled i stället för att bryta till flera rader ovanför fältet.
+        if ($sokvag === 'components/MarkdownToolbar.vue') {
+            expect($kod)->toMatch('/overflow-x-auto/', 'verktygsraden skrollar inte i sidled');
+
+            continue;
+        }
+
         // En sida som skrollar i sidled är det enklaste provet på att den inte
         // fungerar i en hand. Ett `<code>`-block som skrollade internt är
         // samma fel i miniatyr: det radbryts i stället (`break-all`).
