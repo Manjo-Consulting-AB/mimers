@@ -5065,6 +5065,14 @@ return [
             'heading' => 'Earlier versions',
             'replaced_by' => 'Replaced by :name',
             'changed' => 'Changed',
+            // The note's line comparison (ADR-0127 § 6). `t()` does not
+            // pluralise, so `unchanged_lines_one` is the singular.
+            'notes_removed' => 'Removed',
+            'notes_added' => 'Added',
+            'unchanged_lines' => ':count unchanged lines',
+            'unchanged_lines_one' => '1 unchanged line',
+            'show_whole' => 'Show the whole version',
+            'show_changes' => 'Show the changes',
             'empty' => '—',
             'no_tags' => 'None',
             'icon' => 'Icon',

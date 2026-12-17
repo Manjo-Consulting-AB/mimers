@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import UiButton from './UiButton.vue';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
+import { collapse, diffLines } from '../support/lineDiff.js';
 import { formatFieldValue, isChecked } from './fields/fieldPresentation.js';
 
 /*
@@ -125,6 +126,35 @@ function coverText(version) {
  * är appens befintliga ord om samma sak — samma nycklar som formuläret och
  * översikten bär — så en version inte kan kalla ett fält något annat.
  */
+/* Anteckningens jämförelse, ADR-0127 § 6; null när texterna är för långa. */
+const notesDiff = computed(() => {
+    const version = props.version;
+
+    if (version === null) {
+        return null;
+    }
+
+    if ((version.notes ?? '') === (props.item.notes ?? '')) {
+        return null;
+    }
+
+    const parts = diffLines(version.notes ?? '', props.item.notes ?? '');
+
+    return parts === null ? null : collapse(parts);
+});
+
+const showWhole = ref(false);
+
+watch(() => props.version, () => {
+    showWhole.value = false;
+});
+
+function unchangedLines(count) {
+    return count === 1
+        ? t('item.version.unchanged_lines_one')
+        : t('item.version.unchanged_lines', { count });
+}
+
 const rows = computed(() => {
     const version = props.version;
 
@@ -231,13 +261,50 @@ const rows = computed(() => {
                         class="flex flex-wrap items-baseline gap-2 border-b border-border pb-2"
                     >
                         <dt class="text-meta font-medium text-ink-muted">{{ row.label }}</dt>
-                        <dd class="min-w-0 flex-1 break-words text-body text-ink">{{ row.value }}</dd>
                         <span
                             v-if="row.changed"
-                            class="rounded-control bg-warning-soft px-2 text-meta text-ink"
+                            class="order-last rounded-control bg-warning-soft px-2 text-meta text-ink"
                         >
                             {{ t('item.version.changed') }}
                         </span>
+                        <div
+                            v-if="row.key === 'notes' && row.changed && notesDiff !== null"
+                            class="order-last flex w-full flex-col gap-1"
+                        >
+                            <dd v-if="showWhole" class="min-w-0 whitespace-pre-wrap break-words text-body text-ink">{{ row.value }}</dd>
+                            <dd v-else class="flex min-w-0 flex-col">
+                                <template v-for="(part, index) in notesDiff" :key="index">
+                                    <p
+                                        v-if="part.type === 'skipped'"
+                                        class="font-mono text-meta text-ink-muted"
+                                    >{{ unchangedLines(part.count) }}</p>
+                                    <p
+                                        v-else
+                                        class="whitespace-pre-wrap break-words font-mono text-meta text-ink"
+                                        :class="{
+                                            'bg-danger-soft': part.type === 'removed',
+                                            'bg-success-soft': part.type === 'added',
+                                        }"
+                                    >
+                                        <span
+                                            v-if="part.type !== 'same'"
+                                            :aria-label="part.type === 'removed' ? t('item.version.notes_removed') : t('item.version.notes_added')"
+                                        >{{ part.type === 'removed' ? '−' : '+' }}</span>{{ part.text }}</p>
+                                </template>
+                            </dd>
+                            <button
+                                type="button"
+                                class="min-h-11 self-start text-meta text-ink underline"
+                                @click="showWhole = !showWhole"
+                            >
+                                {{ showWhole ? t('item.version.show_changes') : t('item.version.show_whole') }}
+                            </button>
+                        </div>
+                        <dd
+                            v-else
+                            class="min-w-0 flex-1 break-words text-body text-ink"
+                            :class="{ 'whitespace-pre-wrap': row.key === 'notes' }"
+                        >{{ row.value }}</dd>
                     </div>
                 </dl>
 
