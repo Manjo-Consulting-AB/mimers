@@ -77,6 +77,10 @@ it('öppnar menyn uppåt eller nedåt efter plats och låter listvyns ram inte k
     $sida = file_get_contents(base_path('resources/js/pages/Containers/Documents.vue'));
     expect($sida)->toContain('class="mt-4 rounded-card border border-border bg-surface"');
     expect($sida)->not->toContain('mt-4 overflow-hidden');
+    // Rundning på celler verkar bara i separate-modellen; i collapse ignoreras den.
+    expect($sida)->toContain('<table class="w-full border-separate border-spacing-0 text-left">');
+    expect($sida)->not->toContain('<table class="w-full border-collapse');
+    expect($sida)->toContain("'[&>td]:bg-accent-soft': highlight.includes(row.ulid)");
     expect($sida)->toContain('last:[&>td:first-child]:rounded-bl-card')->toContain('last:[&>td:last-child]:rounded-br-card');
 });
 

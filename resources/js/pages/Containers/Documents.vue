@@ -900,12 +900,14 @@ function destroy() {
             absolut panel som annars klipptes på de sista raderna, och
             AttachmentRowActions kan öppna den uppåt. Den markerade radens
             bakgrund får ändå inte sticka ut i hörnen, så den sista radens
-            yttre celler rundas med ramens radie.
+            yttre celler rundas med ramens radie. Rundningen verkar bara i
+            `border-separate`-tabeller (inte `border-collapse`), därför ligger
+            radlinjerna på cellerna och markeringen på cellerna, inte på raden.
         -->
         <div v-else-if="view === 'list'" class="mt-4 rounded-card border border-border bg-surface">
-            <table class="w-full border-collapse text-left">
+            <table class="w-full border-separate border-spacing-0 text-left">
                 <thead>
-                    <tr class="border-b border-border">
+                    <tr class="[&>th]:border-b [&>th]:border-border">
                         <th scope="col" class="py-2 pl-4 pr-4 text-meta font-medium text-ink-subtle">
                             {{ t('container.documents.filename') }}
                         </th>
@@ -931,8 +933,8 @@ function destroy() {
                     <tr
                         v-for="row in attachments.data"
                         :key="row.ulid"
-                        class="border-b border-border last:border-b-0 last:[&>td:first-child]:rounded-bl-card last:[&>td:last-child]:rounded-br-card"
-                        :class="{ 'bg-accent-soft': highlight.includes(row.ulid) }"
+                        class="[&>td]:border-b [&>td]:border-border last:[&>td]:border-b-0 last:[&>td:first-child]:rounded-bl-card last:[&>td:last-child]:rounded-br-card"
+                        :class="{ '[&>td]:bg-accent-soft': highlight.includes(row.ulid) }"
                     >
                         <td class="py-1 pl-4 pr-4">
                             <!--

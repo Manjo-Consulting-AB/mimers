@@ -182,7 +182,7 @@ it('markerar nya dokument med bg-accent-soft i 2000 ms och säger till när de �
     $vy = dokregKod('pages/Containers/Documents.vue');
 
     expect($vy)->toContain("'bg-accent-soft': highlight.includes(row.ulid)")
-        ->and(substr_count($vy, "'bg-accent-soft': highlight.includes(row.ulid)"))->toBe(2)
+        ->and($vy)->toContain("'[&>td]:bg-accent-soft': highlight.includes(row.ulid)")
         ->and($vy)->toContain('}, 2000);')
         ->and($vy)->toContain('@uploaded="onUploaded"')
         ->and($vy)->toContain('.filter((ulid) => ! before.has(ulid))')
