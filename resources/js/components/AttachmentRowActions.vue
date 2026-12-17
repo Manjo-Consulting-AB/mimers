@@ -18,6 +18,12 @@ import { useTranslations } from '../composables/useTranslations.js';
  * typsnitt, storlek och vikt. *Copy…* står på varje rad, så menyn har alltid
  * minst en rad att välja och *More* ritas alltid; en läsare utan `can.delete`
  * ser bara *Copy…*.
+ *
+ * Menyn är en absolut panel och klipps av en förälder med `overflow-hidden`;
+ * därför klipper listvyns ram på *Documents* inte längre. Får panelen inte
+ * plats under *More* men får plats ovanför, öppnas den uppåt (`bottom-full
+ * mb-2`) i stället för nedåt (`mt-2`). Riktningen räknas om varje gång menyn
+ * öppnas, inte vid rullning.
  */
 const props = defineProps({
     attachment: { type: Object, required: true },
@@ -33,9 +39,34 @@ const { t } = useTranslations();
 const BUTTON_CLASSES = 'inline-flex min-h-11 items-center gap-1 rounded-control border border-border px-3 text-sm font-medium text-ink hover:bg-surface-sunken';
 
 const menu = ref(null);
+const panel = ref(null);
 const open = ref(false);
+const openUp = ref(false);
+const MARGIN = 8;
 
 const canDelete = computed(() => props.attachment.can?.delete === true);
+
+function placeMenu() {
+    const trigger = summary();
+
+    if (! trigger || ! panel.value) {
+        return;
+    }
+
+    const height = panel.value.offsetHeight + MARGIN;
+    const rect = trigger.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom;
+
+    openUp.value = below < height && rect.top >= height;
+}
+
+function onToggle(event) {
+    open.value = event.target.open;
+
+    if (open.value) {
+        placeMenu();
+    }
+}
 
 const summary = () => menu.value?.querySelector('summary') ?? null;
 
@@ -82,7 +113,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
             ref="menu"
             class="relative"
             :open="open"
-            @toggle="open = $event.target.open"
+            @toggle="onToggle"
             @keydown="onKeydown"
         >
             <summary :class="[BUTTON_CLASSES, 'cursor-pointer list-none']">
@@ -90,7 +121,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
                 <UiIcon name="chevron-down" :size="20" class="size-5 shrink-0" />
             </summary>
 
-            <div class="absolute right-0 z-10 mt-2 w-48 rounded-card border border-border bg-surface p-1 shadow-sm">
+            <div
+                ref="panel"
+                class="absolute right-0 z-10 w-48 rounded-card border border-border bg-surface p-1 shadow-sm"
+                :class="openUp ? 'bottom-full mb-2' : 'mt-2'"
+            >
                 <button
                     v-if="canDelete"
                     type="button"
