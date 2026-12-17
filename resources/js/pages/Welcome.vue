@@ -2,7 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
 import LandingImage from '../components/landing/LandingImage.vue';
-import AgentCard from '../components/landing/AgentCard.vue';
+import AgentVideo from '../components/landing/AgentVideo.vue';
 import ItemParts from '../components/landing/ItemParts.vue';
 import OwnershipCard from '../components/landing/OwnershipCard.vue';
 import PanningImage from '../components/landing/PanningImage.vue';
@@ -239,9 +239,9 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                         </p>
                     </div>
 
-                    <!-- Kortet hålls mindre än delarna i 04 ([[Landningssida]] § 4). -->
-                    <div class="md:max-w-md md:justify-self-end">
-                        <AgentCard />
+                    <!-- Filmen i halv storlek, mindre än delarna i 04 ([[Landningssida]] § 4, ADR-0119 § Tillägg 2026-12-17 (2) punkt 3). -->
+                    <div class="justify-self-center md:justify-self-end">
+                        <AgentVideo />
                     </div>
                 </div>
             </section>

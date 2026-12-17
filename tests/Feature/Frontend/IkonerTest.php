@@ -123,6 +123,9 @@ function ikonRoller(): array
         'landing-studies' => 'graduation-cap',
         // Ägarbyteskortet på startsidan (M166 · issue 759 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 4).
         'landing-logbook' => 'notebook-pen',
+        // Filmen i AI-avsnittet (M169 · issue 772 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 (2) punkt 5).
+        'media-play' => 'play',
+        'media-pause' => 'pause',
         // Anteckningens verktygsrad (M167 · issue 2483 · [[ADR-0127
         // Anteckningens verktyg]] § 2).
         'format-bold' => 'bold',

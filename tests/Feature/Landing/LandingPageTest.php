@@ -538,43 +538,51 @@ it('ritar delningen som ett kort med appens roller och nivåer', function () {
 });
 
 /*
- * Klart när: `Avsnittet AI visar agentkortet`, `Kortet är högst `max-w-md` från
- * `md:` och `aria-hidden`` och ``ai.svg` och `landing.images.ai` är borttagna`
- * (M166 · issue #2448 · [[ADR-0119 Startsidan och prissidan]] § Tillägg
- * 2026-12-16 (2) punkt 10).
+ * Klart när: avsnitt 07 visar `AgentVideo` i stället för agentkortet, filmen är
+ * tystad och startar via en `IntersectionObserver`, och ett klick öppnar den
+ * större i en `<dialog>` (M169 · issue 772 · [[ADR-0119 Startsidan och
+ * prissidan]] § Tillägg 2026-12-17 (2)).
  */
-it('ritar AI-avsnittet som ett agentkort inom en behörighet', function () {
+it('visar AI-avsnittet som en film som öppnas större', function () {
     expect(file_exists(public_path('images/landing/ai.svg')))->toBeFalse()
-        ->and(trans()->has('ui.landing.images.ai', 'en', false))->toBeFalse();
+        ->and(trans()->has('ui.landing.images.ai', 'en', false))->toBeFalse()
+        ->and(file_exists(resource_path('js/components/landing/AgentCard.vue')))->toBeFalse()
+        ->and(trans()->has('ui.landing.ai.card', 'en', false))->toBeFalse();
 
     preg_match('#data-section="ai".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
 
-    expect($avsnitt[0] ?? '')->toContain('<div class="md:max-w-md md:justify-self-end">')
-        ->toContain('<AgentCard />');
+    $avsnittskod = (string) ($avsnitt[0] ?? '');
 
-    expect($avsnitt[0])->not->toContain('<LandingImage');
+    expect($avsnittskod)->toContain('<div class="justify-self-center md:justify-self-end">')
+        ->toContain('<AgentVideo />')
+        ->and(str_contains($avsnittskod, 'AgentCard'))->toBeFalse()
+        ->and(str_contains($avsnittskod, '<LandingImage'))->toBeFalse();
 
-    $kort = landningsKod('components/landing/AgentCard.vue');
-
-    expect($kort)->toContain('aria-hidden="true"')
-        ->toContain("t('landing.ai.card.question')")
-        ->toContain("t('landing.ai.card.step')")
-        ->toContain("t('landing.ai.card.answer')")
-        ->toContain("t('landing.ai.card.assistant')")
-        ->toContain("t('landing.ai.card.container')")
-        ->toContain("t('agents.level.read')");
-
-    foreach (['<button', '<input', '<svg'] as $forbjuden) {
-        expect($kort)->not->toContain($forbjuden);
+    foreach (['agent-demo.webm', 'agent-demo.mp4', 'agent-demo-poster.webp'] as $fil) {
+        expect(file_exists(public_path('images/landing/'.$fil)))->toBeTrue();
     }
 
-    expect(trans('ui.landing.ai.card', [], 'en'))->toBe([
-        'question' => 'When were the tyres on the Volvo last changed?',
-        'step' => 'Searched the container Home',
-        'answer' => 'On 2 November 2026 at Tyre Centre, for 450 kr.',
-        'assistant' => 'Claude',
-        'container' => 'Home',
-    ]);
+    $film = landningsKod('components/landing/AgentVideo.vue');
+
+    foreach ([
+        'muted', 'loop', 'playsinline', 'preload="none"', 'agent-demo.webm', 'type="video/webm"',
+        'agent-demo.mp4', 'type="video/mp4"', 'agent-demo-poster.webp', 'w-[270px]', 'aspect-[540/1018]',
+        'IntersectionObserver', 'disconnect()', 'prefers-reduced-motion', 'aria-haspopup="dialog"',
+        '<dialog', 'closedby="any"', 'showModal()', '@close=', 'controls', 'currentTime', '?.focus()',
+        '85dvh', 'media-play', 'media-pause',
+    ] as $nal) {
+        expect($film)->toContain($nal);
+    }
+
+    foreach (['autoplay', 'setTimeout', 'setInterval', "addEventListener('scroll'"] as $forbjuden) {
+        expect(str_contains((string) $film, $forbjuden))->toBeFalse();
+    }
+
+    foreach (['description', 'enlarge', 'play', 'pause', 'close'] as $nyckel) {
+        $text = trans('ui.landing.ai.video.'.$nyckel, [], 'en');
+
+        expect($text === 'ui.landing.ai.video.'.$nyckel || $text === '')->toBeFalse();
+    }
 });
 
 /*
