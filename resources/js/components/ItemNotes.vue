@@ -334,6 +334,13 @@ function onBlur(event) {
         return;
     }
 
+    // Fokus till helskärmsknappen eller lagrets rubrikrad (stängknappen, "Try again") lämnar det inte heller.
+    const target = event?.relatedTarget;
+
+    if (target && (target === openButton.value || target.closest?.('[data-notes-fullscreen-bar]'))) {
+        return;
+    }
+
     closeSuggestions();
     saveNow();
 

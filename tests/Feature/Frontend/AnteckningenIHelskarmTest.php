@@ -54,3 +54,17 @@ it('har texterna', function () {
         expect(__("ui.item.notes.{$nyckel}", [], 'en'))->not->toBe("ui.item.notes.{$nyckel}");
     }
 });
+
+it('lämnar inte redigeringsläget när fokus går till helskärmsknappen eller stängknappen', function () {
+    $kort = helskarmKalla('resources/js/components/ItemNotes.vue');
+
+    expect($kort)->toContain('target === openButton.value')
+        ->and($kort)->toContain("closest?.('[data-notes-fullscreen-bar]')")
+        ->and(helskarmKalla('resources/js/components/NotesFullscreen.vue'))->toContain('data-notes-fullscreen-bar');
+});
+
+it('låter fältet fylla höjden i helskärm utan taket på 50 rader', function () {
+    $kort = helskarmKalla('resources/js/components/ItemNotes.vue');
+
+    expect($kort)->toContain("fullscreen ? 'min-h-0 flex-1' : 'max-h-[calc(50lh+1rem+2px)]");
+});

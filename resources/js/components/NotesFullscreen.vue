@@ -80,6 +80,7 @@ defineExpose({ focusClose: () => closeButton.value?.focus() });
         >
             <div
                 v-if="fullscreen"
+                data-notes-fullscreen-bar
                 class="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-2"
             >
                 <h2 class="text-title font-semibold text-ink"><slot name="heading" /></h2>
