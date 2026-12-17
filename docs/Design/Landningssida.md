@@ -64,6 +64,8 @@ Varje sektion ska hållas kort: en tydlig rubrik, högst två korta meningar och
 
 Korten ska vara sammanhang/användningsområden, inte funktionskategorier. Vid klick expanderar ett innehåll direkt under korten. Visa ett område åt gången; klick på valt kort stänger det. På mobil ska valen fungera som horisontellt scrollbara chips eller kort.
 
+*Ändrat 2026-12-17: Home är förvald och ett område är alltid valt, så ett klick på det valda kortet stänger det inte längre. Adressen kan välja området med `/?use={område}`. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17.*
+
 **Knapparnas utseende** följer förlagan nedan (Tony 2026-12-08): kort med en linjeikon ovanför etiketten, och det valda kortet med en pil som pekar ner mot panelen. Bilden gäller bara knapparna och deras ikoner. Områdena och texterna är listan ovan och inte bildens, panelen är som mallen nedan, och länken *Discover Mimers for your …* ritas inte förrän sidorna finns. Ikonernas roller står i [[ADR-0057 Ikoner och typsnitt]] § 1.
 
 ![[what-matters.png]]
@@ -109,6 +111,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 *Ändrat 2026-12-16 (3): delarna står i två kolumner med olika höjder på dator och i en karusell som sveps för hand på mobil, och relationerna visas som kartans fokusnivå i stället för hela containern. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (3).*
 
+*Ändrat 2026-12-17: varje utsnitt öppnas i en dialog i högst 150 % av appens storlek. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17.*
+
 ### 05 – Sharing and permissions
 
 **H2:** Share without losing control.
@@ -146,6 +150,8 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 *Ändrat 2026-12-16: bilden är ett foto av en överlämning, inte ett ägarbytesflöde. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16.*
 
 *Ändrat 2026-12-16: fotot är ersatt av ett kort i HTML som visar vad som följer med och vad säljaren behåller. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
+
+*Ändrat 2026-12-17: kortet visar två behållna item, *Purchase receipt* och *Private logbook*. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17.*
 
 ### 07 – AI assistants and agents
 

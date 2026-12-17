@@ -117,3 +117,39 @@ GitHub #2468. Delarna står i två kolumner med olika höjder på dator och i en
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
 **Användartext:** `improved` The Everything connected section on the start page shows more documents and tasks, and can be swiped through on a phone.
 **Beror på:** 754
+
+### 756. Valet i adressen, lightboxen och ägarbyteskortet i valvet
+
+GitHub #2472. Docs-issue: tillägget 2026-12-17 i ADR-0119, raderna i [[Landningssida]], de här fyra avsnitten och raderna i [[ADR-index]] och [[Backlog]].
+
+**Läs:** [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (3)
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+**Användartext:** —
+**Beror på:** 755
+
+### 757. Home förvald och valet i adressen
+
+GitHub #2473. Under *What matters to you?* är Home vald från början och ett område är alltid valt. `/?use={område}` öppnar sidan med ett annat område valt.
+
+**Läs:** [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 1–2
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+**Användartext:** `improved` The start page opens with Home selected under What matters to you, and a link can choose another area.
+**Beror på:** 756
+
+### 758. Delarna i Everything connected öppnas större
+
+GitHub #2474. Varje utsnitt i *Everything connected* är en knapp som öppnar det i en dialog, i högst 150 % av appens storlek.
+
+**Läs:** [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 3
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+**Användartext:** `improved` The screenshots in Everything connected on the start page open larger when you click them.
+**Beror på:** 757
+
+### 759. Två behållna item och sidfoten i mitten
+
+GitHub #2475. Ägarbyteskortet visar *Purchase receipt* och *Private logbook* under *You keep*, och länkarna i startsidans sidfot står i mitten.
+
+**Läs:** [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 4–5
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+**Användartext:** `improved` The ownership card on the start page shows that the seller can keep more than one thing.
+**Beror på:** 758
