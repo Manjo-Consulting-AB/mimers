@@ -427,6 +427,16 @@ export const icons = {
         ['path', { d: 'M2 18h4' }],
         ['path', { d: 'M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z' }],
     ],
+    // Filmen i AI-avsnittet (M169 · issue 772 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 (2) punkt 5).
+    // play · lucide-static 1.59.0
+    'media-play': [
+        ['path', { d: 'M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' }],
+    ],
+    // pause · lucide-static 1.59.0
+    'media-pause': [
+        ['rect', { x: '14', y: '3', width: '5', height: '18', rx: '1' }],
+        ['rect', { x: '5', y: '3', width: '5', height: '18', rx: '1' }],
+    ],
     // Anteckningens verktygsrad (M167 · issue 2483 · [[ADR-0127 Anteckningens verktyg]] § 2).
     // bold · lucide-static 1.59.0
     'format-bold': [

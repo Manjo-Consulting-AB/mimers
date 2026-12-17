@@ -3372,15 +3372,14 @@ return [
             'supporting' => 'Agents can never have more access than you do. Everything an assistant does is logged as its own action, and anything it deletes can be restored. Assistants cannot export your data or transfer ownership.',
             'included' => 'Included in Pro and Pro+.',
 
-            // Agentkortet ([[ADR-0119 Startsidan och prissidan]] § Tillägg
-            // 2026-12-16 (2) punkt 10). Svaret är demonstrationsdatan i
-            // skärmbilderna i avsnitt 04.
-            'card' => [
-                'question' => 'When were the tyres on the Volvo last changed?',
-                'step' => 'Searched the container Home',
-                'answer' => 'On 2 November 2026 at Tyre Centre, for 450 kr.',
-                'assistant' => 'Claude',
-                'container' => 'Home',
+            // Filmen i högra kolumnen ([[ADR-0119 Startsidan och prissidan]] § Tillägg
+            // 2026-12-17 (2) punkt 7). Filmen bär innehåll, så den har etiketter.
+            'video' => [
+                'description' => 'Claude on a phone, answering questions about a Volvo with information from Mimers.',
+                'enlarge' => 'Show the video larger',
+                'play' => 'Play the video',
+                'pause' => 'Pause the video',
+                'close' => 'Close',
             ],
         ],
 
