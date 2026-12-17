@@ -6,7 +6,8 @@ import ScreenCrop from './ScreenCrop.vue';
 
 /*
  * Delarna i *Everything connected*, se [[ADR-0119 Startsidan och prissidan]]
- * § Tillägg 2026-12-16 (2) punkt 6 och Tillägg 2026-12-16 (3).
+ * § Tillägg 2026-12-16 (2) punkt 6, Tillägg 2026-12-16 (3) och Tillägg
+ * 2026-12-17 punkt 3.
  *
  * **Delarna står samtidigt.** Avsnittet säger att allt hör ihop med saken det
  * gäller, och det syns bara när itemets huvud och dess delar går att se på en
@@ -28,6 +29,17 @@ import ScreenCrop from './ScreenCrop.vue';
  *
  * **Relationskartan kommer sist**, och visar fokusnivån: efter sakens egna
  * delar går blicken vidare till hur den hänger ihop med det närmaste runt den.
+ *
+ * **Varje utsnitt öppnas större i en dialog** (Tillägg 2026-12-17 punkt 3).
+ * Texten i utsnitten är svår att läsa på mobil och i den mörka ytan, så ett
+ * klick visar samma utsnitt större, i högst 150 % av appens storlek (se
+ * `ScreenCrop.vue`). Det finns en enda `<dialog>` för alla delar, som i
+ * `AttachmentViewer.vue`, och den ritar bara den öppnade delen. Markeringen i
+ * hörnet visar att bilden går att öppna, också på en pekskärm där markören inte
+ * syns. Ett klick utanför dialogen stänger den bara där webbläsaren stöder
+ * `closedby`, eftersom `GenomgangTest` inte tillåter `@click` på dialogen
+ * själv. Esc och stängknappen fungerar överallt, och fokus går tillbaka till
+ * knappen som öppnade dialogen.
  */
 const PARTS = [
     { key: 'item', name: 'product-details', x: 100, y: 80, w: 940, h: 200 },
