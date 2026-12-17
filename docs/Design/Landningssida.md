@@ -173,6 +173,8 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 
 *Ändrat 2026-12-16: platshållaren är ersatt av ett agentkort i HTML. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
 
+*Ändrat 2026-12-17: agentkortet är ersatt av en film från en riktig session i Claude-appen mot demonstrationskontot. Den visas i halv storlek och öppnas större i en dialog. Texten ovan ändras inte. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 (2).*
+
 ### 08 – Trust, privacy and control
 
 **H2:** Your information. Your control.
@@ -291,6 +293,8 @@ Föreslaget material:
 - En separat agentdemonstration för sektion 7.
 
 Det är bättre med en välgjord produktbild än en tom videoplatshållare.
+
+*Ändrat 2026-12-17: agentdemonstrationen för sektion 7 finns och ersätter agentkortet. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 (2).*
 
 ## 6. Bild- och skärmbildslista
 
