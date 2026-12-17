@@ -689,9 +689,31 @@ it('ger varje panel en egen text och en plats för sitt bevis', function () {
 
     expect($kod)->toContain('col-start-1 row-start-1')
         ->toContain("'invisible'")
-        ->toContain('v-show="open !== null"')
         ->toContain('<component :is="PROOFS[useCase.key]"')
         ->toContain('vehicles: VehiclesProof');
+
+    expect($kod)->not->toContain('open !== null');
+});
+
+/*
+ * Klart när: Home är vald från början, `?use=` väljer ett annat område, ett
+ * okänt eller tomt värde ger Home, sidan skrollar inte dit och ett klick på det
+ * valda kortet stänger inte panelen (issue 756 · [[ADR-0119 Startsidan och
+ * prissidan]] § Tillägg 2026-12-17 punkt 1–2).
+ */
+it('väljer Home om adressen inte väljer ett annat område', function () {
+    $kod = landningsKod('components/landing/UseCases.vue');
+
+    expect($kod)->toContain("new URLSearchParams(window.location.search).get('use')")
+        ->toContain("useCase.key.replace('_', '-')")
+        ->toContain(": 'home'")
+        ->toContain('ref(initialUseCase())')
+        ->toContain('@click="select(useCase.key)"');
+
+    expect($kod)->not->toContain('ref(null)');
+    expect($kod)->not->toContain('function toggle(');
+    expect($kod)->not->toContain('? null :');
+    expect($kod)->not->toContain('scrollIntoView');
 });
 
 /*

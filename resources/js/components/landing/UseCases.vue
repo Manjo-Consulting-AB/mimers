@@ -15,8 +15,12 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * [[ADR-0119 Startsidan och prissidan]] § 2 och § 8 samt
  * § Tillägg 2026-12-11.
  *
- * **Ett område i taget, och ett klick på det valda stänger det.** `open` är
- * nyckeln eller `null`; knapparna är riktiga `<button>`-element med
+ * **Home är förvald, och ett område är alltid valt.** Ett klick på det valda
+ * kortet gör ingenting. `?use=` i adressen väljer ett annat område, med
+ * bindestreck i stället för understreck (`?use=something-else`); ett okänt
+ * eller tomt värde ger Home. Sidan skrollar inte dit, och ett klick ändrar
+ * inte adressen ([[ADR-0119 Startsidan och prissidan]]
+ * § Tillägg 2026-12-17 punkt 1–2). Knapparna är riktiga `<button>`-element med
  * `aria-expanded` och `aria-controls`, så tangentbordet (Enter och blanksteg)
  * och skärmläsaren når dem utan en egen hanterare.
  *
@@ -57,8 +61,6 @@ import { useTranslations } from '../../composables/useTranslations.js';
  */
 const { t } = useTranslations();
 
-const open = ref(null);
-
 const USE_CASES = [
     { key: 'home', icon: 'landing-home', image: 'use-home', eyebrow: true },
     { key: 'vehicles', icon: 'landing-vehicles', image: 'use-vehicles', eyebrow: true },
@@ -77,8 +79,18 @@ const PROOFS = {
     something_else: SomethingElseProof,
 };
 
-function toggle(key) {
-    open.value = open.value === key ? null : key;
+/* `?use=something-else` för nyckeln `something_else`. */
+function initialUseCase() {
+    const value = new URLSearchParams(window.location.search).get('use');
+    const match = USE_CASES.find((useCase) => useCase.key.replace('_', '-') === value);
+
+    return match ? match.key : 'home';
+}
+
+const open = ref(initialUseCase());
+
+function select(key) {
+    open.value = key;
 }
 </script>
 
@@ -103,7 +115,7 @@ function toggle(key) {
                 :aria-controls="`use-case-panel-${useCase.key}`"
                 class="relative flex min-h-11 w-40 shrink-0 flex-col items-stretch gap-2 rounded-card border p-2 text-body text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-reduce:transition-none md:grow md:basis-0"
                 :class="open === useCase.key ? 'border-success bg-success-soft' : 'border-border bg-surface hover:bg-surface-sunken'"
-                @click="toggle(useCase.key)"
+                @click="select(useCase.key)"
             >
                 <img
                     :src="`/images/landing/${useCase.image}-thumb.webp`"
@@ -140,7 +152,7 @@ function toggle(key) {
             ytan blir den högsta panelens: målet i `aria-controls` finns kvar
             också när panelen inte syns.
         -->
-        <div v-show="open !== null" class="mt-6 grid">
+        <div class="mt-6 grid">
             <div
                 v-for="useCase in USE_CASES"
                 :id="`use-case-panel-${useCase.key}`"
