@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useHttp } from '@inertiajs/vue3';
 import ItemLinkSuggestions from './ItemLinkSuggestions.vue';
 import MarkdownToolbar from './MarkdownToolbar.vue';
@@ -82,6 +82,17 @@ const status = ref(null);
 const saving = ref(false);
 
 const http = useHttp({ notes: savedText.value });
+const taskHttp = useHttp({ index: 0, checked: false });
+
+/*
+ * Kryssrutorna i läsläget — M167 · issue 2485 · [[ADR-0127 Anteckningens
+ * verktyg]] § 4. Servern ritar dem `disabled`; här tas `disabled` bort för
+ * den som har `update`, men bara när ingen sparning väntar eller pågår.
+ * `taskBusy` gäller medan en ruta sparas. Ändringen görs av servern, som
+ * svarar med ny text och ny HTML.
+ */
+const taskBusy = ref(false);
+const taskFailed = ref(false);
 
 const box = ref(null);
 const field = ref(null);
@@ -177,6 +188,17 @@ const toolbar = useMarkdownToolbar({
 let timer = null;
 let failed = false;
 
+function syncTasks() {
+    const inputs = readView.value?.querySelectorAll('input[data-task-index]') ?? [];
+    const enabled = props.canEdit && ! saving.value && ! taskBusy.value && ! isDirty();
+
+    inputs.forEach((input) => {
+        input.disabled = ! enabled;
+    });
+}
+
+watch([rendered, editing, saving, taskBusy, draft, savedText, fullscreen], () => nextTick(syncTasks), { flush: 'post' });
+
 /*
  * Rutan ritas när den går att redigera eller när det finns något att läsa.
  * En tom anteckning för en läsare är ingen tom ruta: den ritas inte alls
@@ -222,6 +244,7 @@ function saveNow() {
 
     saving.value = true;
     failed = false;
+    taskFailed.value = false;
     status.value = 'saving';
     http.notes = sent;
 
@@ -403,8 +426,51 @@ function onFieldKeydown(event) {
  * Klicket i läsläget. Länkar i den ritade HTML:en ska gå att följa, så ett
  * klick som landar i en `<a>` lämnas åt webbläsaren.
  */
+function saveTask(input) {
+    const checked = input.checked;
+
+    taskBusy.value = true;
+    taskFailed.value = false;
+    status.value = 'saving';
+    taskHttp.index = Number(input.dataset.taskIndex);
+    taskHttp.checked = checked;
+
+    const fail = () => {
+        input.checked = ! checked;
+        taskFailed.value = true;
+        status.value = 'error';
+    };
+
+    taskHttp.patch(`${props.updateUrl}/tasks`, {
+        onSuccess: (response) => {
+            const next = response?.notes ?? savedText.value;
+
+            savedText.value = next;
+            draft.value = next;
+            rendered.value = response?.notes_html ?? null;
+            status.value = 'saved';
+        },
+        onError: fail,
+        onHttpException: fail,
+        onNetworkError: fail,
+        onFinish: () => {
+            taskBusy.value = false;
+        },
+    }).catch(() => {});
+}
+
 function onReadClick(event) {
     if (! props.canEdit || editing.value) {
+        return;
+    }
+
+    const task = event.target instanceof Element ? event.target.closest('input[data-task-index]') : null;
+
+    if (task !== null) {
+        if (! task.disabled) {
+            saveTask(task);
+        }
+
         return;
     }
 
@@ -446,6 +512,7 @@ function onBeforeUnload(event) {
 onMounted(() => {
     window.addEventListener('beforeunload', onBeforeUnload);
     box.value?.addEventListener('click', onReadClick);
+    syncTasks();
 
     if (editing.value) {
         nextTick(fit);
@@ -477,6 +544,7 @@ onBeforeUnmount(() => {
                     <span v-else class="inline-flex items-center gap-2 text-meta text-danger">
                         {{ t('item.notes.not_saved') }}
                         <button
+                            v-if="! taskFailed"
                             type="button"
                             class="inline-flex min-h-11 items-center font-medium text-accent underline"
                             @click="retry"
@@ -506,7 +574,7 @@ onBeforeUnmount(() => {
             <span v-else-if="status === 'saved'" class="text-meta text-ink-muted">{{ t('item.notes.saved') }}</span>
             <span v-else-if="status === 'error'" class="inline-flex items-center gap-2 text-meta text-danger">
                 {{ t('item.notes.not_saved') }}
-                <button type="button" class="inline-flex min-h-11 items-center font-medium text-accent underline" @click="retry">
+                <button v-if="! taskFailed" type="button" class="inline-flex min-h-11 items-center font-medium text-accent underline" @click="retry">
                     {{ t('item.notes.try_again') }}
                 </button>
             </span>

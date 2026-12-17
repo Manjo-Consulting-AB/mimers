@@ -8,11 +8,13 @@ use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\ExtensionInterface;
 use League\CommonMark\Extension\ExternalLink\ExternalLinkExtension;
+use League\CommonMark\Extension\TaskList\TaskListItemMarker;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
 use League\CommonMark\Node\Inline\AbstractInline;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Renderer\ChildNodeRendererInterface;
 use League\CommonMark\Renderer\NodeRendererInterface;
+use League\CommonMark\Util\HtmlElement;
 
 /**
  * Ritar itemets anteckning som HTML — [[ADR-0066 Itemets anteckning]] § 2
@@ -69,12 +71,13 @@ class RenderItemNotes
         return $this->render($notes, $reader, itemLinksAsText: true);
     }
 
-    private function render(?string $notes, ?User $reader, bool $itemLinksAsText): ?string
+    /**
+     * Konverterns inställningar och tillägg. Ritningen och
+     * App\Actions\Item\SetItemNoteTask bygger den här, så att de två alltid
+     * tolkar texten likadant ([[ADR-0127 Anteckningens verktyg]] § 4).
+     */
+    public function converter(?User $reader = null, bool $itemLinksAsText = false): GithubFlavoredMarkdownConverter
     {
-        if ($notes === null || trim($notes) === '') {
-            return null;
-        }
-
         $converter = new GithubFlavoredMarkdownConverter([
             'html_input' => 'escape',
             'allow_unsafe_links' => false,
@@ -93,6 +96,18 @@ class RenderItemNotes
         $environment = $converter->getEnvironment();
         $environment->addExtension(new ExternalLinkExtension);
         $environment->addExtension(new ItemLinkExtension($reader, $itemLinksAsText));
+        $environment->addRenderer(TaskListItemMarker::class, new IndexedTaskMarkerRenderer);
+
+        return $converter;
+    }
+
+    private function render(?string $notes, ?User $reader, bool $itemLinksAsText): ?string
+    {
+        if ($notes === null || trim($notes) === '') {
+            return null;
+        }
+
+        $converter = $this->converter($reader, $itemLinksAsText);
 
         return (string) $converter->convert($notes);
     }
@@ -240,5 +255,37 @@ final class ItemLinkStrikeRenderer implements NodeRendererInterface
         ItemLinkStrike::assertInstanceOf($node);
 
         return '<del>'.$childRenderer->renderNodes($node->children()).'</del>';
+    }
+}
+
+/**
+ * Kryssrutan i en uppgiftslista: paketets `<input type="checkbox" disabled>`
+ * med `data-task-index` — rutans ordningstal i dokumentet från 0. Klienten
+ * tar bort `disabled` för den som får bocka av ([[ADR-0127 Anteckningens
+ * verktyg]] § 4). En renderare per konverter, så räknaren börjar om för
+ * varje ritning.
+ */
+final class IndexedTaskMarkerRenderer implements NodeRendererInterface
+{
+    private int $index = 0;
+
+    /**
+     * @param  TaskListItemMarker  $node
+     */
+    public function render(Node $node, ChildNodeRendererInterface $childRenderer): \Stringable
+    {
+        TaskListItemMarker::assertInstanceOf($node);
+
+        $checkbox = new HtmlElement('input', $node->data->get('attributes'), '', true);
+
+        if ($node->isChecked()) {
+            $checkbox->setAttribute('checked', '');
+        }
+
+        $checkbox->setAttribute('disabled', '');
+        $checkbox->setAttribute('type', 'checkbox');
+        $checkbox->setAttribute('data-task-index', (string) $this->index++);
+
+        return $checkbox;
     }
 }

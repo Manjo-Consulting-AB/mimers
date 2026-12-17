@@ -387,3 +387,16 @@ it('ritar anteckningsfältet med tak på 50 rader och scroll inuti', function ()
         ->and($komponent)->not->toContain('overflow-hidden')
         ->and($komponent)->toContain('element.scrollTop = element.scrollHeight');
 });
+
+/*
+ * Klart när (M167 · issue 2485): kryssrutorna blir klickbara bara för den som
+ * har `update`, och ändringen skickas till `notes/tasks`.
+ */
+it('tar bort disabled på kryssrutorna bara under canEdit och skickar till notes/tasks', function () {
+    $komponent = anteckningsrutaKod('components/ItemNotes.vue');
+
+    expect($komponent)->toContain('input[data-task-index]')
+        ->and($komponent)->toContain('props.canEdit && ! saving.value')
+        ->and($komponent)->toContain('input.disabled = ! enabled')
+        ->and($komponent)->toContain('/tasks`');
+});
