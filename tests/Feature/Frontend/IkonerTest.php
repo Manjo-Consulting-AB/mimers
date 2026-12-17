@@ -121,6 +121,8 @@ function ikonRoller(): array
         'landing-finances' => 'wallet',
         'landing-travel' => 'plane',
         'landing-studies' => 'graduation-cap',
+        // Ägarbyteskortet på startsidan (M166 · issue 759 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 4).
+        'landing-logbook' => 'notebook-pen',
     ];
 }
 
