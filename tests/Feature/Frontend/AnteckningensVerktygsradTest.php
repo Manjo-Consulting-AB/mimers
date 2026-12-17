@@ -105,6 +105,14 @@ it('står ovanför fältet bara i redigeringsläget och låter [[-listan hantera
         ->and($kod)->toMatch('/onChange: \(next\) => \{\s*draft\.value = next;.*?fit\(\);\s*scheduleSave\(\);/s');
 });
 
+it('lämnar inte redigeringsläget när fokus går till en knapp i verktygsraden', function () {
+    $kod = verktygsradKod('components/ItemNotes.vue');
+
+    expect($kod)->toMatch('/function onBlur\(event\)/')
+        ->and($kod)->toContain('relatedTarget')
+        ->and($kod)->toContain('closest?.(\'[role="toolbar"]\')');
+});
+
 it('har knapparnas namn i språkfilen', function () {
     foreach (['label', 'bold', 'italic', 'strikethrough', 'heading', 'bullet_list', 'numbered_list', 'checklist', 'link', 'item_link'] as $nyckel) {
         expect(Lang::get("ui.item.notes.toolbar.{$nyckel}", [], 'en'))->not->toBe("ui.item.notes.toolbar.{$nyckel}");

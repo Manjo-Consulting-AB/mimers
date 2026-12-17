@@ -278,8 +278,13 @@ async function enterEdit() {
     element.setSelectionRange(end, end);
 }
 
-function onBlur() {
+function onBlur(event) {
     if (! editing.value) {
+        return;
+    }
+
+    // Fokus till en knapp i verktygsraden (tangentbordet) lämnar inte redigeringsläget.
+    if (event?.relatedTarget?.closest?.('[role="toolbar"]')) {
         return;
     }
 

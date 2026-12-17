@@ -34,8 +34,9 @@ export function useMarkdownToolbar({ field, onChange = () => {}, refreshSuggesti
 
         let done = false;
 
+        // Tom text: execCommand kan returnera true utan att radera något.
         try {
-            done = typeof document.execCommand === 'function'
+            done = text !== '' && typeof document.execCommand === 'function'
                 && document.execCommand('insertText', false, text) === true;
         } catch {
             done = false;
