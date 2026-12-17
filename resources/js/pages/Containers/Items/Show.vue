@@ -13,6 +13,7 @@ import ItemFieldGrid from '../../../components/ItemFieldGrid.vue';
 import ItemIcon from '../../../components/ItemIcon.vue';
 import ItemLoanSection from '../../../components/ItemLoanSection.vue';
 import ItemMapPanel from '../../../components/ItemMapPanel.vue';
+import ItemBacklinks from '../../../components/ItemBacklinks.vue';
 import ItemNotes from '../../../components/ItemNotes.vue';
 import LinkedText from '../../../components/LinkedText.vue';
 import ItemOverviewCover from '../../../components/ItemOverviewCover.vue';
@@ -194,6 +195,11 @@ const props = defineProps({
      * redigeringsläget den användaren skrev.
      */
     notesHtml: { type: String, default: null },
+    /*
+     * Itemen som länkar hit, ur App\Actions\Item\FindItemBacklinks (M167 ·
+     * issue 2486): `{ items: [{ulid, name, container}], more }`.
+     */
+    backlinks: { type: Object, default: () => ({ items: [], more: false }) },
     /*
      * Sant när containern är en inbox (M27 · issue 244, ADR-0054 § 1).
      * Skickas vidare till bilagesektionen, som döljer *Back to Inbox* för en
@@ -1402,6 +1408,8 @@ function toggleFavorite() {
                     :can-edit="can.update"
                     :update-url="notesUrl"
                 />
+
+                <ItemBacklinks :backlinks="backlinks" :container-ulid="container.ulid" />
 
                 <p v-if="overviewEmpty" class="text-sm text-ink-muted">
                     {{ t('item.show.overview_empty') }}
