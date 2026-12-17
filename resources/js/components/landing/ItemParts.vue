@@ -1,5 +1,7 @@
 <script setup>
+import { nextTick, ref } from 'vue';
 import { useTranslations } from '../../composables/useTranslations.js';
+import UiIcon from '../UiIcon.vue';
 import ScreenCrop from './ScreenCrop.vue';
 
 /*
@@ -46,11 +48,33 @@ const COLUMNS = ['left', 'right'].map((column) => ({
 }));
 
 const { t } = useTranslations();
+
+const dialogElement = ref(null);
+const shown = ref(null);
+let trigger = null;
+
+async function enlarge(part, event) {
+    trigger = event.currentTarget;
+    shown.value = part;
+    await nextTick();
+    dialogElement.value?.showModal();
+}
+
+function onClosed() {
+    shown.value = null;
+    trigger?.focus();
+}
 </script>
 
 <template>
     <div>
-        <div class="rounded-card bg-surface p-3">
+        <button
+            type="button"
+            aria-haspopup="dialog"
+            :aria-label="t('landing.product.parts.enlarge', { part: t(`landing.product.parts.${ITEM.key}.alt`) })"
+            class="relative block w-full cursor-zoom-in rounded-card bg-surface p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            @click="enlarge(ITEM, $event)"
+        >
             <ScreenCrop
                 :name="ITEM.name"
                 :x="ITEM.x"
@@ -59,7 +83,10 @@ const { t } = useTranslations();
                 :h="ITEM.h"
                 :alt="t(`landing.product.parts.${ITEM.key}.alt`)"
             />
-        </div>
+            <span aria-hidden="true" class="absolute top-2 right-2 rounded-control bg-surface p-1 text-ink-muted">
+                <UiIcon name="fullscreen" :size="16" />
+            </span>
+        </button>
 
         <div
             role="region"
@@ -78,7 +105,13 @@ const { t } = useTranslations();
                         {{ t(`landing.product.parts.${part.key}.label`) }}
                     </figcaption>
 
-                    <div class="rounded-card bg-surface p-3">
+                    <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        :aria-label="t('landing.product.parts.enlarge', { part: t(`landing.product.parts.${part.key}.alt`) })"
+                        class="relative block w-full cursor-zoom-in rounded-card bg-surface p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        @click="enlarge(part, $event)"
+                    >
                         <ScreenCrop
                             :name="part.name"
                             :x="part.x"
@@ -87,9 +120,46 @@ const { t } = useTranslations();
                             :h="part.h"
                             :alt="t(`landing.product.parts.${part.key}.alt`)"
                         />
-                    </div>
+                        <span aria-hidden="true" class="absolute top-2 right-2 rounded-control bg-surface p-1 text-ink-muted">
+                            <UiIcon name="fullscreen" :size="16" />
+                        </span>
+                    </button>
                 </figure>
             </div>
         </div>
+
+        <dialog
+            ref="dialogElement"
+            closedby="any"
+            :aria-label="shown ? t(`landing.product.parts.${shown.key}.alt`) : undefined"
+            class="m-auto max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-auto rounded-card bg-surface p-3 backdrop:bg-shell/80"
+            @close="onClosed"
+        >
+            <template v-if="shown">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                    <span class="text-meta font-semibold uppercase tracking-widest text-ink-muted">
+                        {{ shown.key === 'item' ? '' : t(`landing.product.parts.${shown.key}.label`) }}
+                    </span>
+                    <button
+                        type="button"
+                        autofocus
+                        :aria-label="t('landing.product.parts.close')"
+                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        @click="dialogElement?.close()"
+                    >
+                        <UiIcon name="close" />
+                    </button>
+                </div>
+                <ScreenCrop
+                    :name="shown.name"
+                    :x="shown.x"
+                    :y="shown.y"
+                    :w="shown.w"
+                    :h="shown.h"
+                    :alt="t(`landing.product.parts.${shown.key}.alt`)"
+                    enlarged
+                />
+            </template>
+        </dialog>
     </div>
 </template>
