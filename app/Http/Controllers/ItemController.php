@@ -8,6 +8,7 @@ use App\Actions\Category\ListCategories;
 use App\Actions\Field\ListFields;
 use App\Actions\Item\CreateItem;
 use App\Actions\Item\DeleteItem;
+use App\Actions\Item\FindItemBacklinks;
 use App\Actions\Item\ListItemLinks;
 use App\Actions\Item\ListItems;
 use App\Actions\Item\RecordRecentVisit;
@@ -789,7 +790,7 @@ class ItemController extends Controller
      * sidopanelen ritas — så en vanlig sidladdning betalar ingenting för den,
      * och sidan här räknar varken frågor eller rader för den.
      */
-    public function show(Request $request, Container $container, Item $item, ListItemLinks $listItemLinks, RecordRecentVisit $recordRecentVisit, ResolveItemPaths $resolveItemPaths, ResolveItemTree $resolveItemTree, ListAuditEvents $listAuditEvents, PresentAuditEvents $presentAuditEvents, CreateTarget $createTarget, ListCostSuppliers $listCostSuppliers, ListItemTasks $listItemTasks, ResolveItemCover $resolveItemCover, ItemStatus $itemStatus, ResolveItemMap $resolveItemMap, RenderItemNotes $renderItemNotes, ResolveVisibleDescendants $resolveVisibleDescendants, ListTags $listTags): Response
+    public function show(Request $request, Container $container, Item $item, ListItemLinks $listItemLinks, RecordRecentVisit $recordRecentVisit, ResolveItemPaths $resolveItemPaths, ResolveItemTree $resolveItemTree, ListAuditEvents $listAuditEvents, PresentAuditEvents $presentAuditEvents, CreateTarget $createTarget, ListCostSuppliers $listCostSuppliers, ListItemTasks $listItemTasks, ResolveItemCover $resolveItemCover, ItemStatus $itemStatus, ResolveItemMap $resolveItemMap, RenderItemNotes $renderItemNotes, ResolveVisibleDescendants $resolveVisibleDescendants, ListTags $listTags, FindItemBacklinks $findItemBacklinks): Response
     {
         Gate::authorize('view', $item);
 
@@ -1226,6 +1227,12 @@ class ItemController extends Controller
             // `paths` och `cover` — `ItemResource` är `/api`:s format och har
             // inte bett om fältet.
             'notesHtml' => $renderItemNotes->handle($item->notes, $user),
+
+            // Itemen som länkar hit (M167 · issue 2486 · [[ADR-0127
+            // Anteckningens verktyg]] § 5), högst 20 och `more`. Åtkomsten är
+            // SearchAccessibleItems::query()s. Ligger BREDVID resursen:
+            // `ItemResource` är `/api`:s format och har inte bett om fältet.
+            'backlinks' => $findItemBacklinks->handle($item, $user),
 
             // Sant när containern är en inbox (ADR-0054 § 1). Flaggan döljer
             // *Back to Inbox* på bilageraden — bilagan är redan där. Ligger

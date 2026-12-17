@@ -5292,6 +5292,14 @@ return [
             'favorite_remove' => 'Remove from favourites',
         ],
 
+        // The card on the target of a link — M167 · issue 2486 · [[ADR-0127
+        // Anteckningens verktyg]] § 5. No count: the list never says how many.
+        'backlinks' => [
+            'heading' => 'Linked from',
+            'more' => 'More items link here.',
+            'in_container' => 'in :container',
+        ],
+
         /*
          * The note's own box on the overview, see M42 · issue 325 and
          * [[ADR-0066 Itemets anteckning]] § 5 and 6. The heading is
