@@ -1074,8 +1074,42 @@ it('ritar huvudet och delarna i två kolumner på dator och i en karusell på mo
 
     expect($kod)->not->toContain('setTimeout');
     expect($kod)->not->toContain('setInterval');
-    expect($kod)->not->toContain('<button');
+    expect($kod)->toContain('<button')
+        ->toContain('type="button"')
+        ->toContain('aria-haspopup="dialog"')
+        ->toContain('cursor-zoom-in')
+        ->toContain('landing.product.parts.enlarge');
     expect($kod)->not->toContain('md:col-span-2');
+});
+
+/*
+ * Klart när: varje utsnitt, huvudet inräknat, öppnas större i en dialog, i högst
+ * 150 % av appens storlek och aldrig högre än 85 % av fönstret (M166 · issue
+ * #2474, [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 3).
+ */
+it('öppnar varje del större i en dialog med ett tak', function () {
+    $delar = landningsKod('components/landing/ItemParts.vue');
+
+    expect($delar)->toContain('<dialog')
+        ->toContain('closedby="any"')
+        ->toContain('showModal()')
+        ->toContain('@close=')
+        ->toContain('?.focus()')
+        ->toContain('autofocus')
+        ->toContain('landing.product.parts.close')
+        ->toContain('enlarged');
+
+    $utsnitt = landningsKod('components/landing/ScreenCrop.vue');
+
+    expect($utsnitt)->toContain('${w * 0.75}px')
+        ->toContain('85dvh');
+
+    foreach (['enlarge', 'close'] as $nyckel) {
+        $text = __("ui.landing.product.parts.{$nyckel}", [], 'en');
+
+        expect($text)->not->toBe("ui.landing.product.parts.{$nyckel}");
+        expect($text)->not->toBeEmpty();
+    }
 });
 
 /*

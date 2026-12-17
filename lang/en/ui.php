@@ -3275,9 +3275,12 @@ return [
 
             // Itemets huvud och sex utsnitt ur skärmbilderna, se [[ADR-0119
             // Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 6 och
-            // Tillägg 2026-12-16 (3).
+            // Tillägg 2026-12-16 (3), och Tillägg 2026-12-17 punkt 3 för
+            // knappen som öppnar utsnittet större.
             'parts' => [
                 'region' => 'The parts of an item',
+                'enlarge' => 'Show larger: :part',
+                'close' => 'Close',
                 'item' => [
                     'alt' => "The car's name, category and tabs",
                 ],

@@ -12,6 +12,15 @@
  * **Största bredden är halva källan.** Bilderna är tagna i dubbel upplösning,
  * så `w / 2` CSS-pixlar är appens verkliga storlek. Större än så hade varit
  * en förstoring med oskarp text.
+ *
+ * **Förstorad** ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17
+ * punkt 3) får utsnittet högst 150 % av appens storlek, `w * 0.75`
+ * CSS-pixlar. Det är skarpt på en vanlig skärm och bara lätt mjukt vid dubbel
+ * täthet; fyllde dialogen en stor extern skärm hade bilden blivit grynig.
+ * Bredden räknas ur fönstret och inte ur föräldern: en dialog krymper till sitt
+ * innehåll, och en procentbredd har där inget att räknas mot. `3.5rem` är
+ * dialogens marginal (2 × 1 rem) och dess `p-3` (2 × 0,75 rem), och `85dvh`
+ * håller höjden under 85 % av fönstret.
  */
 defineProps({
     /* Filnamnet under public/images/landing/, utan ändelse. */
@@ -22,11 +31,19 @@ defineProps({
     h: { type: Number, required: true },
     /* Redan översatt. */
     alt: { type: String, required: true },
+    enlarged: { type: Boolean, default: false },
 });
 </script>
 
 <template>
-    <div class="relative mx-auto w-full overflow-hidden" :style="`aspect-ratio: ${w} / ${h}; max-width: ${w / 2}px`">
+    <div
+        class="relative mx-auto w-full overflow-hidden"
+        :style="
+            enlarged
+                ? `aspect-ratio: ${w} / ${h}; width: min(calc(100vw - 3.5rem), ${w * 0.75}px, calc(85dvh * ${w} / ${h}))`
+                : `aspect-ratio: ${w} / ${h}; max-width: ${w / 2}px`
+        "
+    >
         <img
             :src="`/images/landing/${name}.webp`"
             :alt="alt"
