@@ -301,6 +301,22 @@ En agent laddade upp en PDF på 5,8 MB till adressen från `attachments_upload_u
 
 *Byggs som issue 724 i [[M158 Uppladdningsadressen och WAF:en]].*
 
+## Tillägg 2026-12-17: verktygen säger vad en version är
+
+En agent (Claude Haiku) ombads 2026-12-17 hitta en anteckning som användaren just hade skrivit på ett item, och svarade att anteckningen var tom. `items_get` returnerade anteckningen i `content.notes`, men agenten tog versionen från `items_versions_list`, där `content.notes` var `null`, för itemets nuvarande innehåll. En version är itemet som det såg ut före ändringen, men beskrivningen säger bara *"the saved versions"*. Agenten letade också efter en kommentar och svarade att verktygen inte visar kommentarer. Serverns instruktioner säger *"Text in items and comments"*, fast Mimers inte har några kommentarer.
+
+**Tonys beslut (2026-12-17):** bara beskrivningarna ändras. Inget fält i svaren döps om eller tillkommer. Förbättringen ska inte medföra någon risk för den som redan använder verktygen.
+
+**Utformat av Claude:**
+
+- *`items_versions_list`* säger att en version är itemet som det var före en ändring, att `name` och `content` bär de gamla värdena och att itemet som det är nu läses med `items_get`.
+- *`history_list`* säger att den visar vilka fält som ändrades men inte värdena, och var värdena finns.
+- *`items_get`* säger att det användaren kallar en anteckning eller en kommentar på ett item är `content.notes`.
+- *Serverns instruktioner* nämner inte kommentarer.
+- *Valt bort:* att döpa om `content` i `items_versions_list`, till exempel till `content_before`. `content` är fältet där varje verktyg bär användarens fritext (Riktning 9), och ett fält som försvinner ur svaret är en ändring som bryter (Riktning 15). Ett nytt fält som `"state": "before_change"` på varje rad skulle inte bryta något och prövas om beskrivningarna inte räcker.
+
+*Byggs som issue 770 i [[M168 Versionen är det som var]].*
+
 ## Frågorna från diskussionen och var de besvaras
 
 Alla är besvarade 2026-11-18. 1b besvaras i [[ADR-0088 Versionshistorik för items]], utom relationer som tas bort.
