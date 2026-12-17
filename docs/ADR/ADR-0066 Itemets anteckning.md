@@ -63,3 +63,7 @@ Ritningen bor i en Action, `App\Actions\Item\RenderItemNotes`, och används båd
 ## Tillägg 2026-12-06: länkar mellan items
 
 En länk till ett item i anteckningen sparas som `item:<ULID>` och ritas för den som läser, så `RenderItemNotes` tar läsaren som parameter; se [[ADR-0117 Länkar mellan items i anteckningen]].
+
+## Tillägg 2026-12-17: anteckningens verktyg
+
+Redigeringsfältet slutar växa vid 50 rader, en verktygsrad skriver Markdown, anteckningen går att öppna i helskärm och kryssrutorna går att bocka av i läsläget. Det sista ändrar § 1, där kryssrutorna bara gick att läsa. Se [[ADR-0127 Anteckningens verktyg]].

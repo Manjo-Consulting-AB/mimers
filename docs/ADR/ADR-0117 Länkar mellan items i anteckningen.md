@@ -64,3 +64,7 @@ Användaren skriver namnet och Mimers sparar id:t: det är så de flesta verktyg
 ## Uppföljning 2026-12-09 — ordningen i listan
 
 Listan i § 7 sorteras efter relevans och har fått fyra tillägg: itemet man skriver i står inte med, items i samma container kommer först inom samma rang, de senast besökta itemen visas när sökordet är tomt, och träffen i namnet ritas i fetstil. Taket på åtta står kvar. Se [[ADR-0122 Relevans i sökningen]] § 5.
+
+## Tillägg 2026-12-17: länken syns på målet
+
+Ett item visar *Linked from*: de items vars anteckning eller beskrivning länkar hit och som läsaren får se. Det ändrar § 4 i en punkt, nämligen att länken syns på målet. Länken är fortfarande ingen relation, syns inte på kartan och ger ingen åtkomst. Se [[ADR-0127 Anteckningens verktyg]] § 5.
