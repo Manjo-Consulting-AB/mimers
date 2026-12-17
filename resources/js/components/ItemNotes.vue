@@ -3,7 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useHttp } from '@inertiajs/vue3';
 import ItemLinkSuggestions from './ItemLinkSuggestions.vue';
 import MarkdownToolbar from './MarkdownToolbar.vue';
+import NotesFullscreen from './NotesFullscreen.vue';
 import UiCard from './UiCard.vue';
+import UiIcon from './UiIcon.vue';
 import { useItemLinkInput } from '../composables/useItemLinkInput.js';
 import { useMarkdownToolbar } from '../composables/useMarkdownToolbar.js';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -84,6 +86,43 @@ const http = useHttp({ notes: savedText.value });
 const box = ref(null);
 const field = ref(null);
 const readView = ref(null);
+
+/*
+ * Helskärmen — M167 · issue 2484 · [[ADR-0127 Anteckningens verktyg]] § 3.
+ * `moving` gäller medan innehållet flyttas mellan kortet och lagret: att
+ * flytta ett fokuserat fält i DOM:en kan ge en `blur`, och den får inte lämna
+ * redigeringsläget. Fältet fyller höjden i helskärm, så `fit()` rör då ingen
+ * höjd och taket på 50 rader gäller inte.
+ */
+const fullscreen = ref(false);
+const layer = ref(null);
+const openButton = ref(null);
+let moving = false;
+
+async function setFullscreen(on) {
+    if (fullscreen.value === on) {
+        return;
+    }
+
+    moving = true;
+    fullscreen.value = on;
+
+    await nextTick();
+    await nextTick();
+
+    if (on) {
+        if (editing.value && field.value) {
+            field.value.focus();
+        } else {
+            layer.value?.focusClose();
+        }
+    } else {
+        openButton.value?.focus();
+    }
+
+    fit();
+    moving = false;
+}
 
 /*
  * `[[`-listan — M127 · issue 627, utbruten till en composable i M134 · issue
@@ -237,6 +276,13 @@ function fit() {
         return;
     }
 
+    if (fullscreen.value) {
+        element.style.height = '';
+        element.style.overflowY = '';
+
+        return;
+    }
+
     element.style.height = 'auto';
     const border = element.offsetHeight - element.clientHeight;
 
@@ -279,7 +325,7 @@ async function enterEdit() {
 }
 
 function onBlur(event) {
-    if (! editing.value) {
+    if (! editing.value || moving) {
         return;
     }
 
@@ -334,6 +380,11 @@ function onFieldKeydown(event) {
     }
 
     if (event.key !== 'Escape') {
+        return;
+    }
+
+    // I helskärm lämnar Esc inte redigeringsläget: den stänger lagret, som lyssnar på tangenten.
+    if (fullscreen.value) {
         return;
     }
 
@@ -407,27 +458,55 @@ onBeforeUnmount(() => {
         <template #heading>{{ t('item.show.notes') }}</template>
 
         <!--
-            Statusraden står bredvid rubriken, och slotten finns bara när det
-            finns något att säga — en tom åtgärdsrad är samma sak som ingen rad
-            men med luft omkring sig (se UiCard.vue).
+            Slotten ritas alltid när kortet ritas: helskärmsknappen står där
+            för alla som ser kortet (M167 · issue 2484). Statusraden står kvar
+            bredvid, när det finns något att säga.
         -->
-        <template v-if="status !== null" #action>
+        <template #action>
+            <span class="inline-flex items-center gap-2">
+                <template v-if="status !== null">
+                    <span v-if="status === 'saving'" class="text-meta text-ink-muted">{{ t('item.notes.saving') }}</span>
+                    <span v-else-if="status === 'saved'" class="text-meta text-ink-muted">{{ t('item.notes.saved') }}</span>
+                    <span v-else class="inline-flex items-center gap-2 text-meta text-danger">
+                        {{ t('item.notes.not_saved') }}
+                        <button
+                            type="button"
+                            class="inline-flex min-h-11 items-center font-medium text-accent underline"
+                            @click="retry"
+                        >
+                            {{ t('item.notes.try_again') }}
+                        </button>
+                    </span>
+                </template>
+
+                <button
+                    ref="openButton"
+                    type="button"
+                    class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    :title="t('item.notes.fullscreen')"
+                    :aria-label="t('item.notes.fullscreen')"
+                    @click="setFullscreen(true)"
+                >
+                    <UiIcon name="fullscreen" :size="16" />
+                </button>
+            </span>
+        </template>
+
+        <NotesFullscreen ref="layer" :fullscreen="fullscreen" @close="setFullscreen(false)">
+        <template #heading>{{ t('item.show.notes') }}</template>
+        <template #status>
             <span v-if="status === 'saving'" class="text-meta text-ink-muted">{{ t('item.notes.saving') }}</span>
             <span v-else-if="status === 'saved'" class="text-meta text-ink-muted">{{ t('item.notes.saved') }}</span>
-            <span v-else class="inline-flex items-center gap-2 text-meta text-danger">
+            <span v-else-if="status === 'error'" class="inline-flex items-center gap-2 text-meta text-danger">
                 {{ t('item.notes.not_saved') }}
-                <button
-                    type="button"
-                    class="inline-flex min-h-11 items-center font-medium text-accent underline"
-                    @click="retry"
-                >
+                <button type="button" class="inline-flex min-h-11 items-center font-medium text-accent underline" @click="retry">
                     {{ t('item.notes.try_again') }}
                 </button>
             </span>
         </template>
 
-        <div ref="box">
-            <div v-if="editing" class="relative">
+        <div ref="box" :class="fullscreen ? 'flex min-h-0 flex-1 flex-col' : ''">
+            <div v-if="editing" class="relative" :class="fullscreen ? 'flex min-h-0 flex-1 flex-col' : ''">
                 <MarkdownToolbar :actions="toolbar" />
 
                 <textarea
@@ -437,7 +516,8 @@ onBeforeUnmount(() => {
                     rows="3"
                     :placeholder="t('item.notes.placeholder')"
                     :aria-label="t('item.show.notes')"
-                    class="block max-h-[calc(50lh+1rem+2px)] min-h-[calc(3lh+1rem+2px)] w-full resize-none overflow-y-auto rounded-control border border-border bg-surface px-3 py-2 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    :class="fullscreen ? 'min-h-0 flex-1' : 'max-h-[calc(50lh+1rem+2px)] min-h-[calc(3lh+1rem+2px)]'"
+                    class="block w-full resize-none overflow-y-auto rounded-control border border-border bg-surface px-3 py-2 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                     @input="onInput"
                     @blur="onBlur"
                     @click="onFieldClick"
@@ -481,5 +561,6 @@ onBeforeUnmount(() => {
 
             <p v-if="editing" class="mt-2 text-meta text-ink-muted">{{ t('item.notes.markdown_supported') }}</p>
         </div>
+        </NotesFullscreen>
     </UiCard>
 </template>

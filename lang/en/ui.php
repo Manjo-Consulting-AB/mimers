@@ -5307,6 +5307,12 @@ return [
             'saved' => 'Saved',
             'not_saved' => 'Not saved',
             'try_again' => 'Try again',
+            // The fullscreen layer — M167 · issue 2484 · [[ADR-0127
+            // Anteckningens verktyg]] § 3. The layer's name says that it is
+            // the same note in another mode, not a dialog.
+            'fullscreen' => 'Full screen',
+            'exit_fullscreen' => 'Exit full screen',
+            'fullscreen_region' => 'Note, full screen',
             // The toolbar above the note field — M167 · issue 2483 ·
             // [[ADR-0127 Anteckningens verktyg]] § 2. `label` names the
             // toolbar; the rest name its buttons, in the order they stand.
