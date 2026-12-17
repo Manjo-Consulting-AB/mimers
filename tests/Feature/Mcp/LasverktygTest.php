@@ -686,3 +686,13 @@ it('attachments_get bär bilagans transaktioner, sorterade på datum och rad', f
         ],
     ]);
 });
+
+it('säger i history_list var värdena finns och i items_get vad en anteckning är', function () {
+    [, $token] = mcpAgentMedToken();
+    $verktyg = collect(mcpAnropa($token, 'tools/list', ['per_page' => 100])->json('result.tools'))->keyBy('name');
+
+    expect($verktyg['history_list']['description'])
+        ->toContain('It names the fields but not their values: read the current values with items_get and the earlier ones with items_versions_list.')
+        ->and($verktyg['items_get']['description'])
+        ->toContain('When the user speaks of a note or a comment on an item, they mean the notes in "content".');
+});

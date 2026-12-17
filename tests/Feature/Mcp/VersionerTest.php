@@ -302,3 +302,13 @@ it('märker verktygen som kontraktet kräver', function () {
             'idempotentHint' => false,
         ]);
 });
+
+it('beskriver en version som itemet före ändringen', function () {
+    [, $token] = mcpAgentMedToken();
+    $verktyg = collect(mcpAnropa($token, 'tools/list', ['per_page' => 100])->json('result.tools'))->keyBy('name');
+
+    expect($verktyg['items_versions_list']['description'])
+        ->toContain('A version is the item as it was before a change')
+        ->toContain('use items_get for the current item')
+        ->toContain('An empty value in a version means the field was empty before the change.');
+});
