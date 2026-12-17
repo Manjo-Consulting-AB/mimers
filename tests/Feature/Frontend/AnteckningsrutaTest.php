@@ -375,3 +375,15 @@ it('ritar anteckningsfältet tre rader högt med minsta höjd', function () {
         ->and($komponent)->not->toContain('rows="1"')
         ->and($komponent)->toContain('min-h-[calc(3lh+1rem+2px)]');
 });
+
+/*
+ * Klart när: fältet växer till 50 rader och scrollar därefter (ADR-0127 § 1).
+ */
+it('ritar anteckningsfältet med tak på 50 rader och scroll inuti', function () {
+    $komponent = anteckningsrutaKod('components/ItemNotes.vue');
+
+    expect($komponent)->toContain('max-h-[calc(50lh+1rem+2px)]')
+        ->and($komponent)->toContain('overflow-y-auto')
+        ->and($komponent)->not->toContain('overflow-hidden')
+        ->and($komponent)->toContain('element.scrollTop = element.scrollHeight');
+});

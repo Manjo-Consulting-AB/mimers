@@ -19,7 +19,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * **Den som har `update` redigerar direkt i rutan** (§ 5). Ett klick i rutan,
  * utom på en länk, eller Enter när den har fokus, gör den till ett
- * `<textarea>` med markören i slutet. Fältet växer med texten. När det tappar
+ * `<textarea>` med markören i slutet. Fältet växer med texten till 50 rader och scrollar därefter
+ * ([[ADR-0127 Anteckningens verktyg]] § 1). När det tappar
  * fokus, eller vid Esc, ritas läsläget igen ur svarets `notes_html`. En tom
  * anteckning visar fältet direkt, så att man kan börja skriva utan att först
  * klicka fram det.
@@ -204,8 +205,12 @@ function retry() {
 
 /*
  * Fältet börjar tre rader högt (`rows="3"` och `min-h-[calc(3lh+…)]` i mallen)
- * och växer med texten. Minsta höjden gör att `height = 'auto'` följt av
- * `scrollHeight` aldrig krymper det under tre rader när text raderas.
+ * och växer med texten upp till 50 rader (`max-h-[calc(50lh+…)]`); därefter
+ * scrollar det inuti ([[ADR-0127 Anteckningens verktyg]] § 1). Minsta höjden
+ * gör att `height = 'auto'` följt av `scrollHeight` aldrig krymper det under
+ * tre rader när text raderas. Webbläsaren håller höjden inom `max-height`.
+ * `scrollHeight` räknar inte med kanten, så den läggs till; under taket
+ * döljs rullningslisten, över taket visas den.
  */
 function fit() {
     const element = field.value;
@@ -215,7 +220,10 @@ function fit() {
     }
 
     element.style.height = 'auto';
-    element.style.height = `${element.scrollHeight}px`;
+    const border = element.offsetHeight - element.clientHeight;
+
+    element.style.height = `${element.scrollHeight + border}px`;
+    element.style.overflowY = element.scrollHeight > element.clientHeight ? 'auto' : 'hidden';
 }
 
 function onInput(event) {
@@ -242,6 +250,9 @@ async function enterEdit() {
     if (element === null) {
         return;
     }
+
+    // Slutet kan ligga nedanför taket: scrolla dit så att markören syns.
+    element.scrollTop = element.scrollHeight;
 
     element.focus();
 
@@ -396,7 +407,7 @@ onBeforeUnmount(() => {
                     rows="3"
                     :placeholder="t('item.notes.placeholder')"
                     :aria-label="t('item.show.notes')"
-                    class="block min-h-[calc(3lh+1rem+2px)] w-full resize-none overflow-hidden rounded-control border border-border bg-surface px-3 py-2 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    class="block max-h-[calc(50lh+1rem+2px)] min-h-[calc(3lh+1rem+2px)] w-full resize-none overflow-y-auto rounded-control border border-border bg-surface px-3 py-2 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                     @input="onInput"
                     @blur="onBlur"
                     @click="onFieldClick"
