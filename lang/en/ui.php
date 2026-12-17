@@ -5319,6 +5319,8 @@ return [
         'notes' => [
             'placeholder' => 'Write a note…',
             'markdown_supported' => 'Markdown supported. Type [[ to link to another item.',
+            'toolbar_hint' => 'Type [[ to link to another item.',
+            'formatting_help' => 'Formatting help',
             'saving' => 'Saving…',
             'saved' => 'Saved',
             'not_saved' => 'Not saved',
