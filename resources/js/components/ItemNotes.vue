@@ -634,7 +634,14 @@ onBeforeUnmount(() => {
                 v-html="rendered"
             />
 
-            <p v-if="editing" class="mt-2 text-meta text-ink-muted">{{ t('item.notes.markdown_supported') }}</p>
+            <p v-if="editing" class="mt-2 text-meta text-ink-muted">
+                {{ t('item.notes.toolbar_hint') }}
+                <a
+                    href="/help/articles/how-do-i-format-a-note"
+                    class="underline hover:text-ink"
+                    @mousedown.prevent
+                >{{ t('item.notes.formatting_help') }}</a>
+            </p>
         </div>
         </NotesFullscreen>
     </UiCard>

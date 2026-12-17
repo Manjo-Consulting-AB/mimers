@@ -223,7 +223,7 @@ it('visar fältet direkt för en tom anteckning och ingen ruta för en läsare',
         ->and($komponent)->toContain('const showCard = computed(() => props.canEdit || rendered.value !== null)')
         ->and($komponent)->toContain('<UiCard v-if="showCard">')
         ->and($komponent)->toContain("t('item.notes.placeholder')")
-        ->and($komponent)->toContain("t('item.notes.markdown_supported')");
+        ->and($komponent)->toContain("t('item.notes.toolbar_hint')");
 });
 
 /*
@@ -356,7 +356,8 @@ it('hämtar anteckningsrutans ord ur ui.php', function () {
 
     expect($träffar[1])->toContain('item.show.notes')
         ->toContain('item.notes.placeholder')
-        ->toContain('item.notes.markdown_supported');
+        ->toContain('item.notes.toolbar_hint')
+        ->toContain('item.notes.formatting_help');
 
     foreach (array_unique($träffar[1]) as $nyckel) {
         expect(Lang::get("ui.{$nyckel}", [], 'en'))

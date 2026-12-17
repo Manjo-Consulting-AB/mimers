@@ -241,7 +241,7 @@ it('låter listan sträcka sig nedanför anteckningskortet', function () {
  * `lang/en/ui.php`.
  */
 it('nämner [[ i raden under fältet och hämtar orden ur ui.php', function () {
-    $rad = Lang::get('ui.item.notes.markdown_supported', [], 'en');
+    $rad = Lang::get('ui.item.notes.toolbar_hint', [], 'en');
 
     expect($rad)->toContain('[[')
         ->and($rad)->toContain('link to another item');
@@ -252,7 +252,9 @@ it('nämner [[ i raden under fältet och hämtar orden ur ui.php', function () {
     }
 
     expect(anteckningslankKod('components/ItemNotes.vue'))
-        ->toContain("t('item.notes.markdown_supported')");
+        ->toContain("t('item.notes.toolbar_hint')")
+        ->toContain('/help/articles/how-do-i-format-a-note')
+        ->toContain('@mousedown.prevent');
 });
 
 /*
