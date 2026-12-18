@@ -375,6 +375,56 @@ it('sammanfattar planerna utan köpknappar och länkar till prissidan', function
 });
 
 /*
+ * Klart när: prissammanfattningen har raden Version history mellan Containers
+ * och AI assistants, med samma cell som `/pricing` — läst ur plan.limits
+ * (M171 · issue #2520, [[ADR-0119 Startsidan och prissidan]] § Tillägg
+ * 2026-12-17 (3)).
+ */
+it('visar Version history mellan Containers och AI assistants', function () {
+    $summering = landningsKod('components/landing/PricingSummary.vue');
+
+    $containers = strpos($summering, "t('pricing.rows.containers')");
+    $versioning = strpos($summering, "t('pricing.rows.versioning_max_versions')");
+    $ai = strpos($summering, "t('pricing.rows.ai_assistants')");
+
+    expect($containers)->not->toBeFalse()
+        ->and($versioning)->not->toBeFalse()
+        ->and($ai)->not->toBeFalse()
+        ->and((int) $versioning)->toBeGreaterThan((int) $containers)
+        ->and((int) $ai)->toBeGreaterThan((int) $versioning);
+
+    expect($summering)->toContain("t('pricing.per_item', { count: plan.limits.versioning_max_versions })")
+        ->and($summering)->not->toContain('500 MB')
+        ->and($summering)->not->toContain('1024 * 1024');
+
+    expect(trans('ui.pricing.rows.versioning_max_versions', [], 'en'))->toBe('Version history')
+        ->and(trans('ui.pricing.per_item', [], 'en'))->toBe(':count per item');
+});
+
+it('ser en ändrad versionstak, agentgräns och support i planraden utan ny kod', function () {
+    withoutVite();
+
+    $free = Plan::query()->where('code', 'free')->firstOrFail();
+    $free->update([
+        'limits' => [
+            ...$free->limits,
+            'versioning_max_versions' => 4,
+            'mcp_rate_factor' => 3,
+            'priority_support' => true,
+        ],
+    ]);
+
+    get('/')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans.0.code', 'free')
+            ->where('plans.0.limits.versioning_max_versions', 4)
+            ->where('plans.0.limits.mcp_rate_factor', 3)
+            ->where('plans.0.limits.priority_support', true)
+        );
+});
+
+/*
  * Klart när: `Bilderna läggs i public/images/landing/ med namnen i listan`
  * (§ 7). De övriga sektionerna ritar fortfarande neutrala SVG-platshållare i
  * samma bildförhållande tills Tony levererat de riktiga; användningsområdenas

@@ -21,7 +21,7 @@ use RuntimeException;
  * det. Behörigheten prövas av anroparen, samma linje som
  * App\Actions\Item\ListItems och [[ADR-0024 Tunna controllers och actions]].
  *
- * **Siffrorna kommer ur samma formulering som gränserna prövas med.** De fyra
+ * **Siffrorna kommer ur samma formulering som gränserna prövas med.** De sex
  * numeriska gränserna läses genom `Account::planLimit()` — exakt den väg
  * App\Support\Plan\Entitlements går — och förbrukningen ur `usage_counter`,
  * aldrig som en egen SUM (Beslut 8). En `SUM(byte_size)` här vore en andra
@@ -30,7 +30,7 @@ use RuntimeException;
  * visat ledigt utrymme där servern säger nej.
  *
  * **Funktionsgränserna ställs som FRÅGOR, inte som uppslag** (Beslut 3): de
- * fem går genom `Entitlements::assertFeature()`, och ett kastat undantag
+ * sex går genom `Entitlements::assertFeature()`, och ett kastat undantag
  * betyder nej. Att läsa `planLimit($feature) !== false` i stället hade varit en
  * andra formulering av samma regel — samma val och samma skäl som
  * App\Http\Controllers\WebhookEndpointController::featureNotice() gör.
@@ -50,7 +50,7 @@ use RuntimeException;
  * **Frågekostnaden är konstant** (Beslut 8): planen, räknarens två tal och ett
  * svep över kontots bilagor — aldrig en fråga per rad. Funktionsgränserna
  * kostar ett planuppslag var när kontot SAKNAR prenumeration, för
- * `Account::currentPlan()` faller då tillbaka på `free` med en egen fråga; fem
+ * `Account::currentPlan()` faller då tillbaka på `free` med en egen fråga; sex
  * i stället för en, alltså ett konstant tal och inte ett som växer. Samma
  * uppslag memoiseras av `PlanResource::forAccount()` för de delade propsen —
  * att göra det även här hade varit en tredje plats att hålla i takt.
@@ -58,14 +58,17 @@ use RuntimeException;
 class ReadPlanUsage
 {
     /**
-     * De fem funktionsgränserna — de som visas som ingår/ingår inte (Beslut 4).
+     * De sex funktionsgränserna — de som visas som ingår/ingår inte (Beslut 4).
      * Ordningen är nycklarnas ordning i planens `limits` och i [[Planer och
      * kvoter]] § Gränserna i MVP, och den styr radordningen i vyn: listan
      * skickas som en lista och inte som ett objekt, så att ordningen inte
      * beror på hur JSON-serialiseringen råkar sortera nycklar.
      *
-     * De fyra övriga nycklarna i `limits` är numeriska och visas som
-     * förbrukning; de läses i handle() och står inte här.
+     * `priority_support` är sist ([[ADR-0119 Startsidan och prissidan]]
+     * § Tillägg 2026-12-17 (3)).
+     *
+     * De numeriska nycklarna i `limits` visas som gränser eller förbrukning;
+     * de läses i handle() och står inte här.
      *
      * @var list<string>
      */
@@ -75,6 +78,7 @@ class ReadPlanUsage
         'ownership_transfer',
         'loan_reminders',
         'cost_reports',
+        'priority_support',
     ];
 
     public function __construct(private readonly Entitlements $entitlements) {}
@@ -111,6 +115,8 @@ class ReadPlanUsage
         $storageLimit = $this->intLimit('storage_bytes', $plan->planLimit('storage_bytes'));
         $maxFileLimit = $this->intLimit('max_file_bytes', $plan->planLimit('max_file_bytes'));
         $sharedLimit = $this->intLimit('shared_users_per_container', $plan->planLimit('shared_users_per_container'));
+        $versioningLimit = $this->intLimit('versioning_max_versions', $plan->planLimit('versioning_max_versions'));
+        $mcpRateLimit = $this->intLimit('mcp_rate_factor', $plan->planLimit('mcp_rate_factor'));
 
         $subscription = $account->subscription;
 
@@ -152,6 +158,12 @@ class ReadPlanUsage
                 ],
                 'sharedUsersPerContainer' => [
                     'limit' => $sharedLimit,
+                ],
+                'versioningMaxVersions' => [
+                    'limit' => $versioningLimit,
+                ],
+                'mcpRateFactor' => [
+                    'limit' => $mcpRateLimit,
                 ],
             ],
 
@@ -331,8 +343,8 @@ class ReadPlanUsage
     /**
      * En numerisk gräns som `int` eller `null` (obegränsat).
      *
-     * `Plan::planLimit()` svarar `int|bool|null` därför att de FEM
-     * funktionsgränserna är booleska — för de fyra numeriska nycklarna är
+     * `Plan::planLimit()` svarar `int|bool|null` därför att funktionsgränserna
+     * är booleska — för de numeriska nycklarna är
      * `true`/`false` en trasig planrad. Den kastar hellre än visar något:
      * att göra en boolean till `null` vore att rita "obegränsat" för ett konto
      * som i själva verket nekas på en gräns, och det är precis den riktning
