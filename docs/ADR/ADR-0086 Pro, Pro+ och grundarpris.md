@@ -90,3 +90,29 @@ Det ersätter stycket i § Motivering om att 10 GB ger plats för år av ackumul
 - **Inget konto flyttas och inget raderas.** Ett Pro-konto som redan använder mer än 5 GB behåller sina filer, men uppladdningar och ägarbyten som tar det över gränsen nekas med `quota.storage_exceeded`, som för varje konto över sin kvot. Det är ingen nedgradering enligt [[ADR-0009 Kvoter och livscykel]], så ingen bilaga tas bort.
 
 Se [[M129 Pro med 5 GB]].
+
+## Tillägg 2026-12-17: Free får 500 MB, och Pro+ skiljer sig från Pro i mer än utrymme
+
+Tonys beslut 2026-12-17. Det som står som *utformat av Claude* har Tony inte godkänt punkt för punkt; han fick tabellen och hade inga invändningar.
+
+**Free sänks till 500 MB, och Pro+ får mer än utrymme** (Tony 2026-12-17). Stegen blir 500 MB, 5 GB och 50 GB: Pro är tio gånger Free, Pro+ tio gånger Pro och hundra gånger Free. Tonys eget bruk, sju containrar varav flera välfyllda, ligger på 189 MB, så 500 MB räcker rikligt för den som provar. Tony räknar med att den som köper Pro gör det för agenterna och för fler containrar, inte för utrymmet, och att en del köper Pro+ för att få mer av allt.
+
+| | Free | Pro | Pro+ |
+|---|---|---|---|
+| Utrymme | 500 MB | 5 GB | 50 GB |
+| Versioner per item, högsta tak | 3 | 10 | 20 |
+| Agentanrop | ingen agent | normala gränser | dubbla gränser för läsning, skapa och ändra och uppladdning |
+| Support | vanlig | vanlig | prioriterad |
+
+Priserna och grundarpriserna ändras inte. Tabellen i § 1 gäller med 500 MB för Free, och där ADR-0014, ADR-0017 och ADR-0038 säger 1 GB för Free gäller 500 MB. Meningen i § 1 *Pro och Pro+ har samma funktioner. Det enda som skiljer dem är utrymmet* gäller inte längre: Pro+ skiljer sig i de fyra raderna ovan, och övriga funktioner och gränser är desamma.
+
+*Utformat av Claude:*
+
+- **Gränserna är nycklar i `limits`.** `versioning_max_versions` (3, 10, 20), `mcp_rate_factor` (0, 1, 2) och `priority_support` (falskt, falskt, sant) sätts på `free`, `pro` och `pro_plus`, och grundarraderna får samma värden som sin listrad (§ 4). `free` får `storage_bytes` 524 288 000, samma räkning som 5 GB för Pro. B2B-raderna rörs inte.
+- **Inget konto flyttas och inget raderas.** Ett Free-konto som redan använder mer än 500 MB behåller sina filer, men uppladdningar och ägarbyten som tar det över gränsen nekas med `quota.storage_exceeded`, som för varje konto över sin kvot. Det är ingen nedgradering enligt [[ADR-0009 Kvoter och livscykel]]. Samma grepp som för Pro 2026-12-06.
+- **Free behåller tre versioner.** Tony föreslog 0 för Free. Claude rådde att behålla 3, och tabellen gäller med det: versionerna är skyddet mot ens egna misstag, [[ADR-0088 Versionshistorik för items]] valde 3 som förval av just det skälet, och det är text som kostar nästan ingenting. Pro får 10 och Pro+ 20, som är det tak ADR-0088 redan har som teknisk gräns.
+- **Agentgränserna dubblas, raderingstaket inte.** Se [[ADR-0087 MCP-server för agenter]] § Tillägg 2026-12-17 (2).
+- **Prioriterad support betyder bara att Pro+-kunders ärenden tas först.** Ingen svarstid utlovas, och ingen sida eller hjälpartikel får lova någon. Det kostar inget förrän det finns ett ärendesystem. En begäran från den registrerade om hennes rättigheter följer lagens frist oavsett plan. Hjälpartiklarna sa tidigare att Pro har prioriterad support. Det rättas till att bara Pro+ har den, innan betalningen öppnat och innan någon köpt på det löftet.
+- **Följ upp efter lansering.** Skillnaden mellan Pro och Pro+ är mindre än prisskillnaden antyder. Tony tror att många köper Pro+ ändå. Köper ingen det prövas fler fördelar innan något byggs, se [[Tankar]].
+
+Se [[M171 Planerna får nya gränser]].

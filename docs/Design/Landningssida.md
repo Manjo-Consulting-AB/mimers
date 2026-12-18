@@ -167,6 +167,8 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 
 **Planbegränsning (Tony 2026-12-06):** Agentåtkomst ingår bara i Pro och Pro+, inte i Free. Åtkomst till någon annans container via agent kräver Pro på båda sidor ([[ADR-0087 MCP-server för agenter]]).
 
+**Gränserna per plan (Tony 2026-12-17):** Pro+ har dubbla gränser för läsning, skapa och ändra och uppladdning. Raderingstaket är lika för alla. Se [[ADR-0087 MCP-server för agenter]] § Tillägg 2026-12-17 (2).
+
 **Skriv inte** att varje agenthandling syns i itemets historik. Den loggas som agentens egen handling. Skriv inte heller att allt en agent gör kan ångras: det som garanteras är att det agenten raderat hamnar i papperskorgen, att agenten aldrig får tömma den och att allt från ett tillfälle kan återställas på en gång ([[ADR-0087 MCP-server för agenter]] Riktning 8).
 
 **Skärmbild/video behövs:** Ett verkligt arbetsflöde som visar aktivering per container, behörighetskontroll och agentens resultat. Visa inte enbart en generisk AI-chatt. Nämn MCP om det hjälper en tekniskt kunnig målgrupp, men låt inte protokollnamnet bära huvudbudskapet.
@@ -218,7 +220,7 @@ Visa Free, Pro och Pro+ med aktuella priser och tydliga skillnader. Använd pris
 
 **Free-planens innehåll ska framgå tydligt:**
 - 1 container
-- 1 GB storage
+- 500 MB storage
 - 10 MB maximum file size
 - 1 shared user
 - Reminders

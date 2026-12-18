@@ -52,6 +52,12 @@ Det saknas en hotmodell, alltså ett beslut om vad vi skyddar, mot vem och vad v
   3. **Myndigheternas krav.** Ska vi kunna dekryptera användarens information när en myndighet kräver det? Krypterar vi med användarens publika nyckel kan vi samtidigt kryptera med en egen nyckel för spärrad åtkomst (key escrow). Den nyckeln upphäver skyddet mot intrång om den finns på servern, så den måste i så fall förvaras offline och användas under fasta rutiner. Det måste utredas vilka skyldigheter Mimers faktiskt har att lämna ut data. Avgörande är vem som får begära den och med vilket stöd, och om vi alls räknas som tillhandahållare enligt lagar som ställer krav på det. Utredningen ska också följa vart EU:s förslag om åtkomst till krypterad data är på väg. Vi måste också bestämma vad vi lovar användaren. Att erbjuda kryptering och samtidigt ha en egen nyckel måste sägas rakt ut, både i villkoren och i gränssnittet, och den rättsliga spärren i [[ADR-0043 Tre loggar]] berörs.
   4. **Hur svaret delas upp.** Hotmodellen och del 1 blir en ADR. Del 2 och 3 hänger ihop, eftersom en nyckel för spärrad åtkomst ändrar vad användarens egen kryptering är värd, och bör avgöras tillsammans i en egen ADR.
 
+### Vad får någon att köpa Pro+?
+
+Efter [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17 skiljer sig Pro+ från Pro i utrymme (50 GB mot 5 GB), versionstak (20 mot 10), agentgränser (dubbla) och prioriterad support. Det är en liten skillnad mot ett pris som är 30 € högre per år, och dubbla gränser märks först den dag någon slår i dem. Tony tror att många köper Pro+ ändå, för att de kan. Claude är inte lika säker.
+
+Att pröva efter lansering: hur stor andel av de betalande som väljer Pro+, och vad de som väljer det säger att de köpte. Köper nästan ingen det är nästa steg att ge Pro+ något som en aktiv användare märker, till exempel en större högsta filstorlek (serverns tak är 64 MB, se [[Pipeline]] § Uppladdningsgränser) eller längre historik för loggarna, innan något byggs.
+
 ## Avgjort och flyttat
 
 - Ska Mimers ha en kontoexport? → ja, [[ADR-0098 Kontoexporten]].

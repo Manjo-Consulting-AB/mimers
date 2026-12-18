@@ -23,7 +23,7 @@ Rättighetslagret byggs alltså nu. Betalflödet kopplas på när det finns någ
 | limits | JSON |
 | is_public | BOOLEAN |
 
-`limits` innehåller nycklarna: `containers`, `storage_bytes`, `max_file_bytes`, `shared_users_per_container`, `webhooks`, `pdf_binder`, `ownership_transfer`, `loan_reminders`, `cost_reports`.
+`limits` innehåller nycklarna: `containers`, `storage_bytes`, `max_file_bytes`, `shared_users_per_container`, `webhooks`, `pdf_binder`, `ownership_transfer`, `loan_reminders`, `cost_reports`, `versioning_max_versions`, `mcp_rate_factor`, `priority_support`.
 
 Ett nytt B2B-erbjudande ska vara en ny rad i den här tabellen, inte ny kod. Det är hela poängen med att lägga gränserna i JSON.
 
@@ -34,8 +34,11 @@ Ett nytt B2B-erbjudande ska vara en ny rad i den här tabellen, inte ny kod. Det
 | Listpris per år | 0 | 39 € | 69 € |
 | Grundarpris per år | — | 19 € | 39 € |
 | Containers | 1 | obegränsat | obegränsat |
-| Utrymme | 1 GB | 5 GB | 50 GB |
+| Utrymme | 500 MB | 5 GB | 50 GB |
 | Max filstorlek | 10 MB | 64 MB | 64 MB |
+| Versioner per item, högsta tak | 3 | 10 | 20 |
+| Agentanrop | ingen agent | normala gränser | dubbla gränser |
+| Prioriterad support | nej | nej | ja |
 | Delade användare per container | 1 | obegränsat | obegränsat |
 | Påminnelser och ICS | ja | ja | ja |
 | Export | ja | ja | ja |
@@ -47,6 +50,8 @@ Ett nytt B2B-erbjudande ska vara en ny rad i den här tabellen, inte ny kod. Det
 | Utlåningspåminnelser | nej | ja | ja |
 
 Pro sänktes från 10 GB till 5 GB 2026-12-06, se [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-06.
+
+Free sänktes från 1 GB till 500 MB 2026-12-17, och Pro+ skiljer sig från Pro i tre nycklar i `limits` till: `versioning_max_versions` (3, 10, 20, antal versioner per item), `mcp_rate_factor` (0, 1, 2, faktorn på agentgränserna, 0 betyder ingen agent) och `priority_support` (sant bara för Pro+). Se [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17, [[ADR-0087 MCP-server för agenter]] § Tillägg 2026-12-17 (2) och [[ADR-0088 Versionshistorik för items]] § Tillägg 2026-12-17.
 
 Pro-taket på 64 MB är satt av servern, inte av prismodellen: `upload_max_filesize` hos inleed står på 64M, se [[Pipeline]] § Uppladdningsgränser. Det tekniska taket i `config/files.php` är samma tal, och `max_file_bytes` ska aldrig ligga över det — en plangräns som aldrig hinner slå i blir ett HTTP-fel istället för ett förklarat kvotmeddelande. Byter vi hostingplattform kan talet justeras om kunderna efterfrågar det.
 
@@ -120,6 +125,8 @@ Förloppet:
 5. Kontot återgår till `active` på gratisnivån.
 
 Varningar går ut vid steg 1, samt en månad och en vecka innan steg 4.
+
+Versionstaket och agentgränserna följer planen från det ögonblick planen byter. Ett lägre versionstak tar inte bort något i förväg, överskottet rensas vid nästa skrivning, och gränserna för agenten påverkar inget som redan finns. Se [[ADR-0088 Versionshistorik för items]] § Tillägg 2026-12-17.
 
 ## Kontolivscykel
 

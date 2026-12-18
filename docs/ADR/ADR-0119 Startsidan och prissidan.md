@@ -310,3 +310,17 @@ Tony har spelat in en riktig session i Claude-appen på en telefon, mot demonstr
 7. **Filmen bär innehåll (utformat av Claude).** Kortet var dekorativt (`aria-hidden`). Filmen är det inte. Knappen får en etikett som säger vad filmen visar och att den öppnas större, och dialogen en egen rubrik för skärmläsare. Texterna läggs i `lang/en/ui.php` under `landing.ai.video.*`.
 
 Rad: *Byggs som issue 772 i [[M169 Filmen i AI-avsnittet]].*
+
+## Tillägg 2026-12-17 (3) — prissidan och startsidan får de nya skillnaderna
+
+Tonys beslut 2026-12-17, i [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17: Pro+ skiljer sig från Pro i versionstak, agentgränser och support, och Free får 500 MB. Det som står som *utformat av Claude* har Tony inte godkänt punkt för punkt.
+
+*Utformat av Claude:*
+
+- **Jämförelsen på `/pricing` får tre rader**, alla ur `plan.limits` och ingen som fast text: *Version history* direkt efter *Largest file* (cellen *3 per item*, *10 per item*, *20 per item*), *Agent request limits* direkt efter *AI assistants* (*Not included* för 0, *Standard* för 1 och *2× standard* för 2) och *Priority support* sist (*Included* eller *Not included*).
+- **Startsidans prissammanfattning** får raden *Version history* mellan *Containers* och *AI assistants*, med samma celler. Support och agentgränser står bara på `/pricing`, eftersom startsidan informerar och `/pricing` säljer (§ 2).
+- **Frågan *Can I switch between Pro and Pro+?* får ett nytt svar**, eftersom det gamla, *the only difference is the storage space*, inte längre stämmer: *Yes. Pro+ adds more storage, a longer version history, higher limits for AI assistants and priority support. Everything else is the same.* En ny fråga läggs sist i listan: *What does priority support mean?* med svaret *Support requests from Pro+ accounts are answered first. We don't promise a specific response time.*
+- **Planvyn i inställningarna** visar samma tre rader för kontots egen plan.
+- **Inga siffror skrivs i en vy eller en språkfil.** Raderna följer `plan`, så att en ändring i planerna syns överallt utan ny kod (§ 7).
+
+*Byggs som issue 779 i [[M171 Planerna får nya gränser]].*
