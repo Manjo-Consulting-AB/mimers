@@ -18,11 +18,15 @@ import { useTranslations } from '../composables/useTranslations.js';
  * synas, inte tystna.
  *
  * Ingen `flash.success`/`flash.error`/`flash.warning`: ingen kod sätter dem,
- * och en mekanism utan avsändare är en mekanism att riva.
+ * och en mekanism utan avsändare är en mekanism att riva. Servern flashar
+ * fortfarande bara `status`; en varning är en egenskap hos koden, inte en
+ * nivå servern skickar. Tabellen `FLASH_WARNINGS` nedan listar de koder som
+ * ska ritas som varning — den första och enda är `trash-emptied-partly`, se
+ * [[ADR-0065 Den samlade papperskorgen]] § Tillägg 2026-12-18.
  *
- * Meddelandet bär alltså ingen allvarlighetsgrad, och ytan är
- * informationsrutan ur [[ADR-0042 Designsystemet]] § Beslut:
- * `--color-accent-soft` mot `--color-border`. Det gröna det bar förut
+ * Ytan är informationsrutan ur [[ADR-0042 Designsystemet]] § Beslut:
+ * `--color-accent-soft` mot `--color-border`, och för en varning
+ * `--color-warning-soft` mot `--color-warning`. Det gröna det bar förut
  * (emerald-paletten) har ingen roll i tokensystemet — `--color-success` är
  * OK-märket, inte en banneryta — och en färg utan roll är just den här
  * issuens ärende.
@@ -38,9 +42,18 @@ const FLASH_LINKS = {
     'inbox-task-captured': '/inbox',
 };
 
+/*
+ * Issue 2537 · ADR-0065 § Tillägg 2026-12-18. Varningen är en egenskap hos
+ * koden och tabellen är per kod, som `FLASH_LINKS`. Den första och enda koden
+ * är `trash-emptied-partly`.
+ */
+const FLASH_WARNINGS = new Set(['trash-emptied-partly']);
+
 const code = computed(() => usePage().props.flash.status);
 
 const text = computed(() => (code.value ? t(`flash.${code.value}`) : null));
+
+const isWarning = computed(() => FLASH_WARNINGS.has(code.value));
 
 const linkHref = computed(() => FLASH_LINKS[code.value] ?? null);
 </script>
@@ -49,7 +62,8 @@ const linkHref = computed(() => FLASH_LINKS[code.value] ?? null);
     <div
         v-if="text"
         role="status"
-        class="border-b border-border bg-accent-soft px-4 py-3 text-center text-body text-ink"
+        class="border-b px-4 py-3 text-center text-body text-ink"
+        :class="isWarning ? 'border-warning bg-warning-soft' : 'border-border bg-accent-soft'"
     >
         {{ text }}
 

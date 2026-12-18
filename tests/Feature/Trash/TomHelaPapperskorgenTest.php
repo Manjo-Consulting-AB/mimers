@@ -336,6 +336,15 @@ it('har den nya dialogen, flashkoden och hjälpartikeln', function () {
     expect($artikel)->not->toContain("You can empty the trash yourself to free up space immediately.\n");
 });
 
+it('ritar varningen för trash-emptied-partly i FlashMessage', function () {
+    $flash = File::get(resource_path('js/components/FlashMessage.vue'));
+
+    expect($flash)
+        ->toContain("const FLASH_WARNINGS = new Set(['trash-emptied-partly']);")
+        ->toContain('FLASH_WARNINGS.has(code.value)')
+        ->toContain('border-warning bg-warning-soft');
+});
+
 it('säger att tömningen finns i TrashController och hänvisar till tillägget', function () {
     $controller = File::get(app_path('Http/Controllers/TrashController.php'));
     $översikt = File::get(app_path('Http/Controllers/TrashOverviewController.php'));
