@@ -3,16 +3,20 @@ id: whats-the-difference-between-pro-and-pro
 title: "What's the difference between Pro and Pro+?"
 type: faq
 category: plans
-updated: "2026-11-22"
+updated: "2026-12-17"
 order: 30
 keywords: []
 related: []
 ---
-Pro and Pro+ include exactly the same features. The only difference is storage capacity:
+Pro and Pro+ include the same features, but Pro+ gives you more room and more headroom than Pro.
 
-- **Pro:** 5 GB.
-- **Pro+:** 50 GB.
+| | Pro | Pro+ |
+|---|---|---|
+| **Storage** | 5 GB | 50 GB |
+| **Version history per item** | up to 10 versions | up to 20 versions |
+| **AI agent request limits** | Standard | Twice the standard |
+| **Support** | Standard | Priority |
 
-Pro+ gives you ten times as much storage as Pro.
+Priority support means that requests from Pro+ accounts are answered first. We don't promise a specific response time.
 
-Both plans include unlimited containers, unlimited sharing, webhooks, MCP access and priority support.
+Both plans include unlimited containers, unlimited sharing, webhooks and MCP access.

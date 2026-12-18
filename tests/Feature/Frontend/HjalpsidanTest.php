@@ -294,19 +294,20 @@ You can share an entire container or give someone access to a specific item and 
 MD);
 
     expect($kropp('what-does-mimers-cost'))->toBe(<<<'MD'
-Mimers offers three plans. Pro and Pro+ include the same features. The only difference is the amount of storage.
+Mimers offers three plans. Pro+ gives you more room and more headroom than Pro. Everything else is the same.
 
 | | Free | Pro | Pro+ |
 |---|---:|---:|---:|
 | **Price per year** | €0 | €39 | €69 |
 | **Founder price per year** | — | €19 | €39 |
 | Containers | 1 | Unlimited | Unlimited |
-| Storage | 1 GB | 5 GB | 50 GB |
+| Storage | 500 MB | 5 GB | 50 GB |
 | Maximum file size | 10 MB | 64 MB | 64 MB |
+| Version history per item | 3 | 10 | 20 |
 | People to share with per container | 1 | Unlimited | Unlimited |
 | Webhooks | — | Unlimited | Unlimited |
-| MCP access | — | Unlimited | Unlimited |
-| Priority support | — | Yes | Yes |
+| MCP access | — | Standard limits | Double limits |
+| Priority support | — | — | Yes |
 
 All prices are annual. We do not offer monthly subscriptions.
 MD);
@@ -597,4 +598,29 @@ it('har startsidans ord i katalogen', function () {
     expect(trans('ui.help.home.title', [], 'en'))->toBe('How can we help?')
         ->and(trans('ui.help.home.subtitle', [], 'en'))->toBe('Search the help or pick a topic.')
         ->and(trans('ui.help.home.popular', [], 'en'))->toBe('Popular articles');
+});
+
+/*
+ * M171 · issue 2521 — Free är 500 MB och Pro+ skiljer sig från Pro i mer än
+ * utrymme. Ingen artikel får påstå att utrymmet är den enda skillnaden, att
+ * Free har 1 GB eller att Pro har prioriterad support.
+ */
+it('säger inte att utrymmet är den enda skillnaden mellan Pro och Pro+', function () {
+    $artiklar = (new HelpLibrary)->catalog('en')->articles();
+
+    foreach ($artiklar as $artikel) {
+        expect(stripos($artikel->markdown, 'The only difference is'))->toBeFalse(
+            "{$artikel->id} säger att utrymmet är den enda skillnaden"
+        );
+        expect(stripos($artikel->markdown, 'exactly the same features'))->toBeFalse(
+            "{$artikel->id} säger att planerna är exakt lika"
+        );
+        expect($artikel->markdown)->not->toContain('1 GB');
+    }
+
+    $kostnad = collect($artiklar)->firstWhere('id', 'what-does-mimers-cost');
+    expect($kostnad->markdown)->toContain('| Priority support | — | — | Yes |');
+
+    $skillnad = collect($artiklar)->firstWhere('id', 'whats-the-difference-between-pro-and-pro');
+    expect($skillnad->markdown)->not->toContain('MCP access and priority support');
 });
