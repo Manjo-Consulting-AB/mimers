@@ -5,6 +5,7 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import AppHero from '../../components/AppHero.vue';
 import HelpLink from '../../components/HelpLink.vue';
 import ItemIcon from '../../components/ItemIcon.vue';
+import UiButton from '../../components/UiButton.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import { formatDate } from '../../components/accessPresentation.js';
@@ -62,12 +63,20 @@ defineOptions({ layout: AppLayout });
  * bara marköranropet lägger till. `canRestore` följer med varje sida och
  * läggs i samma lokala uppslag, annars hade Restore försvunnit på de rader
  * som kom med markören.
+ *
+ * **`canEmpty` är presentation** och tömningen sker med
+ * App\Actions\Trash\EmptyAllTrash enligt [[ADR-0065 Den samlade
+ * papperskorgen]] § Tillägg 2026-12-18. Knappen *Empty trash* står bredvid
+ * hjälplänken och ritas bara när `canEmpty` är sann; klicket öppnar
+ * `UiConfirmDialog`, och bekräftelsen skickar `DELETE /trash` med `q` och
+ * `type` kvar. Ett fel från servern ritas i rutan för `errors.trash`.
  */
 const props = defineProps({
     entries: { type: Array, required: true },
     nextCursor: { type: String, default: null },
     filter: { type: Object, required: true },
     canRestore: { type: Object, required: true },
+    canEmpty: { type: Boolean, required: true },
 });
 
 const { t } = useTranslations();
@@ -103,6 +112,10 @@ const batchDialogOpen = ref(false);
 const batchProcessing = ref(false);
 const batchPending = ref(null);
 let batchTrigger = null;
+
+const emptyDialogOpen = ref(false);
+const emptyPending = ref(false);
+const emptyTrigger = ref(null);
 
 const batchLeaders = computed(() => {
     const seen = new Set();
@@ -390,6 +403,40 @@ function restoreBatch() {
     });
 }
 
+/*
+ * Tömningen av hela papperskorgen (ADR-0065 § Tillägg 2026-12-18). Målet
+ * bär samma `q` och `type` som listan, så att användaren landar i samma vy.
+ */
+function askEmpty(event) {
+    emptyTrigger.value = event?.currentTarget ?? null;
+    emptyDialogOpen.value = true;
+}
+
+function emptyTrash() {
+    const params = new URLSearchParams();
+
+    if (props.filter.q !== null) {
+        params.set('q', props.filter.q);
+    }
+
+    if (props.filter.type !== null) {
+        params.set('type', props.filter.type);
+    }
+
+    const query = params.toString();
+
+    router.delete(query === '' ? '/trash' : `/trash?${query}`, {
+        preserveScroll: true,
+        onStart: () => {
+            emptyPending.value = true;
+        },
+        onFinish: () => {
+            emptyPending.value = false;
+            emptyDialogOpen.value = false;
+        },
+    });
+}
+
 onBeforeUnmount(() => {
     clearSearchTimer();
 
@@ -412,9 +459,18 @@ onBeforeUnmount(() => {
     <div class="mt-1 flex items-start justify-between gap-3">
         <p class="text-sm text-ink-muted">{{ t('trash.overview.description') }}</p>
 
-        <span class="flex items-center">
+        <span class="flex items-center gap-2">
             <HelpLink context="trash" icon-only class="sm:hidden" />
             <HelpLink context="trash" class="max-sm:hidden" />
+
+            <UiButton
+                v-if="canEmpty"
+                variant="danger"
+                :pending="emptyPending"
+                @click="askEmpty"
+            >
+                {{ t('trash.empty_action') }}
+            </UiButton>
         </span>
     </div>
 
@@ -563,6 +619,18 @@ onBeforeUnmount(() => {
     </p>
 
     <!-- Bekräftelsen ägs av appens dialog, se ADR-0068 § 6. -->
+    <UiConfirmDialog
+        :open="emptyDialogOpen"
+        :heading="t('trash.empty_confirm_title')"
+        :body="t('trash.overview.empty_confirm_body')"
+        :confirm-label="t('trash.empty_confirm_submit')"
+        tone="danger"
+        :pending="emptyPending"
+        :trigger="emptyTrigger"
+        @confirm="emptyTrash"
+        @cancel="emptyDialogOpen = false"
+    />
+
     <UiConfirmDialog
         :open="batchDialogOpen"
         :heading="t('trash.overview.restore_agent_batch_title')"

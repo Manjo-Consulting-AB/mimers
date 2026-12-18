@@ -42,10 +42,11 @@ use Inertia\Response;
  *
  * **Papperskorgen för raderade CONTAINERS är 62b.** Här finns ingen rad för en
  * mjukraderad container (den når aldrig fram: SoftDeletes' globala scope
- * löser inte upp `{container}`), ingen raderingsknapp och ingen tömning.
- * Gallringen är schemalagd och ska inte gå att framkalla ur en vy
- * ([[ADR-0008 Soft delete och papperskorg]] § Retentionstiden i MVP), så
- * det finns ingen "radera permanent" här heller.
+ * löser inte upp `{container}`). Containerns papperskorg har däremot en
+ * tömning: `destroy()` med App\Actions\Trash\EmptyTrash (issue 1058), och
+ * `/trash` tömmer allt användaren får tömma med
+ * App\Actions\Trash\EmptyAllTrash enligt [[ADR-0065 Den samlade
+ * papperskorgen]] § Tillägg 2026-12-18.
  *
  * **Grinden per rad upprepas från `Api\TrashController::authorizeRestore()`
  * med flit** (§ Beslut 3): `item` och bilagans item mot

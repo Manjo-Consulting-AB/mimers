@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Trash\EmptyAllTrash;
 use App\Actions\Trash\ListAllTrash;
 use App\Actions\Trash\RestoreContent;
 use App\Actions\Trash\RestoreTrashedContainer;
@@ -13,9 +14,11 @@ use App\Models\Item;
 use App\Models\ItemLink;
 use App\Models\User;
 use App\Support\Frontend\ApiErrorTranslator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,6 +65,14 @@ use Inertia\Response;
  * filtrerad lista inte tappar filtret. Flashkoden är den befintliga för
  * slaget — `trash-restored` för innehåll och `container-restored` för en
  * container — så `FlashMessage` formulerar samma mening som förut.
+ *
+ * **Tömningen av hela papperskorgen** (`destroy()`) ligger i
+ * App\Actions\Trash\EmptyAllTrash enligt [[ADR-0065 Den samlade
+ * papperskorgen]] § Tillägg 2026-12-18. Den tömmer varje levande container
+ * användaren får tömma, inboxen inräknad, och gallrar användarens
+ * mjukraderade containrar. `canEmpty` är sidans flagga för knappen — den
+ * prövas med EXISTS och ett fast antal frågor, oavsett hur många containrar
+ * eller rader som finns.
  *
  * Rutterna ligger bakom `auth` (routes/web.php) — en utloggad besökare
  * skickas till /login och når aldrig de här metoderna.
@@ -140,7 +151,38 @@ class TrashOverviewController extends Controller
             'nextCursor' => $list['next_cursor'],
             'filter' => ['q' => $q, 'type' => $type],
             'canRestore' => (object) $this->canRestore($request->user(), $list['subjects']),
+            'canEmpty' => $this->canEmpty($request->user()),
         ]);
+    }
+
+    /**
+     * DELETE /trash — tömmer hela papperskorgen och leder tillbaka till
+     * `/trash` med samma `q` och `type`.
+     *
+     * Actionen sköter urvalet och spärrarna per konto; `skipped` avgör om
+     * statusen blir `trash-emptied-partly`. Ett domänfel blir ett formulärfel
+     * på `trash`, samma ruta som redan ritas på sidan.
+     */
+    public function destroy(
+        Request $request,
+        EmptyAllTrash $emptyAllTrash,
+        ApiErrorTranslator $translator,
+    ): RedirectResponse {
+        $user = $request->user();
+
+        try {
+            $result = $emptyAllTrash->handle($user);
+        } catch (ApiException $e) {
+            throw ValidationException::withMessages(['trash' => $translator->message($e)]);
+        }
+
+        Log::info('trash.emptied_all', [
+            'user_ulid' => $user->ulid,
+            'result' => $result,
+        ]);
+
+        return $this->backToTrash($request)
+            ->with('status', $result['skipped'] ? 'trash-emptied-partly' : 'trash-emptied');
     }
 
     /**
@@ -340,5 +382,94 @@ class TrashOverviewController extends Controller
         }
 
         return $flags;
+    }
+
+    /**
+     * Sant när det finns något att tömma: en mjukraderad rad inom
+     * retentionen i en levande container användaren får tömma — item,
+     * bilaga, kategori, tagg, fält eller relation — eller en mjukraderad
+     * container inom retentionen i ett konto användaren är medlem i. Beror
+     * inte på `q` eller `type`.
+     *
+     * `EXISTS` i ett fast antal frågor gör att svaret inte beror på hur
+     * många containrar eller rader som finns. Retentionsgränsen är samma som
+     * ListTrash och ListTrashedContainers drar.
+     */
+    private function canEmpty(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        $cutoff = now()->subDays((int) config('files.trash_retention_days'));
+
+        $liveWithTrash = Container::query()
+            ->where(function (Builder $query) use ($user): void {
+                $query->where('inbox_user_id', $user->id)
+                    ->orWhere(function (Builder $query) use ($user): void {
+                        $query->whereNull('inbox_user_id')
+                            ->whereHas('account.users', fn (Builder $query) => $query->whereKey($user->id));
+                    });
+            })
+            ->where(function (Builder $query) use ($cutoff): void {
+                $query->whereExists(function ($query) use ($cutoff): void {
+                    $query->selectRaw('1')
+                        ->from('item')
+                        ->whereColumn('item.container_id', 'container.id')
+                        ->where('item.deleted_at', '>=', $cutoff);
+                })->orWhereExists(function ($query) use ($cutoff): void {
+                    $query->selectRaw('1')
+                        ->from('attachment')
+                        ->where('attachment.deleted_at', '>=', $cutoff)
+                        ->where(function ($query): void {
+                            $query->whereColumn('attachment.container_id', 'container.id')
+                                ->orWhereExists(function ($query): void {
+                                    $query->selectRaw('1')
+                                        ->from('item')
+                                        ->whereColumn('item.id', 'attachment.item_id')
+                                        ->whereColumn('item.container_id', 'container.id');
+                                });
+                        });
+                })->orWhereExists(function ($query) use ($cutoff): void {
+                    $query->selectRaw('1')
+                        ->from('category')
+                        ->whereColumn('category.container_id', 'container.id')
+                        ->where('category.deleted_at', '>=', $cutoff);
+                })->orWhereExists(function ($query) use ($cutoff): void {
+                    $query->selectRaw('1')
+                        ->from('tag')
+                        ->whereColumn('tag.container_id', 'container.id')
+                        ->where('tag.deleted_at', '>=', $cutoff);
+                })->orWhereExists(function ($query) use ($cutoff): void {
+                    $query->selectRaw('1')
+                        ->from('item_field')
+                        ->whereColumn('item_field.container_id', 'container.id')
+                        ->where('item_field.deleted_at', '>=', $cutoff);
+                })->orWhereExists(function ($query) use ($cutoff): void {
+                    $query->selectRaw('1')
+                        ->from('item_link')
+                        ->where('item_link.deleted_at', '>=', $cutoff)
+                        ->whereExists(function ($query): void {
+                            $query->selectRaw('1')
+                                ->from('item')
+                                ->whereColumn('item.id', 'item_link.from_item_id')
+                                ->whereColumn('item.container_id', 'container.id');
+                        });
+                });
+            });
+
+        if ($liveWithTrash->exists()) {
+            return true;
+        }
+
+        return Container::onlyTrashed()
+            ->where('container.deleted_at', '>=', $cutoff)
+            ->whereExists(function ($query) use ($user): void {
+                $query->selectRaw('1')
+                    ->from('account_user')
+                    ->whereColumn('account_user.account_id', 'container.account_id')
+                    ->where('account_user.user_id', $user->id);
+            })
+            ->exists();
     }
 }
