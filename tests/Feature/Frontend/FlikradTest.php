@@ -695,6 +695,37 @@ it('låter skärmläsaren höra det exakta talet när brickan visar 9+', functio
     );
 });
 
+/*
+ * Issue 786 · M174 · [[ADR-0068 Itemets sida och skapandet]] § Tillägg
+ * 2026-12-18 punkt 8: regeln är ett val hos anroparen. `preserveScroll` är av
+ * som förval, så containerns flikrad och övriga anropare behåller sitt
+ * beteende, och flikens länk får `preserve-scroll` bara när proppen är sann.
+ */
+it('behåller skrollen vid flikbyte bara när preserveScroll är satt', function () {
+    $kod = flikradKod();
+    $script = flikradScript($kod);
+    $mall = flikradMall($kod);
+
+    expect($script)->toMatch(
+        '/preserveScroll:\s*\{\s*type:\s*Boolean,\s*default:\s*false,?\s*\}/s',
+        'UiTabs saknar proppen preserveScroll med förval false',
+    );
+
+    $flikar = flikradTaggar($mall, 'Link');
+
+    expect($flikar)->toHaveCount(1, 'UiTabs ritar ingen <Link> — fliken är ingen flik');
+
+    expect($flikar[0])->toMatch(
+        '/:preserve-scroll="preserveScroll"/',
+        'fliken följer inte proppen preserveScroll',
+    );
+
+    expect($flikar[0])->not->toMatch(
+        '/\spreserve-scroll(?!=)/',
+        'fliken behåller skrollen utan att fråga proppen',
+    );
+});
+
 it('ritar flikarna som mappflikar utan att radens underkant ligger utanför raden', function () {
     $mall = flikradMall(flikradKod());
 

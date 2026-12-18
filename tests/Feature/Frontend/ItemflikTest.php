@@ -722,6 +722,232 @@ it('har ingen flik Information eller Tags och låter de gamla adresserna visa ö
 });
 
 /*
+ * Issue 786 · M174 · [[ADR-0068 Itemets sida och skapandet]] § Tillägg
+ * 2026-12-18.
+ *
+ * Flikraden fastnar överst när man scrollat förbi den, ett nollhögt ankare
+ * direkt före raden visar var raden hör hemma i sidan, och raden behåller
+ * skrollen vid ett flikbyte. Ankaret står före raden i källan — annars mäter
+ * `useTabAnchor` fel element.
+ */
+it('låter flikraden fastna överst med ett ankare direkt före', function () {
+    $vy = itemflikKod('pages/Containers/Items/Show.vue');
+
+    expect($vy)->toContain("import { useTabAnchor } from '../../../composables/useTabAnchor.js'")
+        ->toContain('const tabAnchor = ref(null);')
+        ->toContain('useTabAnchor(tabAnchor);');
+
+    preg_match('/<UiTabs\b(?:"[^"]*"|\'[^\']*\'|[^>"\'])*?>/s', $vy, $träff);
+    $rad = $träff[0] ?? '';
+
+    expect($rad)->not->toBe('', 'vyn ritar ingen <UiTabs>');
+
+    expect($rad)->toMatch('/\bsticky\b/', 'flikraden är inte sticky')
+        ->toMatch('/\btop-0\b/', 'flikraden fäster inte mot fönstrets överkant')
+        ->toMatch('/\bz-20\b/', 'flikraden ligger inte ovanför innehållet')
+        ->toMatch('/\bbg-surface\b/', 'innehållet syns genom den fastnade raden')
+        ->toMatch('/\bpreserve-scroll\b/', 'flikraden behåller inte skrollen vid flikbyte');
+
+    expect($rad)->not->toMatch('/\bmt-8\b/', 'marginalen står kvar på raden i stället för på ankaret');
+
+    // Ankaret är noll högt och står direkt före raden (kommentarer borta).
+    expect($vy)->toMatch(
+        '#<div\s+ref="tabAnchor"\s+aria-hidden="true"\s+class="mt-8"\s*/>\s*<UiTabs\b#s',
+        'ankaret saknas eller står inte direkt före flikraden',
+    );
+
+    // Översiktens två länkar till en annan flik följer samma regel.
+    preg_match_all('/<Link\b((?:"[^"]*"|\'[^\']*\'|[^>"\'])*?)>/s', $vy, $lankar);
+
+    $medSkroll = array_values(array_filter(
+        $lankar[0],
+        fn (string $lank): bool => preg_match('/\bpreserve-scroll\b/', $lank) === 1,
+    ));
+
+    expect($medSkroll)->toHaveCount(2, 'översiktens två fliklänkar ska bära preserve-scroll och inga andra länkar');
+
+    $medSkrollText = implode("\n", $medSkroll);
+
+    expect($medSkrollText)->toContain(":href=\"tabs.find((tab) => tab.key === 'loans').href\"")
+        ->toContain(':href="historyHref"');
+});
+
+/*
+ * Panelerna efter raden ligger i en yta som är minst en fönsterhöjd hög, så
+ * att raden kan nå toppen också när den nya fliken är kort (ADR-0068 § Tillägg
+ * 2026-12-18 punkt 4).
+ */
+it('lägger panelerna efter raden i en yta med min-h-dvh', function () {
+    $vy = itemflikKod('pages/Containers/Items/Show.vue');
+
+    $rad = (int) strpos($vy, '<UiTabs');
+    $yta = (int) strpos($vy, '<div class="min-h-dvh">');
+    $oversikt = (int) strpos($vy, "<section v-if=\"activeTab === 'overview'\"");
+
+    expect($yta)->toBeGreaterThan($rad, 'ytan med min-h-dvh börjar inte efter flikraden')
+        ->and($oversikt)->toBeGreaterThan($yta, 'översiktspanelen ligger inte i ytan med min-h-dvh');
+
+    foreach (['<ItemAttachmentSection', '<ScheduleListSection', '<ItemLoanSection', '<ItemCostSection', "<section v-if=\"activeTab === 'history'\""] as $panel) {
+        expect((int) strpos($vy, $panel))->toBeGreaterThan($yta, "{$panel} ligger inte i ytan med min-h-dvh");
+    }
+
+    // Ytan stängs efter historikpanelen och innan högerkolumnen.
+    expect($vy)->toMatch(
+        '#</section>\s*</div>\s*</div>\s*<div class="hidden min-w-0 lg:block">#s',
+        'ytan med min-h-dvh stängs inte vid mittenkolumnens slut',
+    );
+});
+
+/**
+ * Kör en snutt mot `useTabAnchor.js` i node med en stubbad webbläsare.
+ *
+ * Inertia-routern svarar på händelser på `document`, och fönstrets skroll och
+ * adress är det composablen läser. Stubbarna gör att hela flödet — `before`,
+ * `success`, `nextTick` och `window.scrollTo` — går att köra utan en riktig
+ * webbläsare.
+ */
+function itemflikTabAnchor(string $skript): string
+{
+    $kod = implode("\n", [
+        'globalThis.scrollCalls = [];',
+        "globalThis.window = { navigator: { userAgent: '' }, history: { scrollRestoration: 'auto' }, location: { href: 'http://localhost/containers/C/items/I?tab=attachments' }, scrollY: 120, scrollX: 0, scrollTo(options) { globalThis.scrollCalls.push(options); }, requestAnimationFrame() {}, getComputedStyle() { return {}; } };",
+        'const listeners = {};',
+        "globalThis.document = { createElement() { return { innerHTML: '', content: {}, style: {}, setAttribute() {}, addEventListener() {}, removeEventListener() {} }; }, addEventListener(type, fn) { (listeners[type] ||= []).push(fn); }, removeEventListener(type, fn) { listeners[type] = (listeners[type] || []).filter((f) => f !== fn); }, getElementById() { return null; }, documentElement: {} };",
+        'console.warn = () => {};',
+        'const { useTabAnchor } = await import('
+            .json_encode('file://'.resource_path('js/composables/useTabAnchor.js'), JSON_UNESCAPED_SLASHES).');',
+        $skript,
+    ]);
+
+    $rader = [];
+    $status = 0;
+
+    exec('node --input-type=module -e '.escapeshellarg($kod).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    return implode("\n", $rader);
+}
+
+/*
+ * Klart när: `useTabAnchor.js` scrollar bara när besöket är ett flikbyte på
+ * samma item och ankaret låg ovanför fönstret. Då hamnar raden överst. Står
+ * raden på sin plats rör sig sidan inte, en förhämtning räknas inte, och
+ * lyssnarna tas bort vid avmontering.
+ */
+it('scrollar bara vid ett flikbyte med raden fastnad', function () {
+    $resultat = json_decode(itemflikTabAnchor(<<<'JS'
+const anchor = { value: { getBoundingClientRect: () => ({ top: -50 }) } };
+
+useTabAnchor(anchor);
+
+const before = listeners['inertia:before'][0];
+const success = listeners['inertia:success'][0];
+const besok = (url, prefetch = false) => before({ detail: { visit: { prefetch, url: new URL(url) } } });
+const klar = () => success({ detail: {} });
+const nu = () => globalThis.scrollCalls.length;
+const results = {};
+
+// Fastnad rad: scrollY 120 + (-50) = 70.
+besok('http://localhost/containers/C/items/I?tab=costs');
+klar();
+await Promise.resolve();
+results.fastnad = globalThis.scrollCalls.pop() ?? null;
+
+// Står raden på sin plats rör sig sidan inte.
+anchor.value = { getBoundingClientRect: () => ({ top: 10 }) };
+besok('http://localhost/containers/C/items/I?tab=attachments');
+klar();
+await Promise.resolve();
+results.paPlats = nu();
+
+// En förhämtning är inget besök.
+anchor.value = { getBoundingClientRect: () => ({ top: -50 }) };
+besok('http://localhost/containers/C/items/I?tab=costs', true);
+klar();
+await Promise.resolve();
+results.forhamtning = nu();
+
+// Ett annat `?path=` är ett nytt besök, inte ett flikbyte.
+window.location.href = 'http://localhost/containers/C/items/I?path=A&tab=attachments';
+besok('http://localhost/containers/C/items/I?path=B&tab=costs');
+klar();
+await Promise.resolve();
+results.annanVag = nu();
+
+// En annan sökväg är ett annat item.
+window.location.href = 'http://localhost/containers/C/items/I?tab=attachments';
+besok('http://localhost/containers/C/items/J?tab=costs');
+klar();
+await Promise.resolve();
+results.annatItem = nu();
+
+// Samma flik är inget flikbyte.
+besok('http://localhost/containers/C/items/I?tab=attachments');
+klar();
+await Promise.resolve();
+results.sammaFlik = nu();
+
+// Översikten saknar `tab`, och saknad `tab` skiljer sig från en annan flik.
+window.location.href = 'http://localhost/containers/C/items/I';
+besok('http://localhost/containers/C/items/I?tab=history');
+klar();
+await Promise.resolve();
+results.franOversikt = globalThis.scrollCalls.pop() ?? null;
+
+// Värdet är förbrukat: nästa `success` utan besök scrollar inte.
+klar();
+await Promise.resolve();
+results.forbrukat = nu();
+
+process.stdout.write(JSON.stringify(results));
+JS), true);
+
+    expect($resultat)->toBe([
+        'fastnad' => ['top' => 70, 'behavior' => 'instant'],
+        'paPlats' => 0,
+        'forhamtning' => 0,
+        'annanVag' => 0,
+        'annatItem' => 0,
+        'sammaFlik' => 0,
+        'franOversikt' => ['top' => 70, 'behavior' => 'instant'],
+        'forbrukat' => 0,
+    ]);
+
+    // Och lyssnarna kopplas bort när sidan avmonteras, och valet av Inertias
+    // händelser står i docblocket med skälet.
+    $kod = File::get(resource_path('js/composables/useTabAnchor.js'));
+
+    expect($kod)->toContain("router.on('before'")
+        ->toContain("router.on('success'")
+        ->toContain('onBeforeUnmount')
+        ->toContain('removeBefore();')
+        ->toContain('removeSuccess();')
+        ->toContain('visit.prefetch')
+        ->toContain('getBoundingClientRect().top')
+        ->toContain('window.scrollTo({ top: window.scrollY + top, behavior: \'instant\' })');
+});
+
+/*
+ * Klart när: kommentarerna säger varför raden fastnar, varför ankaret finns
+ * och varför `preserveScroll` är av som förval, med hänvisning till ADR-0068
+ * § Tillägg 2026-12-18.
+ */
+it('förklarar flikradens fastnande och ankaret med hänvisning till ADR-0068', function () {
+    $vy = File::get(resource_path('js/pages/Containers/Items/Show.vue'));
+    $flikrad = File::get(resource_path('js/components/UiTabs.vue'));
+
+    expect($vy)->toContain('ADR-0068')
+        ->toContain('Tillägg 2026-12-18')
+        ->toContain('Raden fastnar överst')
+        ->toContain('Ankaret före raden');
+
+    expect($flikrad)->toContain('ADR-0068')
+        ->toContain('Tillägg 2026-12-18')
+        ->toContain('Förvalet är av');
+});
+
+/*
  * Klart när: en flik med noll rader ritar ingen räknare och en med rader ritar
  * talet (issue 332 · [[ADR-0068 Itemets sida och skapandet]] § 4).
  *

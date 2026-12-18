@@ -35,6 +35,7 @@ import { formatDateOnly } from '../../../components/itemPresentation.js';
 import { countItems } from '../../../support/structureTree.js';
 import { useCreationUpload } from '../../../composables/useCreationUpload.js';
 import { useFormat } from '../../../composables/useFormat.js';
+import { useTabAnchor } from '../../../composables/useTabAnchor.js';
 import { useTranslations } from '../../../composables/useTranslations.js';
 
 defineOptions({
@@ -503,6 +504,15 @@ onBeforeUnmount(() => {
 });
 
 const { formatLocale } = useFormat();
+
+/*
+ * Flikradens ankare ([[ADR-0068 Itemets sida och skapandet]] § Tillägg
+ * 2026-12-18): nollan-höga diven direkt före raden visar var raden står i
+ * sidan, och `useTabAnchor` scrollar till den när ett flikbyte sker medan
+ * raden är fastnad.
+ */
+const tabAnchor = ref(null);
+useTabAnchor(tabAnchor);
 
 /*
  * Itemets fältrader, filtrerade och formaterade i
@@ -1304,9 +1314,40 @@ function toggleFavorite() {
                 är itemets namn — samma namn rubriken ovanför bär, och det som
                 säger vilket item raden hör till (issue 100, samma val som
                 containerns layout gör).
-            -->
-            <UiTabs class="mt-8" :tabs="tabs" :label="item.name" />
 
+                **Raden fastnar överst** ([[ADR-0068 Itemets sida och
+                skapandet]] § Tillägg 2026-12-18): `sticky top-0` fäster den mot
+                fönstrets överkant när man scrollat förbi den, eftersom skalets
+                topprad är `relative` och ingen förälder har `overflow`.
+                `bg-surface` är sidans bakgrundsfärg, så innehållet bakom inte
+                syns genom raden — radens egen underkant är en gradient och
+                ligger som bakgrundsbild ovanpå.
+
+                **Ankaret före raden är noll högt** och rullar med sidan: en
+                sticky rads egen `getBoundingClientRect()` visar den fastnade
+                platsen, inte var raden hör hemma. `useTabAnchor` läser
+                ankarets topp vid ett flikbyte: står raden kvar på sin plats rör
+                sig sidan inte (`preserve-scroll`), och är ankaret ovanför
+                fönstret scrollas raden till toppen efter att den nya fliken
+                ritats.
+            -->
+            <div ref="tabAnchor" aria-hidden="true" class="mt-8" />
+
+            <UiTabs
+                class="sticky top-0 z-20 bg-surface"
+                :tabs="tabs"
+                :label="item.name"
+                preserve-scroll
+            />
+
+            <!--
+                Panelerna ligger i en yta som är minst en fönsterhöjd hög
+                ([[ADR-0068 Itemets sida och skapandet]] § Tillägg 2026-12-18):
+                en kort flik kan annars inte scrollas så långt att flikraden
+                når toppen, och då hade den fastnade raden hamnat mitt på
+                sidan. Panelerna själva är oförändrade.
+            -->
+            <div class="min-h-dvh">
             <!--
                 Översikten ([[ADR-0068 Itemets sida och skapandet]] § 5):
                 bilden och fältrutnätet, beskrivningen, snabbåtgärderna, den
@@ -1370,6 +1411,7 @@ function toggleFavorite() {
                 <Link
                     v-if="openLoan"
                     :href="tabs.find((tab) => tab.key === 'loans').href"
+                    preserve-scroll
                     class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 rounded border border-border bg-surface px-4 py-3 text-sm"
                 >
                     <span class="font-medium text-ink">{{ t('item.loan.borrowed_by', { name: openLoan.borrower_name }) }}</span>
@@ -1437,6 +1479,7 @@ function toggleFavorite() {
                 <Link
                     v-if="events !== null && historyHref !== null"
                     :href="historyHref"
+                    preserve-scroll
                     class="-mt-4 inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline"
                 >
                     {{ t('item.show.activity_all') }}
@@ -1589,6 +1632,7 @@ function toggleFavorite() {
                     <HistoryRow v-for="row in history" :key="row.ulid" :row="row" />
                 </ul>
             </section>
+            </div>
         </div>
 
         <!--
