@@ -137,6 +137,14 @@ function planvyGb(float $antal): int
 }
 
 /**
+ * Ett antal megabyte i byte — Free-planens gräns är 500 * 1024 * 1024.
+ */
+function planvyMb(float $antal): int
+{
+    return (int) round($antal * 1024 * 1024);
+}
+
+/**
  * En nyckel finns och är inte tom. Samma kontroll som
  * WebhookvyTest gör för händelsetyperna, och skälet är detsamma: en nyckel som
  * saknas i katalogen syns som en nyckel i vyn.
@@ -240,7 +248,7 @@ it('visar de fyra numeriska gränserna och de fem funktionerna', function () {
     $props = planvyProps($anvandare, $konto);
 
     expect($props['usage']['containers'])->toBe(['used' => 1, 'limit' => 1])
-        ->and($props['usage']['storage']['limitBytes'])->toBe(planvyGb(1))
+        ->and($props['usage']['storage']['limitBytes'])->toBe(planvyMb(500))
         ->and($props['usage']['maxFile']['limitBytes'])->toBe(10 * 1024 * 1024)
         ->and($props['usage']['sharedUsersPerContainer']['limit'])->toBe(1);
 
@@ -326,19 +334,19 @@ it('visar en obegränsad gräns som obegränsat och aldrig som en stapel', funct
  * Bytena formateras av servern med Number::fileSize() (Beslut 4) — samma
  * formatering som kvotfelmeningarna i 60a och som
  * resources/js/components/attachmentPresentation.js speglar. Ett halvt tak
- * ska bli 50 procent och "512 MB av 1 GB".
+ * ska bli 50 procent och "250 MB av 500 MB".
  */
 it('visar utrymmet i läsbara byten och som andel av taket', function () {
     withoutVite();
 
     [$konto, $anvandare] = planvyKonto();
-    planvyRaknare($konto, planvyGb(0.5));
+    planvyRaknare($konto, planvyMb(250));
 
     $props = planvyProps($anvandare, $konto);
 
-    expect($props['usage']['storage']['usedBytes'])->toBe(planvyGb(0.5))
-        ->and($props['usage']['storage']['usedLabel'])->toBe('512 MB')
-        ->and($props['usage']['storage']['limitLabel'])->toBe('1 GB')
+    expect($props['usage']['storage']['usedBytes'])->toBe(planvyMb(250))
+        ->and($props['usage']['storage']['usedLabel'])->toBe('250 MB')
+        ->and($props['usage']['storage']['limitLabel'])->toBe('500 MB')
         ->and($props['usage']['storage']['percent'])->toBe(50)
         ->and($props['usage']['maxFile']['limitLabel'])->toBe('10 MB');
 });
@@ -507,7 +515,7 @@ it('kraschar inte för ett konto utan prenumeration', function () {
         ->and($props['status']['reason'])->toBe('payment_failed')
         ->and($props['status']['graceDaysLeft'])->toBeNull()
         ->and($props['usage']['containers']['limit'])->toBe(1)
-        ->and($props['usage']['storage']['limitBytes'])->toBe(planvyGb(1));
+        ->and($props['usage']['storage']['limitBytes'])->toBe(planvyMb(500));
 });
 
 /*
@@ -599,11 +607,12 @@ it('förklarar nedgraderingen med lead först och titel och brödtext per steg',
  * Klart när: ett konto över gratisgränsen får en konkret förhandsvisning — hur
  * mycket över, och hur många bilagor som skulle gå nyast först (Beslut 7).
  *
- * Kontot ligger på Pro med 3 GB i räknaren, alltså 2 GB över gratisplanens 1
- * GB. Bilagorna är 0,5 + 0,5 + 1 + 1 GB, äldst först — nyast först behövs tre
- * av dem för att komma under: 0,5 + 0,5 + 1 = 2 GB, och den äldsta gigabyten
- * står kvar. Sorterade på storlek fallande hade svaret blivit två, så talet
- * bevisar både ordningen och att räkningen stannar när kontot ryms.
+ * Kontot ligger på Pro med 900 MB i räknaren, alltså 400 MB över gratisplanens
+ * 500 MB. Bilagorna är 200 + 200 + 100 + 100 MB, äldst först — nyast först
+ * behövs tre av dem för att komma under: 100 + 100 + 200 = 400 MB, och den
+ * äldsta 200 MB-bilagan står kvar. Sorterade på storlek fallande hade svaret
+ * blivit två, så talet bevisar både ordningen och att räkningen stannar när
+ * kontot ryms.
  */
 it('förhandsvisar vad en nedgradering skulle kosta, nyast först', function () {
     withoutVite();
@@ -612,19 +621,19 @@ it('förhandsvisar vad en nedgradering skulle kosta, nyast först', function () 
 
     [$konto, $anvandare] = planvyKonto();
     planvyPro($konto);
-    planvyRaknare($konto, planvyGb(3));
+    planvyRaknare($konto, planvyMb(900));
 
-    planvyBilaga($konto, $anvandare, planvyGb(1), now()->subDays(4));
-    planvyBilaga($konto, $anvandare, planvyGb(1), now()->subDays(3));
-    planvyBilaga($konto, $anvandare, planvyGb(0.5), now()->subDays(2));
-    planvyBilaga($konto, $anvandare, planvyGb(0.5), now()->subDay());
+    planvyBilaga($konto, $anvandare, planvyMb(200), now()->subDays(4));
+    planvyBilaga($konto, $anvandare, planvyMb(200), now()->subDays(3));
+    planvyBilaga($konto, $anvandare, planvyMb(100), now()->subDays(2));
+    planvyBilaga($konto, $anvandare, planvyMb(100), now()->subDay());
 
     $props = planvyProps($anvandare, $konto);
 
     expect($props['downgrade'])->toBe([
-        'freeStorageLabel' => '1 GB',
-        'overBytes' => planvyGb(2),
-        'overLabel' => '2 GB',
+        'freeStorageLabel' => '500 MB',
+        'overBytes' => planvyMb(400),
+        'overLabel' => '400 MB',
         'attachmentsToRemove' => 3,
     ]);
 
@@ -643,11 +652,11 @@ it('säger att allt ryms när kontot ligger under gränsen', function () {
     withoutVite();
 
     [$konto, $anvandare] = planvyKonto();
-    planvyRaknare($konto, planvyGb(0.5));
+    planvyRaknare($konto, planvyMb(250));
 
     expect(planvyProps($anvandare, $konto)['downgrade'])->toBeNull();
 
-    UsageCounter::query()->where('account_id', $konto->id)->update(['storage_bytes' => planvyGb(1)]);
+    UsageCounter::query()->where('account_id', $konto->id)->update(['storage_bytes' => planvyMb(500)]);
 
     expect(planvyProps($anvandare, $konto)['downgrade'])->toBeNull();
 
@@ -727,15 +736,15 @@ it('förhandsvisar noll levande bilagor när det slängda räcker', function () 
 
     [$konto, $anvandare] = planvyKonto();
     planvyPro($konto);
-    planvyRaknare($konto, planvyGb(2));
+    planvyRaknare($konto, planvyMb(900));
 
-    planvyBilaga($konto, $anvandare, planvyGb(1), now()->subDays(4));
-    planvyBilaga($konto, $anvandare, planvyGb(1), now()->subDays(3))->delete();
+    planvyBilaga($konto, $anvandare, planvyMb(100), now()->subDays(4));
+    planvyBilaga($konto, $anvandare, planvyMb(400), now()->subDays(3))->delete();
 
     $props = planvyProps($anvandare, $konto);
 
-    // 2 GB mot 1 GB: 1 GB över, och 1 GB ligger i papperskorgen.
-    expect($props['downgrade']['overBytes'])->toBe(planvyGb(1));
+    // 900 MB mot 500 MB: 400 MB över, och 400 MB ligger i papperskorgen.
+    expect($props['downgrade']['overBytes'])->toBe(planvyMb(400));
     expect($props['downgrade']['attachmentsToRemove'])->toBe(0);
 });
 
@@ -746,17 +755,17 @@ it('förhandsvisar bara de levande bilagor som återstår efter det slängda', f
 
     [$konto, $anvandare] = planvyKonto();
     planvyPro($konto);
-    planvyRaknare($konto, planvyGb(3));
+    planvyRaknare($konto, planvyMb(1100));
 
-    planvyBilaga($konto, $anvandare, planvyGb(1), now()->subDays(4));
-    planvyBilaga($konto, $anvandare, planvyGb(1), now()->subDays(3));
-    planvyBilaga($konto, $anvandare, planvyGb(0.5), now()->subDays(2));
-    planvyBilaga($konto, $anvandare, planvyGb(0.5), now()->subDay())->delete();
+    planvyBilaga($konto, $anvandare, planvyMb(300), now()->subDays(4));
+    planvyBilaga($konto, $anvandare, planvyMb(300), now()->subDays(3));
+    planvyBilaga($konto, $anvandare, planvyMb(100), now()->subDays(2));
+    planvyBilaga($konto, $anvandare, planvyMb(200), now()->subDay())->delete();
 
     $props = planvyProps($anvandare, $konto);
 
-    // 2 GB över, 0,5 GB slängt: 1,5 GB ska slängas ur de levande, nyast
-    // först — 0,5 + 1 = 1,5 GB, alltså två bilagor.
-    expect($props['downgrade']['overBytes'])->toBe(planvyGb(2));
+    // 1100 MB mot 500 MB: 600 MB över, 200 MB slängt — 400 MB ska slängas ur
+    // de levande, nyast först: 100 + 300 = 400 MB, alltså två bilagor.
+    expect($props['downgrade']['overBytes'])->toBe(planvyMb(600));
     expect($props['downgrade']['attachmentsToRemove'])->toBe(2);
 });

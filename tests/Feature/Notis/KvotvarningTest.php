@@ -25,7 +25,7 @@ afterEach(function () {
 });
 
 /**
- * Ett konto på free-planen (1 GiB) med en medlem och en räknarrad på
+ * Ett konto på free-planen (500 MB) med en medlem och en räknarrad på
  * $användaBytes. Returnerar kontot, medlemmen och planens gräns.
  *
  * @return array{0: Account, 1: User, 2: int}
@@ -51,7 +51,7 @@ function kvotvarningKor(): void
 
 it('ett konto på 80 procent av lagringen varnas', function () {
     Carbon::setTestNow('2026-09-04 12:00:00');
-    $gräns = 1024 * 1024 * 1024;
+    $gräns = 500 * 1024 * 1024;
     $använt = (int) ($gräns * 0.85);
     [$account, $user, $kontotsGräns] = kvotvarningKontext($använt);
     expect($kontotsGräns)->toBe($gräns);
@@ -73,7 +73,7 @@ it('ett konto på 80 procent av lagringen varnas', function () {
 
 it('ett konto på över 100 procent varnas en gång, inte två', function () {
     Carbon::setTestNow('2026-09-04 12:00:00');
-    $gräns = 1024 * 1024 * 1024;
+    $gräns = 500 * 1024 * 1024;
     [$account] = kvotvarningKontext((int) ($gräns * 1.05));
 
     kvotvarningKor();
@@ -88,7 +88,7 @@ it('ett konto på över 100 procent varnas en gång, inte två', function () {
 });
 
 it('ett konto under 80 procent varnas inte', function () {
-    $gräns = 1024 * 1024 * 1024;
+    $gräns = 500 * 1024 * 1024;
     kvotvarningKontext((int) ($gräns * 0.5));
 
     kvotvarningKor();
@@ -125,7 +125,7 @@ it('bara owner och admin får kvotvarningen', function () {
     $account->users()->attach($admin, ['role' => 'admin']);
     $account->users()->attach($member, ['role' => 'member']);
 
-    $gräns = 1024 * 1024 * 1024;
+    $gräns = 500 * 1024 * 1024;
     UsageCounter::factory()->create([
         'account_id' => $account->id,
         'storage_bytes' => (int) ($gräns * 0.9),
@@ -140,7 +140,7 @@ it('bara owner och admin får kvotvarningen', function () {
 
 it('kvotvarningen upprepas nästa månad men inte nästa dag', function () {
     Carbon::setTestNow('2026-09-04 12:00:00');
-    $gräns = 1024 * 1024 * 1024;
+    $gräns = 500 * 1024 * 1024;
     kvotvarningKontext($gräns);
 
     kvotvarningKor();

@@ -38,6 +38,9 @@ class PlanFactory extends Factory
                 'ownership_transfer' => false,
                 'loan_reminders' => false,
                 'cost_reports' => false,
+                'versioning_max_versions' => 3,
+                'mcp_rate_factor' => 0,
+                'priority_support' => false,
             ],
             'is_public' => true,
         ];

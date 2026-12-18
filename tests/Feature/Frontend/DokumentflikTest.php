@@ -729,12 +729,12 @@ it('lagringsstapeln visar containerns konto för dess medlem', function () {
     expect($lagring['account']['ulid'])->toBe($konto->ulid)
         ->and($lagring['usedBytes'])->toBe(2 * 1024 * 1024 * 1024)
         ->and($lagring['limitBytes'])->toBe($konto->planLimit('storage_bytes'))
-        // 2 GB av free-planens 1 GB: kvoten är överskriden, och stapeln är
+        // 2 GB av free-planens 500 MB: kvoten är överskriden, och stapeln är
         // full och inte längre än rutan.
         ->and($lagring['percent'])->toBe(100);
 
-    // Och procenten är serverns tal, inte bara en klämning: 100 MB av 1 GB är
-    // 9 %, och vyn ritar bredden ur det. Räckvidden prövas för att en
+    // Och procenten är serverns tal, inte bara en klämning: 100 MB av 500 MB
+    // är 20 %, och vyn ritar bredden ur det. Räckvidden prövas för att en
     // `percent` som alltid var 0 eller 100 hade sett riktig ut ovan.
     UsageCounter::query()->where('account_id', $konto->id)->update([
         'storage_bytes' => 100 * 1024 * 1024,
@@ -742,7 +742,7 @@ it('lagringsstapeln visar containerns konto för dess medlem', function () {
 
     expect(dokumentflikProps(
         actingAs($ägare)->get(dokumentflikUrl($container))->assertOk(),
-    )['storage']['percent'])->toBe(9);
+    )['storage']['percent'])->toBe(20);
 });
 
 /*
