@@ -177,3 +177,20 @@ Den som skapar ett item och vet något om det fick spara först, landa på iteme
 6. **Servern ändras inte.** `StoreItemRequest` tar redan emot `notes`, och webbens `store` sparar det som en del av itemet.
 
 Rad: *Byggs som issue 686 (#2292) i [[M147 Anteckningen vid skapandet]].*
+
+## Tillägg 2026-12-18 — flikraden står kvar
+
+Tonys beslut 2026-12-18, [[M174 Flikraden på itemets sida]]. Gäller flikraden på itemets sida (issue 102). Ingenting annat i ADR:n ändras.
+
+**Kontext.** Varje flik är en egen adress, `?tab=…`, och ett flikbyte är ett nytt besök på sidan. Inertia scrollar då till toppen. Den som scrollat ner för att läsa en flik och väljer nästa kastas upp till hjälten och bilden och får scrolla ner igen, varje gång. Enbart `preserve-scroll` räcker inte: flikarna är olika långa, och den som byter från en lång flik till en kort hamnar vid sidans slut i stället för vid flikens början.
+
+1. **Flikraden fastnar överst (Tony 2026-12-18).** När man scrollat förbi raden står den kvar längst upp i fönstret, på alla bredder. Den har sidans bakgrund, så att innehållet inte syns genom den. Skalets topprad är inte sticky, så raden fastnar mot fönstrets överkant.
+2. **Ett flikbyte behåller platsen eller lägger raden överst (Tony 2026-12-18).** Står raden på sin plats i sidan, alltså inte fastnad, rör sig sidan inte, och hjälten och bilden syns kvar. Har raden fastnat landar man så att raden står överst och den nya flikens början syns direkt under den. Man ser alltid början av den flik man valt, och bilden syns bara när man själv scrollar upp till den.
+3. **Samma regel för länkar till en annan flik (utformat av Claude).** Länkar i översikten som leder till en annan flik på samma item, som raden för det pågående lånet och *All history*, följer regel 2. Länkar som byter item, `?path=` eller sida följer inte regeln.
+4. **Ytan under raden är minst en fönsterhöjd (utformat av Claude).** Annars kan raden inte nå toppen när den nya fliken är kort, och man hamnar mitt på sidan. Det blir tom yta under en kort flik, och det är priset för att raden alltid står på samma ställe.
+5. **Hoppet är omedelbart (utformat av Claude).** Ingen mjuk scrollning. Bytet ska kännas som att vyn byts, inte som att sidan åker.
+6. **En ny sidladdning, en delad länk med `?tab=` och bakåt och framåt i webbläsaren fungerar som förut (utformat av Claude).** En ny sidladdning börjar överst. Bakåt och framåt återställer platsen som Inertia gör i dag.
+7. **Flikarna hämtas fortfarande från servern (utformat av Claude).** `?tab=` står kvar som adress, och ingen flik ritas på klienten. Ändringen gäller bara var sidan står efter besöket.
+8. **Containerns flikrad ändras inte (utformat av Claude).** Containerns flikar leder till olika sidor med egen hjälte, och över `md:` står containerns meny i hjälten och inte i en flikrad ([[ADR-0050 Desktopdesignen]] § Uppföljning 2026-12-09). Regeln är ett val hos anroparen, och övriga flikrader som använder `UiTabs` behåller sitt beteende.
+
+Byggs som issue 786 i [[M174 Flikraden på itemets sida]].
