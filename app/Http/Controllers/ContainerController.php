@@ -36,6 +36,7 @@ use App\Support\Frontend\CreateTarget;
 use App\Support\Template\MimersTemplate;
 use App\Support\Template\MimersTemplates;
 use App\Support\Transaction\CostReport;
+use App\Support\Versioning\VersionLimit;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -678,12 +679,16 @@ class ContainerController extends Controller
             // Versionshistorikens tak (issue 411 · [[ADR-0088
             // Versionshistorik för items]] Riktning 1). `max` är containerns
             // EGET värde — `null` betyder *Follow account* — och
-            // `accountLimit` är kontots tak, som valen ritar sig ur. Inget
+            // `accountLimit` är det lägre av kontots sparade värde och
+            // planens tak, som valen ritar sig ur (Tillägg 2026-12-17). Inget
             // värde kopieras: frågan vad som gäller ställs av
             // App\Support\Versioning\VersionLimit::for().
             'versioning' => [
                 'max' => $container->versioning_max_versions,
-                'accountLimit' => (int) $container->account->versioning_max_versions,
+                'accountLimit' => min(
+                    (int) $container->account->versioning_max_versions,
+                    VersionLimit::planCeiling($container->account),
+                ),
             ],
             // Issue 422 · *Apply template*: mallarna på containerns konto, med
             // innehållet så vyn kan förhandsvisa vad som läggs till och vad

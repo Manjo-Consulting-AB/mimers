@@ -312,3 +312,25 @@ it('beskriver en version som itemet före ändringen', function () {
         ->toContain('use items_get for the current item')
         ->toContain('An empty value in a version means the field was empty before the change.');
 });
+
+it('listar högst planens tak när kontots sparade värde ligger över', function () {
+    [$agent, $token, , , $item] = versionMcpMiljo();
+    $agent->account->forceFill(['versioning_max_versions' => 20])->save();
+
+    $start = now();
+
+    for ($i = 0; $i < 12; $i++) {
+        ItemVersion::factory()->for($item, 'item')->create([
+            'billed_account_id' => $agent->account_id,
+            'name' => 'Version '.($i + 1),
+            'replaced_at' => $start->copy()->subMinutes(12 - $i),
+            'created_at' => $start->copy()->subMinutes(12 - $i),
+        ]);
+    }
+
+    $svar = mcpResultat(mcpVerktyg($token, 'items_versions_list', [
+        'item' => $item->ulid,
+    ]));
+
+    expect($svar['versions'])->toHaveCount(10);
+});

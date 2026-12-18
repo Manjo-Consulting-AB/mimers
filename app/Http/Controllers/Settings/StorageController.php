@@ -17,6 +17,7 @@ use App\Models\Attachment;
 use App\Models\LegalHold;
 use App\Models\SecurityLog;
 use App\Support\Frontend\ApiErrorTranslator;
+use App\Support\Versioning\VersionLimit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -166,13 +167,16 @@ class StorageController extends Controller
             // Uppdelningen ovanför fillistan (issue 459 · M79), med tio av varje.
             'breakdown' => $readStorageBreakdown->handle($account, 10),
 
-            // Kontots tak för versionshistoriken (issue 411 · [[ADR-0088
-            // Versionshistorik för items]] Riktning 1). `limit` är den övre
-            // gränsen ur config — samma tal som PATCH-rutten validerar mot,
-            // så vyn och servern inte kan säga olika saker.
+            // Kontots tak för versionshistoriken (issue 411 och 777 ·
+            // [[ADR-0088 Versionshistorik för items]] Riktning 1 och Tillägg
+            // 2026-12-17). `limit` är planens tak — samma tal som PATCH-rutten
+            // validerar mot — så vyn och servern inte kan säga olika saker.
+            // `max` är det lägre av kontots sparade värde och planens tak, så
+            // fältet visar det som gäller och inte ett värde som inte finns i
+            // listan.
             'versioning' => [
-                'max' => (int) $account->versioning_max_versions,
-                'limit' => (int) config('konton.versioning.max_versions_limit'),
+                'max' => min((int) $account->versioning_max_versions, VersionLimit::planCeiling($account)),
+                'limit' => VersionLimit::planCeiling($account),
             ],
 
             'removed' => $request->session()->get(self::REMOVED_SESSION_KEY),

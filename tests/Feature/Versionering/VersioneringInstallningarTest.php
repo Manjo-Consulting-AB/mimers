@@ -3,7 +3,10 @@
 use App\Models\Account;
 use App\Models\Container;
 use App\Models\ContainerAccess;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
+use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\withoutVite;
@@ -26,11 +29,18 @@ use function Pest\Laravel\withoutVite;
  *
  * @return array{0: Account, 1: User}
  */
-function versioneringMedlem(string $roll = 'owner', int $limit = 3): array
+function versioneringMedlem(string $roll = 'owner', int $limit = 3, string $plan = 'free'): array
 {
     $account = Account::factory()->create(['versioning_max_versions' => $limit]);
     $user = User::factory()->create();
     $account->users()->attach($user, ['role' => $roll]);
+
+    if ($plan !== 'free') {
+        Subscription::factory()
+            ->for($account, 'account')
+            ->for(Plan::query()->where('code', $plan)->firstOrFail(), 'plan')
+            ->create();
+    }
 
     return [$account, $user];
 }
@@ -66,13 +76,13 @@ it('visar kontots tak för versionshistoriken på lagringsytan', function () {
 
     $props = versioneringProps($user, "/settings/storage?account={$account->ulid}");
 
-    expect($props['versioning'])->toBe(['max' => 3, 'limit' => 20]);
+    expect($props['versioning'])->toBe(['max' => 3, 'limit' => 3]);
 });
 
 it('sparar kontots tak direkt', function () {
     withoutVite();
 
-    [$account, $user] = versioneringMedlem('member', 3);
+    [$account, $user] = versioneringMedlem('member', 3, 'pro');
 
     $svar = actingAs($user)->patch('/settings/storage/versioning', [
         'account' => $account->ulid,
@@ -87,7 +97,7 @@ it('sparar kontots tak direkt', function () {
 it('avvisar ett kontovärde över 20', function () {
     withoutVite();
 
-    [$account, $user] = versioneringMedlem();
+    [$account, $user] = versioneringMedlem('owner', 3, 'pro_plus');
 
     actingAs($user)->patch('/settings/storage/versioning', [
         'account' => $account->ulid,
@@ -95,6 +105,54 @@ it('avvisar ett kontovärde över 20', function () {
     ])->assertSessionHasErrors('versioning_max_versions');
 
     expect($account->fresh()->versioning_max_versions)->toBe(3);
+});
+
+it('avvisar ett kontovärde över planens tak med validation.max och taket i svaret', function () {
+    [$account, $user] = versioneringMedlem('owner', 3, 'free');
+
+    $svar = actingAs($user)->patchJson('/settings/storage/versioning', [
+        'account' => $account->ulid,
+        'versioning_max_versions' => 4,
+    ]);
+
+    $svar->assertStatus(422)->assertJsonValidationErrors('versioning_max_versions');
+
+    expect($svar->json('errors.versioning_max_versions.0'))->toContain('3')
+        ->and($account->fresh()->versioning_max_versions)->toBe(3);
+});
+
+it('sparar ett kontovärde på planens tak', function () {
+    withoutVite();
+
+    [$account, $user] = versioneringMedlem('owner', 3, 'pro');
+
+    actingAs($user)->patch('/settings/storage/versioning', [
+        'account' => $account->ulid,
+        'versioning_max_versions' => 10,
+    ])->assertSessionHasNoErrors();
+
+    expect($account->fresh()->versioning_max_versions)->toBe(10);
+});
+
+it('ger lagringsytan planens tak och visar det lägre värdet som gäller', function () {
+    withoutVite();
+
+    [$account, $user] = versioneringMedlem('owner', 20, 'pro');
+
+    $props = versioneringProps($user, "/settings/storage?account={$account->ulid}");
+
+    expect($props['versioning'])->toBe(['max' => 10, 'limit' => 10]);
+});
+
+it('ger containerns inställningssida det lägre av kontots värde och planens tak', function () {
+    withoutVite();
+
+    [$account, $user] = versioneringMedlem('owner', 20, 'pro');
+    $container = versioneringContainer($account);
+
+    $props = versioneringProps($user, "/containers/{$container->ulid}/edit");
+
+    expect($props['versioning'])->toBe(['max' => null, 'accountLimit' => 10]);
 });
 
 it('nekas ändra ett konto användaren inte är medlem i', function () {
@@ -290,4 +348,12 @@ it('tillåter containervärdet 0 som av', function () {
         ->assertSessionHasNoErrors();
 
     expect($container->fresh()->versioning_max_versions)->toBe(0);
+});
+
+it('säger i vyn vilket tak planen ger, utan en egen siffra', function () {
+    $vy = File::get(resource_path('js/pages/Settings/Storage.vue'));
+
+    expect($vy)->toContain("t('storage.versioning.plan_limit', { count: props.versioning.limit })")
+        ->and($vy)->toContain('v-for="value in props.versioning.limit + 1"')
+        ->and($vy)->toContain(':value="String(props.versioning.max)"');
 });

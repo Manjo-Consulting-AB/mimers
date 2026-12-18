@@ -11,6 +11,8 @@ use App\Models\Export;
 use App\Models\Item;
 use App\Models\ItemTransaction;
 use App\Models\ItemVersion;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
@@ -346,3 +348,22 @@ it('transaktionen bär tag_ulids som pekar på taggar i exportens tags, också f
         ->and(collect($payload['tags'])->pluck('ulid')->sort()->values()->all())->toBe($förväntade)
         ->and($payload['format_version'])->toBe(1);
 })->with([false, true]);
+
+it('exporten följer planens tak när kontots sparade värde ligger över', function () {
+    [$container, $account, $user] = exporthistKontext();
+    $account->forceFill(['versioning_max_versions' => 20])->save();
+    Subscription::factory()
+        ->for($account, 'account')
+        ->for(Plan::query()->where('code', 'pro')->firstOrFail(), 'plan')
+        ->create();
+
+    $item = exporthistItem($container, $account, $user);
+
+    for ($i = 0; $i < 12; $i++) {
+        exporthistVersion($item, 'Version '.($i + 1), 30 - $i);
+    }
+
+    [$payload] = exporthistKör($container->fresh(), $user);
+
+    expect($payload['items'][0]['versions'])->toHaveCount(10);
+});

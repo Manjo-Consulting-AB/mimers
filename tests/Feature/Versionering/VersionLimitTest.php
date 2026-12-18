@@ -2,6 +2,8 @@
 
 use App\Models\Account;
 use App\Models\Container;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Support\Versioning\VersionLimit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -17,13 +19,27 @@ use Illuminate\Support\Str;
  */
 
 /**
- * Ett konto med ett givet tak och en container i det.
+ * En aktiv prenumeration på en plan för kontot.
+ */
+function versioneringPlan(Account $account, string $kod = 'pro'): void
+{
+    Subscription::factory()
+        ->for($account, 'account')
+        ->for(Plan::query()->where('code', $kod)->firstOrFail(), 'plan')
+        ->create();
+}
+
+/**
+ * Ett konto med ett givet tak och en container i det. Kontot står på Pro som
+ * standard, så de äldre fallen med värden upp till 5 inte begränsas av
+ * Free-planens tak; planens tak prövas i egna fall.
  *
  * @return array{0: Account, 1: Container}
  */
-function versioneringKonto(int $accountLimit = 3, ?int $containerLimit = null): array
+function versioneringKonto(int $accountLimit = 3, ?int $containerLimit = null, string $plan = 'pro'): array
 {
     $account = Account::factory()->create(['versioning_max_versions' => $accountLimit]);
+    versioneringPlan($account, $plan);
 
     $container = Container::factory()
         ->for($account, 'account')
@@ -98,4 +114,22 @@ it('ger kontots värde när kontot sänks under containerns utan att röra raden
 
     expect(VersionLimit::for($container->fresh()))->toBe(2)
         ->and($container->versioning_max_versions)->toBe(3);
+});
+
+it('tar planens tak per plan', function (string $plan, int $sparat, int $förväntat) {
+    [, $container] = versioneringKonto($sparat, null, $plan);
+
+    expect(VersionLimit::for($container))->toBe($förväntat);
+})->with([
+    'Free med 3' => ['free', 3, 3],
+    'Free med 20' => ['free', 20, 3],
+    'Pro med 10' => ['pro', 10, 10],
+    'Pro med sparat 20' => ['pro', 20, 10],
+    'Pro+ med 20' => ['pro_plus', 20, 20],
+]);
+
+it('låter containerns lägre värde vinna även under planens tak', function () {
+    [, $container] = versioneringKonto(20, 5, 'pro');
+
+    expect(VersionLimit::for($container))->toBe(5);
 });

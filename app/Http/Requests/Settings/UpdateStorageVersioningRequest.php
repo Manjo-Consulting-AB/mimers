@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Models\Account;
+use App\Support\Versioning\VersionLimit;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -9,8 +11,9 @@ use Illuminate\Foundation\Http\FormRequest;
  * se [[ADR-0088 Versionshistorik för items]] Riktning 1 och issue 411.
  *
  * Kroppen bär `account` (konto-ULID, samma väljare som sidan använder) och
- * `versioning_max_versions`, ett heltal 0–`max_versions_limit`. 0 betyder av.
- * Gränsen läses ur config och skrivs inte som en literalsiffra här, så
+ * `versioning_max_versions`, ett heltal 0–planens tak (Tillägg 2026-12-17).
+ * 0 betyder av. Taket läses ur kontots plan genom VersionLimit::planCeiling()
+ * och begränsas av den tekniska gränsen i config; ingen literalsiffra här, så
  * valideringen och vyn inte kan glida isär.
  *
  * **Medlemskapet prövas FÖRE valideringen**, i authorize(). Kontot slås upp
@@ -40,13 +43,17 @@ class UpdateStorageVersioningRequest extends FormRequest
      */
     public function rules(): array
     {
+        $account = Account::query()
+            ->where('ulid', $this->input('account'))
+            ->firstOrFail();
+
         return [
             'account' => ['required', 'string'],
             'versioning_max_versions' => [
                 'required',
                 'integer',
                 'min:0',
-                'max:'.config('konton.versioning.max_versions_limit'),
+                'max:'.VersionLimit::planCeiling($account),
             ],
         ];
     }
