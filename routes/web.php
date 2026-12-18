@@ -389,6 +389,13 @@ Route::delete('/settings/overview-layout', [OverviewLayoutController::class, 'de
  * sig `/` som före M131. En gäst skickas med 302 till `/login` och en inloggad
  * till dashboarden. Kontrollen ligger i rutten och inte vid registreringen, så
  * att den följer konfigurationen även när rutterna är cachade.
+ *
+ * **Förslagen som har en film** (M172 · issue 782, [[ADR-0119 Startsidan och
+ * prissidan]] § Tillägg 2026-12-18 punkt 3): `ideaVideos` listar nycklarna
+ * vars tre filer — WebM, MP4 och stillbild — alla finns under
+ * `public/images/landing/`. Ett förslag räknas bara när alla tre finns, så att
+ * ett kort aldrig blir en knapp till en film som saknar en källa. Ordningen är
+ * kortens.
  */
 Route::get('/', function (PlanSummary $summary) {
     if (auth()->check()) {
@@ -401,6 +408,11 @@ Route::get('/', function (PlanSummary $summary) {
 
     return Inertia::render('Welcome', [
         'plans' => $summary->plans(),
+        'ideaVideos' => array_values(array_filter(
+            ['recipes', 'pets', 'network', 'finances', 'travel', 'studies'],
+            fn (string $idea) => collect(["idea-{$idea}.webm", "idea-{$idea}.mp4", "idea-{$idea}-poster.webp"])
+                ->every(fn (string $file) => is_file(public_path('images/landing/'.$file))),
+        )),
     ]);
 })->name('welcome');
 
@@ -424,12 +436,8 @@ Route::get('/', function (PlanSummary $summary) {
  * **Utanför `auth` och `guest`.** En informationssida ska nås av både en gäst
  * och en inloggad, och en plats i någon av grupperna hade skickat den ena
  * parten vidare. Samma form som `welcome` ovan.
- *
- * /use-cases (M152 · issue 704) är förslagen bakom fliken Something else på
- * startsidan, ADR-0119 § Tillägg 2026-12-11 (4). Den ligger här och inte bakom
- * pricing.landing_enabled, eftersom den är en informationssida som /about.
  */
-foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'use-cases'] as $infoPage) {
+foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy'] as $infoPage) {
     Route::get('/'.$infoPage, fn (InfoPage $pages) => Inertia::render('Info', [
         'page' => $infoPage,
         'body' => $pages->html($infoPage),

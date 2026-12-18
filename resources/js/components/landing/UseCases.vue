@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import UiIcon from '../UiIcon.vue';
+import IdeaVideo from './IdeaVideo.vue';
 import LandingImage from './LandingImage.vue';
 import BoatProof from './proofs/BoatProof.vue';
 import BusinessProof from './proofs/BusinessProof.vue';
@@ -48,8 +49,8 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * `invisible`: ytan blir den högsta panelens, och sidan nedanför hoppar inte
  * vid flikbyte. `invisible` tar dem ur tillgänglighetsträdet och fokusordningen
  * men lämnar målet för `aria-controls` kvar. *Something else* bär sex förslag
- * som länkar till sitt avsnitt på `/use-cases`
- * (ADR-0119 § Tillägg 2026-12-11 (4)).
+ * vars kort visar en film i bildrutan, och bilden kommer tillbaka när ett annat
+ * område väljs (ADR-0119 § Tillägg 2026-12-18).
  *
  * **Business ersätter Summer house** och står på samma plats, fjärde.
  * *Something else* har en egen bild sedan M152: en skål spaghetti med
@@ -59,6 +60,10 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * **Länken *Discover Mimers for your …* ritas inte.** Sidorna den pekar på
  * finns inte än (issuen § 2), och en länk till en 404 är sämre än ingen länk.
  */
+defineProps({
+    ideaVideos: { type: Array, default: () => [] },
+});
+
 const { t } = useTranslations();
 
 const USE_CASES = [
@@ -76,7 +81,6 @@ const PROOFS = {
     boat: BoatProof,
     business: BusinessProof,
     projects: ProjectsProof,
-    something_else: SomethingElseProof,
 };
 
 /* `?use=something-else` för nyckeln `something_else`. */
@@ -88,8 +92,13 @@ function initialUseCase() {
 }
 
 const open = ref(initialUseCase());
+const idea = ref(null);
 
 function select(key) {
+    if (key !== open.value) {
+        idea.value = null;
+    }
+
     open.value = key;
 }
 </script>
@@ -166,7 +175,9 @@ function select(key) {
                     låta `aspect-[3/2]` räkna bredden ur höjden.
                 -->
                 <div class="aspect-[3/2] md:col-span-7 md:aspect-auto md:min-h-96">
+                    <IdeaVideo v-if="useCase.key === 'something_else' && idea" :key="idea" :idea="idea" />
                     <LandingImage
+                        v-else
                         :name="useCase.image"
                         :alt="t(`landing.images.${useCase.alt ?? useCase.image}`)"
                         extension="webp"
@@ -182,7 +193,14 @@ function select(key) {
                     </p>
                     <h3 class="mt-2 font-serif text-2xl text-ink">{{ t(`landing.use_cases.items.${useCase.key}.heading`) }}</h3>
                     <p class="mt-3 text-ink-muted">{{ t(`landing.use_cases.items.${useCase.key}.hook`) }}</p>
-                    <component :is="PROOFS[useCase.key]" v-if="PROOFS[useCase.key]" class="mt-6" />
+                    <SomethingElseProof
+                        v-if="useCase.key === 'something_else'"
+                        :videos="ideaVideos"
+                        :selected="idea"
+                        class="mt-6"
+                        @select="idea = $event"
+                    />
+                    <component :is="PROOFS[useCase.key]" v-else-if="PROOFS[useCase.key]" class="mt-6" />
                 </div>
             </div>
         </div>

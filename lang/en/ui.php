@@ -3244,6 +3244,15 @@ return [
                             'line' => 'Notes and sources, subject by subject.',
                         ],
                     ],
+
+                    // Filmen i panelen ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-18 punkt 8). :title är förslagets titel.
+                    'video' => [
+                        'description' => 'A short video of :title in Mimers.',
+                        'enlarge' => 'Show the :title video larger',
+                        'play' => 'Play the video',
+                        'pause' => 'Pause the video',
+                        'close' => 'Close',
+                    ],
                 ],
             ],
         ],
@@ -7752,10 +7761,6 @@ return [
         'refund-policy' => [
             'title' => 'Refund policy',
             'description' => 'How to get your money back for Mimers Pro and Pro+.',
-        ],
-        'use-cases' => [
-            'title' => 'Use cases',
-            'description' => 'Recipes, pets, networks and more: ideas for what you can keep track of in Mimers.',
         ],
         'help' => [
             'title' => 'Help',

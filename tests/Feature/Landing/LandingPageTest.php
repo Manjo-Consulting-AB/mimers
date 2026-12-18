@@ -796,7 +796,8 @@ it('väljer Home om adressen inte väljer ett annat område', function () {
         ->toContain('ref(initialUseCase())')
         ->toContain('@click="select(useCase.key)"');
 
-    expect($kod)->not->toContain('ref(null)');
+    // Området är aldrig tomt; `idea` (filmen, M172) får vara `null`, så bara `open` prövas.
+    expect($kod)->not->toContain('const open = ref(null)');
     expect($kod)->not->toContain('function toggle(');
     expect($kod)->not->toContain('? null :');
     expect($kod)->not->toContain('scrollIntoView');
@@ -1036,33 +1037,64 @@ it('ritar Projects bevis som fyra kostnadsposter med summa', function () {
 });
 
 /*
- * Klart när: `Panelen för Something else visar sex kort som länkar till
- * /use-cases#<nyckel>`; `Varje kort är en länk … och har en synlig fokusring`;
- * `komponenten bär ingen aria-hidden`; `Sex nya ikonroller i ikonlistan` och
- * `Ingen text står i komponenten` (M152 · issue #2340 ·
- * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (4)). Korten är
- * riktiga länkar, till skillnad från bevisen i Tillägg (3), och ritas utan
- * knappar, fält eller handskriven <svg>; texten hämtas ur `lang/en/ui.php`.
+ * Klart när: `Ett kort med film är en <button> med aria-pressed`; `Inget kort
+ * länkar till /use-cases`; filmen i panelen och texterna under `video` (M172 ·
+ * issue 782 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-18).
+ * Korten ritas utan fält och handskriven SVG; texten hämtas ur
+ * `lang/en/ui.php`.
  */
-it('ritar Something else som sex förslag med länkar till /use-cases', function () {
+it('ritar Something else som sex förslag som visar en film i panelen', function () {
     $sokvag = resource_path('js/components/landing/proofs/SomethingElseProof.vue');
 
     expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/SomethingElseProof.vue saknas');
 
     $kod = landningsKod('components/landing/proofs/SomethingElseProof.vue');
 
-    expect($kod)->toContain('/use-cases#')
+    expect($kod)->toContain('<button')
+        ->toContain('type="button"')
+        ->toContain('aria-pressed')
+        ->toContain('videos.includes(')
+        ->toContain("emit('select'")
         ->toContain('focus-visible:ring-2')
-        ->toContain('min-h-11')
-        ->toMatch('/<a\b/');
+        ->toContain('min-h-11');
 
-    expect($kod)->not->toContain('aria-hidden');
-    expect($kod)->not->toContain('<button');
-    expect($kod)->not->toContain('<input');
-    expect($kod)->not->toContain('<svg');
+    foreach (['/use-cases', 'href', '<a ', 'aria-hidden', '<svg', '<input'] as $forbjuden) {
+        expect($kod)->not->toContain($forbjuden);
+    }
 
-    expect(landningsKod('components/landing/UseCases.vue'))
-        ->toContain('something_else: SomethingElseProof');
+    $panel = landningsKod('components/landing/UseCases.vue');
+
+    expect($panel)->toContain('<IdeaVideo')
+        ->toContain('<SomethingElseProof')
+        ->toContain(':videos="ideaVideos"')
+        ->toContain('idea.value = null');
+    expect($panel)->not->toContain('something_else: SomethingElseProof');
+
+    $film = landningsKod('components/landing/IdeaVideo.vue');
+
+    foreach ([
+        '/images/landing/idea-', '.webm', 'type="video/webm"', '.mp4', 'type="video/mp4"', '-poster.webp',
+        'muted', 'loop', 'playsinline', 'object-cover', 'prefers-reduced-motion', 'scrollIntoView',
+        "block: 'nearest'", 'aria-haspopup="dialog"', '<dialog', 'closedby="any"', 'showModal()', '@close=',
+        'controls', 'currentTime', '?.focus()', '85dvh', 'media-play', 'media-pause',
+    ] as $krav) {
+        expect($film)->toContain($krav);
+    }
+
+    foreach (['autoplay', 'IntersectionObserver', 'setTimeout', 'setInterval'] as $forbjuden) {
+        expect($film)->not->toContain($forbjuden);
+    }
+
+    foreach (['description', 'enlarge', 'play', 'pause', 'close'] as $nyckel) {
+        $text = trans("ui.landing.use_cases.items.something_else.video.{$nyckel}", [], 'en');
+
+        expect($text)->not->toBe("ui.landing.use_cases.items.something_else.video.{$nyckel}")
+            ->and($text)->not->toBe('');
+
+        if (in_array($nyckel, ['description', 'enlarge'], true)) {
+            expect($text)->toContain(':title');
+        }
+    }
 
     $nycklar = ['recipes', 'pets', 'network', 'finances', 'travel', 'studies'];
 
@@ -1080,6 +1112,28 @@ it('ritar Something else som sex förslag med länkar till /use-cases', function
 
     foreach (['landing-recipes', 'landing-pets', 'landing-network', 'landing-finances', 'landing-travel', 'landing-studies'] as $roll) {
         expect($ikoner)->toContain("'{$roll}':");
+    }
+});
+
+it('skickar bara förslag med alla tre filmfilerna till startsidan', function () {
+    config(['pricing.landing_enabled' => true]);
+    withoutVite();
+
+    $mapp = public_path('images/landing/');
+    $filer = ['idea-pets.webm', 'idea-pets.mp4', 'idea-pets-poster.webp', 'idea-travel.webm'];
+
+    try {
+        get('/')->assertInertia(fn (AssertableInertia $page) => $page->where('ideaVideos', []));
+
+        foreach ($filer as $fil) {
+            File::put($mapp.$fil, '');
+        }
+
+        get('/')->assertInertia(fn (AssertableInertia $page) => $page->where('ideaVideos', ['pets']));
+    } finally {
+        foreach ($filer as $fil) {
+            File::delete($mapp.$fil);
+        }
     }
 });
 
