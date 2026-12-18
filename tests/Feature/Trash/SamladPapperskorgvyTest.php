@@ -1,11 +1,16 @@
 <?php
 
+use App\Actions\Access\ResolveItemScope;
 use App\Actions\Audit\RecordAuditEvent;
 use App\Models\Account;
 use App\Models\Attachment;
 use App\Models\AuditLog;
+use App\Models\Category;
 use App\Models\Container;
 use App\Models\Item;
+use App\Models\ItemField;
+use App\Models\ItemLink;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +70,7 @@ function samladVyKontext(): array
 /**
  * Mjukraderar en rad med kontrollerad tidpunkt.
  */
-function samladVyRaderad(Item|Attachment|Container $modell, Carbon $deletedAt): void
+function samladVyRaderad(Item|Attachment|Container|Category|Tag|ItemField|ItemLink $modell, Carbon $deletedAt): void
 {
     $modell->deleted_at = $deletedAt;
     $modell->save();
@@ -690,4 +695,192 @@ it('söker medan man skriver och lägger nästa sida under de befintliga raderna
     // Ikonerna: ItemIcon för item och container, bilagans typikon.
     expect($vy)->toContain(":fallback=\"entry.type === 'container' ? 'container' : 'item'\"")
         ->toContain("entry.kind === 'image' ? 'image' : 'document'");
+});
+
+/*
+ * Issue 2537 · `canEmpty` — knappen *Empty trash* på `/trash`. Se
+ * [[ADR-0065 Den samlade papperskorgen]] § Tillägg 2026-12-18.
+ */
+it('bär canEmpty falsk för en tom papperskorg och sann för trädar i egna containrar och inboxen', function () {
+    withoutVite();
+
+    [$konto, $ägare, $container] = samladVyKontext();
+
+    actingAs($ägare)
+        ->get('/trash')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', false));
+
+    $item = papperskorgsItem($container, $konto, $ägare, ['name' => 'Motorn']);
+    samladVyRaderad($item, now()->subHour());
+
+    actingAs($ägare)
+        ->get('/trash')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', true));
+
+    $inbox = Container::factory()->for($konto, 'account')->create(['inbox_user_id' => $ägare->id]);
+    $inboxItem = papperskorgsItem($inbox, $konto, $ägare, ['name' => 'Inboxen']);
+    samladVyRaderad($inboxItem, now()->subHour());
+
+    actingAs($ägare)
+        ->get('/trash')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', true));
+});
+
+it('bär canEmpty falsk för en delegerad användare med raderade rader', function () {
+    withoutVite();
+
+    [$konto, $ägare, $container] = samladVyKontext();
+    $item = papperskorgsItem($container, $konto, $ägare, ['name' => 'Motorn']);
+    samladVyRaderad($item, now()->subHour());
+
+    $gäst = User::factory()->create();
+    beviljaAccess($container, $gäst, 'delete', 'guest');
+
+    actingAs($gäst)
+        ->get('/trash')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', false));
+});
+
+it('bär canEmpty sann för en mjukraderad container men falsk för en utgången rad', function () {
+    withoutVite();
+
+    [$konto, $ägare] = samladVyKontext();
+
+    $raderad = Container::factory()->for($konto, 'account')->create(['name' => 'Havsörnen']);
+    samladVyRaderad($raderad, now()->subHour());
+
+    actingAs($ägare)
+        ->get('/trash')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', true));
+
+    // En utgången container finns inte — retentionen är samma som ListTrash.
+    $raderad->deleted_at = now()->subDays((int) config('files.trash_retention_days') + 1);
+    $raderad->save();
+
+    actingAs($ägare)
+        ->get('/trash')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', false));
+
+    $container = Container::factory()->for($konto, 'account')->create();
+    $item = papperskorgsItem($container, $konto, $ägare, ['name' => 'Motorn']);
+    samladVyRaderad($item, now()->subDays((int) config('files.trash_retention_days') + 1));
+
+    actingAs($ägare)
+        ->get('/trash')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', false));
+});
+
+it('bär canEmpty sann för varje slag av raderad rad', function () {
+    withoutVite();
+
+    $slag = [
+        'item' => function (Container $container, Account $konto, User $ägare): void {
+            $rad = papperskorgsItem($container, $konto, $ägare, ['name' => 'Motorn']);
+            samladVyRaderad($rad, now()->subHour());
+        },
+        'attachment' => function (Container $container, Account $konto, User $ägare): void {
+            $item = papperskorgsItem($container, $konto, $ägare, ['name' => 'Växellådan']);
+            $rad = papperskorgsBilaga($item, $konto, $ägare, ['filename' => 'faktura.pdf']);
+            samladVyRaderad($rad, now()->subHour());
+        },
+        'category' => function (Container $container): void {
+            $rad = Category::factory()->for($container, 'container')->create();
+            samladVyRaderad($rad, now()->subHour());
+        },
+        'tag' => function (Container $container): void {
+            $rad = Tag::factory()->for($container, 'container')->create();
+            samladVyRaderad($rad, now()->subHour());
+        },
+        'field' => function (Container $container, Account $konto): void {
+            $rad = ItemField::factory()->create([
+                'container_id' => $container->id,
+                'billed_account_id' => $konto->id,
+            ]);
+            samladVyRaderad($rad, now()->subHour());
+        },
+        'link' => function (Container $container, Account $konto, User $ägare): void {
+            $från = papperskorgsItem($container, $konto, $ägare);
+            $till = papperskorgsItem($container, $konto, $ägare);
+            $rad = ItemLink::factory()->create([
+                'from_item_id' => $från->id,
+                'to_item_id' => $till->id,
+                'relation' => 'parent',
+            ]);
+            samladVyRaderad($rad, now()->subHour());
+        },
+    ];
+
+    foreach ($slag as $namn => $bygg) {
+        [$konto, $ägare] = kontoMedMedlem();
+        $container = Container::factory()->for($konto, 'account')->create();
+
+        $bygg($container, $konto, $ägare);
+
+        actingAs($ägare)
+            ->get('/trash')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', true));
+    }
+});
+
+it('låter canEmpty gälla oavsett q och type', function () {
+    withoutVite();
+
+    [$konto, $ägare, $container] = samladVyKontext();
+    $item = papperskorgsItem($container, $konto, $ägare, ['name' => 'Motorn']);
+    samladVyRaderad($item, now()->subHour());
+
+    actingAs($ägare)
+        ->get('/trash?q=ingenting&type=container')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('filter', ['q' => 'ingenting', 'type' => 'container'])
+            ->where('entries', [])
+            ->where('canEmpty', true)
+        );
+});
+
+it('beräknar canEmpty med ett fast antal frågor', function () {
+    withoutVite();
+    Carbon::setTestNow('2026-10-18 12:00:00');
+
+    try {
+        [$konto, $ägare, $container] = samladVyKontext();
+        $item = papperskorgsItem($container, $konto, $ägare, ['name' => 'Motorn']);
+        samladVyRaderad($item, now()->subHour());
+
+        $ägare->load('accounts');
+        app(ResolveItemScope::class)->flush();
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        actingAs($ägare)->get('/trash')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', true));
+        $första = count(DB::getQueryLog());
+
+        foreach (range(1, 10) as $i) {
+            $annan = Container::factory()->for($konto, 'account')->create();
+            $rad = papperskorgsItem($annan, $konto, $ägare, ['name' => "Motor $i"]);
+            samladVyRaderad($rad, now()->subMinutes($i));
+        }
+
+        $ägare->load('accounts');
+        app(ResolveItemScope::class)->flush();
+        DB::flushQueryLog();
+        actingAs($ägare)->get('/trash')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('canEmpty', true));
+        $andra = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        expect($andra)->toBe($första);
+    } finally {
+        Carbon::setTestNow();
+    }
 });

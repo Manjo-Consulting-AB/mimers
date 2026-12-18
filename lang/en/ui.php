@@ -939,6 +939,7 @@ return [
         'field-point-deleted' => 'The value has been deleted.',
 
         'trash-emptied' => 'The trash has been emptied.',
+        'trash-emptied-partly' => 'Some things were kept because deletion is paused on the account.',
         'verification-link-sent' => 'A new verification email has been sent.',
         'registration-pending' => 'We have sent an email to the address you gave. You can log in once you have read it.',
         'magic-link-sent' => 'If the address exists with us, we have sent a link to it.',
@@ -7685,6 +7686,7 @@ return [
                 'link' => 'Relations',
             ],
             'empty_filtered' => 'Nothing in the trash matches your search.',
+            'empty_confirm_body' => 'Everything in the trash of your own containers and your inbox is removed for good, including deleted containers, categories and tags. Things deleted in containers others have shared with you stay. This cannot be undone.',
             'load_more' => 'Load more',
             'in_container' => 'In :container',
             'in_item' => 'On :item in :container',

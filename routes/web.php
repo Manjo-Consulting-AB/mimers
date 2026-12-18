@@ -2764,6 +2764,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/trash/restore', [TrashOverviewController::class, 'restore'])
         ->name('trash.restore');
 
+    Route::delete('/trash', [TrashOverviewController::class, 'destroy'])
+        ->name('trash.empty');
+
     /*
      * Issue 406 § 3 · Hela tillfället av agentraderingar i ett svep, se
      * App\Http\Controllers\TrashController::restoreBatch och [[ADR-0087
