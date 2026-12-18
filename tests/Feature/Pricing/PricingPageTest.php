@@ -93,6 +93,28 @@ it('hämtar gränserna ur plan och ser en ändrad rad', function () {
         );
 });
 
+it('skickar de tre nya gränserna för free, pro och pro_plus', function () {
+    withoutVite();
+
+    get('/pricing')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans.0.code', 'free')
+            ->where('plans.0.limits.storage_bytes', 500 * 1024 ** 2)
+            ->where('plans.0.limits.versioning_max_versions', 3)
+            ->where('plans.0.limits.mcp_rate_factor', 0)
+            ->where('plans.0.limits.priority_support', false)
+            ->where('plans.1.code', 'pro')
+            ->where('plans.1.limits.versioning_max_versions', 10)
+            ->where('plans.1.limits.mcp_rate_factor', 1)
+            ->where('plans.1.limits.priority_support', false)
+            ->where('plans.2.code', 'pro_plus')
+            ->where('plans.2.limits.versioning_max_versions', 20)
+            ->where('plans.2.limits.mcp_rate_factor', 2)
+            ->where('plans.2.limits.priority_support', true)
+        );
+});
+
 it('gör AI-assistenter sant bara för planerna i AgentLevels::PLAN_CODES', function () {
     withoutVite();
 

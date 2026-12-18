@@ -571,6 +571,64 @@ it('gör en sprängd totalkvot till ett fältfel med gräns, förbrukning och fi
     expect(bilagevyForbrukning($konto))->toBe(2000);
 });
 
+it('nekar en uppladdning som tar Free över 500 MB med quota.storage_exceeded', function () {
+    withoutVite();
+
+    $gräns = 500 * 1024 * 1024;
+    [$konto, $anvandare, $container, $item] = bilagevyKontext();
+    (new AdjustUsage)->handle($konto->id, bytesDelta: $gräns);
+
+    $svar = from(bilagevyUrl($container, $item))->actingAs($anvandare)->post(
+        bilagevyUrl($container, $item).'/attachments',
+        [
+            'file' => UploadedFile::fake()->createWithContent('liten.pdf', 'a'),
+            'account' => $konto->ulid,
+        ],
+    );
+
+    $svar->assertRedirect(bilagevyUrl($container, $item));
+    $svar->assertSessionHasErrors('file');
+
+    expect(session('errors')->get('file')[0])->toBe(Lang::get('ui.error.quota.storage_exceeded', [
+        'limit_bytes' => Number::fileSize($gräns),
+        'used_bytes' => Number::fileSize($gräns),
+        'file_bytes' => Number::fileSize(1),
+    ], 'en'));
+
+    expect(Attachment::query()->count())->toBe(0)
+        ->and(StoredFile::query()->count())->toBe(0)
+        ->and(bilagevyForbrukning($konto))->toBe($gräns);
+});
+
+it('behåller alla bilagor för ett Free-konto som redan ligger över 500 MB', function () {
+    withoutVite();
+
+    $gräns = 500 * 1024 * 1024;
+    [$konto, $anvandare, $container, $item] = bilagevyKontext();
+    $bilaga = bilagevyBilaga($item, $konto, $anvandare, 'gammal.pdf', $gräns + 1024, '2026-09-01 10:00:00');
+    (new AdjustUsage)->handle($konto->id, bytesDelta: $gräns + 1024);
+
+    $svar = from(bilagevyUrl($container, $item))->actingAs($anvandare)->post(
+        bilagevyUrl($container, $item).'/attachments',
+        [
+            'file' => UploadedFile::fake()->createWithContent('liten.pdf', 'a'),
+            'account' => $konto->ulid,
+        ],
+    );
+
+    $svar->assertSessionHasErrors('file');
+
+    expect(Attachment::withTrashed()->count())->toBe(1)
+        ->and($bilaga->fresh()->deleted_at)->toBeNull()
+        ->and(bilagevyForbrukning($konto))->toBe($gräns + 1024);
+
+    actingAs($anvandare)->get(bilagevyUrl($container, $item))->assertOk()->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->has('attachments', 1)
+            ->where('attachments.0.filename', 'gammal.pdf')
+    );
+});
+
 it('formaterar bytes i feldata och lämnar övriga nycklar orörda', function () {
     $translator = app(ApiErrorTranslator::class);
 

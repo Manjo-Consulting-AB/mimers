@@ -31,6 +31,11 @@ use RuntimeException;
  * **`fromRows()` är ren och publik** så att enhetsprovet kan bygga listan ur
  * råa rader utan databas. `plans()` är den väg applikationen går: den läser
  * raderna och skickar dem vidare.
+ *
+ * **De nya gränserna** ([[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg
+ * 2026-12-17): `versioning_max_versions` och `mcp_rate_factor` är heltal som
+ * aldrig är `null`, och `priority_support` är sant eller falskt. En saknad
+ * eller feltypad nyckel kastar, som de andra gränserna gör.
  */
 final class PlanSummary
 {
@@ -60,6 +65,17 @@ final class PlanSummary
     ];
 
     /**
+     * Heltalsgränserna i `limits` som aldrig är `null` — ett saknat eller
+     * `null`-värde kastar.
+     *
+     * @var list<string>
+     */
+    private const REQUIRED_INT_LIMITS = [
+        'versioning_max_versions',
+        'mcp_rate_factor',
+    ];
+
+    /**
      * Funktionsgränserna i `limits`, i jämförelsens ordning.
      *
      * @var list<string>
@@ -70,6 +86,7 @@ final class PlanSummary
         'ownership_transfer',
         'loan_reminders',
         'webhooks',
+        'priority_support',
     ];
 
     /**
@@ -163,6 +180,10 @@ final class PlanSummary
             $limits[$key] = $this->numericLimit($key, $raw, $row['code']);
         }
 
+        foreach (self::REQUIRED_INT_LIMITS as $key) {
+            $limits[$key] = $this->requiredIntLimit($key, $raw, $row['code']);
+        }
+
         // Påminnelser och ICS, export och registrering av kostnader är fria
         // på alla nivåer ([[Planer och kvoter]] § Gränserna i MVP), så de
         // finns inte i `limits` och skrivs aldrig ur en rad.
@@ -195,6 +216,27 @@ final class PlanSummary
         $value = $limits[$key];
 
         if ($value === null || is_int($value)) {
+            return $value;
+        }
+
+        throw new RuntimeException("Plangränsen [{$key}] på [{$code}] är inte ett tal.");
+    }
+
+    /**
+     * En heltalsgräns som aldrig får vara `null`. En saknad, `null` eller
+     * feltypade nyckel kastar — de nya gränserna har ingen obegränsad form.
+     *
+     * @param  array<string, mixed>  $limits
+     */
+    private function requiredIntLimit(string $key, array $limits, string $code): int
+    {
+        if (! array_key_exists($key, $limits)) {
+            throw new RuntimeException("Plangränsen [{$key}] saknas på [{$code}].");
+        }
+
+        $value = $limits[$key];
+
+        if (is_int($value)) {
             return $value;
         }
 

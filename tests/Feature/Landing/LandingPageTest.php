@@ -134,6 +134,28 @@ it('hämtar pris och utrymme ur tabellen plan', function () {
         );
 });
 
+it('hämtar de tre nya gränserna ur tabellen plan', function () {
+    withoutVite();
+
+    get('/')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans.0.code', 'free')
+            ->where('plans.0.limits.storage_bytes', 500 * 1024 ** 2)
+            ->where('plans.0.limits.versioning_max_versions', 3)
+            ->where('plans.0.limits.mcp_rate_factor', 0)
+            ->where('plans.0.limits.priority_support', false)
+            ->where('plans.1.code', 'pro')
+            ->where('plans.1.limits.versioning_max_versions', 10)
+            ->where('plans.1.limits.mcp_rate_factor', 1)
+            ->where('plans.1.limits.priority_support', false)
+            ->where('plans.2.code', 'pro_plus')
+            ->where('plans.2.limits.versioning_max_versions', 20)
+            ->where('plans.2.limits.mcp_rate_factor', 2)
+            ->where('plans.2.limits.priority_support', true)
+        );
+});
+
 /*
  * Klart när: `Grundarpriset följer config('pricing.show_founder_price')`
  * (§ 8). Förvalet visar det bredvid listpriset; `false` tar bort det helt.

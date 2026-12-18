@@ -47,7 +47,7 @@ function planSammanfattningGranser(string $code): array
         'storage_bytes' => match ($code) {
             'pro' => 5 * 1024 ** 3,
             'pro_plus' => 50 * 1024 ** 3,
-            default => 1024 ** 3,
+            default => 500 * 1024 ** 2,
         },
         'max_file_bytes' => $code === 'free' ? 10 * 1024 ** 2 : 64 * 1024 ** 2,
         'shared_users_per_container' => $code === 'free' ? 1 : null,
@@ -56,6 +56,17 @@ function planSammanfattningGranser(string $code): array
         'ownership_transfer' => $code !== 'free',
         'loan_reminders' => $code !== 'free',
         'cost_reports' => $code !== 'free',
+        'versioning_max_versions' => match ($code) {
+            'pro' => 10,
+            'pro_plus' => 20,
+            default => 3,
+        },
+        'mcp_rate_factor' => match ($code) {
+            'pro' => 1,
+            'pro_plus' => 2,
+            default => 0,
+        },
+        'priority_support' => $code === 'pro_plus',
     ];
 
     return $granser;
@@ -129,13 +140,29 @@ it('läser gränserna ur limits och låter null vara obegränsat', function () {
     $planer = (new PlanSummary)->fromRows(planSammanfattningRader(), true);
 
     expect($planer[0]['limits']['containers'])->toBe(1);
-    expect($planer[0]['limits']['storage_bytes'])->toBe(1024 ** 3);
+    expect($planer[0]['limits']['storage_bytes'])->toBe(500 * 1024 ** 2);
     expect($planer[0]['limits']['max_file_bytes'])->toBe(10 * 1024 ** 2);
     expect($planer[0]['limits']['shared_users_per_container'])->toBe(1);
 
     expect($planer[1]['limits']['containers'])->toBeNull();
     expect($planer[1]['limits']['storage_bytes'])->toBe(5 * 1024 ** 3);
     expect($planer[1]['limits']['shared_users_per_container'])->toBeNull();
+});
+
+it('bär de tre nya gränserna som heltal och boolesk för free, pro och pro_plus', function () {
+    $planer = (new PlanSummary)->fromRows(planSammanfattningRader(), true);
+
+    expect($planer[0]['limits']['versioning_max_versions'])->toBe(3)
+        ->and($planer[0]['limits']['mcp_rate_factor'])->toBe(0)
+        ->and($planer[0]['limits']['priority_support'])->toBeFalse();
+
+    expect($planer[1]['limits']['versioning_max_versions'])->toBe(10)
+        ->and($planer[1]['limits']['mcp_rate_factor'])->toBe(1)
+        ->and($planer[1]['limits']['priority_support'])->toBeFalse();
+
+    expect($planer[2]['limits']['versioning_max_versions'])->toBe(20)
+        ->and($planer[2]['limits']['mcp_rate_factor'])->toBe(2)
+        ->and($planer[2]['limits']['priority_support'])->toBeTrue();
 });
 
 it('gör påminnelser och ICS, export och kostnadsregistrering sanna på alla planer', function () {
@@ -169,6 +196,38 @@ it('kastar på en gräns som saknas eller har fel typ', function () {
 
     $rader = planSammanfattningRader();
     $rader['free']['limits']['webhooks'] = 1;
+
+    expect(fn () => (new PlanSummary)->fromRows($rader, true))
+        ->toThrow(RuntimeException::class);
+});
+
+it('kastar när versioning_max_versions eller mcp_rate_factor saknas eller inte är heltal', function () {
+    foreach (['versioning_max_versions', 'mcp_rate_factor'] as $nyckel) {
+        $rader = planSammanfattningRader();
+        unset($rader['free']['limits'][$nyckel]);
+
+        expect(fn () => (new PlanSummary)->fromRows($rader, true))
+            ->toThrow(RuntimeException::class);
+
+        foreach ([null, '3', 3.0, true] as $värde) {
+            $rader = planSammanfattningRader();
+            $rader['free']['limits'][$nyckel] = $värde;
+
+            expect(fn () => (new PlanSummary)->fromRows($rader, true))
+                ->toThrow(RuntimeException::class);
+        }
+    }
+});
+
+it('kastar när priority_support saknas eller inte är boolesk', function () {
+    $rader = planSammanfattningRader();
+    unset($rader['free']['limits']['priority_support']);
+
+    expect(fn () => (new PlanSummary)->fromRows($rader, true))
+        ->toThrow(RuntimeException::class);
+
+    $rader = planSammanfattningRader();
+    $rader['free']['limits']['priority_support'] = 1;
 
     expect(fn () => (new PlanSummary)->fromRows($rader, true))
         ->toThrow(RuntimeException::class);
