@@ -2930,6 +2930,11 @@ return [
             'storage_bytes' => 'Storage',
             'max_file_bytes' => 'Largest file size',
             'shared_users_per_container' => 'Shared users per container',
+            'versioning_max_versions' => 'Version history',
+            'mcp_rate_factor' => 'Agent request limits',
+            'per_item' => ':count per item',
+            'standard' => 'Standard',
+            'times_standard' => ':factor× standard',
         ],
 
         // `:used` and `:limit` are formatted by the server — the bytes with
@@ -2956,6 +2961,7 @@ return [
             'ownership_transfer' => 'Ownership transfer',
             'loan_reminders' => 'Loan reminders',
             'cost_reports' => 'Cost reports',
+            'priority_support' => 'Priority support',
         ],
         'included' => 'Included',
         'not_included' => 'Not included',
@@ -3487,6 +3493,9 @@ return [
         'unlimited' => 'Unlimited',
         'included' => 'Included',
         'not_included' => 'Not included',
+        'per_item' => ':count per item',
+        'standard' => 'Standard',
+        'times_standard' => ':factor× standard',
 
         'compare_heading' => 'Compare plans',
         'feature_column' => 'Feature',
@@ -3510,6 +3519,7 @@ return [
             'containers' => 'Containers',
             'storage_bytes' => 'Storage',
             'max_file_bytes' => 'Largest file',
+            'versioning_max_versions' => 'Version history',
             'shared_users_per_container' => 'Shared users per container',
             'reminders_ics' => 'Reminders and calendar (ICS)',
             'export' => 'Export',
@@ -3520,16 +3530,19 @@ return [
             'loan_reminders' => 'Loan reminders',
             'webhooks' => 'Webhooks',
             'ai_assistants' => 'AI assistants',
+            'mcp_rate_factor' => 'Agent request limits',
+            'priority_support' => 'Priority support',
         ],
 
         'faq' => [
             'heading' => 'Frequently asked questions',
 
-            // [[ADR-0086 Pro, Pro+ och grundarpris]] § 1: samma funktioner,
-            // bara utrymmet skiljer. Inga tal — utrymmet står i planraden.
+            // [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17:
+            // Pro+ skiljer sig i utrymme, versionstak, agentgränser och
+            // prioriterad support. Inga tal — gränserna står i planraderna.
             'switch' => [
                 'question' => 'Can I switch between Pro and Pro+?',
-                'answer' => 'Yes. They include the same features, and the only difference is the storage space.',
+                'answer' => 'Yes. Pro+ adds more storage, a longer version history, higher limits for AI assistants and priority support. Everything else is the same.',
             ],
 
             // Återbetalningspolicyn § 4: uppsägningen stoppar förnyelsen,
@@ -3553,6 +3566,13 @@ return [
             'refund' => [
                 'question' => 'Can I get my money back?',
                 'answer' => 'Yes. Every payment for Pro or Pro+ can be refunded in full within 30 days, no questions asked.',
+            ],
+
+            // [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17.
+            // Ingen svarstid lovas — bara att förfrågorna besvaras först.
+            'priority' => [
+                'question' => 'What does priority support mean?',
+                'answer' => 'Support requests from Pro+ accounts are answered first. We don\'t promise a specific response time.',
             ],
         ],
     ],

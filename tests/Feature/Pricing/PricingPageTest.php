@@ -215,6 +215,82 @@ it('har sidans ord i ui.php och inget belopp eller någon gräns', function () {
     expect($block)->not->toContain('69 €');
 });
 
+it('har de tre nya raderna i jämförelsens ordning', function () {
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    preg_match('/const COMPARISON_ROWS = \[(.*?)\];/s', $kod, $traff);
+
+    $rader = array_values(array_filter(array_map(
+        static fn (string $rad): string => trim($rad, " \t\n\r\0\x0B',"),
+        explode("\n", $traff[1] ?? ''),
+    )));
+
+    expect($rader)->toContain('versioning_max_versions', 'mcp_rate_factor', 'priority_support')
+        ->and(array_search('versioning_max_versions', $rader, true))
+        ->toBe(array_search('max_file_bytes', $rader, true) + 1)
+        ->and(array_search('mcp_rate_factor', $rader, true))
+        ->toBe(array_search('ai_assistants', $rader, true) + 1)
+        ->and(end($rader))->toBe('priority_support');
+});
+
+it('formaterar de tre nya cellerna ur plan.limits', function () {
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect($kod)->toContain("t('pricing.per_item', { count: value })")
+        ->and($kod)->toContain("t('pricing.standard')")
+        ->and($kod)->toContain("t('pricing.times_standard', { factor: value })");
+
+    expect(trans('ui.pricing.rows.versioning_max_versions', [], 'en'))->toBe('Version history')
+        ->and(trans('ui.pricing.rows.mcp_rate_factor', [], 'en'))->toBe('Agent request limits')
+        ->and(trans('ui.pricing.rows.priority_support', [], 'en'))->toBe('Priority support')
+        ->and(trans('ui.pricing.per_item', [], 'en'))->toBe(':count per item')
+        ->and(trans('ui.pricing.standard', [], 'en'))->toBe('Standard')
+        ->and(trans('ui.pricing.times_standard', [], 'en'))->toBe(':factor× standard');
+});
+
+it('svarar på skillnaden mellan Pro och Pro+ och vad prioriterad support innebär', function () {
+    expect(trans('ui.pricing.faq.switch.answer', [], 'en'))
+        ->toBe('Yes. Pro+ adds more storage, a longer version history, higher limits for AI assistants and priority support. Everything else is the same.')
+        ->and(trans('ui.pricing.faq.priority.question', [], 'en'))
+        ->toBe('What does priority support mean?')
+        ->and(trans('ui.pricing.faq.priority.answer', [], 'en'))
+        ->toBe('Support requests from Pro+ accounts are answered first. We don\'t promise a specific response time.');
+
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect($kod)->toContain("['switch', 'cancel', 'downgrade', 'refund', 'priority']");
+});
+
+it('hämtar de nya gränserna ur plan och ser en ändrad rad', function () {
+    withoutVite();
+
+    $pro = Plan::query()->where('code', 'pro')->firstOrFail();
+    $pro->update([
+        'limits' => [
+            ...$pro->limits,
+            'versioning_max_versions' => 5,
+            'mcp_rate_factor' => 3,
+            'priority_support' => true,
+        ],
+    ]);
+
+    get('/pricing')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans.1.code', 'pro')
+            ->where('plans.1.limits.versioning_max_versions', 5)
+            ->where('plans.1.limits.mcp_rate_factor', 3)
+            ->where('plans.1.limits.priority_support', true)
+        );
+});
+
+it('skriver inga gränser i Pricing.vue', function () {
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect($kod)->not->toContain('500 MB')
+        ->and($kod)->not->toContain('1024 * 1024');
+});
+
 it('ritar knapparna och de juridiska länkarna i Pricing.vue', function () {
     $kod = File::get(resource_path('js/pages/Pricing.vue'));
 

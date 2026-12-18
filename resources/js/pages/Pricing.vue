@@ -53,6 +53,7 @@ const COMPARISON_ROWS = [
     'containers',
     'storage_bytes',
     'max_file_bytes',
+    'versioning_max_versions',
     'shared_users_per_container',
     'reminders_ics',
     'export',
@@ -63,6 +64,8 @@ const COMPARISON_ROWS = [
     'loan_reminders',
     'webhooks',
     'ai_assistants',
+    'mcp_rate_factor',
+    'priority_support',
 ];
 
 /* Grundarpriset ritas bara när det finns något att visa. */
@@ -101,6 +104,18 @@ function cell(plan, row) {
 
     if (row === 'containers' || row === 'shared_users_per_container') {
         return value === null ? t('pricing.unlimited') : String(value);
+    }
+
+    if (row === 'versioning_max_versions') {
+        return t('pricing.per_item', { count: value });
+    }
+
+    if (row === 'mcp_rate_factor') {
+        if (value === 0) {
+            return t('pricing.not_included');
+        }
+
+        return value === 1 ? t('pricing.standard') : t('pricing.times_standard', { factor: value });
     }
 
     return value ? t('pricing.included') : t('pricing.not_included');
@@ -208,7 +223,7 @@ function cell(plan, row) {
             <h2 class="text-2xl font-semibold text-ink">{{ t('pricing.faq.heading') }}</h2>
 
             <dl class="mt-4 flex flex-col gap-4">
-                <div v-for="key in ['switch', 'cancel', 'downgrade', 'refund']" :key="key">
+                <div v-for="key in ['switch', 'cancel', 'downgrade', 'refund', 'priority']" :key="key">
                     <dt class="font-medium text-ink">{{ t(`pricing.faq.${key}.question`) }}</dt>
                     <dd class="mt-1 text-ink-muted">{{ t(`pricing.faq.${key}.answer`) }}</dd>
                 </div>

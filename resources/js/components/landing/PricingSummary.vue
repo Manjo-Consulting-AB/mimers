@@ -55,6 +55,10 @@ function storageLabel(plan) {
 function containersLabel(plan) {
     return limitLabel(plan.limits.containers);
 }
+
+function versioningLabel(plan) {
+    return t('pricing.per_item', { count: plan.limits.versioning_max_versions });
+}
 </script>
 
 <template>
@@ -99,6 +103,11 @@ function containersLabel(plan) {
                     <div class="flex justify-between gap-4">
                         <dt class="text-ink-muted">{{ t('pricing.rows.containers') }}</dt>
                         <dd class="text-ink">{{ containersLabel(plan) }}</dd>
+                    </div>
+
+                    <div class="flex justify-between gap-4">
+                        <dt class="text-ink-muted">{{ t('pricing.rows.versioning_max_versions') }}</dt>
+                        <dd class="text-ink">{{ versioningLabel(plan) }}</dd>
                     </div>
 
                     <div class="flex justify-between gap-4">

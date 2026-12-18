@@ -231,15 +231,17 @@ it('har ett namn i katalogen för varje betald plankod', function (string $kod, 
 ]);
 
 /*
- * Klart när: alla nio nycklar i `plan.limits` visas, fyra som förbrukning och
- * fem som ingår/ingår inte (Beslut 4).
+ * Klart när: alla numeriska gränser och alla sex funktioner visas, de
+ * numeriska som förbrukning eller gräns och funktionerna som ingår/ingår inte
+ * (Beslut 4, och M171 · issue #2520).
  *
- * Fyra numeriska nycklar läses ur planen, och de fem funktionerna frågas
- * genom `Entitlements::assertFeature()` — samma metod grinden nekar med. Varje
- * nyckel har en etikett, och en ny rad i planens JSON som
- * glöms i språkfilen faller här i stället för att synas som en nyckel.
+ * Fyra numeriska nycklar läses som förbrukning, versionstaket och
+ * agentgränserna som gränser, och de sex funktionerna frågas genom
+ * `Entitlements::assertFeature()` — samma metod grinden nekar med. Varje
+ * nyckel har en etikett, och en ny rad i planens JSON som glöms i språkfilen
+ * faller här i stället för att synas som en nyckel.
  */
-it('visar de fyra numeriska gränserna och de fem funktionerna', function () {
+it('visar de numeriska gränserna och de sex funktionerna', function () {
     withoutVite();
 
     [$konto, $anvandare] = planvyKonto();
@@ -250,37 +252,121 @@ it('visar de fyra numeriska gränserna och de fem funktionerna', function () {
     expect($props['usage']['containers'])->toBe(['used' => 1, 'limit' => 1])
         ->and($props['usage']['storage']['limitBytes'])->toBe(planvyMb(500))
         ->and($props['usage']['maxFile']['limitBytes'])->toBe(10 * 1024 * 1024)
-        ->and($props['usage']['sharedUsersPerContainer']['limit'])->toBe(1);
+        ->and($props['usage']['sharedUsersPerContainer']['limit'])->toBe(1)
+        ->and($props['usage']['versioningMaxVersions'])->toBe(['limit' => 3])
+        ->and($props['usage']['mcpRateFactor'])->toBe(['limit' => 0]);
 
     expect(array_column($props['features'], 'key'))->toBe(ReadPlanUsage::FEATURES);
-    expect(array_column($props['features'], 'included'))->toBe([false, false, false, false, false]);
+    expect(array_column($props['features'], 'included'))->toBe([false, false, false, false, false, false]);
 
     foreach (ReadPlanUsage::FEATURES as $funktion) {
         planvyNyckel("ui.plan.features.{$funktion}");
     }
 
-    foreach (['containers', 'storage_bytes', 'max_file_bytes', 'shared_users_per_container'] as $nyckel) {
+    foreach (['containers', 'storage_bytes', 'max_file_bytes', 'shared_users_per_container', 'versioning_max_versions', 'mcp_rate_factor'] as $nyckel) {
         planvyNyckel("ui.plan.limits.{$nyckel}");
     }
+
+    planvyNyckel('ui.plan.limits.per_item');
+    planvyNyckel('ui.plan.limits.standard');
+    planvyNyckel('ui.plan.limits.times_standard');
 
     // Och att sidan faktiskt LÄSER dem: en nyckel som finns men inte används är
     // en varning ingen ser.
     $vy = File::get(resource_path('js/pages/Settings/Plan.vue'));
 
-    foreach (['containers', 'storage_bytes', 'max_file_bytes', 'shared_users_per_container'] as $nyckel) {
+    foreach (['containers', 'storage_bytes', 'max_file_bytes', 'shared_users_per_container', 'versioning_max_versions', 'mcp_rate_factor'] as $nyckel) {
         expect($vy)->toContain("plan.limits.{$nyckel}");
     }
 
     expect($vy)->toContain('plan.features.');
 
-    // Pro: funktionerna på, och de obegränsade gränserna som `null`.
+    // Pro: funktionerna på utom prioriterad support, och de obegränsade
+    // gränserna som `null`.
     planvyPro($konto);
 
     $pro = planvyProps($anvandare, $konto);
 
-    expect(array_column($pro['features'], 'included'))->toBe([true, true, true, true, true])
+    expect(array_column($pro['features'], 'included'))->toBe([true, true, true, true, true, false])
         ->and($pro['usage']['containers']['limit'])->toBeNull()
-        ->and($pro['usage']['sharedUsersPerContainer']['limit'])->toBeNull();
+        ->and($pro['usage']['sharedUsersPerContainer']['limit'])->toBeNull()
+        ->and($pro['usage']['versioningMaxVersions'])->toBe(['limit' => 10])
+        ->and($pro['usage']['mcpRateFactor'])->toBe(['limit' => 1]);
+});
+
+/*
+ * Klart när: planvyn visar versionstaket, agentgränserna och supporten för
+ * kontots plan — Free, Pro och Pro+ (M171 · issue #2520, [[ADR-0119 Startsidan
+ * och prissidan]] § Tillägg 2026-12-17 (3)).
+ */
+it('visar versionstaket, agentgränserna och supporten för Free, Pro och Pro+', function () {
+    withoutVite();
+
+    [$freeKonto, $freeAnvandare] = planvyKonto();
+    $free = planvyProps($freeAnvandare, $freeKonto);
+
+    expect($free['usage']['versioningMaxVersions']['limit'])->toBe(3)
+        ->and($free['usage']['mcpRateFactor']['limit'])->toBe(0)
+        ->and(array_column($free['features'], 'included', 'key')['priority_support'])->toBeFalse();
+
+    [$proKonto, $proAnvandare] = planvyKonto();
+    planvyPro($proKonto);
+    $pro = planvyProps($proAnvandare, $proKonto);
+
+    expect($pro['usage']['versioningMaxVersions']['limit'])->toBe(10)
+        ->and($pro['usage']['mcpRateFactor']['limit'])->toBe(1)
+        ->and(array_column($pro['features'], 'included', 'key')['priority_support'])->toBeFalse();
+
+    [$plusKonto, $plusAnvandare] = planvyKonto();
+    Subscription::factory()
+        ->for($plusKonto)
+        ->for(Plan::where('code', 'pro_plus')->firstOrFail())
+        ->create();
+    $plus = planvyProps($plusAnvandare, $plusKonto);
+
+    expect($plus['usage']['versioningMaxVersions']['limit'])->toBe(20)
+        ->and($plus['usage']['mcpRateFactor']['limit'])->toBe(2)
+        ->and(array_column($plus['features'], 'included', 'key')['priority_support'])->toBeTrue();
+
+    expect(trans('ui.plan.limits.versioning_max_versions', [], 'en'))->toBe('Version history')
+        ->and(trans('ui.plan.limits.mcp_rate_factor', [], 'en'))->toBe('Agent request limits')
+        ->and(trans('ui.plan.features.priority_support', [], 'en'))->toBe('Priority support')
+        ->and(trans('ui.plan.limits.per_item', [], 'en'))->toBe(':count per item')
+        ->and(trans('ui.plan.limits.standard', [], 'en'))->toBe('Standard')
+        ->and(trans('ui.plan.limits.times_standard', [], 'en'))->toBe(':factor× standard');
+});
+
+/*
+ * Klart när: ändras en planrads `limits` ändras planvyn utan ny kod (M171 ·
+ * issue #2520).
+ */
+it('följer en ändrad planrad utan ny kod', function () {
+    withoutVite();
+
+    [$konto, $anvandare] = planvyKonto();
+
+    $free = Plan::where('code', 'free')->firstOrFail();
+    $free->update([
+        'limits' => [
+            ...$free->limits,
+            'versioning_max_versions' => 7,
+            'mcp_rate_factor' => 3,
+            'priority_support' => true,
+        ],
+    ]);
+
+    $props = planvyProps($anvandare, $konto);
+
+    expect($props['usage']['versioningMaxVersions']['limit'])->toBe(7)
+        ->and($props['usage']['mcpRateFactor']['limit'])->toBe(3)
+        ->and(array_column($props['features'], 'included', 'key')['priority_support'])->toBeTrue();
+});
+
+it('skriver inga gränser i Plan.vue', function () {
+    $vy = File::get(resource_path('js/pages/Settings/Plan.vue'));
+
+    expect($vy)->not->toContain('500 MB')
+        ->and($vy)->not->toContain('1024 * 1024');
 });
 
 /*
@@ -412,7 +498,7 @@ it('byter konto och låter siffrorna följa med', function () {
             ->has('plan')
             ->has('status')
             ->has('usage')
-            ->has('features', 5)
+            ->has('features', 6)
     );
 });
 
