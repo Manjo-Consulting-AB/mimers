@@ -3680,6 +3680,7 @@ return [
         'versioning' => [
             'heading' => 'Version history',
             'description' => 'How many earlier versions of each item are kept. They are counted toward the account\'s storage.',
+            'plan_limit' => 'Your plan allows up to :count versions per item.',
             'label' => 'Versions per item',
             'saved' => 'The version limit has been saved.',
             'confirm_heading' => 'Lower the version limit?',

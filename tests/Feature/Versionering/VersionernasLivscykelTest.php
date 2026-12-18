@@ -3,6 +3,7 @@
 use App\Actions\Account\DeleteAccount;
 use App\Actions\Container\CreateContainer;
 use App\Actions\Item\CreateItem;
+use App\Actions\Item\UpdateItem;
 use App\Actions\Trash\PurgeContainer;
 use App\Actions\Trash\PurgeContent;
 use App\Console\ReconcilesUsageCounters;
@@ -12,6 +13,8 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\ItemVersion;
 use App\Models\LegalHold;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Usage\CountedRows;
 use App\Support\Usage\MetadataSize;
@@ -46,13 +49,49 @@ afterEach(function () {
  *
  * @return array{0: Account, 1: User}
  */
-function livsKonto(int $tak = 5): array
+function livsKonto(int $tak = 5, string $plan = 'pro'): array
 {
     $konto = Account::factory()->create(['versioning_max_versions' => $tak]);
     $användare = User::factory()->create();
     $konto->users()->attach($användare, ['role' => 'owner']);
 
+    if ($plan !== 'free') {
+        Subscription::factory()
+            ->for($konto, 'account')
+            ->for(Plan::query()->where('code', $plan)->firstOrFail(), 'plan')
+            ->create();
+    }
+
     return [$konto, $användare];
+}
+
+/**
+ * Byter kontots plan och glömmer den lästa prenumerationen, så nästa
+ * VersionLimit::for() läser den nya planen.
+ */
+function livsBytPlan(Account $konto, string $kod): void
+{
+    $plan = Plan::query()->where('code', $kod)->firstOrFail();
+
+    Subscription::query()
+        ->where('account_id', $konto->id)
+        ->update(['plan_id' => $plan->id]);
+
+    $konto->unsetRelation('subscription');
+}
+
+/**
+ * En skrivning på itemet som sparar en version.
+ */
+function livsSkriv(Item $item, User $användare, string $namn): void
+{
+    static $timmar = 1;
+
+    Carbon::setTestNow(now()->addHours(++$timmar));
+    $item->refresh();
+    $item->name = $namn;
+    app(UpdateItem::class)->handle($item, $användare, false, collect());
+    Carbon::setTestNow();
 }
 
 /**
@@ -417,4 +456,59 @@ it('pekar sidindelningen på listans egen sökväg och svarar sida 1 även för 
         ->assertJsonCount(3, 'data')
         ->assertJsonPath('meta.path', url($url))
         ->assertJsonPath('meta.current_page', 1);
+});
+
+it('behåller kontots värde efter ett planbyte och rensar överskottet först vid nästa skrivning', function () {
+    withoutVite();
+
+    [$konto, $användare] = livsKonto(20, 'pro_plus');
+    $container = livsContainer($konto, $användare);
+    $item = livsItem($container, $konto, $användare);
+
+    livsVersioner($item, 15);
+
+    // Pro+ → Pro: värdet 20 står kvar, listan visar planens tio, inget är
+    // raderat än.
+    livsBytPlan($konto, 'pro');
+    $container->setRelation('account', $konto->fresh());
+
+    expect($konto->fresh()->versioning_max_versions)->toBe(20)
+        ->and(ItemVersion::query()->where('item_id', $item->id)->count())->toBe(15);
+
+    actingAs($användare)
+        ->get("/containers/{$container->ulid}/items/{$item->ulid}?tab=history")
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Containers/Items/Show')
+            ->has('versions', 10));
+
+    // Nästa skrivning rensar överskottet till planens tio.
+    livsSkriv($item, $användare, 'Efter nedgraderingen');
+
+    expect(ItemVersion::query()->where('item_id', $item->id)->count())->toBe(10);
+
+    // Upp igen: 20 gäller igen för nya skrivningar, utan någon återställning.
+    livsBytPlan($konto, 'pro_plus');
+    $container->setRelation('account', $konto->fresh());
+
+    livsVersioner($item, 5);
+    livsSkriv($item, $användare, 'Efter uppgraderingen');
+
+    expect(ItemVersion::query()->where('item_id', $item->id)->count())->toBe(16);
+});
+
+it('rensar inte överskottet vid en skrivning under rättslig spärr efter ett planbyte', function () {
+    [$konto, $användare] = livsKonto(20, 'pro_plus');
+    $container = livsContainer($konto, $användare);
+    $item = livsItem($container, $konto, $användare);
+
+    livsVersioner($item, 15);
+    livsBytPlan($konto, 'pro');
+    $container->setRelation('account', $konto->fresh());
+
+    LegalHold::factory()->create(['account_id' => $konto->id, 'lifted_at' => null]);
+
+    livsSkriv($item, $användare, 'Under spärren');
+
+    expect(ItemVersion::query()->where('item_id', $item->id)->count())->toBe(16);
 });

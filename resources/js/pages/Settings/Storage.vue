@@ -63,10 +63,11 @@ const props = defineProps({
     usage: { type: Object, required: true },
 
     /*
-     * Kontots tak för versionshistoriken, `{max, limit}` (issue 411 ·
-     * [[ADR-0088 Versionshistorik för items]] Riktning 1). `max` är det
-     * sparade värdet och `limit` den övre gränsen ur serverns config — vyn
-     * ritar valen ur serverns tal, aldrig ur en egen kopia.
+     * Kontots tak för versionshistoriken, `{max, limit}` (issue 411 och 777 ·
+     * [[ADR-0088 Versionshistorik för items]] Riktning 1 och Tillägg
+     * 2026-12-17). `max` är det lägre av kontots sparade värde och planens
+     * tak — det som gäller — och `limit` är planens tak. Vyn ritar valen ur
+     * serverns tal, aldrig ur en egen kopia.
      */
     versioning: { type: Object, required: true },
 
@@ -271,6 +272,10 @@ function saveVersioning(value) {
                     {{ value - 1 }}
                 </option>
             </select>
+
+            <p class="text-sm text-slate-600">
+                {{ t('storage.versioning.plan_limit', { count: props.versioning.limit }) }}
+            </p>
         </div>
 
         <p v-if="versioningError" role="alert" class="mt-2 text-sm text-danger">{{ versioningError }}</p>
