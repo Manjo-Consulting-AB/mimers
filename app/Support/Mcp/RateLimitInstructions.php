@@ -2,11 +2,13 @@
 
 namespace App\Support\Mcp;
 
+use App\Models\Agent;
+
 /**
  * Gränsstycket i `instructions`, se [[ADR-0087 MCP-server för agenter]]
- * Tillägg 2026-12-01 och issue 578. Det byggs ur
- * `config('mcp.rate_limits')` vid varje anslutning, så att agenten ser
- * samma siffror som McpRateLimiter prövar — aldrig som fast text.
+ * Tillägg 2026-12-01 och issue 578. Det byggs ur `McpRateLimiter::limitsFor()`
+ * vid varje anslutning, så att agenten ser samma siffror som McpRateLimiter
+ * prövar — aldrig som fast text. Utan agent gäller Pros tal.
  *
  * **Felen ligger kvar.** Stycket säger hur agenten ska bete sig när den når
  * taket; det ersätter inte `agent.rate_limited` eller `agent.delete_limit`.
@@ -23,9 +25,9 @@ final class RateLimitInstructions
         'upload' => 'uploads',
     ];
 
-    public function text(): string
+    public function text(?Agent $agent = null): string
     {
-        $limits = (array) config('mcp.rate_limits', []);
+        $limits = McpRateLimiter::limitsFor($agent);
 
         $sentences = [];
 

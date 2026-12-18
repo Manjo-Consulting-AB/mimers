@@ -16,9 +16,70 @@ use Illuminate\Support\Facades\RateLimiter;
  * Uppladdning räknas också i den befintliga `uploads`-gränsen (60 per minut
  * och användare, config/files.php), med samma nyckel som
  * ThrottleRequests bygger för den.
+ *
+ * **Planens faktor** ([[ADR-0087 MCP-server för agenter]] Tillägg
+ * 2026-12-17 (2)): `limits.mcp_rate_factor` på agentens konto multiplicerar
+ * antalet i varje post för läsning, skapa och ändra samt uppladdning per
+ * agent, men aldrig sekunderna och aldrig raderingstaket. `config` bär Pro:s
+ * tal; `limitsFor()` är den enda platsen som räknar ut de skalade talen, och
+ * både `McpRateLimiter` och `RateLimitInstructions` läser den.
  */
 final class McpRateLimiter
 {
+    /**
+     * Slagen och omfången vars antal multipliceras av planens faktor.
+     * Radering saknas med flit: taket är en säkerhetsspärr och lika för alla.
+     */
+    private const SCALED_SCOPES = [
+        'read' => ['agent', 'account'],
+        'write' => ['agent', 'account'],
+        'upload' => ['agent'],
+    ];
+
+    /**
+     * Gränserna som gäller för agenten, med faktor påslagen. Utan agent
+     * (gränsstycket utan anropare) gäller Pros tal. Faktorn läses vid varje
+     * anrop, så ett planbyte gäller från nästa anrop; en faktor under 1
+     * behandlas som 1 så att ett tak aldrig blir 0.
+     *
+     * @return array<string, mixed>
+     */
+    public static function limitsFor(?Agent $agent): array
+    {
+        $limits = (array) config('mcp.rate_limits', []);
+
+        if ($agent === null) {
+            return $limits;
+        }
+
+        $factor = (int) $agent->account->planLimit('mcp_rate_factor');
+        $factor = max(1, $factor);
+
+        if ($factor === 1) {
+            return $limits;
+        }
+
+        foreach (self::SCALED_SCOPES as $kind => $scopes) {
+            foreach ($scopes as $scope) {
+                $entries = (array) ($limits[$kind][$scope] ?? []);
+
+                foreach ($entries as $index => $entry) {
+                    if (! is_array($entry) || count($entry) < 2) {
+                        continue;
+                    }
+
+                    [$max, $seconds] = array_values($entry);
+
+                    $entries[$index] = [(int) $max * $factor, (int) $seconds];
+                }
+
+                $limits[$kind][$scope] = $entries;
+            }
+        }
+
+        return $limits;
+    }
+
     /**
      * Räkna ett anrop. Returnerar sekunderna till nästa tillfälle om någon
      * gräns är nådd, annars `null` — och då är anropet räknat.
@@ -52,7 +113,7 @@ final class McpRateLimiter
     private function buckets(Agent $agent, ToolKind $kind): array
     {
         $buckets = [];
-        $limits = (array) config('mcp.rate_limits.'.$kind->value, []);
+        $limits = (array) (self::limitsFor($agent)[$kind->value] ?? []);
 
         // Raderingsgränsen per agent ägs av App\Support\Mcp\AgentDeletionLimit:
         // den räknar LYCKADE raderingar och släpps när användaren läst notisen

@@ -161,17 +161,19 @@ class MimersServer extends Server
 
     /**
      * Instruktionerna byggs per anrop: den fasta texten, sedan gränsstycket
-     * ur `config('mcp.rate_limits')` och sist den autentiserade agentens
-     * användares regler. Utan agent (eller utan regler) gäller den fasta
-     * texten och gränsstycket.
+     * för agentens konto och sist den autentiserade agentens användares
+     * regler. Utan agent (eller utan regler) gäller den fasta texten och
+     * Pros gränsstycke.
      */
     public function createContext(): ServerContext
     {
-        $this->instructions = self::BASE_INSTRUCTIONS
-            ."\n\n".app(RateLimitInstructions::class)->text();
-
         $agent = request()->attributes->get('mcp.agent');
-        $rules = $agent instanceof Agent ? app(AgentRules::class)->forUser($agent->user) : null;
+        $agent = $agent instanceof Agent ? $agent : null;
+
+        $this->instructions = self::BASE_INSTRUCTIONS
+            ."\n\n".app(RateLimitInstructions::class)->text($agent);
+
+        $rules = $agent !== null ? app(AgentRules::class)->forUser($agent->user) : null;
 
         if ($rules !== null) {
             $this->instructions .= "\n\nAgent rules from the user (revision {$rules['revision']}):\n{$rules['text']}";
