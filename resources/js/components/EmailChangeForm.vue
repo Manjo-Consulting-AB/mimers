@@ -1,5 +1,6 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { onMounted, onUnmounted } from 'vue';
+import { router, useForm } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
@@ -29,15 +30,24 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * läser. Vyn visar fältet när kontot har en andra faktor; servern är den som
  * prövar koden.
  *
- * **Fälten töms vid lyckat utskick.** `form.reset()` och inte en omladdning:
+ * **Fälten töms vid tre tillfällen.** Vid lyckat utskick töms alla tre:
  * det nuvarande lösenordet ska inte ligga kvar i klartext på skärmen, och
  * den nya adressen är redan skickad — servern svarar `back()` med en
- * flash-kod.
+ * flash-kod. Vid ett fel töms lösenordet och engångskoden; den nya adressen
+ * står kvar så att ett stavfel kan rättas. Och när någon annan Inertia-visit
+ * på sidan lyckas — profilformuläret, bilden eller tysta timmar sparas — töms
+ * alla tre, eftersom Inertia behåller komponentens tillstånd mellan besöken.
+ * `form.reset()` och inte en omladdning i alla tre fallen.
  *
- * **`autocomplete` är satt för lösenordshanterarens skull:** `current-password`
- * på lösenordsfältet och `one-time-code` på kodfältet, samma val som
- * inloggningen och lösenordsformuläret. `email` på adressfältet är vad en
- * webbläsare vill ha för att erbjuda rätt förslag.
+ * **`autocomplete` är satt för att fälten inte ska fyllas i automatiskt.**
+ * Webbläsaren och lösenordshanteraren får varken lägga in kontots nuvarande
+ * adress eller ett sparat lösenord: lösenordet ska aldrig stå på skärmen utan
+ * att användaren själv skrivit det, och adressfältet ska inte se ut att redan
+ * innehålla en adress. Därför `off` på adressfältet och `new-password` på
+ * lösenordsfältet — Chrome, Firefox och Safari respekterar `new-password`
+ * just för att inte fylla i ett sparat lösenord, medan `off` ignoreras för
+ * lösenordsfält. `one-time-code` på kodfältet får stå kvar: engångskoden är
+ * inte sparad och fylls inte i av lösenordshanteraren vid laddning.
  */
 const props = defineProps({
     hasPassword: { type: Boolean, required: true },
@@ -65,10 +75,32 @@ function describedByWith(errorId, note) {
 
 function submit() {
     form.post('/settings/profile/email', {
-        onError: focusFirstError,
+        onError: (errors) => {
+            form.reset('current_password', 'code');
+            focusFirstError(errors);
+        },
         onSuccess: () => form.reset('new_email', 'current_password', 'code'),
     });
 }
+
+/*
+ * Inertia behåller komponentens tillstånd mellan besöken på sidan, så ett
+ * sparat profilformulär eller en ny bild lämnar annars det användaren skrivit
+ * i det här formuläret kvar — även lösenordet. Varje lyckad visit tömmer
+ * därför fälten; formulärets egen post omfattas också, vilket är avsikten.
+ */
+let stopSuccessListener = null;
+
+onMounted(() => {
+    stopSuccessListener = router.on('success', () => {
+        form.reset();
+        form.clearErrors();
+    });
+});
+
+onUnmounted(() => {
+    stopSuccessListener?.();
+});
 </script>
 
 <template>
@@ -95,7 +127,7 @@ function submit() {
                         :aria-describedby="describedBy"
                         type="email"
                         name="new_email"
-                        autocomplete="email"
+                        autocomplete="off"
                         required
                         class="rounded border border-slate-300 bg-white px-3 py-2"
                     >
@@ -113,7 +145,7 @@ function submit() {
                         :aria-describedby="describedBy"
                         type="password"
                         name="current_password"
-                        autocomplete="current-password"
+                        autocomplete="new-password"
                         required
                         class="rounded border border-slate-300 bg-white px-3 py-2"
                     >

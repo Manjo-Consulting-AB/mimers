@@ -521,3 +521,40 @@ it('har profilens och kontots texter och läser dem ur lang/', function () {
         expect($epostformulär)->toContain($nyckel);
     }
 });
+
+/*
+ * Adressbytet ska alltid se tomt ut: webbläsaren och lösenordshanteraren får
+ * inte fylla i kontots adress eller ett sparat lösenord, och ingenting
+ * användaren skrivit — särskilt inte lösenordet — får ligga kvar efter ett
+ * fel eller ett annat sparat formulär på sidan.
+ */
+it('fyller inte i adressen eller lösenordet och tömmer adressbytets fält vid fel och lyckade besök', function () {
+    $komponent = File::get(resource_path('js/components/EmailChangeForm.vue'));
+
+    // Fälten ska inte fyllas i automatiskt — varken vid laddning eller när
+    // sidan ritas om.
+    expect($komponent)->not->toContain('autocomplete="email"');
+    expect($komponent)->not->toContain('autocomplete="current-password"');
+
+    preg_match('/<input[^>]*id="new_email"[^>]*>/s', $komponent, $adressfalt);
+    preg_match('/<input[^>]*id="current_password"[^>]*>/s', $komponent, $losenordsfalt);
+
+    expect($adressfalt[0] ?? '')->toContain('autocomplete="off"');
+    expect($losenordsfalt[0] ?? '')->toContain('autocomplete="new-password"');
+
+    // Vid fel töms lösenordet och engångskoden; den nya adressen står kvar.
+    preg_match('/function submit\(\).*?\n\}/s', $komponent, $submit);
+    $submitKod = $submit[0] ?? '';
+
+    expect($submitKod)->not->toBe('');
+    expect($submitKod)->toMatch('/onError:\s*\(?\w*\)?\s*=>\s*\{[^}]*form\.reset\([^)]*\'current_password\'[^)]*\'code\'[^)]*\)/s');
+
+    // Varje lyckad Inertia-visit på sidan — även ett annat formulärs —
+    // tömmer fälten och rensar felen, och lyssnaren avregistreras.
+    preg_match('/(\w+)\s*=\s*router\.on\(\'success\'/', $komponent, $lyssnare);
+    $stoppa = $lyssnare[1] ?? '';
+
+    expect($stoppa)->not->toBe('');
+    expect($komponent)->toMatch('/onMounted\(\(\)\s*=>\s*\{[^}]*router\.on\(\'success\',\s*\(\)\s*=>\s*\{[^}]*form\.reset\(\)[^}]*form\.clearErrors\(\)/s');
+    expect($komponent)->toMatch('/onUnmounted\(\(\)\s*=>\s*\{[^}]*'.preg_quote($stoppa, '/').'/s');
+});
