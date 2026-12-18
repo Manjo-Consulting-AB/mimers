@@ -3,7 +3,7 @@ id: how-much-storage-space-do-i-have
 title: "How much storage space do I have?"
 type: faq
 category: files-and-storage
-updated: "2026-11-22"
+updated: "2026-12-17"
 order: 30
 featured: true
 context: [account.storage]
@@ -12,9 +12,11 @@ related: []
 ---
 Your storage allowance depends on your plan:
 
-- **Free:** 1 GB.
+- **Free:** 500 MB.
 - **Pro:** 5 GB.
 - **Pro+:** 50 GB.
+
+Pro has ten times the storage of Free, and Pro+ has ten times the storage of Pro.
 
 Everything stored in your account counts towards your storage allowance, including both attachments and the information you enter in Mimers.
 
