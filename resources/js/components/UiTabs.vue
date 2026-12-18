@@ -94,6 +94,15 @@ const props = defineProps({
      * går alla till `ItemController::show()`, webbens tyngsta sida.
      */
     prefetchOnMount: { type: Boolean, default: false },
+    /*
+     * Behåll sidans skrollposition vid ett flikbyte — se [[M174 Flikraden på
+     * itemets sida]] och [[ADR-0068 Itemets sida och skapandet]]
+     * § Tillägg 2026-12-18. Förvalet är av: containerns flikrad leder till olika sidor
+     * med egen hjälte och övriga anropare behåller sitt beteende (tilläggspunkt
+     * 8). Itemets flikrad sätter den, eftersom ett flikbyte där är samma sida
+     * och inte ska kasta läsaren upp till hjälten och bilden.
+     */
+    preserveScroll: { type: Boolean, default: false },
 });
 
 const page = usePage();
@@ -179,6 +188,7 @@ function onKeydown(event, index) {
             <Link
                 :ref="(element) => setTabElement(element, index)"
                 :href="tab.href"
+                :preserve-scroll="preserveScroll"
                 :prefetch="prefetchOnMount ? ['mount', 'hover'] : 'hover'"
                 role="tab"
                 :aria-selected="isActive(tab) ? 'true' : 'false'"
