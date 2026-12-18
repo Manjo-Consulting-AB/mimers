@@ -802,9 +802,8 @@ it('lägger panelerna efter raden i en yta med min-h-dvh', function () {
  * Kör en snutt mot `useTabAnchor.js` i node med en stubbad webbläsare.
  *
  * Inertia-routern svarar på händelser på `document`, och fönstrets skroll och
- * adress är det composablen läser. Stubbarna gör att hela flödet — `before`,
- * `success`, `nextTick` och `window.scrollTo` — går att köra utan en riktig
- * webbläsare.
+ * adress är det composablen läser. Stubbarna gör att hela flödet — `before`
+ * och `window.scrollTo` — går att köra utan en riktig webbläsare.
  */
 function itemflikTabAnchor(string $skript): string
 {
@@ -842,63 +841,46 @@ const anchor = { value: { getBoundingClientRect: () => ({ top: -50 }) } };
 useTabAnchor(anchor);
 
 const before = listeners['inertia:before'][0];
-const success = listeners['inertia:success'][0];
 const besok = (url, prefetch = false) => before({ detail: { visit: { prefetch, url: new URL(url) } } });
-const klar = () => success({ detail: {} });
 const nu = () => globalThis.scrollCalls.length;
 const results = {};
 
-// Fastnad rad: scrollY 120 + (-50) = 70.
+// Fastnad rad: scrollY 120 + (-50) = 70, direkt när `before` körs och utan
+// något `success`.
 besok('http://localhost/containers/C/items/I?tab=costs');
-klar();
-await Promise.resolve();
 results.fastnad = globalThis.scrollCalls.pop() ?? null;
 
 // Står raden på sin plats rör sig sidan inte.
 anchor.value = { getBoundingClientRect: () => ({ top: 10 }) };
 besok('http://localhost/containers/C/items/I?tab=attachments');
-klar();
-await Promise.resolve();
 results.paPlats = nu();
 
 // En förhämtning är inget besök.
 anchor.value = { getBoundingClientRect: () => ({ top: -50 }) };
 besok('http://localhost/containers/C/items/I?tab=costs', true);
-klar();
-await Promise.resolve();
 results.forhamtning = nu();
 
 // Ett annat `?path=` är ett nytt besök, inte ett flikbyte.
 window.location.href = 'http://localhost/containers/C/items/I?path=A&tab=attachments';
 besok('http://localhost/containers/C/items/I?path=B&tab=costs');
-klar();
-await Promise.resolve();
 results.annanVag = nu();
 
 // En annan sökväg är ett annat item.
 window.location.href = 'http://localhost/containers/C/items/I?tab=attachments';
 besok('http://localhost/containers/C/items/J?tab=costs');
-klar();
-await Promise.resolve();
 results.annatItem = nu();
 
 // Samma flik är inget flikbyte.
 besok('http://localhost/containers/C/items/I?tab=attachments');
-klar();
-await Promise.resolve();
 results.sammaFlik = nu();
 
 // Översikten saknar `tab`, och saknad `tab` skiljer sig från en annan flik.
 window.location.href = 'http://localhost/containers/C/items/I';
 besok('http://localhost/containers/C/items/I?tab=history');
-klar();
-await Promise.resolve();
 results.franOversikt = globalThis.scrollCalls.pop() ?? null;
 
-// Värdet är förbrukat: nästa `success` utan besök scrollar inte.
-klar();
-await Promise.resolve();
-results.forbrukat = nu();
+// Composablen lyssnar inte på `success`.
+results.successLyssnare = listeners['inertia:success'] === undefined;
 
 process.stdout.write(JSON.stringify(results));
 JS), true);
@@ -911,18 +893,19 @@ JS), true);
         'annatItem' => 0,
         'sammaFlik' => 0,
         'franOversikt' => ['top' => 70, 'behavior' => 'instant'],
-        'forbrukat' => 0,
+        'successLyssnare' => true,
     ]);
 
-    // Och lyssnarna kopplas bort när sidan avmonteras, och valet av Inertias
-    // händelser står i docblocket med skälet.
+    // Och lyssnaren kopplas bort när sidan avmonteras, och valet av Inertias
+    // händelse står i docblocket med skälet.
     $kod = File::get(resource_path('js/composables/useTabAnchor.js'));
 
+    expect($kod)->not->toContain("router.on('success'");
+    expect($kod)->not->toContain('nextTick');
+
     expect($kod)->toContain("router.on('before'")
-        ->toContain("router.on('success'")
         ->toContain('onBeforeUnmount')
         ->toContain('removeBefore();')
-        ->toContain('removeSuccess();')
         ->toContain('visit.prefetch')
         ->toContain('getBoundingClientRect().top')
         ->toContain('window.scrollTo({ top: window.scrollY + top, behavior: \'instant\' })');

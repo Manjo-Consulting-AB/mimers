@@ -1328,8 +1328,8 @@ function toggleFavorite() {
                 platsen, inte var raden hör hemma. `useTabAnchor` läser
                 ankarets topp vid ett flikbyte: står raden kvar på sin plats rör
                 sig sidan inte (`preserve-scroll`), och är ankaret ovanför
-                fönstret scrollas raden till toppen efter att den nya fliken
-                ritats.
+                fönstret scrollas raden till toppen innan den nya fliken
+                hämtas.
             -->
             <div ref="tabAnchor" aria-hidden="true" class="mt-8" />
 
