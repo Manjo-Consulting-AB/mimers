@@ -45,7 +45,7 @@ use function Pest\Laravel\withoutVite;
  * `help-content`, ska rita i `var(--text-body)` som förut.
  */
 
-it('renderar Info för var och en av de åtta sidorna för en gäst', function (string $sida) {
+it('renderar Info för var och en av de sju sidorna för en gäst', function (string $sida) {
     withoutVite();
 
     $svar = get('/'.$sida)
@@ -56,7 +56,7 @@ it('renderar Info för var och en av de åtta sidorna för en gäst', function (
         );
 
     expect((string) $svar->inertiaProps()['body'])->not->toBe('');
-})->with(['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'use-cases']);
+})->with(['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy']);
 
 it('renderar Info också för en inloggad användare', function () {
     withoutVite();
@@ -70,36 +70,13 @@ it('renderar Info också för en inloggad användare', function () {
         );
 });
 
-it('renderar /use-cases med ingressen och de sex ankarna i ordning', function () {
+it('har tagit bort /use-cases', function () {
     withoutVite();
 
-    $svar = get('/use-cases')
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Info')
-            ->where('page', 'use-cases')
-        );
+    get('/use-cases')->assertNotFound();
 
-    $body = (string) $svar->inertiaProps()['body'];
-
-    $position = -1;
-
-    foreach (['recipes', 'pets', 'network', 'finances', 'travel', 'studies'] as $ankare) {
-        $nu = strpos($body, 'id="'.$ankare.'"');
-
-        expect($nu)->toBeInt("body saknar id=\"{$ankare}\"");
-
-        $nu = (int) $nu;
-
-        expect($nu)->toBeGreaterThan($position, "ankaret #{$ankare} står före det förra");
-
-        $position = $nu;
-    }
-
-    $beskrivning = (string) trans('ui.info.use-cases.description', [], 'en');
-
-    expect($beskrivning)->not->toBe('')
-        ->and($beskrivning)->not->toBe('ui.info.use-cases.description');
+    expect(file_exists(lang_path('en/pages/use-cases.md')))->toBeFalse()
+        ->and(trans('ui.info.use-cases.title', [], 'en'))->toBe('ui.info.use-cases.title');
 });
 
 it('har en titel för varje sida och en platshållartext', function () {
@@ -111,7 +88,6 @@ it('har en titel för varje sida och en platshållartext', function () {
         'dpa' => 'Data Processing Agreement',
         'security' => 'Security',
         'refund-policy' => 'Refund policy',
-        'use-cases' => 'Use cases',
         'help' => 'Help',
     ];
 
@@ -122,8 +98,8 @@ it('har en titel för varje sida och en platshållartext', function () {
     expect(trans('ui.info.placeholder', [], 'en'))->toBe('This page is coming soon.');
 });
 
-it('namnger rutterna info.about, info.privacy, info.terms, info.subprocessors, info.dpa, info.security, info.refund-policy, info.use-cases och info.help', function () {
-    foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'use-cases', 'help'] as $sida) {
+it('namnger rutterna info.about, info.privacy, info.terms, info.subprocessors, info.dpa, info.security, info.refund-policy och info.help', function () {
+    foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'help'] as $sida) {
         expect(route('info.'.$sida, [], false))->toBe('/'.$sida);
     }
 });

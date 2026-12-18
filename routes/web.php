@@ -401,6 +401,11 @@ Route::get('/', function (PlanSummary $summary) {
 
     return Inertia::render('Welcome', [
         'plans' => $summary->plans(),
+        'ideaVideos' => array_values(array_filter(
+            ['recipes', 'pets', 'network', 'finances', 'travel', 'studies'],
+            fn (string $idea) => collect(["idea-{$idea}.webm", "idea-{$idea}.mp4", "idea-{$idea}-poster.webp"])
+                ->every(fn (string $file) => is_file(public_path('images/landing/'.$file))),
+        )),
     ]);
 })->name('welcome');
 
@@ -424,12 +429,8 @@ Route::get('/', function (PlanSummary $summary) {
  * **Utanför `auth` och `guest`.** En informationssida ska nås av både en gäst
  * och en inloggad, och en plats i någon av grupperna hade skickat den ena
  * parten vidare. Samma form som `welcome` ovan.
- *
- * /use-cases (M152 · issue 704) är förslagen bakom fliken Something else på
- * startsidan, ADR-0119 § Tillägg 2026-12-11 (4). Den ligger här och inte bakom
- * pricing.landing_enabled, eftersom den är en informationssida som /about.
  */
-foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy', 'use-cases'] as $infoPage) {
+foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy'] as $infoPage) {
     Route::get('/'.$infoPage, fn (InfoPage $pages) => Inertia::render('Info', [
         'page' => $infoPage,
         'body' => $pages->html($infoPage),
