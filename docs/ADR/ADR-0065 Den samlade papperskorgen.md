@@ -87,3 +87,20 @@ Tonys beslut 2026-11-25: en borttagen relation mjukraderas och hamnar i pappersk
 
 - **§ 2** får ett fjärde slag, **relationer**. Raden syns för den som har `update` på båda ändarna, och bara när båda ändarna är levande.
 - **§ 6** får ett femte läge i växeln, *Relations*, efter *Containers*.
+
+## Tillägg 2026-12-18 — töm papperskorgen på `/trash`
+
+Tonys beslut 2026-12-18. Ändrar sista meningen i § 8, *Sidan har ingen permanent radering, eftersom gallringen sköter det.* Resten av § 8 står kvar.
+
+**Kontext.** Containerns papperskorg har haft *Empty trash* sedan issue 1058–1059 (`EmptyTrash`, grinden `ContainerPolicy::emptyTrash`). `/trash` är den papperskorg skalet leder till, men där går ingenting att tömma. Den som vill frigöra utrymme eller bli av med något direkt måste veta vilken container det låg i och gå dit.
+
+1. **`/trash` får knappen *Empty trash* (Tony 2026-12-18).** Den står överst till höger, bredvid hjälplänken, och ser ut som i containerns papperskorg: knappen `danger` och en `UiConfirmDialog` först. Raderna får ingen *Delete forever* (Tony 2026-12-18). De har bara *Restore*, som förut.
+2. **Tömningen tar allt användaren får tömma, inte bara det som syns (utformat av Claude).** Det gäller varje levande container där `ContainerPolicy::emptyTrash` släpper igenom användaren, alltså containrar vars ägarkonto användaren är medlem i, och den egna inboxen. Varje sådan containers papperskorg töms med `EmptyTrash`, också kategorier, taggar och fält, som inte visas på `/trash` (§ 2). De mjukraderade containrarna i samma konton gallras med `PurgeContainer`. Urvalet är detsamma som i `ListTrashedContainers`. Sökfältet och växeln påverkar inte tömningen.
+3. **Det som delats med användaren rörs inte (utformat av Claude).** Rader i containrar där användaren bara har fått åtkomst står kvar. Regeln är densamma som i containerns papperskorg: att återställa går att ångra och följer itemets grindar, men att tömma hör till ägaren.
+4. **Dialogen säger vad som händer.** Allt i papperskorgen i användarens egna containrar och inbox tas bort för gott, också raderade containrar, kategorier och taggar. Det som raderats i containrar som andra delat stannar kvar. Det går inte att ångra.
+5. **Knappen ritas när det finns något att tömma (utformat av Claude).** Servern skickar `canEmpty`. Den är sann när något som ännu inte gått ut ligger i papperskorgen i en container användaren får tömma, eller när ett konto användaren är medlem i har en mjukraderad container. Svaret beror inte på filtret. Det ger ett fast antal frågor per sidladdning, oberoende av hur mycket som ligger i papperskorgen.
+6. **Spärrarna gäller per konto (utformat av Claude).** En rättslig spärr (`LegalHold::covers`) eller en paus i hårdraderingen efter ett anmält dödsfall (`EstateCase::pauses`) stoppar tömningen för kontots containrar. De hoppas över, och resten töms. Har något hoppats över får användaren en varning i stället för den vanliga bekräftelsen.
+7. **En transaktion per container (utformat av Claude).** `EmptyTrash` och `PurgeContainer` har redan var sin transaktion. Faller tömningen på en container är de tidigare redan tömda. Felet visas, och ett nytt försök tar resten. En enda transaktion över alla användarens konton hade låst för mycket och för länge.
+8. **Bara webben.** Rutten är `DELETE /trash`. `/api` får ingen motsvarighet, och MCP får inget verktyg. En agent tömmer aldrig papperskorgen ([[ADR-0087 MCP-server för agenter]] Riktning 8).
+
+Byggs som issue 784 i [[M173 Töm hela papperskorgen]].
