@@ -1,4 +1,4 @@
-import { nextTick, onBeforeUnmount } from 'vue';
+import { onBeforeUnmount } from 'vue';
 import { router } from '@inertiajs/vue3';
 
 /*
@@ -13,21 +13,24 @@ import { router } from '@inertiajs/vue3';
  * **Bara ett flikbyte flyttar sidan.** Ett besök är ett flikbyte när sökvägen
  * och `?path=` är desamma och `tab` har ett annat värde (saknad `tab` är
  * översikten). Stod raden på sin plats rör vi ingenting — `preserve-scroll`
- * håller sidan stilla. Hade den fastnat scrollar vi, när den nya fliken ritats
- * i `nextTick`, till `window.scrollY + ankarets top`: raden hamnar överst med
- * den nya flikens början direkt under.
+ * håller sidan stilla. Hade den fastnat scrollar vi till `window.scrollY +
+ * ankarets top`: raden hamnar överst med den nya flikens början direkt under.
+ *
+ * **Sidan scrollas före besöket, i `before`.** Ankaret står på samma plats i
+ * sidan före och efter bytet, och ytan under raden är minst en fönsterhöjd
+ * (`min-h-dvh`, punkt 4), så raden kan redan stå överst när den nya fliken
+ * ritas — inget behöver vänta på att den nya fliken ritas. Att scrolla efter
+ * bytet nådde inte fram i webbläsaren (M175): `success` kommer inifrån View
+ * Transition, och `preserve-scroll` håller i stället den nya platsen kvar.
  *
  * **Inertias händelser i stället för anroparens `onBefore`/`onSuccess`.**
  * Länkarna bor i `UiTabs` och på två ställen i översikten; att skicka
  * återkallelser genom flikraden och varje `<Link>` hade krävt nya proppar och
- * mer kod. Två globala lyssnare täcker alla länkarna, och `router.on` lämnar
- * tillbaka en funktion som tar bort dem vid avmonteringen.
+ * mer kod. En global lyssnare täcker alla länkarna, och `router.on` lämnar
+ * tillbaka en funktion som tar bort den vid avmonteringen.
  *
- * **`before` fångar toppen, `success` scrollar.** En förhämtning vid hovring
- * utlöser också `before`, men bär `visit.prefetch` och räknas därför inte som
- * ett besök. Värdet bor på modulnivå eftersom ett flikbyte är ett nytt besök
- * som monterar om sidan: den gamla instansen mäter toppen, den nya scrollar.
- * Ett annat besök nollställer värdet, så ett avbrutet byte inte smittar nästa.
+ * **En förhämtning räknas inte.** En förhämtning vid hovring utlöser också
+ * `before`, men bär `visit.prefetch` och scrollar därför aldrig.
  */
 
 /* Saknad `tab` är översikten — samma regel som vyn och `activeTab.js`. */
@@ -44,9 +47,6 @@ function isTabSwitch(from, to) {
         && tabOf(from) !== tabOf(to);
 }
 
-/* Ankarets topp under ett pågående flikbyte, eller `null`. */
-let pendingTop = null;
-
 export function useTabAnchor(anchor) {
     const removeBefore = router.on('before', (event) => {
         const visit = event.detail.visit;
@@ -55,8 +55,6 @@ export function useTabAnchor(anchor) {
             return;
         }
 
-        pendingTop = null;
-
         if (! isTabSwitch(new URL(window.location.href), visit.url)) {
             return;
         }
@@ -64,25 +62,11 @@ export function useTabAnchor(anchor) {
         const top = anchor.value?.getBoundingClientRect().top ?? 0;
 
         if (top < 0) {
-            pendingTop = top;
-        }
-    });
-
-    const removeSuccess = router.on('success', () => {
-        if (pendingTop === null) {
-            return;
-        }
-
-        const top = pendingTop;
-        pendingTop = null;
-
-        nextTick(() => {
             window.scrollTo({ top: window.scrollY + top, behavior: 'instant' });
-        });
+        }
     });
 
     onBeforeUnmount(() => {
         removeBefore();
-        removeSuccess();
     });
 }
