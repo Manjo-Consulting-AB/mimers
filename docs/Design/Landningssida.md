@@ -72,6 +72,8 @@ Korten ska vara sammanhang/användningsområden, inte funktionskategorier. Vid k
 
 *Ändrat 2026-12-11: alla sex panelerna har egen text. Home, Vehicles, Boat, Business och Projects har var sitt bevis, och Something else har sex förslag som länkar till `/use-cases`. Mallen nedan gäller inte längre. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (3) och (4).*
 
+*Ändrat 2026-12-18: korten under Something else länkar inte längre till `/use-cases`, som är borttagen. Ett kort med film visar en kort film om förslaget där bilden står, och filmen öppnas större i en dialog. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-18.*
+
 **Expanderat innehåll – copy-mall:**
 - Rubrik: Everything about your [home/boat/vehicle/project]. In one place.
 - Text: Keep the documents, details, costs, schedules and records related to it together.
