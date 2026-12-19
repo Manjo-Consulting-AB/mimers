@@ -23,7 +23,7 @@ Rättighetslagret byggs alltså nu. Betalflödet kopplas på när det finns någ
 | limits | JSON |
 | is_public | BOOLEAN |
 
-`limits` innehåller nycklarna: `containers`, `storage_bytes`, `max_file_bytes`, `shared_users_per_container`, `webhooks`, `pdf_binder`, `ownership_transfer`, `loan_reminders`, `cost_reports`, `versioning_max_versions`, `mcp_rate_factor`, `priority_support`.
+`limits` innehåller nycklarna: `containers`, `storage_bytes`, `max_file_bytes`, `shared_users_per_container`, `webhooks`, `pdf_binder`, `ownership_transfer`, `loan_reminders`, `cost_reports`, `versioning_max_versions`, `mcp_rate_factor`, `priority_support`, `family_members`.
 
 Ett nytt B2B-erbjudande ska vara en ny rad i den här tabellen, inte ny kod. Det är hela poängen med att lägga gränserna i JSON.
 
@@ -39,6 +39,7 @@ Ett nytt B2B-erbjudande ska vara en ny rad i den här tabellen, inte ny kod. Det
 | Versioner per item, högsta tak | 3 | 10 | 20 |
 | Agentanrop | ingen agent | normala gränser | dubbla gränser |
 | Prioriterad support | nej | nej | ja |
+| Personer som delar abonnemanget | 1 | 1 | upp till 5 |
 | Delade användare per container | 1 | obegränsat | obegränsat |
 | Påminnelser och ICS | ja | ja | ja |
 | Export | ja | ja | ja |
@@ -73,6 +74,48 @@ B2B-nivåerna finns i [[ADR-0014 Prismodell]] och byggs inte i MVP.
 | external_ref | VARCHAR(191) NULL | Merchant of record — tomt i MVP |
 
 Betalning sker via en **merchant of record**, Paddle eller Lemon Squeezy, inte via Stripe direkt. De blir säljare gentemot kunden och hanterar EU-momsen. Se [[ADR-0014 Prismodell]].
+
+## family_member
+
+En medlem i en familj i Pro+. Familjen är betalarens konto och raderna som pekar på det. Betalaren är ingen rad. Se [[ADR-0128 Pro+ Familj]].
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id, ulid | | |
+| payer_account_id | FK → account, `CASCADE` | Betalarens konto. Familjen hänger på kontot och inte på `subscription`-raden, så att ett planbyte inte bryter den |
+| account_id | FK → account UNIQUE, `CASCADE` | Medlemmens konto. Ett konto är med i högst en familj |
+| storage_cap_bytes | BIGINT UNSIGNED NULL | Betalarens tak för medlemmen. `NULL` betyder att bara potten gäller |
+| joined_at | TIMESTAMP | |
+| created_at, updated_at | | |
+
+Index: `(payer_account_id)`.
+
+Antalet medlemmar plus obesvarade inbjudningar får inte överstiga `limits.family_members` på betalarens plan: 4 för `pro_plus` och `pro_plus_founder`, 0 för alla andra. Ett konto med egna medlemmar kan inte självt vara medlem.
+
+**Planen.** `Account::currentPlan()` svarar med betalarens plan för en medlem, så länge betalarens egen plan har `family_members` över 0. Annars svarar den med medlemmens egen plan.
+
+**Potten.** För ett konto i en familj prövas kvoten mot summan av hela familjens `usage_counter` (betalaren och alla medlemmar), mot planens `storage_bytes`. Betalarens räknarrad låses först. Därefter prövas medlemmens `storage_cap_bytes` mot medlemmens egen förbrukning, och ett överskridet tak nekas med `quota.family_cap_exceeded`. Bytena belastar fortfarande det konto som skapade dem, så ingenting flyttas när någon går med eller lämnar.
+
+**Utträdet** tar bort raden, skriver `family.member_left` i säkerhetsloggen och skickar notisen `family.membership_ended`. Ligger medlemmen därefter över sin egen plans `storage_bytes` startar nedgraderingen med `over_quota`. Utträdet körs när medlemmen lämnar, när betalaren tar bort hen, när betalarens plan inte längre har `family_members` över 0 (nattligt jobb) och när ett av kontona raderas.
+
+### family_invitation
+
+En obesvarad inbjudan till en familj. Formen är densamma som för en betrodd kontakt.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id, ulid | | |
+| payer_account_id | FK → account, `CASCADE` | |
+| invited_by_user_id | FK → user NULL, `SET NULL` | |
+| email | VARCHAR(255) | |
+| token_hash | CHAR(64) UNIQUE | SHA-256 av inbjudans token |
+| storage_cap_bytes | BIGINT UNSIGNED NULL | Taket som följer med till `family_member` vid accept |
+| expires_at | TIMESTAMP | 14 dagar efter skapandet |
+| accepted_at | TIMESTAMP NULL | |
+| revoked_at | TIMESTAMP NULL | Betalaren drog tillbaka inbjudan, eller mottagaren avböjde |
+| created_at, updated_at | | |
+
+Index: `(payer_account_id, accepted_at, revoked_at)`.
 
 ## usage_counter
 
@@ -128,6 +171,8 @@ Varningar går ut vid steg 1, samt en månad och en vecka innan steg 4.
 
 Versionstaket och agentgränserna följer planen från det ögonblick planen byter. Ett lägre versionstak tar inte bort något i förväg, överskottet rensas vid nästa skrivning, och gränserna för agenten påverkar inget som redan finns. Se [[ADR-0088 Versionshistorik för items]] § Tillägg 2026-12-17.
 
+En medlem som lämnar en familj, eller vars betalare inte längre har Pro+, går till sin egen plan eller till Free. Ligger hen då över planens `storage_bytes` startar nedgraderingen vid steg 1 med `over_quota`, som för vilket konto som helst. Se [[ADR-0128 Pro+ Familj]] § 4 och [[ADR-0128 Pro+ Familj]] § 5.
+
 ## Kontolivscykel
 
 | Tid sedan `last_active_at` | Händelse |
@@ -140,7 +185,7 @@ Villkor som **måste** kontrolleras innan något raderas:
 
 **Delade containrar spärrar inte.** Ett inaktivt konto raderas efter 18 månader med sina containrar, oavsett medlemmar. Skälet är GDPR: används kontot inte av ägaren får vi inte behålla det hur länge som helst. Medlemmarna förlorar åtkomsten och får notisen `container.deleted`. Se [[ADR-0045 Radering av konto och person]] § Uppföljning 2026-11-14.
 
-**Aktiv prenumeration undantar alltid.** Hur sällan någon än loggar in.
+**Aktiv prenumeration undantar alltid.** Hur sällan någon än loggar in. En medlem i en familj vars betalare har en aktiv prenumeration räknas som ett konto med aktiv prenumeration, se [[ADR-0128 Pro+ Familj]].
 
 **Ett dödsboärende pausar.** Har kontot `deceased_status` satt raderas det inte av livscykeln. Ett bekräftat dödsfall har ett eget tak: sex månader efter bekräftelsen, se [[Konton och åtkomst]] § Konto efter dödsfall och [[ADR-0112 Konto efter dödsfall]] § 9.
 

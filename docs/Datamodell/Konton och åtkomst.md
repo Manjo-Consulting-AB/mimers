@@ -8,6 +8,8 @@ Beslut bakom detta: [[ADR-0002 Konto äger container]], [[ADR-0003 Åtkomstmodel
 
 Ägarenheten i systemet. **Ett konto har exakt en användare, och en användare har exakt ett konto.** Det är Tonys regel, 2026-11-18 (*"EN ANVÄNDARE PER KONTO!"*), och den gäller produkten, inte bara läget i dag. `account_user` står kvar som tabell, men att den är många-till-många är ingen öppning för flera konton per person eller flera personer per konto. Ändras regeln krävs en ADR. Planer, kvoter och fakturering hänger här, aldrig på användaren.
 
+**En familj i Pro+ ändrar inte regeln.** Familjen delar abonnemang, inte konto. Varje medlem har sitt eget konto med en användare. Medlemskapet ger ingen åtkomst till något i betalarens eller de andra medlemmarnas konton, och betalaren ser bara medlemmarnas förbrukning. Se [[ADR-0128 Pro+ Familj]] och [[Planer och kvoter]] § family_member.
+
 | Kolumn | Typ | Not |
 |---|---|---|
 | id | BIGINT UNSIGNED PK | |

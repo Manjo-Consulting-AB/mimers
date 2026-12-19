@@ -116,3 +116,7 @@ Priserna och grundarpriserna ändras inte. Tabellen i § 1 gäller med 500 MB f�
 - **Följ upp efter lansering.** Skillnaden mellan Pro och Pro+ är mindre än prisskillnaden antyder. Tony tror att många köper Pro+ ändå. Köper ingen det prövas fler fördelar innan något byggs, se [[Tankar]].
 
 Se [[M171 Planerna får nya gränser]].
+
+## Tillägg 2026-12-19: Pro+ kan delas av en familj
+
+Tonys beslut 2026-12-19. Den som betalar för Pro+ kan bjuda in upp till fyra personer. Var och en behåller sitt eget konto, och familjen delar på de 50 GB. Det är en skillnad mellan Pro och Pro+ till, utöver dem i § Tillägg 2026-12-17. Priset i § 1 gäller tills vidare, både med och utan familj. Beslutet och hur det byggs står i [[ADR-0128 Pro+ Familj]].
