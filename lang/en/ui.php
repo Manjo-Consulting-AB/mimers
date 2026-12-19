@@ -1301,6 +1301,10 @@ return [
             // Issue 1303: the same code when text is written (data carries
             // `added_bytes`, not `file_bytes`).
             'storage_exceeded_text' => 'The storage is full. The account has :used_bytes of :limit_bytes, and this change adds :added_bytes.',
+            // ADR-0128 Pro+ Familj: the member's own cap, set by the family
+            // payer. Same two forms as storage_exceeded.
+            'family_cap_exceeded' => 'Your family payer has set a storage limit for this account. The account has :used_bytes of :limit_bytes, and the file is :file_bytes.',
+            'family_cap_exceeded_text' => 'Your family payer has set a storage limit for this account. The account has :used_bytes of :limit_bytes, and this change adds :added_bytes.',
         ],
 
         // Issue 55a decision 9: PATCH on a revoked or expired row answers

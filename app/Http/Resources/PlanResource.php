@@ -6,8 +6,6 @@ use App\Models\Account;
 use App\Models\Plan;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use RuntimeException;
-use WeakMap;
 
 /**
  * Planen som en klient ser den: `code`, `name` och `limits` rakt av, se
@@ -19,25 +17,15 @@ use WeakMap;
  *
  * forAccount() är den enda vägen hit från de delade propsen. Den väljer
  * kontots gällande plan ur App\Models\Account::currentPlan() — planen läses
- * aldrig någon annanstans ifrån — och delar free-uppslaget mellan kontona så
- * att frågekostnaden inte växer med antalet konton (issue 51 § Beslut 3).
+ * aldrig någon annanstans ifrån — så att en medlem i en familj får
+ * betalarens plan (ADR-0128 Pro+ Familj). Free-uppslaget delas per request i
+ * Account::ownPlan(), så att frågekostnaden inte växer med antalet konton
+ * (issue 51 § Beslut 3).
  *
  * @mixin Plan
  */
 class PlanResource extends JsonResource
 {
-    /**
-     * Free-planen, memoiserad per anrop.
-     *
-     * WeakMap:en nycklas på requesten och töms när den collectas. En
-     * processbred statisk cache vore fel: testsviten ändrar planrader
-     * (sättPlangräns()) i samma PHP-process, och en cachad modell skulle
-     * bära en annan tests limits in i nästa.
-     *
-     * @var WeakMap<object, Plan>|null
-     */
-    private static ?WeakMap $freePlans = null;
-
     /**
      * Kontots gällande plan, i resursform.
      */
@@ -59,34 +47,11 @@ class PlanResource extends JsonResource
     }
 
     /**
-     * Grenen är App\Models\Account::currentPlan()s, oformulerad (issue 25
-     * § Beslut 6): en prenumeration som bär sin plan — se
-     * App\Models\Subscription::isCurrent(), den enda formuleringen av regeln
-     * (issue 265 § Beslut 1) — bär den, allt annat faller på `free`.
-     *
-     * Den upprepas här av ett enda skäl. currentPlan() slår upp free-planen
-     * med en egen fråga varje gång ingen prenumeration bär, alltså en fråga
-     * per konto; de delade propsen ska kosta samma antal frågor för tre
-     * konton som för ett (issue 51 § Beslut 3), och frågan delas därför
-     * här. Ändras reglerna i modellen ska den här metoden följa med — samma
-     * upprepning och samma varning som
-     * App\Console\ReportsAbuseSignals::freeAccountsQuery() redan bär.
+     * Planen läses genom Account::currentPlan() och ingen annan väg — familjens
+     * plan och free-uppslaget bor i modellen sedan ADR-0128 Pro+ Familj.
      */
     private static function planFor(Account $account): Plan
     {
-        $subscription = $account->subscription;
-
-        if ($subscription !== null
-            && $subscription->isCurrent()
-            && $subscription->plan !== null) {
-            return $subscription->plan;
-        }
-
-        $request = request();
-
-        self::$freePlans ??= new WeakMap;
-
-        return self::$freePlans[$request] ??= Plan::query()->where('code', 'free')->first()
-            ?? throw new RuntimeException('Grundplanen [free] saknas i tabellen plan.');
+        return $account->currentPlan();
     }
 }

@@ -5,8 +5,7 @@ namespace App\Console;
 use App\Actions\Notification\CreateNotification;
 use App\Models\Account;
 use App\Models\Notification;
-use App\Models\UsageCounter;
-use Illuminate\Support\Facades\DB;
+use App\Support\Plan\FamilyPool;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -51,9 +50,12 @@ class GeneratesQuotaWarnings
     public function handle(): void
     {
         Account::query()
-            ->with(['subscription.plan'])
-            ->leftJoin('usage_counter', 'usage_counter.account_id', '=', 'account.id')
-            ->select('account.*', DB::raw(UsageCounter::USED_BYTES_SQL.' AS used_bytes'))
+            ->with([
+                'subscription.plan',
+                'familyMembership.payer.subscription.plan',
+                'familyMembership.payer.familyMembers',
+                'familyMembers',
+            ])
             ->chunkById(100, function ($accounts): void {
                 foreach ($accounts as $account) {
                     try {
@@ -72,10 +74,21 @@ class GeneratesQuotaWarnings
      * Varnar ägare och administratörer på ett konto vars förbrukning passerat
      * en tröskel. En `member` kan inte uppgradera planen och kan inte göra
      * något åt varningen, så den får ingen (Beslut 7).
+     *
+     * I en familj räknas potten och varningen går till betalaren (ADR-0128
+     * Pro+ Familj): medlemmens egen rad hoppas över, betalarens körning
+     * räknar hela familjens `usage_counter` mot betalarens plan.
      */
     private function warnIfOverThreshold(Account $account): void
     {
-        $used = (int) ($account->used_bytes ?? 0);
+        $pool = app(FamilyPool::class);
+        $billing = $pool->billingAccount($account);
+
+        if (! $billing->is($account)) {
+            return;
+        }
+
+        $used = $pool->usedBytes($billing, lock: false);
 
         if ($used < 1) {
             return;
@@ -83,7 +96,7 @@ class GeneratesQuotaWarnings
 
         // planLimit() kastar på en okänd nyckel (issue 25 § Beslut 7) — men
         // `storage_bytes` finns i båda planerna. `null` betyder obegränsat.
-        $limit = $account->planLimit('storage_bytes');
+        $limit = $billing->planLimit('storage_bytes');
 
         if (! is_int($limit) || $limit < 1) {
             return;
@@ -97,20 +110,20 @@ class GeneratesQuotaWarnings
 
         $month = now()->format('Y-m');
 
-        $recipients = $account->users()->wherePivotIn('role', ['owner', 'admin'])->get();
+        $recipients = $billing->users()->wherePivotIn('role', ['owner', 'admin'])->get();
 
         foreach ($recipients as $recipient) {
             app(CreateNotification::class)->handle(
                 type: Notification::TYPE_QUOTA_WARNING,
-                account: $account,
+                account: $billing,
                 user: $recipient,
-                subject: $account,
+                subject: $billing,
                 payload: [
                     'percent' => $percent,
                     'used_bytes' => $used,
                     'limit_bytes' => $limit,
                 ],
-                dedupeKey: "quota.warning:{$account->ulid}:{$recipient->ulid}:{$percent}:{$month}",
+                dedupeKey: "quota.warning:{$billing->ulid}:{$recipient->ulid}:{$percent}:{$month}",
             );
         }
     }

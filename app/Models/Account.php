@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use RuntimeException;
+use WeakMap;
 
 /**
  * Ägarenheten i systemet, se [[Konton och åtkomst]] § account och
@@ -215,7 +216,36 @@ class Account extends Model
     }
 
     /**
-     * Den plan som gäller för kontot just nu — aldrig null.
+     * Free-planen delad per request, så att de delade propsen kostar samma
+     * antal frågor för tre konton som för ett (issue 51 § Beslut 3).
+     *
+     * WeakMap:en nycklas på requesten och töms när den collectas. En
+     * processbred statisk cache vore fel: testsviten ändrar planrader
+     * (sättPlangräns()) i samma PHP-process, och en cachad modell skulle
+     * bära en annan tests limits in i nästa. Den töms dessutom när en
+     * Plan-rad sparas eller raderas.
+     *
+     * @var WeakMap<object, Plan>|null
+     */
+    private static ?WeakMap $freePlans = null;
+
+    /**
+     * Tömmer den delade free-planen när en planrad ändras. Registreras på
+     * Plan-modellen från Accounts boot, så att Plan.php inte behöver röras.
+     */
+    protected static function booted(): void
+    {
+        Plan::saved(static function (): void {
+            self::$freePlans = null;
+        });
+
+        Plan::deleted(static function (): void {
+            self::$freePlans = null;
+        });
+    }
+
+    /**
+     * Kontots EGNA plan — prenumerationen, eller `free` — utan familjeregeln.
      *
      * Reglerna, i ordning (issue 25 § Beslut 6): inga subscription-rad →
      * `free`; raden bär sin plan → prenumerationens plan; annars `free`.
@@ -231,8 +261,11 @@ class Account extends Model
      * nullkontroll som ingen kommer att skriva. Undantaget är ett
      * RuntimeException, inte ModelNotFound: en saknad grundrad är ett
      * serverfel (500), aldrig en 404 mot klienten.
+     *
+     * Familjens betalare läser alltid sin egen plan genom den här metoden,
+     * aldrig currentPlan(), så att frågan inte kan gå i ring (ADR-0128).
      */
-    public function currentPlan(): Plan
+    public function ownPlan(): Plan
     {
         $subscription = $this->subscription;
 
@@ -244,6 +277,62 @@ class Account extends Model
             }
         }
 
+        return self::freePlan();
+    }
+
+    /**
+     * Den plan som gäller för kontot just nu — aldrig null.
+     *
+     * Är kontot medlem i en familj vars betalare har `family_members` över 0
+     * gäller betalarens plan (ADR-0128 Pro+ Familj). Annars gäller kontots
+     * egen plan, ownPlan(). Betalarens plan läses alltid med ownPlan(), så
+     * frågan kan inte gå i ring.
+     */
+    public function currentPlan(): Plan
+    {
+        $membership = $this->familyMembership;
+
+        if ($membership !== null) {
+            $payerPlan = $membership->payer->ownPlan();
+            $familyMembers = $payerPlan->planLimit('family_members');
+
+            if (is_int($familyMembers) && $familyMembers > 0) {
+                return $payerPlan;
+            }
+        }
+
+        return $this->ownPlan();
+    }
+
+    /**
+     * Free-planen, delad per request så att uppslaget inte kostar en fråga
+     * per konto i de delade propsen.
+     *
+     * Delningen gäller bara en pågående HTTP-rutt (`request()->route()` är
+     * satt): i konsol och direkta modelanrop — inklusive tester som anropar
+     * exportbyggare eller kvotprövningen två gånger i samma process — läses
+     * raden varje gång, så att en ändrad plan och en mätning av antalet
+     * frågor inte påverkas av en cache.
+     */
+    private static function freePlan(): Plan
+    {
+        if (! app()->bound('request')) {
+            return self::lookupFreePlan();
+        }
+
+        $request = app('request');
+
+        if ($request->route() === null) {
+            return self::lookupFreePlan();
+        }
+
+        self::$freePlans ??= new WeakMap;
+
+        return self::$freePlans[$request] ??= self::lookupFreePlan();
+    }
+
+    private static function lookupFreePlan(): Plan
+    {
         return Plan::query()->where('code', 'free')->first()
             ?? throw new RuntimeException('Grundplanen [free] saknas i tabellen plan.');
     }
