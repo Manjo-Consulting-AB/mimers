@@ -3,7 +3,9 @@
 use App\Console\AdvancesAccountLifecycle;
 use App\Models\Account;
 use App\Models\Container;
+use App\Models\FamilyMember;
 use App\Models\Item;
+use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
@@ -261,6 +263,75 @@ it('ett konto med past_due-prenumeration stängs aldrig', function () {
     (new AdvancesAccountLifecycle)->handle();
 
     expect($konto->refresh()->status)->toBe('active');
+});
+
+it('en medlem i en familj med aktuell prenumeration stängs aldrig', function (string $status) {
+    Carbon::setTestNow('2025-05-04 12:00:00');
+    [$medlemsKonto] = livscykelKontoMedMedlem();
+
+    $betalare = Account::factory()->create();
+    Subscription::factory()
+        ->for($betalare, 'account')
+        ->for(Plan::query()->where('code', 'pro_plus')->firstOrFail(), 'plan')
+        ->create([
+            'status' => $status,
+            'current_period_end' => Carbon::parse('2027-05-04 12:00:00'),
+        ]);
+    FamilyMember::factory()
+        ->for($betalare, 'payer')
+        ->for($medlemsKonto, 'account')
+        ->create();
+
+    Carbon::setTestNow('2026-09-04 12:00:00');
+    (new AdvancesAccountLifecycle)->handle();
+
+    $medlemsKonto->refresh();
+    expect($medlemsKonto->status)->toBe('active')
+        ->and($medlemsKonto->read_only_reason)->toBeNull();
+})->with(['active', 'past_due']);
+
+it('en medlem i en familj med aktuell prenumeration varnas inte för inaktivitet', function () {
+    Carbon::setTestNow('2025-08-04 12:00:00');
+    [$medlemsKonto] = livscykelKontoMedMedlem();
+
+    $betalare = Account::factory()->create();
+    Subscription::factory()
+        ->for($betalare, 'account')
+        ->for(Plan::query()->where('code', 'pro_plus')->firstOrFail(), 'plan')
+        ->create(['current_period_end' => Carbon::parse('2027-08-04 12:00:00')]);
+    FamilyMember::factory()
+        ->for($betalare, 'payer')
+        ->for($medlemsKonto, 'account')
+        ->create();
+
+    Carbon::setTestNow('2026-09-04 12:00:00');
+    $logg = Log::spy();
+    (new AdvancesAccountLifecycle)->handle();
+
+    $logg->shouldNotHaveReceived('info');
+    expect($medlemsKonto->refresh()->status)->toBe('active');
+});
+
+it('en medlem i en familj utan aktuell prenumeration stängs som förut', function () {
+    Carbon::setTestNow('2025-05-04 12:00:00');
+    [$medlemsKonto] = livscykelKontoMedMedlem();
+
+    $betalare = Account::factory()->create();
+    Subscription::factory()
+        ->for($betalare, 'account')
+        ->for(Plan::query()->where('code', 'pro_plus')->firstOrFail(), 'plan')
+        ->create(['status' => 'cancelled', 'current_period_end' => Carbon::parse('2027-05-04 12:00:00')]);
+    FamilyMember::factory()
+        ->for($betalare, 'payer')
+        ->for($medlemsKonto, 'account')
+        ->create();
+
+    Carbon::setTestNow('2026-09-04 12:00:00');
+    (new AdvancesAccountLifecycle)->handle();
+
+    $medlemsKonto->refresh();
+    expect($medlemsKonto->status)->toBe('closed')
+        ->and($medlemsKonto->read_only_reason)->toBe('inactivity');
 });
 
 it('ett konto med cancelled prenumeration stängs som vanligt', function () {

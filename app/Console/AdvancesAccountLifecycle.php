@@ -5,7 +5,6 @@ namespace App\Console;
 use App\Actions\Notification\CreateNotification;
 use App\Models\Account;
 use App\Models\Notification;
-use App\Models\Subscription;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -43,7 +42,10 @@ use Throwable;
  * App\Models\Subscription::isCurrent(), den enda formuleringen av regeln —
  * skyddar mot både påminnelse och stängning. `cancelled` undantar inte, och
  * det gör inte heller en `active`-rad vars `current_period_end` passerat
- * (issue 265 § Beslut 1): ett utgånget Pro är ett gratiskonto.
+ * (issue 265 § Beslut 1): ett utgånget Pro är ett gratiskonto. En medlem i
+ * en familj vars betalare har en aktuell prenumeration räknas som ett konto
+ * med aktiv prenumeration (ADR-0128 Pro+ Familj) — villkoret är
+ * Account::scopeWithoutCurrentSubscription(), formulerat en gång.
  *
  * Stängningen körs före påminnelsen: ett konto som passerat 15 månader ska
  * stängas, inte få en påminnelse och stängas i samma körning. När
@@ -88,10 +90,7 @@ class AdvancesAccountLifecycle
         $this->accountsToProcess(
             Account::query()
                 ->where('status', 'active')
-                ->whereDoesntHave('subscription', function (Builder $q): void {
-                    /** @var Builder<Subscription> $q */
-                    $q->current();
-                })
+                ->withoutCurrentSubscription()
                 ->inactiveSince($closeCutoff),
             fn (Account $account) => $this->closeAccount($account),
         );
@@ -114,10 +113,7 @@ class AdvancesAccountLifecycle
             Account::query()
                 ->select('account.*', DB::raw(Account::inactiveSinceExpression().' AS inactivity_since'))
                 ->where('status', 'active')
-                ->whereDoesntHave('subscription', function (Builder $q): void {
-                    /** @var Builder<Subscription> $q */
-                    $q->current();
-                })
+                ->withoutCurrentSubscription()
                 ->inactiveSince($noticeCutoff),
             function (Account $account): void {
                 // Kolumnen finns bara här — sätts i minnet av select-satsen
@@ -238,16 +234,12 @@ class AdvancesAccountLifecycle
             // Undantaget (Beslut 6) läses under lås, som EnforcesDowngrades
             // gör med subscription-raden: går en betalning igenom precis när
             // nattjobbet kör ska kontot inte stängas ändå — lockForUpdate är
-            // en current read som väntar in den transaktionen. `current()` och
+            // en current read som väntar in den transaktionen. Samma villkor
+            // som urvalet, och en medlem i en familj vars betalare har en
+            // aktuell prenumeration undantar på samma sätt. `current()` och
             // inte `whereIn('status', ...)`: ett utgånget Pro undantar inte
             // (issue 265 § Beslut 1).
-            $subscription = Subscription::query()
-                ->where('account_id', $row->id)
-                ->current()
-                ->lockForUpdate()
-                ->first();
-
-            if ($subscription !== null) {
+            if ($row->hasCurrentSubscription(lock: true)) {
                 return;
             }
 

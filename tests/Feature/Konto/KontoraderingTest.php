@@ -12,6 +12,7 @@ use App\Models\Attachment;
 use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\ContainerTemplate;
+use App\Models\FamilyMember;
 use App\Models\Invitation;
 use App\Models\Item;
 use App\Models\ItemTransaction;
@@ -19,6 +20,7 @@ use App\Models\Notification as NotificationModel;
 use App\Models\Plan;
 use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
+use App\Models\SecurityLog;
 use App\Models\StoredFile;
 use App\Models\Subscription;
 use App\Models\UsageCounter;
@@ -343,6 +345,79 @@ it('ett konto med aktiv prenumeration raderas aldrig', function () {
     kontoraderingKör();
 
     expect(Account::query()->whereKey($konto->id)->exists())->toBeTrue();
+});
+
+it('en inaktiv medlem i en familj med aktuell prenumeration raderas aldrig', function () {
+    [$medlemsKonto] = kontoraderingVilande();
+
+    $betalare = Account::factory()->create();
+    Subscription::factory()
+        ->for($betalare, 'account')
+        ->for(Plan::query()->where('code', 'pro_plus')->firstOrFail(), 'plan')
+        ->create(['current_period_end' => Carbon::parse('2027-06-01 12:00:00')]);
+    FamilyMember::factory()
+        ->for($betalare, 'payer')
+        ->for($medlemsKonto, 'account')
+        ->create();
+
+    Carbon::setTestNow('2026-09-04 12:00:00');
+    kontoraderingKör();
+
+    expect(Account::query()->whereKey($medlemsKonto->id)->exists())->toBeTrue();
+});
+
+it('raderingen av betalarens konto avslutar familjens medlemskap med account_deleted', function () {
+    [$betalare] = kontoraderingVilande();
+    $medlemsKonto = Account::factory()->create();
+    $rad = FamilyMember::factory()
+        ->for($betalare, 'payer')
+        ->for($medlemsKonto, 'account')
+        ->create();
+
+    Carbon::setTestNow('2026-09-04 12:00:00');
+    kontoraderingKör();
+
+    expect(Account::query()->whereKey($betalare->id)->exists())->toBeFalse()
+        ->and(Account::query()->whereKey($medlemsKonto->id)->exists())->toBeTrue()
+        ->and(FamilyMember::query()->whereKey($rad->id)->exists())->toBeFalse();
+
+    $logg = SecurityLog::query()
+        ->where('action', SecurityLog::ACTION_FAMILY_MEMBER_LEFT)
+        ->sole();
+
+    expect($logg->account_id)->toBe($betalare->id)
+        ->and($logg->meta['reason'])->toBe('account_deleted')
+        ->and($logg->meta['member'])->toBe($rad->ulid)
+        ->and($logg->meta['payer'])->toBe($betalare->ulid);
+});
+
+it('raderingen av en medlems konto avslutar medlemskapet med account_deleted', function () {
+    [$medlemsKonto] = kontoraderingVilande();
+
+    $betalare = Account::factory()->create();
+    Subscription::factory()
+        ->for($betalare, 'account')
+        ->for(Plan::query()->where('code', 'pro_plus')->firstOrFail(), 'plan')
+        ->create(['status' => 'cancelled', 'current_period_end' => Carbon::parse('2027-06-01 12:00:00')]);
+    $rad = FamilyMember::factory()
+        ->for($betalare, 'payer')
+        ->for($medlemsKonto, 'account')
+        ->create();
+
+    Carbon::setTestNow('2026-09-04 12:00:00');
+    kontoraderingKör();
+
+    expect(Account::query()->whereKey($medlemsKonto->id)->exists())->toBeFalse()
+        ->and(Account::query()->whereKey($betalare->id)->exists())->toBeTrue()
+        ->and(FamilyMember::query()->whereKey($rad->id)->exists())->toBeFalse();
+
+    $logg = SecurityLog::query()
+        ->where('action', SecurityLog::ACTION_FAMILY_MEMBER_LEFT)
+        ->sole();
+
+    expect($logg->account_id)->toBe($betalare->id)
+        ->and($logg->meta['reason'])->toBe('account_deleted')
+        ->and($logg->meta['member'])->toBe($rad->ulid);
 });
 
 /*
