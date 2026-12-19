@@ -41,6 +41,7 @@ class PlanFactory extends Factory
                 'versioning_max_versions' => 3,
                 'mcp_rate_factor' => 0,
                 'priority_support' => false,
+                'family_members' => 0,
             ],
             'is_public' => true,
         ];

@@ -193,6 +193,28 @@ class Account extends Model
     }
 
     /**
+     * Kontots medlemskap i en familj — raden där kontot är medlem, om det
+     * finns någon, se [[Planer och kvoter]] § family_member och
+     * [[ADR-0128 Pro+ Familj]].
+     *
+     * @return HasOne<FamilyMember, $this>
+     */
+    public function familyMembership(): HasOne
+    {
+        return $this->hasOne(FamilyMember::class, 'account_id');
+    }
+
+    /**
+     * Familjens medlemmar — raderna där kontot är betalare.
+     *
+     * @return HasMany<FamilyMember, $this>
+     */
+    public function familyMembers(): HasMany
+    {
+        return $this->hasMany(FamilyMember::class, 'payer_account_id');
+    }
+
+    /**
      * Den plan som gäller för kontot just nu — aldrig null.
      *
      * Reglerna, i ordning (issue 25 § Beslut 6): inga subscription-rad →
