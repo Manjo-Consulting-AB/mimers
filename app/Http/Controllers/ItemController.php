@@ -2008,9 +2008,9 @@ class ItemController extends Controller
         try {
             $createItem->handle($container, $account, $request->user(), $item, $category, $tags, $parent, $child, $request->validated('fields') ?? []);
         } catch (ApiException $e) {
-            // Textkvoten (issue 1303) hör till namnfältet; cykelfelet till `child`.
+            // Textkvoten och familjens tak (issue 1303, ADR-0128) hör till namnfältet; cykelfelet till `child`.
             throw ValidationException::withMessages([
-                ($e->errorCode() === 'quota.storage_exceeded' ? 'name' : 'child') => $translator->message($e),
+                (ApiErrorTranslator::isStorageQuota($e) ? 'name' : 'child') => $translator->message($e),
             ]);
         }
 

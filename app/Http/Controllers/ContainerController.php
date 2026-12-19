@@ -583,8 +583,8 @@ class ContainerController extends Controller
                     $request->validated('icon_color'),
                 );
         } catch (ApiException $e) {
-            // Textkvoten (issue 1303) hör till namnfältet.
-            throw ValidationException::withMessages([($e->errorCode() === 'quota.storage_exceeded' ? 'name' : 'quota') => $translator->message($e)]);
+            // Textkvoten och familjens tak (issue 1303, ADR-0128) hör till namnfältet.
+            throw ValidationException::withMessages([(ApiErrorTranslator::isStorageQuota($e) ? 'name' : 'quota') => $translator->message($e)]);
         }
 
         $activeContainer->set($user, $container);
