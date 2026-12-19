@@ -902,6 +902,62 @@ return [
      * accepterar eller avböjer.
      */
     'family' => [
+        /*
+         * M177 · Pro+ Familj (issue 796 · [[ADR-0128 Pro+ Familj]] § Beslut)
+         * och resources/js/pages/Settings/Family.vue. Vyn har tre lägen:
+         * betalarens, medlemmens och förklaringen för Free och Pro. Inga tal
+         * står i vyn; taket och potten kommer från servern och bytena är
+         * formaterade där (Beslut 5).
+         */
+        'title' => 'Family plan',
+        'heading' => 'Family plan',
+        'intro' => 'Share your Pro+ plan with your family. Everyone keeps their own account, and the storage is shared.',
+
+        /*
+         * Takvalen byggs av servern (FamilyController::capOptions()), så bara
+         * ordet för det obegränsade valet står här.
+         */
+        'cap' => [
+            'label' => 'Storage limit',
+            'none' => 'No limit',
+        ],
+
+        'pool' => [
+            'heading' => 'Shared storage',
+        ],
+
+        'payer' => [
+            'members_heading' => 'Members',
+            'members_empty' => 'No one has joined the family yet.',
+            'used' => 'Used: :used',
+            'remove' => 'Remove',
+            'remove_heading' => 'Remove :name from the family?',
+            'remove_body' => 'The account goes to the Free plan. Everything in their account stays there.',
+            'remove_confirm' => 'Remove',
+            'invitations_heading' => 'Pending invitations',
+            'invitations_empty' => 'No pending invitations.',
+            'invitation_expires' => 'Expires :date',
+            'cancel_invitation' => 'Cancel invitation',
+            'invite_heading' => 'Invite a family member',
+            'email_label' => 'Email address',
+            'invite_submit' => 'Send invitation',
+            'limit_reached' => 'The family has the maximum number of members and pending invitations.',
+        ],
+
+        'member' => [
+            'payer_label' => 'Payer',
+            'cap_label' => 'Your storage limit',
+            'leave' => 'Leave family',
+            'leave_heading' => 'Leave the family?',
+            'leave_body' => 'Your account goes to the Free plan, or back to your own subscription if you have one.',
+            'leave_confirm' => 'Leave family',
+        ],
+
+        'none' => [
+            'explanation' => 'Pro+ can be shared with family members. Everyone keeps their own account, and the family shares the storage.',
+            'link' => 'See plans',
+        ],
+
         'invitation' => [
             'title' => 'Family invitation',
             'heading' => 'Family invitation',
@@ -1760,6 +1816,9 @@ return [
             // Issue 66a decision 1: the plan page sits after the profile,
             // which carries the account's name and currency since issue 398.
             'plan' => 'Plan',
+            // M177 · issue 796 decision 1: the family page sits directly after
+            // the plan, because the family is what Pro+ adds to the plan.
+            'family' => 'Family',
             // Issue 66b decision 1: the storage page sits directly after the
             // plan — it is step 2 of the downgrade and the answer to the
             // plan's own prompt, and the plan page links here.

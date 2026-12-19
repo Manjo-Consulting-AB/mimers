@@ -215,7 +215,7 @@ it('stänger av layoutens hjälte på den sida som ritar en egen', function () {
         }
     }
 
-    expect($sidor)->toBe(10, 'Provet hittade inte de tio sidorna i SettingsLayout');
+    expect($sidor)->toBe(11, 'Provet hittade inte de elva sidorna i SettingsLayout');
 });
 
 /*
