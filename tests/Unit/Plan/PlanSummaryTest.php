@@ -67,6 +67,7 @@ function planSammanfattningGranser(string $code): array
             default => 0,
         },
         'priority_support' => $code === 'pro_plus',
+        'family_members' => $code === 'pro_plus' ? 4 : 0,
     ];
 
     return $granser;
@@ -165,6 +166,14 @@ it('bär de tre nya gränserna som heltal och boolesk för free, pro och pro_plu
         ->and($planer[2]['limits']['priority_support'])->toBeTrue();
 });
 
+it('bär family_members som heltal — 4 för pro_plus och 0 för övriga', function () {
+    $planer = (new PlanSummary)->fromRows(planSammanfattningRader(), true);
+
+    expect($planer[0]['limits']['family_members'])->toBe(0)
+        ->and($planer[1]['limits']['family_members'])->toBe(0)
+        ->and($planer[2]['limits']['family_members'])->toBe(4);
+});
+
 it('gör påminnelser och ICS, export och kostnadsregistrering sanna på alla planer', function () {
     $planer = (new PlanSummary)->fromRows(planSammanfattningRader(), true);
 
@@ -201,8 +210,8 @@ it('kastar på en gräns som saknas eller har fel typ', function () {
         ->toThrow(RuntimeException::class);
 });
 
-it('kastar när versioning_max_versions eller mcp_rate_factor saknas eller inte är heltal', function () {
-    foreach (['versioning_max_versions', 'mcp_rate_factor'] as $nyckel) {
+it('kastar när versioning_max_versions, mcp_rate_factor eller family_members saknas eller inte är heltal', function () {
+    foreach (['versioning_max_versions', 'mcp_rate_factor', 'family_members'] as $nyckel) {
         $rader = planSammanfattningRader();
         unset($rader['free']['limits'][$nyckel]);
 

@@ -34,8 +34,9 @@ use RuntimeException;
  *
  * **De nya gränserna** ([[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg
  * 2026-12-17): `versioning_max_versions` och `mcp_rate_factor` är heltal som
- * aldrig är `null`, och `priority_support` är sant eller falskt. En saknad
- * eller feltypad nyckel kastar, som de andra gränserna gör.
+ * aldrig är `null`, och `priority_support` är sant eller falskt. Ytterligare en
+ * sådan heltalsgräns är `family_members` ([[ADR-0128 Pro+ Familj]]). En
+ * saknad eller feltypad nyckel kastar, som de andra gränserna gör.
  */
 final class PlanSummary
 {
@@ -73,6 +74,7 @@ final class PlanSummary
     private const REQUIRED_INT_LIMITS = [
         'versioning_max_versions',
         'mcp_rate_factor',
+        'family_members',
     ];
 
     /**

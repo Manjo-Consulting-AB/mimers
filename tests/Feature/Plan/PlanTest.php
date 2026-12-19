@@ -28,13 +28,15 @@ it('en omkörd migration dubblerar inte planraderna', function () {
     expect(DB::table('plan')->where('code', 'pro')->count())->toBe(1);
 });
 
-it('limits bär de tretton nycklarna i båda planerna', function () {
+it('limits bär de fjorton nycklarna i båda planerna', function () {
     // Den tionde, `pending_invitations`, backfillas av
     // 2026_09_10_010000_add_pending_invitations_limit_to_plan.php och hamnar
     // sist — create_plan_table.php rörs aldrig (issue 48 § Beslut 1 och 2).
     // Dokumentet räknar ännu nio; det uppdateras i en egen commit (issue 48
-    // § Beslut 11). De tre sista läggs till av
-    // 2026_12_17_000000_lower_free_storage_and_add_plan_gates.php (issue 2517).
+    // § Beslut 11). De tre följande läggs till av
+    // 2026_12_17_000000_lower_free_storage_and_add_plan_gates.php (issue 2517)
+    // och den fjortonde, `family_members`, av
+    // 2026_12_19_000001_add_family_members_to_plans.php (issue #2557).
     $nycklar = [
         'containers',
         'storage_bytes',
@@ -49,6 +51,7 @@ it('limits bär de tretton nycklarna i båda planerna', function () {
         'versioning_max_versions',
         'mcp_rate_factor',
         'priority_support',
+        'family_members',
     ];
 
     foreach (['free', 'pro'] as $kod) {
@@ -78,12 +81,14 @@ it('gränserna är exakt dokumentets tal', function () {
     expect($free->planLimit('versioning_max_versions'))->toBe(3);
     expect($free->planLimit('mcp_rate_factor'))->toBe(0);
     expect($free->planLimit('priority_support'))->toBeFalse();
+    expect($free->planLimit('family_members'))->toBe(0);
 
     expect($pro->planLimit('storage_bytes'))->toBe(5 * 1024 * 1024 * 1024);
     expect($pro->planLimit('max_file_bytes'))->toBe(64 * 1024 * 1024);
     expect($pro->planLimit('versioning_max_versions'))->toBe(10);
     expect($pro->planLimit('mcp_rate_factor'))->toBe(1);
     expect($pro->planLimit('priority_support'))->toBeFalse();
+    expect($pro->planLimit('family_members'))->toBe(0);
 });
 
 /*
@@ -250,12 +255,87 @@ it('hoppar över en planrad som saknas när Free och gränserna ändras', functi
         ->and(Plan::where('code', 'pro')->firstOrFail()->planLimit('versioning_max_versions'))->toBe(10);
 });
 
-it('en fabriksplan bär de tre nya gränserna med Free:s värden', function () {
+it('en fabriksplan bär de nya gränserna med Free:s värden', function () {
     $plan = Plan::factory()->create();
 
     expect($plan->planLimit('versioning_max_versions'))->toBe(3)
         ->and($plan->planLimit('mcp_rate_factor'))->toBe(0)
-        ->and($plan->planLimit('priority_support'))->toBeFalse();
+        ->and($plan->planLimit('priority_support'))->toBeFalse()
+        ->and($plan->planLimit('family_members'))->toBe(0);
+});
+
+/*
+ * Issue #2557: planerna får nyckeln `family_members` — 4 på Pro+, 0 på
+ * övriga. Övriga nycklar och priser står kvar, B2B-raderna rörs inte, och
+ * `down()` tar bort nyckeln.
+ */
+it('ger Pro+ familjemedlemmar och övriga planer noll, och backar', function () {
+    $koder = ['free', 'pro', 'pro_founder', 'pro_plus', 'pro_plus_founder'];
+    $migration = require database_path('migrations/2026_12_19_000001_add_family_members_to_plans.php');
+
+    $planer = fn () => Plan::whereIn('code', $koder)
+        ->get()
+        ->mapWithKeys(fn (Plan $plan) => [$plan->code => [
+            'price' => $plan->price_amount,
+            'limits' => $plan->limits,
+        ]])
+        ->all();
+
+    foreach (['pro_plus', 'pro_plus_founder'] as $kod) {
+        expect(Plan::where('code', $kod)->firstOrFail()->planLimit('family_members'))->toBe(4);
+    }
+
+    foreach (['free', 'pro', 'pro_founder'] as $kod) {
+        expect(Plan::where('code', $kod)->firstOrFail()->planLimit('family_members'))->toBe(0);
+    }
+
+    foreach (Plan::whereIn('code', $koder)->get() as $plan) {
+        $plan->update(['limits' => [...$plan->limits, 'framtida_nyckel' => 7]]);
+    }
+
+    $b2b = Plan::factory()->create([
+        'code' => 'broker',
+        'limits' => [
+            'containers' => 5,
+            'storage_bytes' => 200 * 1024 * 1024 * 1024,
+        ],
+    ]);
+
+    $migration->down();
+    $fore = $planer();
+
+    foreach ($koder as $kod) {
+        expect($fore[$kod]['limits'])->not->toHaveKey('family_members')
+            ->and($fore[$kod]['limits']['framtida_nyckel'])->toBe(7);
+    }
+
+    $migration->up();
+    $efter = $planer();
+
+    foreach ($koder as $kod) {
+        $vantat = $fore[$kod]['limits'];
+        $vantat['family_members'] = in_array($kod, ['pro_plus', 'pro_plus_founder'], true) ? 4 : 0;
+
+        expect($efter[$kod]['limits'])->toEqual($vantat)
+            ->and($efter[$kod]['price'])->toBe($fore[$kod]['price']);
+    }
+
+    expect($b2b->fresh()->limits)->toEqual([
+        'containers' => 5,
+        'storage_bytes' => 200 * 1024 * 1024 * 1024,
+    ]);
+});
+
+it('hoppar över en planrad som saknas när family_members läggs till', function () {
+    $migration = require database_path('migrations/2026_12_19_000001_add_family_members_to_plans.php');
+    Plan::where('code', 'pro_founder')->delete();
+
+    $migration->down();
+    $migration->up();
+
+    expect(Plan::where('code', 'pro_founder')->exists())->toBeFalse()
+        ->and(Plan::where('code', 'pro_plus')->firstOrFail()->planLimit('family_members'))->toBe(4)
+        ->and(Plan::where('code', 'free')->firstOrFail()->planLimit('family_members'))->toBe(0);
 });
 
 /*
@@ -422,10 +502,10 @@ it('de tre nya planraderna har lagring, pris och synlighet enligt ADR-0086', fun
     }
 });
 
-it('de tre nya raderna har samma limits som pro utom de fyra egna gränserna', function () {
+it('de tre nya raderna har samma limits som pro utom de fem egna gränserna', function () {
     $pro = Plan::where('code', 'pro')->firstOrFail()->limits;
 
-    foreach (['storage_bytes', 'versioning_max_versions', 'mcp_rate_factor', 'priority_support'] as $nyckel) {
+    foreach (['storage_bytes', 'versioning_max_versions', 'mcp_rate_factor', 'priority_support', 'family_members'] as $nyckel) {
         unset($pro[$nyckel]);
     }
 
@@ -434,7 +514,7 @@ it('de tre nya raderna har samma limits som pro utom de fyra egna gränserna', f
     foreach (array_keys(PRO_PLUS_KODER) as $kod) {
         $limits = Plan::where('code', $kod)->firstOrFail()->limits;
 
-        foreach (['storage_bytes', 'versioning_max_versions', 'mcp_rate_factor', 'priority_support'] as $nyckel) {
+        foreach (['storage_bytes', 'versioning_max_versions', 'mcp_rate_factor', 'priority_support', 'family_members'] as $nyckel) {
             unset($limits[$nyckel]);
         }
 
@@ -454,10 +534,12 @@ it('down återställer pro och tar bort de tre raderna, och up ger samma resulta
         ->and(DB::table('plan')->count())->toBe(2);
 
     $migration->up();
-    // Den gamla migrationen ger 10 GB; M129:s migration kommer efter den, och
-    // M171:s migration lägger till de tre gränserna.
+    // Den gamla migrationen ger 10 GB; M129:s migration kommer efter den,
+    // M171:s migration lägger till de tre gränserna och M177:s lägger till
+    // `family_members`.
     (require database_path('migrations/2026_12_06_000000_lower_pro_storage_to_5_gb.php'))->up();
     (require database_path('migrations/2026_12_17_000000_lower_free_storage_and_add_plan_gates.php'))->up();
+    (require database_path('migrations/2026_12_19_000001_add_family_members_to_plans.php'))->up();
 
     expect(DB::table('plan')->orderBy('code')->get(['code', 'price_amount', 'limits'])->toArray())->toEqual($fore);
 });
