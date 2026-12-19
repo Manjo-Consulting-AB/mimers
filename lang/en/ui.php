@@ -3066,7 +3066,9 @@ return [
             'shared_users_per_container' => 'Shared users per container',
             'versioning_max_versions' => 'Version history',
             'mcp_rate_factor' => 'Agent request limits',
+            'family_members' => 'Family sharing',
             'per_item' => ':count per item',
+            'family_people' => 'Up to :count people, sharing the storage',
             'standard' => 'Standard',
             'times_standard' => ':factor× standard',
         ],
@@ -3637,6 +3639,7 @@ return [
         'included' => 'Included',
         'not_included' => 'Not included',
         'per_item' => ':count per item',
+        'family_people' => 'Up to :count people, sharing the storage',
         'standard' => 'Standard',
         'times_standard' => ':factor× standard',
 
@@ -3675,6 +3678,7 @@ return [
             'ai_assistants' => 'AI assistants',
             'mcp_rate_factor' => 'Agent request limits',
             'priority_support' => 'Priority support',
+            'family_members' => 'Family sharing',
         ],
 
         'faq' => [
@@ -3685,7 +3689,7 @@ return [
             // prioriterad support. Inga tal — gränserna står i planraderna.
             'switch' => [
                 'question' => 'Can I switch between Pro and Pro+?',
-                'answer' => 'Yes. Pro+ adds more storage, a longer version history, higher limits for AI assistants and priority support. Everything else is the same.',
+                'answer' => 'Yes. Pro+ adds more storage, a longer version history, higher limits for AI assistants, priority support and family sharing. Everything else is the same.',
             ],
 
             // Återbetalningspolicyn § 4: uppsägningen stoppar förnyelsen,

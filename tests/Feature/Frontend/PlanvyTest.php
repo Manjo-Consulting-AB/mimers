@@ -254,7 +254,8 @@ it('visar de numeriska gränserna och de sex funktionerna', function () {
         ->and($props['usage']['maxFile']['limitBytes'])->toBe(10 * 1024 * 1024)
         ->and($props['usage']['sharedUsersPerContainer']['limit'])->toBe(1)
         ->and($props['usage']['versioningMaxVersions'])->toBe(['limit' => 3])
-        ->and($props['usage']['mcpRateFactor'])->toBe(['limit' => 0]);
+        ->and($props['usage']['mcpRateFactor'])->toBe(['limit' => 0])
+        ->and($props['usage']['familyMembers'])->toBe(['limit' => 0]);
 
     expect(array_column($props['features'], 'key'))->toBe(ReadPlanUsage::FEATURES);
     expect(array_column($props['features'], 'included'))->toBe([false, false, false, false, false, false]);
@@ -263,11 +264,12 @@ it('visar de numeriska gränserna och de sex funktionerna', function () {
         planvyNyckel("ui.plan.features.{$funktion}");
     }
 
-    foreach (['containers', 'storage_bytes', 'max_file_bytes', 'shared_users_per_container', 'versioning_max_versions', 'mcp_rate_factor'] as $nyckel) {
+    foreach (['containers', 'storage_bytes', 'max_file_bytes', 'shared_users_per_container', 'versioning_max_versions', 'mcp_rate_factor', 'family_members'] as $nyckel) {
         planvyNyckel("ui.plan.limits.{$nyckel}");
     }
 
     planvyNyckel('ui.plan.limits.per_item');
+    planvyNyckel('ui.plan.limits.family_people');
     planvyNyckel('ui.plan.limits.standard');
     planvyNyckel('ui.plan.limits.times_standard');
 
@@ -275,7 +277,7 @@ it('visar de numeriska gränserna och de sex funktionerna', function () {
     // en varning ingen ser.
     $vy = File::get(resource_path('js/pages/Settings/Plan.vue'));
 
-    foreach (['containers', 'storage_bytes', 'max_file_bytes', 'shared_users_per_container', 'versioning_max_versions', 'mcp_rate_factor'] as $nyckel) {
+    foreach (['containers', 'storage_bytes', 'max_file_bytes', 'shared_users_per_container', 'versioning_max_versions', 'mcp_rate_factor', 'family_members'] as $nyckel) {
         expect($vy)->toContain("plan.limits.{$nyckel}");
     }
 
@@ -360,6 +362,45 @@ it('följer en ändrad planrad utan ny kod', function () {
     expect($props['usage']['versioningMaxVersions']['limit'])->toBe(7)
         ->and($props['usage']['mcpRateFactor']['limit'])->toBe(3)
         ->and(array_column($props['features'], 'included', 'key')['priority_support'])->toBeTrue();
+});
+
+/*
+ * Klart när (M177 · issue 2562, [[ADR-0128 Pro+ Familj]] § Beslut 1):
+ * planvyn har samma rad som `/pricing` — läst ur kontots
+ * `limits.family_members`, 0 är Not included, annars talet plus ett, utan
+ * hårdkodat tal.
+ */
+it('visar Family sharing ur planens limits.family_members för Free, Pro och Pro+', function () {
+    withoutVite();
+
+    [$freeKonto, $freeAnvandare] = planvyKonto();
+    expect(planvyProps($freeAnvandare, $freeKonto)['usage']['familyMembers'])->toBe(['limit' => 0]);
+
+    [$proKonto, $proAnvandare] = planvyKonto();
+    planvyPro($proKonto);
+    expect(planvyProps($proAnvandare, $proKonto)['usage']['familyMembers'])->toBe(['limit' => 0]);
+
+    [$plusKonto, $plusAnvandare] = planvyKonto();
+    Subscription::factory()
+        ->for($plusKonto)
+        ->for(Plan::where('code', 'pro_plus')->firstOrFail())
+        ->create();
+    expect(planvyProps($plusAnvandare, $plusKonto)['usage']['familyMembers'])->toBe(['limit' => 4]);
+
+    $plus = Plan::where('code', 'pro_plus')->firstOrFail();
+    $plus->update([
+        'limits' => [...$plus->limits, 'family_members' => 6],
+    ]);
+
+    expect(planvyProps($plusAnvandare, $plusKonto)['usage']['familyMembers'])->toBe(['limit' => 6]);
+
+    $vy = File::get(resource_path('js/pages/Settings/Plan.vue'));
+
+    expect($vy)->toContain("plan.limits.family_people', { count: props.usage.familyMembers.limit + 1 }")
+        ->and($vy)->not->toContain('Up to 5 people')
+        ->and(trans('ui.plan.limits.family_members', [], 'en'))->toBe('Family sharing')
+        ->and(trans('ui.plan.limits.family_people', [], 'en'))->toBe('Up to :count people, sharing the storage')
+        ->and(trans('ui.plan.limits.family_people', ['count' => 5], 'en'))->toBe('Up to 5 people, sharing the storage');
 });
 
 it('skriver inga gränser i Plan.vue', function () {

@@ -56,8 +56,8 @@ const props = defineProps({
 
     /*
      * Förbrukningen: `{containers, storage, maxFile, sharedUsersPerContainer,
-     * versioningMaxVersions, mcpRateFactor}`. Varje gräns som kan vara
-     * obegränsad är `null` och aldrig noll.
+     * versioningMaxVersions, mcpRateFactor, familyMembers}`. Varje gräns som
+     * kan vara obegränsad är `null` och aldrig noll.
      */
     usage: { type: Object, required: true },
 
@@ -231,6 +231,15 @@ function graceLabel(days) {
                         : props.usage.mcpRateFactor.limit === 1
                             ? t('plan.limits.standard')
                             : t('plan.limits.times_standard', { factor: props.usage.mcpRateFactor.limit }) }}
+                </dd>
+            </div>
+
+            <div>
+                <dt class="text-slate-600">{{ t('plan.limits.family_members') }}</dt>
+                <dd class="mt-1">
+                    {{ props.usage.familyMembers.limit === 0
+                        ? t('plan.not_included')
+                        : t('plan.limits.family_people', { count: props.usage.familyMembers.limit + 1 }) }}
                 </dd>
             </div>
         </dl>

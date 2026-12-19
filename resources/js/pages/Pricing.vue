@@ -66,6 +66,7 @@ const COMPARISON_ROWS = [
     'ai_assistants',
     'mcp_rate_factor',
     'priority_support',
+    'family_members',
 ];
 
 /* Grundarpriset ritas bara när det finns något att visa. */
@@ -116,6 +117,12 @@ function cell(plan, row) {
         }
 
         return value === 1 ? t('pricing.standard') : t('pricing.times_standard', { factor: value });
+    }
+
+    if (row === 'family_members') {
+        return value === 0
+            ? t('pricing.not_included')
+            : t('pricing.family_people', { count: value + 1 });
     }
 
     return value ? t('pricing.included') : t('pricing.not_included');
