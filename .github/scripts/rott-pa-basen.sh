@@ -66,7 +66,9 @@ BASE_SHA="${BASE_SHA:?BASE_SHA måste vara satt}"
 ROT="$(git rev-parse --show-toplevel)"
 
 # --diff-filter=AM: tillagda och ändrade. Raderade tester finns inte att köra.
-mapfile -t TESTER < <(git diff --name-only --diff-filter=AM "$BASE_SHA...HEAD" -- 'tests/*.php')
+# Utan -z citerar git sökvägar med å/ä/ö och skriptet hittar då inte filen
+# (issue 794).
+mapfile -d '' -t TESTER < <(git -c core.quotepath=false diff -z --name-only --diff-filter=AM "$BASE_SHA...HEAD" -- 'tests/*.php')
 
 if [ ${#TESTER[@]} -eq 0 ]; then
     echo "::notice::PR:en rör inga testfiler - kontrollen hoppas över."
