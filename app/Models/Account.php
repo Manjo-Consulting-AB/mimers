@@ -365,6 +365,85 @@ class Account extends Model
     }
 
     /**
+     * Konton som saknar en prenumeration som bär sin plan — varken sin egen
+     * eller en familjs betalares. En medlem i en familj vars betalare har en
+     * aktuell prenumeration räknas som ett konto med aktiv prenumeration
+     * ([[ADR-0128 Pro+ Familj]] § Utformat av Claude), och undantas därför
+     * på samma sätt som ett konto med egen aktuell prenumeration.
+     *
+     * Regeln för vad som bär sin plan är `Subscription::scopeCurrent()`,
+     * precis som förut; ett utgånget Pro undantar alltså inte.
+     *
+     * @param  Builder<Account>  $query
+     * @return Builder<Account>
+     */
+    public function scopeWithoutCurrentSubscription(Builder $query): Builder
+    {
+        return $query
+            ->whereDoesntHave('subscription', function (Builder $q): void {
+                /** @var Builder<Subscription> $q */
+                $q->current();
+            })
+            ->whereDoesntHave('familyMembership', function (Builder $q): void {
+                /** @var Builder<FamilyMember> $q */
+                $q->whereHas('payer', function (Builder $payer): void {
+                    /** @var Builder<Account> $payer */
+                    $payer->whereHas('subscription', function (Builder $subscription): void {
+                        /** @var Builder<Subscription> $subscription */
+                        $subscription->current();
+                    });
+                });
+            });
+    }
+
+    /**
+     * Bär kontot en prenumeration just nu — sin egen, eller betalarens när
+     * kontot är medlem i en familj? Samma villkor som
+     * `scopeWithoutCurrentSubscription()`, men läst på en rad för de
+     * prövningar som görs om under radlås i livscykeljobben.
+     *
+     * Med `$lock = true` låses prenumerationsraden (och medlemsraden), så
+     * att en betalning som går igenom samtidigt hinner före.
+     */
+    public function hasCurrentSubscription(bool $lock = false): bool
+    {
+        $own = Subscription::query()
+            ->where('account_id', $this->getKey())
+            ->current();
+
+        if ($lock) {
+            $own->lockForUpdate();
+        }
+
+        if ($own->first() !== null) {
+            return true;
+        }
+
+        $membership = FamilyMember::query()
+            ->where('account_id', $this->getKey());
+
+        if ($lock) {
+            $membership->lockForUpdate();
+        }
+
+        $row = $membership->first();
+
+        if ($row === null) {
+            return false;
+        }
+
+        $payerSubscription = Subscription::query()
+            ->where('account_id', $row->payer_account_id)
+            ->current();
+
+        if ($lock) {
+            $payerSubscription->lockForUpdate();
+        }
+
+        return $payerSubscription->first() !== null;
+    }
+
+    /**
      * Konton vars aktivitet ligger FÖRE $cutoff — kontolivscykelns enda
      * definition av inaktivitet (issue 29 § Beslut 1), anropad av
      * App\Console\AdvancesAccountLifecycle (29a) och av 29b:s raderingsjobb.

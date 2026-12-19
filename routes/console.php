@@ -10,6 +10,7 @@ use App\Console\DeletesDeceasedAccounts;
 use App\Console\DeletesDormantAccounts;
 use App\Console\DeliversNotifications;
 use App\Console\DeliversWebhooks;
+use App\Console\EndsLapsedFamilies;
 use App\Console\EnforcesDowngrades;
 use App\Console\ExecutesTrustedContactRequests;
 use App\Console\GeneratesDowngradeWarnings;
@@ -323,6 +324,26 @@ Schedule::call(fn () => app(EnforcesDowngrades::class)->handle())
 Schedule::call(fn () => app(GeneratesDowngradeWarnings::class)->handle())
     ->daily()
     ->name('generate-downgrade-warnings');
+
+/*
+ * Issue 795 · Pro+ Familj: familjen upphör med betalarens plan. Betalare vars
+ * egna plan inte längre har `family_members` över 0 får varje medlem avslutad
+ * med `plan_ended`, och obesvarade inbjudningar återkallade — se
+ * App\Console\EndsLapsedFamilies, [[ADR-0128 Pro+ Familj]] § Utformat av
+ * Claude och [[Planer och kvoter]] § family_member. Logiken bor i en vanlig
+ * klass, testad direkt i tests/Feature/Familj/FamiljUpphorTest.php; det här är
+ * bara schemaläggningen.
+ *
+ * Körs före kontolivscykeln: en medlem vars betalare har tappat familjen ska
+ * vara ute ur familjen innan livscykeln prövar om hen ska stängas. Under
+ * `past_due` består familjen ändå, eftersom prenumerationen bär sin plan.
+ *
+ * `Schedule::call(...)`, ALDRIG `Schedule::command(...)` eller
+ * `->runInBackground()` — se AGENTS.md § Subprocesser i driftmiljön.
+ */
+Schedule::call(fn () => app(EndsLapsedFamilies::class)->handle())
+    ->daily()
+    ->name('end-lapsed-families');
 
 /*
  * Issue 29a · Kontolivscykeln: påminnelsen vid 12 månader och stängningen

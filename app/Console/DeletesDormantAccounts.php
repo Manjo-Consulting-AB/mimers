@@ -6,7 +6,6 @@ use App\Actions\Account\DeleteAccount;
 use App\Models\Account;
 use App\Models\EstateCase;
 use App\Models\LegalHold;
-use App\Models\Subscription;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -82,10 +81,7 @@ class DeletesDormantAccounts
             Account::query()
                 ->where('status', 'closed')
                 ->where('read_only_reason', 'inactivity')
-                ->whereDoesntHave('subscription', function (Builder $q): void {
-                    /** @var Builder<Subscription> $q */
-                    $q->current();
-                })
+                ->withoutCurrentSubscription()
                 ->inactiveSince($deleteCutoff),
             fn (Account $account) => $this->deleteEligibleAccount($account),
         );
@@ -168,15 +164,11 @@ class DeletesDormantAccounts
 
             // Beslut 2 — undantaget läses under lås, som 29a gör: en betalning
             // som går igenom precis när nattjobbet kör ska inte radera kontot.
+            // Samma villkor som urvalet: en medlem i en familj vars betalare
+            // har en aktuell prenumeration undantar också (ADR-0128 Pro+ Familj).
             // `current()` och inte `whereIn('status', ...)`: ett utgånget Pro
             // undantar inte (issue 265 § Beslut 1).
-            $subscription = Subscription::query()
-                ->where('account_id', $row->id)
-                ->current()
-                ->lockForUpdate()
-                ->first();
-
-            if ($subscription !== null) {
+            if ($row->hasCurrentSubscription(lock: true)) {
                 return;
             }
 

@@ -14,6 +14,7 @@ use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Export;
+use App\Models\FamilyMember;
 use App\Models\Invitation;
 use App\Models\Item;
 use App\Models\ItemTransaction;
@@ -659,6 +660,56 @@ it('ett konto med en aktiv prenumeration raderas ändå, och prenumerationen är
  * Klart när: innehåll som personen skapat i en annans container står kvar med
  * författaren nollställd.
  */
+it('raderingen av betalaren som person avslutar familjens medlemskap med account_deleted', function () {
+    $person = User::factory()->create();
+    $betalare = personraderingEgetKonto($person);
+
+    $medlemsKonto = Account::factory()->create();
+    $rad = FamilyMember::factory()
+        ->for($betalare, 'payer')
+        ->for($medlemsKonto, 'account')
+        ->create();
+
+    app(DeleteUser::class)->handle($person);
+
+    expect(Account::query()->whereKey($betalare->id)->exists())->toBeFalse()
+        ->and(Account::query()->whereKey($medlemsKonto->id)->exists())->toBeTrue()
+        ->and(FamilyMember::query()->whereKey($rad->id)->exists())->toBeFalse();
+
+    $logg = SecurityLog::query()
+        ->where('action', SecurityLog::ACTION_FAMILY_MEMBER_LEFT)
+        ->sole();
+
+    expect($logg->account_id)->toBe($betalare->id)
+        ->and($logg->meta['reason'])->toBe('account_deleted')
+        ->and($logg->meta['member'])->toBe($rad->ulid);
+});
+
+it('raderingen av en medlem som person avslutar medlemskapet med account_deleted', function () {
+    $person = User::factory()->create();
+    $medlemsKonto = personraderingEgetKonto($person);
+
+    $betalare = Account::factory()->create();
+    $rad = FamilyMember::factory()
+        ->for($betalare, 'payer')
+        ->for($medlemsKonto, 'account')
+        ->create();
+
+    app(DeleteUser::class)->handle($person);
+
+    expect(Account::query()->whereKey($medlemsKonto->id)->exists())->toBeFalse()
+        ->and(Account::query()->whereKey($betalare->id)->exists())->toBeTrue()
+        ->and(FamilyMember::query()->whereKey($rad->id)->exists())->toBeFalse();
+
+    $logg = SecurityLog::query()
+        ->where('action', SecurityLog::ACTION_FAMILY_MEMBER_LEFT)
+        ->sole();
+
+    expect($logg->account_id)->toBe($betalare->id)
+        ->and($logg->meta['reason'])->toBe('account_deleted')
+        ->and($logg->meta['member'])->toBe($rad->ulid);
+});
+
 it('innehåll personen skapat i en annans container står kvar med författaren nollställd', function () {
     $person = User::factory()->create();
     $personensKonto = personraderingEgetKonto($person);

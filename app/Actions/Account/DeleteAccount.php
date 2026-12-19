@@ -4,6 +4,7 @@ namespace App\Actions\Account;
 
 use App\Actions\Attachment\PurgeAttachment;
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Family\EndFamilyMembership;
 use App\Actions\Notification\CreateNotification;
 use App\Actions\Schedule\ReleaseUnreachableAssignees;
 use App\Actions\Trash\PurgeContainer;
@@ -13,6 +14,7 @@ use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\ContainerAccess;
+use App\Models\FamilyMember;
 use App\Models\Notification as NotificationModel;
 use App\Models\User;
 use App\Support\Account\ActingAccount;
@@ -139,6 +141,13 @@ class DeleteAccount
 
         DB::transaction(function () use ($account, $reason): void {
             $accountId = $account->getKey();
+
+            // Familjen (ADR-0128 Pro+ Familj): avsluta medlemskapen innan
+            // kontot försvinner — både medlemmarna kontot betalar för och
+            // kontots eget medlemskap, om det är en medlem som raderas.
+            // EndFamilyMembership tar bort raden och skriver loggen, så
+            // kaskaden i databasen är bara ett skyddsnät.
+            $this->endFamilyMemberships($account);
 
             // Webhook-leveranserna på kontots endpoints, issue 37b § Beslut
             // 10. Raden ligger här, FÖRE container-gallringen och före
@@ -356,6 +365,29 @@ class DeleteAccount
 
             DB::table('account')->where('id', $accountId)->delete();
         });
+    }
+
+    /**
+     * Avslutar familjemedlemskapen som kontot bär eller ingår i, med skälet
+     * `account_deleted` (ADR-0128 Pro+ Familj § Utformat av Claude). Varje
+     * medlem får sin rad borttagen genom EndFamilyMembership — den enda vägen
+     * in i `family_member` — innan kontot raderas, så loggen skrivs medan
+     * både betalaren och medlemskontot finns kvar. `account_deleted` skapar
+     * ingen notis; kaskaden i databasen är bara ett skyddsnät.
+     */
+    private function endFamilyMemberships(Account $account): void
+    {
+        $end = app(EndFamilyMembership::class);
+
+        foreach (FamilyMember::query()->where('payer_account_id', $account->getKey())->get() as $member) {
+            $end->handle($member, EndFamilyMembership::REASON_ACCOUNT_DELETED);
+        }
+
+        $own = FamilyMember::query()->where('account_id', $account->getKey())->first();
+
+        if ($own !== null) {
+            $end->handle($own, EndFamilyMembership::REASON_ACCOUNT_DELETED);
+        }
     }
 
     /**
