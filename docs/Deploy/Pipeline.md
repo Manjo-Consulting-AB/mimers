@@ -297,12 +297,17 @@ Kör hela testsviten mot `mariadb:11.4`, den version produktionen kör. `ci.yml`
 
 ```yaml
 on:
+  schedule:
+    - cron: '43 2 * * *'
   push:
-    branches: [main]
+    tags:
+      - 'v*'
   workflow_dispatch:
 ```
 
-**Varför `main` och inte per PR** (Tonys beslut 2026-11-25): vid push till `main` får vi ändå besked innan en release, och det gör oss redo för flytten till en egen VPS. `workflow_dispatch` finns för att köra sviten för hand.
+**När den körs** (Tonys beslut 2026-12-18, ersätter triggern från 2026-11-25): en gång per natt på `main`, när en versionstagg pushas och för hand. Taggkörningen gör att varje release prövas mot MariaDB innan den publiceras, och det var skälet till beslutet 2026-11-25. Den startar samtidigt med staging-bygget i steg 2 i § Releaseritualen. Fram till 2026-12-18 kördes den vid varje push till `main`. Den stod då för 44 % av Actions-minuterna, ~20 körningar per dygn à 12 minuter, utan att blockera något. Mätningen står i § Minutbudgeten. `workflow_dispatch` finns för att köra sviten för hand.
+
+Den nattliga körningen värmer även PHPStans cache, se [[ADR-0107 Snabbare CI utan att belasta agentmaskinen]] Riktning 3. En PR träffar därför cachen från senaste natten via `restore-keys`, inte cachen från commiten före.
 
 Jobbet blockerar ingenting: det är inget krav för en merge eller en utrullning, och ett rött resultat är ett fynd att följa upp. `migreringar.yml` står kvar och körs för PR:er som rör en migrering.
 
@@ -790,6 +795,19 @@ Fem ändringar, alla gjorda 2026-09-07:
 5. **Staging kör på versionstaggen, inte på merge till `main`.** −347 min/mån, och beslutet är uttryckligen tillfälligt: så länge inga testare är ombord och ingen milstolpe är utrullad behöver staging inte spegla varje mellansteg. Återinförs när produkten har testare.
 
 Kvar: ~1 400 min/mån mot 2 000 i kvot.
+
+### Mätningen 2026-12-18
+
+Repot är publikt, så Actions-minuterna på GitHubs vanliga runners kostar ingenting. Kvoten ovan gällde ett privat repo. December låg ändå på 9 815 debiterade minuter efter 18 dagar, alltså ~20 000 i månaden. Blir repot privat blir det ~$90 i månaden på både Free och Team. Team ingår med 3 000 minuter och Free med 2 000, och överskottet kostar $0.006 per minut på båda.
+
+| Workflow, 15–18 december | Minuter | Andel |
+|---|---:|---:|
+| `MariaDB / sviten`, vid varje push till `main` | 865 | 44 % |
+| CodeQL, GitHubs default setup (js/ts, python, actions) vid push och PR | ~570 | 29 % |
+| `CI / test` | 481 | 25 % |
+| Övrigt | ~40 | 2 % |
+
+Avrundningen till hel minut per jobb stod för 13 %, mot 54 % i september. Åtgärden var att köra `mariadb.yml` per natt och på versionstaggen ([[M176 MariaDB-sviten per natt och per release]]). Det ger ~30–40 körningar i månaden i stället för ~600. CodeQL får stå kvar: det är gratis så länge repot är publikt, och för ett privat repo krävs GitHub Code Security. Förbrukningen läses av igen 14 dagar efter att ändringen mergats.
 
 ### Granskningsgrinden
 
