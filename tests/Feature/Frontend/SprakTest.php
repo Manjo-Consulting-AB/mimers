@@ -1791,3 +1791,22 @@ it('har en rad-mening under notifications.list.type åt varje in-app-typ', funct
         expect($varde)->not->toBe("ui.notifications.list.type.{$typ}", "{$typ} saknar mening");
     }
 });
+
+/*
+ * ADR-0128 Pro+ Familj: familjens tak har samma två former som
+ * quota.storage_exceeded — filens byte och textens tillägg — och meningen
+ * säger att det är familjens betalare som satt taket.
+ */
+it('har meningar åt familjens tak i ui.php', function () {
+    $mening = Lang::get('ui.error.quota.family_cap_exceeded', [], 'en');
+    $text = Lang::get('ui.error.quota.family_cap_exceeded_text', [], 'en');
+
+    expect($mening)->toContain('family payer')
+        ->toContain(':limit_bytes')
+        ->toContain(':used_bytes')
+        ->toContain(':file_bytes')
+        ->and($text)->toContain('family payer')
+        ->toContain(':limit_bytes')
+        ->toContain(':used_bytes')
+        ->toContain(':added_bytes');
+});

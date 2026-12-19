@@ -61,8 +61,9 @@ final class ApiErrorTranslator
 
         // Textkvoten (issue 1303) har samma kod som filkvoten men bär
         // `added_bytes` i stället för `file_bytes`; meningen väljs efter data.
+        // Familjens tak (ADR-0128) har samma två former.
         if (
-            $exception->errorCode() === 'quota.storage_exceeded'
+            in_array($exception->errorCode(), ['quota.storage_exceeded', 'quota.family_cap_exceeded'], true)
             && ! array_key_exists('file_bytes', $exception->data())
         ) {
             $key .= '_text';

@@ -32,6 +32,7 @@ use App\Models\User;
 use App\Support\Frontend\ActiveContainer;
 use App\Support\Invitation\PendingInvitation;
 use App\Support\Notification\NotificationTarget;
+use App\Support\Plan\FamilyPool;
 use App\Support\Transaction\Currencies;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -460,26 +461,36 @@ class HandleInertiaRequests extends Middleware
      */
     private function otherAccountsUsage(Collection $accounts): array
     {
-        // Frågorna ställs också när listan är tom: kostnaden ska inte hoppa
-        // med antalet konton (DeladePropsTest), och de två är billiga.
+        $pool = app(FamilyPool::class);
+
+        // Alla konton som behövs för potterna — kontona och, för en familj,
+        // betalaren och medlemmarna — i EN fråga, så att antalet frågor inte
+        // växer med antalet konton.
+        $familyIds = $accounts
+            ->flatMap(fn (Account $account): array => $pool->accountIds($account))
+            ->unique()
+            ->values();
+
         $counters = UsageCounter::query()
-            ->whereIn('account_id', $accounts->pluck('id'))
+            ->whereIn('account_id', $familyIds)
             ->get(['account_id', 'storage_bytes', 'metadata_bytes'])
             ->keyBy('account_id');
 
-        $free = Plan::query()->where('code', 'free')->first();
-
-        return $accounts->map(function (Account $account) use ($counters, &$free): array {
-            $subscription = $account->subscription;
-            $plan = $subscription !== null && $subscription->isCurrent() ? $subscription->plan : null;
-            $plan ??= $free ?? throw new \RuntimeException('Grundplanen [free] saknas i tabellen plan.');
+        return $accounts->map(function (Account $account) use ($counters, $pool): array {
+            $plan = $account->currentPlan();
             $limit = $plan->planLimit('storage_bytes');
-            $counter = $counters->get($account->id);
+
+            $usedBytes = 0;
+
+            foreach ($pool->accountIds($account) as $accountId) {
+                $counter = $counters->get($accountId);
+                $usedBytes += $counter === null ? 0 : (int) $counter->storage_bytes + (int) $counter->metadata_bytes;
+            }
 
             return [
                 'ulid' => $account->ulid,
                 'name' => $account->name,
-                'usedBytes' => $counter === null ? 0 : (int) $counter->storage_bytes + (int) $counter->metadata_bytes,
+                'usedBytes' => $usedBytes,
                 'limitBytes' => is_int($limit) ? $limit : null,
             ];
         })->values()->all();
@@ -519,7 +530,14 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $accounts = $user->accounts()->with('subscription.plan')->get()->sortBy('id')->values();
+        // Familjens relationer förladdas så att currentPlan() och FamilyPool
+        // inte kostar en fråga per konto (DeladePropsTest).
+        $accounts = $user->accounts()->with([
+            'subscription.plan',
+            'familyMembership.payer.subscription.plan',
+            'familyMembership.payer.familyMembers',
+            'familyMembers',
+        ])->get()->sortBy('id')->values();
 
         if ($accounts->isEmpty()) {
             return null;
@@ -703,7 +721,12 @@ class HandleInertiaRequests extends Middleware
             ];
         }
 
-        $user->loadMissing('accounts.subscription.plan');
+        $user->loadMissing([
+            'accounts.subscription.plan',
+            'accounts.familyMembership.payer.subscription.plan',
+            'accounts.familyMembership.payer.familyMembers',
+            'accounts.familyMembers',
+        ]);
 
         return [
             'user' => AuthUserResource::make($user)->resolve($request),

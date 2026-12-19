@@ -12,11 +12,11 @@ use App\Models\Attachment;
 use App\Models\AttachmentOpen;
 use App\Models\Container;
 use App\Models\Item;
-use App\Models\UsageCounter;
 use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Files\FileOrigin;
 use App\Support\Frontend\CreateTarget;
+use App\Support\Plan\FamilyPool;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -562,7 +562,8 @@ class ContainerDocumentController extends Controller
      * samma skäl som App\Support\Plan\Entitlements::assertStorageWithinLimit()
      * anger: räknaren är byggd för den här frågan och hålls i takt av
      * avstämningen. En uppladdning som nekas för att kvoten är full och en
-     * stapel som visar ett annat tal vore två svar på samma fråga.
+     * stapel som visar ett annat tal vore två svar på samma fråga. För ett
+     * konto i en familj är talet pottens summa (ADR-0128 Pro+ Familj).
      *
      * `percent` är förbrukningen i hela procent, klippt till 100 — ett
      * överskridet tak ritar en full stapel och aldrig en som sticker utanför.
@@ -579,7 +580,9 @@ class ContainerDocumentController extends Controller
             return null;
         }
 
-        $used = UsageCounter::usedBytes($account->id);
+        // Pottens tal för ett konto i en familj (ADR-0128 Pro+ Familj), och
+        // kontots egen förbrukning annars — samma summa som kvotprövningen.
+        $used = app(FamilyPool::class)->usedBytes($account, false);
 
         // `planLimit()` svarar `int|bool|null`, och för storage_bytes är `null`
         // det obegränsade taket (App\Support\Plan\Entitlements § docblock).
