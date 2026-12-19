@@ -251,24 +251,7 @@ final class Entitlements
      */
     public function assertStorageWithinLimit(Account $account, int $byteSize): void
     {
-        $limit = $account->planLimit('storage_bytes');
-
-        if ($limit === null) {
-            return;
-        }
-
-        // Förbrukningen är filer och text tillsammans (ADR-0081 § 1).
-        $used = UsageCounter::usedBytes($account->id, lock: true);
-
-        // used + file > limit nekar; en fil som exakt fyller kvoten, eller en
-        // första fil på ett tomt konto, ska gå igenom.
-        if ($used + $byteSize > $limit) {
-            throw ApiException::make('quota.storage_exceeded', [
-                'limit_bytes' => $limit,
-                'used_bytes' => $used,
-                'file_bytes' => $byteSize,
-            ], 403);
-        }
+        $this->assertWithinPoolAndCap($account, $byteSize, null, 'file_bytes');
     }
 
     /**
@@ -283,19 +266,62 @@ final class Entitlements
      */
     public function assertMetadataWithinLimit(Account $payer, int $addedBytes, ?Plan $plan = null): void
     {
-        $limit = ($plan ?? $payer->currentPlan())->planLimit('storage_bytes');
+        $this->assertWithinPoolAndCap($payer, $addedBytes, $plan, 'added_bytes');
+    }
 
-        if ($limit === null) {
+    /**
+     * Den gemensamma prövningen för filer och växande text (ADR-0128 Pro+
+     * Familj): först potten — hela familjens `usage_counter` mot planens
+     * `storage_bytes` — och därefter medlemmens tak mot medlemmens egen
+     * förbrukning.
+     *
+     * Potten läses med `lock: true`, så betalarens räknarrad låses först och
+     * de övriga i stigande id-ordning. För ett konto utan familj är det samma
+     * enda läsning som före ändringen (UsageCounter::usedBytes på kontots rad).
+     *
+     * `$addedKey` är `file_bytes` för en uppladdning och `added_bytes` för en
+     * växande text; båda felen bär samma `limit_bytes` och `used_bytes`.
+     */
+    private function assertWithinPoolAndCap(Account $account, int $addedBytes, ?Plan $plan, string $addedKey): void
+    {
+        $pool = app(FamilyPool::class);
+        $limit = ($plan ?? $account->currentPlan())->planLimit('storage_bytes');
+
+        if ($limit !== null) {
+            // Förbrukningen är filer och text tillsammans (ADR-0081 § 1).
+            $used = $pool->usedBytes($account, lock: true);
+
+            // used + added > limit nekar; en fil som exakt fyller kvoten, eller
+            // en första fil på ett tomt konto, ska gå igenom.
+            if ($used + $addedBytes > $limit) {
+                throw ApiException::make('quota.storage_exceeded', [
+                    'limit_bytes' => $limit,
+                    'used_bytes' => $used,
+                    $addedKey => $addedBytes,
+                ], 403);
+            }
+        }
+
+        $cap = $pool->memberCapBytes($account);
+
+        if ($cap === null) {
             return;
         }
 
-        $used = UsageCounter::usedBytes($payer->id, lock: true);
+        if ($limit === null) {
+            // Planen är obegränsad, men taket finns kvar: lås familjen i
+            // samma ordning som pottprövningen gör.
+            $pool->usedBytes($account, lock: true);
+        }
 
-        if ($used + $addedBytes > $limit) {
-            throw ApiException::make('quota.storage_exceeded', [
-                'limit_bytes' => $limit,
-                'used_bytes' => $used,
-                'added_bytes' => $addedBytes,
+        // Medlemmens EGEN förbrukning mot taket, inte familjens.
+        $memberUsed = UsageCounter::usedBytes((int) $account->id);
+
+        if ($memberUsed + $addedBytes > $cap) {
+            throw ApiException::make('quota.family_cap_exceeded', [
+                'limit_bytes' => $cap,
+                'used_bytes' => $memberUsed,
+                $addedKey => $addedBytes,
             ], 403);
         }
     }

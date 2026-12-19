@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\UsageCounter;
 use App\Support\Plan\Entitlements;
+use App\Support\Plan\FamilyPool;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use RuntimeException;
@@ -93,23 +94,30 @@ class ReadPlanUsage
     {
         $plan = $account->currentPlan();
 
-        // Räknaren läses med `value()` per kolumn — ordagrant samma läsning som
-        // App\Support\Plan\Entitlements gör i assertCanCreateContainer() och
-        // assertStorageWithinLimit() (issue 27 § Beslut 4). Saknas raden är
-        // förbrukningen noll: ett konto utan räknarrad har inga bilagor och
-        // inga containers (issue 26a § Beslut 1). Två frågor och inte en, för
-        // att formuleringen ska vara Entitlements' och inte en egen.
-        // Filer och text tillsammans (ADR-0081 § 1): UsageCounter::usedBytes().
-        // Raden läses en gång, så att filer, text, summa och containrar hör
-        // ihop även vid en samtidig skrivning. Summan är samma som
-        // UsageCounter::usedBytes() ger: `storage_bytes + metadata_bytes`.
-        $row = UsageCounter::query()
-            ->where('account_id', $account->id)
-            ->first(['storage_bytes', 'metadata_bytes', 'container_count']);
-        $fileBytes = $row === null ? 0 : (int) $row->storage_bytes;
-        $textBytes = $row === null ? 0 : (int) $row->metadata_bytes;
+        // Lagringen följer potten (ADR-0128 Pro+ Familj): summan över hela
+        // familjens räknarrader mot pottens gräns, och medlemmens egen
+        // förbrukning mot hennes tak. Räknaren är fortfarande den enda källan
+        // — raderna läses en gång, så att filer, text, summa och containrar
+        // hör ihop även vid en samtidig skrivning. Ett konto utan familj får
+        // sin egen rad, exakt som förut.
+        $pool = app(FamilyPool::class);
+        $accountIds = $pool->accountIds($account);
+
+        $rows = UsageCounter::query()
+            ->whereIn('account_id', $accountIds)
+            ->get(['account_id', 'storage_bytes', 'metadata_bytes', 'container_count']);
+
+        $fileBytes = (int) $rows->sum(fn (UsageCounter $counter): int => (int) $counter->storage_bytes);
+        $textBytes = (int) $rows->sum(fn (UsageCounter $counter): int => (int) $counter->metadata_bytes);
         $usedBytes = $fileBytes + $textBytes;
-        $usedContainers = $row === null ? 0 : (int) $row->container_count;
+
+        $ownRow = $rows->firstWhere('account_id', $account->id);
+        $ownFileBytes = $ownRow === null ? 0 : (int) $ownRow->storage_bytes;
+        $ownTextBytes = $ownRow === null ? 0 : (int) $ownRow->metadata_bytes;
+        $ownUsedBytes = $ownFileBytes + $ownTextBytes;
+        $usedContainers = $ownRow === null ? 0 : (int) $ownRow->container_count;
+
+        $memberCapBytes = $pool->memberCapBytes($account);
 
         $containerLimit = $this->intLimit('containers', $plan->planLimit('containers'));
         $storageLimit = $this->intLimit('storage_bytes', $plan->planLimit('storage_bytes'));
@@ -151,6 +159,10 @@ class ReadPlanUsage
                     'usedLabel' => Number::fileSize($usedBytes),
                     'limitLabel' => $storageLimit === null ? null : Number::fileSize($storageLimit),
                     'percent' => $this->percent($usedBytes, $storageLimit),
+                    ...($memberCapBytes === null ? [] : [
+                        'memberUsedBytes' => $ownUsedBytes,
+                        'memberCapBytes' => $memberCapBytes,
+                    ]),
                 ],
                 'maxFile' => [
                     'limitBytes' => $maxFileLimit,
@@ -169,7 +181,9 @@ class ReadPlanUsage
 
             'features' => $this->features($account),
 
-            'downgrade' => $this->downgrade($account, $usedBytes),
+            // Nedgraderingsförhandsvisningen gäller kontots EGNA bilagor —
+            // familjens pott räknas inte, för ingen annans filer raderas.
+            'downgrade' => $this->downgrade($account, $ownUsedBytes),
         ];
     }
 

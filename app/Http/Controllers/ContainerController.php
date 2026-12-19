@@ -33,6 +33,7 @@ use App\Models\User;
 use App\Support\Frontend\ActiveContainer;
 use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Frontend\CreateTarget;
+use App\Support\Plan\FamilyPool;
 use App\Support\Template\MimersTemplate;
 use App\Support\Template\MimersTemplates;
 use App\Support\Transaction\CostReport;
@@ -975,11 +976,18 @@ class ContainerController extends Controller
      */
     private function storageFor(Container $container): array
     {
-        // Samma läsning som toppradens kvotmodul (issue 459): bara bilagor som
-        // ägarkontot faktiskt debiteras för.
-        $used = app(ReadContainerStorageShare::class)->handle($container);
+        $account = $container->account;
+        $pool = app(FamilyPool::class);
+        $familyIds = $pool->accountIds($account);
 
-        $limit = $container->account->planLimit('storage_bytes');
+        // Utan familj är detaljpanelens tal containerns egen andel av
+        // kontots lagring, som förut. I en familj visar ytan pottens tal
+        // (ADR-0128 Pro+ Familj): summan av hela familjens förbrukning.
+        $used = count($familyIds) > 1
+            ? $pool->usedBytes($account, false)
+            : app(ReadContainerStorageShare::class)->handle($container);
+
+        $limit = $account->planLimit('storage_bytes');
 
         return [
             'usedBytes' => $used,
