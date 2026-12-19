@@ -7,31 +7,39 @@ name: MariaDB
 # tre CHECK-prov - men `RESTRICT`, kollationen `utf8mb4_unicode_ci` och allt
 # annat sviten prövar är obevakat mot databasen som tar emot koden.
 #
-# Den här filen kör hela sviten, utan filter, mot `mariadb:11.4` vid varje push
-# till `main` och manuellt (`workflow_dispatch`). Beslutat 2026-11-25: det gör
-# oss redo för flytten till en egen VPS. Tjänst och miljö är desamma som i
-# migreringar.yml.
+# Den här filen kör hela sviten, utan filter, mot `mariadb:11.4` en gång per
+# natt på `main`, på versionstaggen `v*` så att varje release prövas mot MariaDB
+# innan den publiceras, och för hand (`workflow_dispatch`). Beslutat 2026-11-25:
+# det gör oss redo för flytten till en egen VPS. Tjänst och miljö är desamma
+# som i migreringar.yml.
 #
-# Den körs på `main` och inte per PR: sviten mot MariaDB är dyrare än mot
-# sqlite, och PR:erna ska gå lika fort som förut (ci.yml är orörd). Därför
-# ingen `paths`-gräns - ett fel kan komma från vilken fil som helst. Den
-# fångar det som migreringar.yml inte fångar: felet efter merge, inte före.
+# Körningen vid varje push till `main` togs bort 2026-12-18 (Pipeline.md §
+# Minutbudgeten): den stod då för nästan hälften av Actions-minuterna.
+#
+# Den körs inte per PR: sviten mot MariaDB är dyrare än mot sqlite, och PR:erna
+# ska gå lika fort som förut (ci.yml är orörd). Därför ingen `paths`-gräns -
+# ett fel kan komma från vilken fil som helst. Den fångar det som
+# migreringar.yml inte fångar: felet efter merge, inte före.
 #
 # Den blockerar ingenting. Repot har ingen branch protection (Pipeline.md §
 # Branch protection); en röd körning syns i Actions och i GitHubs mejl till den
 # som pushade.
 
 on:
+  schedule:
+    - cron: '43 2 * * *'
   push:
-    branches: [main]
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Köande körningar, inte avbrutna: `github.ref` är alltid `refs/heads/main`, så
-# `cancel-in-progress: true` skulle ta bort körningen för en tidigare merge och
-# lämna den committen utan resultat.
+# Köande körningar, inte avbrutna: `github.ref` är `refs/heads/main` på schemat
+# och `refs/tags/v...` på en versionstagg, så körningar på samma ref köar -
+# natt- och taggkörningen hamnar i olika grupper. `cancel-in-progress: true`
+# skulle ta bort en tidigare körning och lämna den committen utan resultat.
 concurrency:
   group: mariadb-${{ github.ref }}
   cancel-in-progress: false
