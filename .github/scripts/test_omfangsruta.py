@@ -277,6 +277,39 @@ def test_ett_blanksteg_i_filnamnet_behalls():
     assert o.globbar("```\ndocs/00 Index.md\n```") == ["docs/00 Index.md"]
 
 
+def test_katalograd_med_filnamn_under_slas_ihop():
+    """Formen ur #2540 / #786: katalogen på en rad, filerna på raderna under."""
+    text = (
+        "```\n"
+        "resources/js/components/\n"
+        "UiTabs.vue\n"
+        "tests/Feature/Frontend/\n"
+        "FlikradTest.php\n"
+        "ItemflikTest.php\n"
+        "```"
+    )
+    assert o.globbar(text) == [
+        "resources/js/components/UiTabs.vue",
+        "tests/Feature/Frontend/FlikradTest.php",
+        "tests/Feature/Frontend/ItemflikTest.php",
+    ]
+
+
+def test_katalograd_utan_filnamn_under_blir_hela_katalogen():
+    text = "```\napp/Actions/Trash/\nroutes/web.php\n```"
+    assert o.globbar(text) == ["app/Actions/Trash/", "routes/web.php"]
+
+
+def test_bart_filnamn_forst_blir_som_i_dag():
+    text = "```\npackage.json\napp/Models/\n```"
+    assert o.globbar(text) == ["package.json", "app/Models/"]
+
+
+def test_katalograd_med_glob_slas_ihop_med_filnamn():
+    text = "```\nlang/*/\nui.php\n```"
+    assert o.globbar(text) == ["lang/*/ui.php"]
+
+
 # =====================================================================
 # prov_foljer_rutan() - ett befintligt prov som namnger en fil i rutan
 # =====================================================================
