@@ -56,8 +56,10 @@ final class FamilyPool
      *
      * Med `$lock` låses betalarens räknarrad först och därefter de övriga i
      * stigande id-ordning, så att två skrivningar i samma familj inte kan
-     * dödlåsa varandra. För ett konto utan familj är anropet exakt dagens
-     * UsageCounter::usedBytes() — samma frågor och samma låsning.
+     * dödlåsa varandra. För ett konto utan familj är själva summan exakt
+     * dagens UsageCounter::usedBytes() — samma låsning på kontots rad. Med
+     * förladdade relationer (de delade propsen) kostar upplösningen ingen
+     * fråga; utan förladdning tillkommer en familjefråga.
      */
     public function usedBytes(Account $account, bool $lock): int
     {

@@ -104,14 +104,14 @@ it('medlemmen får sin egen plan igen när betalarens plan saknar family_members
 it('en medlem utan egen prenumeration faller till free när betalarens plan inte har familj', function () {
     [$betalare, $medlem] = familjPlanFamilj();
 
-    familjPlanPrenumerera($medlem, 'pro');
-    expect($medlem->fresh()->currentPlan()->code)->toBe('pro_plus');
+    expect($medlem->fresh()->currentPlan()->code)->toBe('pro_plus')
+        ->and($medlem->fresh()->ownPlan()->code)->toBe('free');
 
     Subscription::query()->where('account_id', $betalare->id)->update([
         'plan_id' => familjPlanPlan('pro')->id,
     ]);
 
-    expect($medlem->fresh()->currentPlan()->code)->toBe('pro');
+    expect($medlem->fresh()->currentPlan()->code)->toBe('free');
 });
 
 it('en medlem i en familj vars betalare saknar Pro+ får sin egen plan', function () {

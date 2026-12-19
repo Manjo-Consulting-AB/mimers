@@ -287,7 +287,7 @@ it('en medlem utan tak prövas bara mot potten', function () {
         ->not->toThrow(ApiException::class);
 });
 
-it('ett konto utan familj prövas som före ändringen och med samma antal frågor', function () {
+it('ett konto utan familj prövas som före ändringen', function () {
     sättPlangräns('free', 'storage_bytes', 1000);
     $konto = Account::factory()->create();
     familjPottRaknare($konto, 900);
@@ -317,6 +317,69 @@ it('ett konto utan familj prövas som före ändringen och med samma antal fråg
         ]);
 
     $entitlements->assertStorageWithinLimit($konto, 100);
+});
+
+it('ett konto utan familj kostar en extra familjefråga i kvotprövningen — inte samma som före ändringen', function () {
+    // Beslut 1 låter currentPlan() läsa familyMembership. För ett konto utan
+    // familj och utan förladdade relationer blir det en fråga mer än före
+    // ändringen; FamilyPool lägger till en till. Före ändringen var
+    // kvotprövningen fyra frågor (subscription, free-plan, upsert, select).
+    sättPlangräns('free', 'storage_bytes', 1000);
+    $konto = Account::factory()->create();
+    familjPottRaknare($konto, 900);
+
+    $frågor = [];
+    DB::listen(function ($query) use (&$frågor): void {
+        $frågor[] = $query->sql;
+    });
+
+    $entitlements = new Entitlements;
+
+    $frågor = [];
+    $fel = familjPottFanga(fn () => $entitlements->assertStorageWithinLimit($konto, 200));
+
+    expect($fel)->not->toBeNull()
+        ->and($fel->errorCode())->toBe('quota.storage_exceeded')
+        ->and($fel->data())->toBe([
+            'limit_bytes' => 1000,
+            'used_bytes' => 900,
+            'file_bytes' => 200,
+        ]);
+
+    // +1 family_membership (currentPlan, beslut 1) och +1 free-plan-läsning
+    // i FamilyPool::planAllowsFamily — free-planen delas bara per ruttad
+    // request, inte i det här konsol-liknande sammanhanget.
+    expect($frågor)->toHaveCount(6)
+        ->and(collect($frågor)->filter(
+            static fn (string $sql): bool => str_contains($sql, 'family_member'),
+        )->count())->toBe(1);
+
+    $textkonto = Account::factory()->create();
+    familjPottRaknare($textkonto, 900);
+
+    $frågor = [];
+    expect(fn () => $entitlements->assertMetadataWithinLimit($textkonto, 100))
+        ->not->toThrow(ApiException::class);
+
+    expect($frågor)->toHaveCount(6);
+
+    // En Pro+-betalare utan medlemmar är också ett konto utan familj.
+    // Före ändringen fyra frågor; nu +1 family_membership och +1
+    // family_member-fråga i FamilyPool::fromPayerQuery.
+    $betalare = Account::factory()->create();
+    Subscription::factory()
+        ->for($betalare, 'account')
+        ->for(Plan::query()->where('code', 'pro_plus')->firstOrFail(), 'plan')
+        ->create();
+    familjPottRaknare($betalare, 900);
+
+    $frågor = [];
+    $entitlements->assertStorageWithinLimit($betalare, 100);
+
+    expect($frågor)->toHaveCount(6)
+        ->and(collect($frågor)->filter(
+            static fn (string $sql): bool => str_contains($sql, 'family_member'),
+        )->count())->toBe(2);
 });
 
 it('planvyn och de delade propsen visar pottens tal för betalaren och medlemmen', function () {

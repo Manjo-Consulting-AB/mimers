@@ -276,8 +276,11 @@ final class Entitlements
      * förbrukning.
      *
      * Potten läses med `lock: true`, så betalarens räknarrad låses först och
-     * de övriga i stigande id-ordning. För ett konto utan familj är det samma
-     * enda läsning som före ändringen (UsageCounter::usedBytes på kontots rad).
+     * de övriga i stigande id-ordning. För ett konto utan familj är själva
+     * räknarläsningen densamma som före ändringen (UsageCounter::usedBytes på
+     * kontots rad); därutöver kostar currentPlan() en familjefråga enligt
+     * beslut 1, och FamilyPool en fråga för att avgöra om kontot är betalare
+     * eller medlem.
      *
      * `$addedKey` är `file_bytes` för en uppladdning och `added_bytes` för en
      * växande text; båda felen bär samma `limit_bytes` och `used_bytes`.
