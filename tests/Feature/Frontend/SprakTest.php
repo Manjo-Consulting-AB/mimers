@@ -1842,3 +1842,26 @@ it('har familjens felkoder och inbjudningssida i ui.php', function () {
         ->and(Lang::get('notiser.family_invitation.line_own_account', [], 'en'))
         ->not->toBe('notiser.family_invitation.line_own_account');
 });
+
+/*
+ * Issue 796 · ADR-0128 Pro+ Familj: familjesidans ord. Provet läser nycklarna
+ * ur vyn i stället för att räkna upp dem, så en ny nyckel som glöms i
+ * katalogen faller här. Sidans rad i inställningsmenyn har sin egen nyckel
+ * (`settings.nav.family`), som layouten bygger ur radens `key`.
+ */
+it('har familjesidans texter i ui.php', function () {
+    $kod = File::get(resource_path('js/pages/Settings/Family.vue'));
+
+    preg_match_all("/(?<![\\w$.])t\\('([a-z0-9_.]+)'/", $kod, $träffar);
+
+    expect($träffar[1])->not->toBeEmpty('Family.vue slår inte upp några nycklar');
+
+    foreach (array_unique($träffar[1]) as $nyckel) {
+        $mening = Lang::get("ui.{$nyckel}", [], 'en');
+
+        expect($mening)->not->toBe("ui.{$nyckel}", "ui.{$nyckel} saknas")
+            ->and(trim((string) $mening))->not->toBe('', "ui.{$nyckel} är tom");
+    }
+
+    expect(Lang::get('ui.settings.nav.family', [], 'en'))->not->toBe('ui.settings.nav.family');
+});

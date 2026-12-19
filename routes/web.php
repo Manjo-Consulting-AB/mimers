@@ -895,16 +895,16 @@ Route::middleware('auth')->group(function () {
         ->name('trusted-contacts.invitations.decline');
 
     /*
-     * M177 · Pro+ Familj (issue 794 · GitHub #2559). Se
+     * M177 · Pro+ Familj (issue 794 · GitHub #2559, sidan i issue 796). Se
      * App\Http\Controllers\Settings\FamilyController och
      * App\Http\Controllers\FamilyInvitationController samt [[ADR-0128 Pro+
      * Familj]] § Utformat av Claude.
      *
-     * Betalarens och medlemmens handlingar under `/settings/family`
-     * omdirigerar till `settings.family`, som issue 796 bygger; tills dess
-     * ger rutten 404. Mejlets länk ligger i samma `auth`-grupp eftersom
-     * accepten kräver inloggad, bekräftad e-post — en utloggad mottagare
-     * skickas till inloggningen och tillbaka till länken.
+     * `GET /settings/family` renderar `Settings/Family.vue` med betalarens,
+     * medlemmens eller förklaringens vy. Betalarens och medlemmens handlingar
+     * omdirigerar till samma rutt. Mejlets länk ligger i samma `auth`-grupp
+     * eftersom accepten kräver inloggad, bekräftad e-post — en utloggad
+     * mottagare skickas till inloggningen och tillbaka till länken.
      */
     Route::get('/settings/family', [FamilyController::class, 'index'])
         ->name('settings.family');

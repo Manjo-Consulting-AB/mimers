@@ -11,6 +11,10 @@
  * frågan. Notiserna och webhookarna under den handlar om vad som lämnar
  * systemet.
  *
+ * `family` kom med M177 · issue 796 · [[ADR-0128 Pro+ Familj]] och ligger
+ * direkt efter `plan`: familjen är det Pro+ ger utöver planen, och sidan
+ * hör därför till planens rad.
+ *
  * `storage` kom med issue 66b och ligger direkt efter `plan`: den är
  * nedgraderingens steg 2 och svaret på planens egen uppmaning — plansidan
  * länkar hit, och en sida som hör ihop med raden ovanför står under den.
@@ -52,6 +56,7 @@
 export const settingsSections = [
     { key: 'profile', href: '/settings/profile' },
     { key: 'plan', href: '/settings/plan' },
+    { key: 'family', href: '/settings/family' },
     { key: 'storage', href: '/settings/storage' },
     { key: 'notifications', href: '/settings/notifications' },
     { key: 'webhooks', href: '/settings/webhooks' },

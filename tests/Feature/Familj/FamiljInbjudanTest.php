@@ -540,12 +540,16 @@ it('ger 404 för en annan familjs rader och inbjudningar', function () {
         ->and(FamilyMember::query()->whereKey($annanMedlemsrad->id)->exists())->toBeTrue();
 });
 
-it('svarar 404 på settings.family tills sidan byggs', function () {
+it('renderar familjesidan på settings.family', function () {
     [$betalare, $betalarUser] = familjInbjudanKonto();
 
     actingAs($betalarUser)
         ->get('/settings/family')
-        ->assertNotFound();
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $sida) => $sida
+            ->component('Settings/Family')
+            ->where('view', 'payer')
+        );
 });
 
 it('visar unavailable för ett okänt token och kräver inloggning', function () {
