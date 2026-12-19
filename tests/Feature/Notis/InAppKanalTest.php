@@ -160,6 +160,8 @@ it('har in_app påslagen som förval för typerna med kanalen och avslagen för 
         Notification::TYPE_TASK_OVERDUE,
         // ADR-0123 § 13: den som blir ansvarig får raden i appen.
         Notification::TYPE_TASK_ASSIGNED,
+        // Issue 794 · ADR-0128 Pro+ Familj: medlemskapet upphörde.
+        Notification::TYPE_FAMILY_MEMBERSHIP_ENDED,
     ];
 
     foreach ($preferences->types() as $type) {

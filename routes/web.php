@@ -38,6 +38,7 @@ use App\Http\Controllers\EstateObjectionController;
 use App\Http\Controllers\EstateReportCancelController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExportDownloadController;
+use App\Http\Controllers\FamilyInvitationController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\FileDeliveryController;
 use App\Http\Controllers\FinanceController;
@@ -74,6 +75,7 @@ use App\Http\Controllers\SecurityTxtController;
 use App\Http\Controllers\Settings\AccountExportController;
 use App\Http\Controllers\Settings\AgentController;
 use App\Http\Controllers\Settings\EmailChangeController;
+use App\Http\Controllers\Settings\FamilyController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\PasskeyController;
 use App\Http\Controllers\Settings\PasswordController;
@@ -891,6 +893,38 @@ Route::middleware('auth')->group(function () {
         ->name('trusted-contacts.invitations.accept');
     Route::post('/trusted-contacts/invitations/decline', [TrustedContactController::class, 'declineInvitation'])
         ->name('trusted-contacts.invitations.decline');
+
+    /*
+     * M177 · Pro+ Familj (issue 794 · GitHub #2559). Se
+     * App\Http\Controllers\Settings\FamilyController och
+     * App\Http\Controllers\FamilyInvitationController samt [[ADR-0128 Pro+
+     * Familj]] § Utformat av Claude.
+     *
+     * Betalarens och medlemmens handlingar under `/settings/family`
+     * omdirigerar till `settings.family`, som issue 796 bygger; tills dess
+     * ger rutten 404. Mejlets länk ligger i samma `auth`-grupp eftersom
+     * accepten kräver inloggad, bekräftad e-post — en utloggad mottagare
+     * skickas till inloggningen och tillbaka till länken.
+     */
+    Route::get('/settings/family', [FamilyController::class, 'index'])
+        ->name('settings.family');
+    Route::post('/settings/family/invitations', [FamilyController::class, 'storeInvitation'])
+        ->name('settings.family.invitations.store');
+    Route::delete('/settings/family/invitations/{invitation}', [FamilyController::class, 'destroyInvitation'])
+        ->name('settings.family.invitations.destroy');
+    Route::patch('/settings/family/members/{member}', [FamilyController::class, 'updateMember'])
+        ->name('settings.family.members.update');
+    Route::delete('/settings/family/members/{member}', [FamilyController::class, 'destroyMember'])
+        ->name('settings.family.members.destroy');
+    Route::delete('/settings/family/membership', [FamilyController::class, 'leave'])
+        ->name('settings.family.membership.destroy');
+
+    Route::get('/family/invitations/{token}', [FamilyInvitationController::class, 'show'])
+        ->name('family.invitations.show');
+    Route::post('/family/invitations/accept', [FamilyInvitationController::class, 'acceptInvitation'])
+        ->name('family.invitations.accept');
+    Route::post('/family/invitations/decline', [FamilyInvitationController::class, 'declineInvitation'])
+        ->name('family.invitations.decline');
 
     /*
      * Issue 549 · Passkeys, se App\Http\Controllers\Settings\PasskeyController

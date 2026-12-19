@@ -376,6 +376,12 @@ return [
         'trusted_contact' => [
             'requested' => ':contact has asked for access to :account',
         ],
+        // Issue 794 · ADR-0128 Pro+ Familj: the membership ended. The sentence
+        // has no payload field so the bell works without a special case in
+        // notificationPresentation.js.
+        'family' => [
+            'membership_ended' => 'You are no longer a member of a family plan',
+        ],
 
         // Issue 131: the clock's invitation row, read from `invitation` and
         // not from `notification`. An invitation has no notification type —
@@ -890,6 +896,27 @@ return [
     ],
 
     /*
+     * M177 · Pro+ Familj (issue 794 · [[ADR-0128 Pro+ Familj]] § Utformat av
+     * Claude) och resources/js/pages/Family/Invitations/Show.vue. Sidan
+     * visar vem som bjuder in och vad inbjudan innebär innan mottagaren
+     * accepterar eller avböjer.
+     */
+    'family' => [
+        'invitation' => [
+            'title' => 'Family invitation',
+            'heading' => 'Family invitation',
+            'intro' => ':inviter has invited you to the family plan for :account.',
+            'keeps_account' => 'You keep your own account, and nothing in it is shared with the family.',
+            'cap' => 'The payer has set a storage limit of :cap for your account.',
+            'accept' => 'Accept',
+            'decline' => 'Decline',
+            'unverified' => 'Verify your email address before you accept the invitation. You can still decline it.',
+            'unavailable' => 'The invitation is no longer valid.',
+            'home' => 'Back to the start page',
+        ],
+    ],
+
+    /*
      * M119 · Beslutsidan bakom mejlets signerade länk (issue 589 ·
      * [[ADR-0112 Konto efter dödsfall]] § 3) och
      * resources/js/pages/TrustedContacts/Decision.vue.
@@ -1002,6 +1029,15 @@ return [
         'trusted-contact-removed' => 'The trusted contact has been removed.',
         'trusted-contact-invitation-accepted' => 'You are now a trusted contact. You can see whose contact you are under Settings → Security.',
         'trusted-contact-invitation-declined' => 'You have declined the invitation.',
+
+        // Issue 794 · ADR-0128 Pro+ Familj: betalarens och medlemmens kvitton.
+        'family-invitation-sent' => 'The invitation has been sent.',
+        'family-invitation-revoked' => 'The invitation has been withdrawn.',
+        'family-member-updated' => 'The member\'s storage limit has been saved.',
+        'family-member-removed' => 'The member has been removed from the family.',
+        'family-membership-left' => 'You have left the family.',
+        'family-invitation-accepted' => 'You have joined the family.',
+        'family-invitation-declined' => 'You have declined the invitation.',
         // Issue 589 · begäran och dess svar. Ett eget par för varje part: en
         // begäran som väntar är inte samma sak som en som verkställts.
         'trusted-contact-request-created' => 'The request has been sent. The account owner has been told, and the request takes effect when the waiting time runs out unless the account is used before then.',
@@ -1278,6 +1314,20 @@ return [
             'two_factor_totp_required' => 'One of these containers requires an authenticator app. Turn on two-factor authentication with an authenticator app before you ask for access; a passkey is not enough here.',
             'request_cooldown' => 'The last request was declined. You can ask again after :available_at.',
             'request_not_open' => 'This request has already been answered or is no longer open.',
+        ],
+
+        /*
+         * M177 · Pro+ Familj (issue 794 · [[ADR-0128 Pro+ Familj]]). Stabila
+         * koder som App\Support\Frontend\ApiErrorTranslator väljer mening åt
+         * på webben; `/api` svarar med koden själv.
+         */
+        'family' => [
+            'limit_reached' => 'The family already has the maximum number of members and pending invitations (:used of :limit). Remove a member or withdraw an invitation first.',
+            'not_payer' => 'Only the account that pays for Pro+ can have a family. A member cannot invite anyone.',
+            'invitation_invalid' => 'The invitation is no longer valid.',
+            'already_member' => 'This account is already part of a family, or has family members of its own.',
+            'email_unverified' => 'Verify your email address before you accept the invitation.',
+            'cap_exceeded' => 'The storage limit can be at most :limit_bytes.',
         ],
 
         'rate_limit' => [
@@ -2402,6 +2452,17 @@ return [
                     'description' => 'When a trusted contact you named asks for access to your containers, with reminders until the request is due.',
                 ],
             ],
+            /*
+             * Issue 794 · ADR-0128 Pro+ Familj. Beskedet att ett
+             * familjemedlemskap upphör. På i mejl och i appen som förval; en
+             * medlem som lämnat eller tagits bort får veta det direkt.
+             */
+            'family' => [
+                'membership_ended' => [
+                    'label' => 'Family membership ended',
+                    'description' => 'When you are no longer a member of a family plan, for example because you left or the payer removed you.',
+                ],
+            ],
         ],
 
         // The three modes, see Decision 2.
@@ -2588,6 +2649,15 @@ return [
                  */
                 'trusted_contact' => [
                     'requested' => ':contact has asked for access to your containers in :account. You can approve or decline on the security page.',
+                ],
+                /*
+                 * Issue 794 · ADR-0128 Pro+ Familj. Row for
+                 * `family.membership_ended`. The reason and the payer's
+                 * account name are in the payload; the row links to
+                 * /settings/family (issue 796).
+                 */
+                'family' => [
+                    'membership_ended' => 'You are no longer a member of the family plan for :account.',
                 ],
             ],
         ],

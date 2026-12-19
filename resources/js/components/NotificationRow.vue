@@ -75,6 +75,8 @@ const ICONS = {
     'release.published': 'notifications',
     'account_export.ready': 'export',
     'trusted_contact.requested': 'share',
+    // Issue 794 · ADR-0128 Pro+ Familj: beskedet att medlemskapet upphör.
+    'family.membership_ended': 'share',
 };
 
 const icon = computed(() => ICONS[props.notification.type] ?? 'notifications');
