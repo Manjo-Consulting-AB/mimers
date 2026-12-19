@@ -184,10 +184,14 @@ class ItemTransactionController extends Controller
      */
     private function fieldFor(ApiException $e): string
     {
+        // Textkvoten och familjens tak (issue 1303, ADR-0128) hör till
+        // beskrivningen.
+        if (ApiErrorTranslator::isStorageQuota($e)) {
+            return 'description';
+        }
+
         return match ($e->errorCode()) {
             'currency.not_allowed' => 'currency',
-            // Textkvoten (issue 1303) hör till beskrivningen.
-            'quota.storage_exceeded' => 'description',
             default => 'amount',
         };
     }

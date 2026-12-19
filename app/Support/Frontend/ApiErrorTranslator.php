@@ -42,6 +42,18 @@ final class ApiErrorTranslator
     private const PREFIX = 'ui.error.';
 
     /**
+     * Är felet att lagringen inte räcker? Både `quota.storage_exceeded` och
+     * `quota.family_cap_exceeded` är samma sorts fel för formulären: den
+     * skrivna texten får inte plats, antingen mot planens kvot eller mot
+     * familjens tak (issue 1303, [[ADR-0128 Pro+ Familj]]). Fältvalet blir
+     * textfältet i båda fallen.
+     */
+    public static function isStorageQuota(ApiException $e): bool
+    {
+        return in_array($e->errorCode(), ['quota.storage_exceeded', 'quota.family_cap_exceeded'], true);
+    }
+
+    /**
      * Meningen för $exception, i den locale som gäller just nu
      * (`App::getLocale()`, satt av App\Http\Middleware\SetLocale).
      *
@@ -63,7 +75,7 @@ final class ApiErrorTranslator
         // `added_bytes` i stället för `file_bytes`; meningen väljs efter data.
         // Familjens tak (ADR-0128) har samma två former.
         if (
-            in_array($exception->errorCode(), ['quota.storage_exceeded', 'quota.family_cap_exceeded'], true)
+            self::isStorageQuota($exception)
             && ! array_key_exists('file_bytes', $exception->data())
         ) {
             $key .= '_text';

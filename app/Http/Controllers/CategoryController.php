@@ -191,8 +191,8 @@ class CategoryController extends Controller
             );
         } catch (ApiException $e) {
             throw ValidationException::withMessages([
-                // Textkvoten (issue 1303) hör till namnfältet.
-                ($e->errorCode() === 'quota.storage_exceeded' ? 'name' : 'parent') => $translator->message($e),
+                // Textkvoten och familjens tak (issue 1303, ADR-0128) hör till namnfältet.
+                (ApiErrorTranslator::isStorageQuota($e) ? 'name' : 'parent') => $translator->message($e),
             ]);
         }
 

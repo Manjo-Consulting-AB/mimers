@@ -157,8 +157,8 @@ class LoanController extends Controller
             );
         } catch (ApiException $e) {
             throw ValidationException::withMessages([
-                // Textkvoten (issue 1303) hör till låntagarens namn.
-                ($e->errorCode() === 'quota.storage_exceeded' ? 'borrower_name' : 'returned_at') => $translator->message($e),
+                // Textkvoten och familjens tak (issue 1303, ADR-0128) hör till låntagarens namn.
+                (ApiErrorTranslator::isStorageQuota($e) ? 'borrower_name' : 'returned_at') => $translator->message($e),
             ]);
         }
 

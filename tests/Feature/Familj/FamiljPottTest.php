@@ -4,9 +4,12 @@ use App\Actions\Plan\ReadPlanUsage;
 use App\Console\GeneratesQuotaWarnings;
 use App\Exceptions\Api\ApiException;
 use App\Models\Account;
+use App\Models\Category;
 use App\Models\Container;
 use App\Models\FamilyMember;
 use App\Models\Item;
+use App\Models\ItemTransaction;
+use App\Models\Loan;
 use App\Models\Notification;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -261,6 +264,98 @@ it('en medlem med tak nekas med quota.family_cap_exceeded även när potten har 
             'used_bytes' => 900,
             'added_bytes' => 257,
         ]);
+});
+
+it('på webben blir familjens tak ett fältfel på name när en kategori byter namn', function () {
+    [$betalare, $medlem, , $medlemUser] = familjPottKontext(tak: 1000);
+    $container = Container::factory()->for($medlem, 'account')->create(['name' => 'Båten', 'kind' => null]);
+    $category = Category::factory()->for($container, 'container')->create([
+        'name' => 'A',
+        'billed_account_id' => $medlem->id,
+    ]);
+    familjPottRaknare($betalare, 0);
+    familjPottRaknare($medlem, 900);
+
+    actingAs($medlemUser)
+        ->patch("/containers/{$container->ulid}/categories/{$category->ulid}", ['name' => str_repeat('K', 200)])
+        ->assertSessionHasErrors([
+            'name' => 'Your family payer has set a storage limit for this account. The account has 900 B of 1 KB, and this change adds 199 B.',
+        ]);
+
+    expect($category->fresh()->name)->toBe('A');
+});
+
+it('på webben blir familjens tak ett fältfel på name när ett item skapas', function () {
+    [$betalare, $medlem, , $medlemUser] = familjPottKontext(tak: 1000);
+    $container = Container::factory()->for($medlem, 'account')->create(['name' => 'Båten', 'kind' => null]);
+    familjPottRaknare($betalare, 0);
+    familjPottRaknare($medlem, 900);
+
+    actingAs($medlemUser)
+        ->post("/containers/{$container->ulid}/items", ['name' => 'A', 'account' => $medlem->ulid])
+        ->assertSessionHasErrors([
+            'name' => 'Your family payer has set a storage limit for this account. The account has 900 B of 1 KB, and this change adds 257 B.',
+        ]);
+
+    expect(Item::query()->count())->toBe(0);
+});
+
+it('på webben blir familjens tak ett fältfel på borrower_name när ett lån ändras', function () {
+    [$betalare, $medlem, , $medlemUser] = familjPottKontext(tak: 1000);
+    $container = Container::factory()->for($medlem, 'account')->create(['name' => 'Båten', 'kind' => null]);
+    $item = Item::factory()->for($container, 'container')->create(['name' => 'Motor']);
+    $loan = Loan::factory()->for($item, 'item')->create([
+        'borrower_name' => 'A',
+        'lent_at' => '2026-11-01',
+        'returned_at' => null,
+        'billed_account_id' => $medlem->id,
+    ]);
+    familjPottRaknare($betalare, 0);
+    familjPottRaknare($medlem, 900);
+
+    actingAs($medlemUser)
+        ->patch("/containers/{$container->ulid}/items/{$item->ulid}/loans/{$loan->ulid}", [
+            'borrower_name' => str_repeat('K', 200),
+        ])
+        ->assertSessionHasErrors([
+            'borrower_name' => 'Your family payer has set a storage limit for this account. The account has 900 B of 1 KB, and this change adds 199 B.',
+        ]);
+
+    expect($loan->fresh()->borrower_name)->toBe('A');
+});
+
+it('på webben blir familjens tak ett fältfel på name när en container skapas', function () {
+    [$betalare, $medlem, , $medlemUser] = familjPottKontext(tak: 1000);
+    familjPottRaknare($betalare, 0);
+    familjPottRaknare($medlem, 900);
+
+    actingAs($medlemUser)
+        ->post('/containers', ['name' => 'A', 'account' => $medlem->ulid])
+        ->assertSessionHasErrors([
+            'name' => 'Your family payer has set a storage limit for this account. The account has 900 B of 1 KB, and this change adds 257 B.',
+        ]);
+
+    expect(Container::query()->where('account_id', $medlem->id)->count())->toBe(0);
+});
+
+it('på webben blir familjens tak ett fältfel på description när en transaktion skapas', function () {
+    [$betalare, $medlem, , $medlemUser] = familjPottKontext(tak: 1000);
+    $container = Container::factory()->for($medlem, 'account')->create(['name' => 'Båten', 'kind' => null]);
+    $item = Item::factory()->for($container, 'container')->create(['name' => 'Motor']);
+    familjPottRaknare($betalare, 0);
+    familjPottRaknare($medlem, 900);
+
+    actingAs($medlemUser)
+        ->post("/containers/{$container->ulid}/items/{$item->ulid}/costs", [
+            'amount' => '100',
+            'currency' => 'SEK',
+            'description' => str_repeat('K', 200),
+        ])
+        ->assertSessionHasErrors([
+            'description' => 'Your family payer has set a storage limit for this account. The account has 900 B of 1 KB, and this change adds 456 B.',
+        ]);
+
+    expect(ItemTransaction::query()->count())->toBe(0);
 });
 
 it('en medlem exakt på taket släpps igenom och taket gäller bara medlemmen', function () {
