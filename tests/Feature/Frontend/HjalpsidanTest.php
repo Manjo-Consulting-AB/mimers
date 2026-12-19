@@ -61,8 +61,8 @@ it('renderar Help med nio kategorier och ankarkartan för en gäst och en inlogg
         // De gamla adresserna: en fråga och en kategori, ur kartan.
         ->where('anchors.how-do-i-share-a-container', '/help/sharing#how-do-i-share-a-container')
         ->where('anchors.sharing', '/help/sharing')
-        // En post för varje artikel (72) och varje kategori (9).
-        ->has('anchors', 81);
+        // En post för varje artikel (73) och varje kategori (9).
+        ->has('anchors', 82);
 
     get('/help')->assertOk()->assertInertia($kontroll);
     actingAs(User::factory()->create())->get('/help')->assertOk()->assertInertia($kontroll);
@@ -142,8 +142,8 @@ it('tar bort script och javascript-länkar ur markdown', function () {
     expect($html)->not->toContain('javascript:');
 });
 
-it('har 72 artikelfiler och inget kvar av de gamla kategorifilerna', function () {
-    expect(glob(lang_path('en/help/articles/*.md')))->toHaveCount(72);
+it('har 73 artikelfiler och inget kvar av de gamla kategorifilerna', function () {
+    expect(glob(lang_path('en/help/articles/*.md')))->toHaveCount(73);
     expect(glob(lang_path('en/help/*.md')))->toBe([]);
     expect(is_file(lang_path('en/help/categories.yaml')))->toBeTrue();
     expect(is_file(lang_path('en/help/synonyms.yaml')))->toBeTrue();
@@ -163,7 +163,7 @@ it('har 72 artikelfiler och inget kvar av de gamla kategorifilerna', function ()
 it('låter varje artikel-id vara Str::slug av titeln', function () {
     $artiklar = (new HelpLibrary)->catalog('en')->articles();
 
-    expect($artiklar)->toHaveCount(72);
+    expect($artiklar)->toHaveCount(73);
 
     // Undantag: titeln på kostnadsartikeln utvidgades (ADR-0102) men id:t
     // står kvar så att länkarna inte går sönder.
@@ -235,6 +235,7 @@ it('har exakt de gamla ankarna som artikel-id:n', function () {
         'what-does-mimers-cost',
         'whats-included-in-every-plan',
         'whats-the-difference-between-pro-and-pro',
+        'can-i-share-my-plan-with-my-family',
         'whats-the-founder-price',
         'will-the-price-go-up',
         'what-happens-if-i-downgrade-my-plan',
@@ -308,8 +309,11 @@ Mimers offers three plans. Pro+ gives you more room and more headroom than Pro. 
 | Webhooks | — | Unlimited | Unlimited |
 | MCP access | — | Standard limits | Double limits |
 | Priority support | — | — | Yes |
+| Family sharing | — | — | Up to 5 people |
 
 All prices are annual. We do not offer monthly subscriptions.
+
+Pro+ can also be shared with up to four family members. Read [Can I share my plan with my family?](help:can-i-share-my-plan-with-my-family) for how it works.
 MD);
 
     expect($kropp('how-do-i-control-what-an-ai-agent-can-access'))->toBe(<<<'MD'
@@ -605,6 +609,57 @@ it('har startsidans ord i katalogen', function () {
  * utrymme. Ingen artikel får påstå att utrymmet är den enda skillnaden, att
  * Free har 1 GB eller att Pro har prioriterad support.
  */
+/*
+ * M177 · issue 2562 · [[ADR-0128 Pro+ Familj]] § Beslut 3 och 4: en ny
+ * hjälpartikel om familjen med varje punkt, och de två artiklarna om planerna
+ * nämner familjen och länkar till den. Inget pris skrivs för familjen.
+ */
+it('förklarar familjeplanen och länkar till den från planartiklarna', function () {
+    $artiklar = collect((new HelpLibrary)->catalog('en')->articles())->keyBy('id');
+
+    $familj = $artiklar->get('can-i-share-my-plan-with-my-family');
+
+    expect($familj)->not->toBeNull()
+        ->and($familj->title)->toBe('Can I share my plan with my family?')
+        ->and($familj->type)->toBe('faq')
+        ->and($familj->category)->toBe('plans');
+
+    $text = $familj->markdown;
+
+    foreach ([
+        'up to four people',
+        'own account',
+        'Nothing is shared',
+        '50 GB',
+        'storage limit for each member',
+        'Free plan',
+        'whole family',
+        'own Pro or Pro+ subscription',
+        'until it expires',
+        'does not cancel it or refund it automatically',
+        'Manage billing',
+        'Paddle',
+    ] as $punkt) {
+        expect($text)->toContain($punkt);
+    }
+
+    expect($text)->not->toContain('€');
+
+    foreach (['whats-the-difference-between-pro-and-pro', 'what-does-mimers-cost'] as $id) {
+        $artikel = $artiklar->get($id);
+
+        expect($artikel->markdown)->toContain('family')
+            ->and($artikel->markdown)->toContain('(help:can-i-share-my-plan-with-my-family)');
+
+        foreach (preg_split('/\R/', $artikel->markdown) as $rad) {
+            if (str_contains($rad, 'Family sharing')) {
+                expect($rad)->toContain('Up to 5 people')
+                    ->and($rad)->not->toContain('€');
+            }
+        }
+    }
+});
+
 it('säger inte att utrymmet är den enda skillnaden mellan Pro och Pro+', function () {
     $artiklar = (new HelpLibrary)->catalog('en')->articles();
 

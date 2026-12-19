@@ -225,12 +225,14 @@ it('har de tre nya raderna i jämförelsens ordning', function () {
         explode("\n", $traff[1] ?? ''),
     )));
 
-    expect($rader)->toContain('versioning_max_versions', 'mcp_rate_factor', 'priority_support')
+    expect($rader)->toContain('versioning_max_versions', 'mcp_rate_factor', 'priority_support', 'family_members')
         ->and(array_search('versioning_max_versions', $rader, true))
         ->toBe(array_search('max_file_bytes', $rader, true) + 1)
         ->and(array_search('mcp_rate_factor', $rader, true))
         ->toBe(array_search('ai_assistants', $rader, true) + 1)
-        ->and(end($rader))->toBe('priority_support');
+        ->and(array_search('family_members', $rader, true))
+        ->toBe(array_search('priority_support', $rader, true) + 1)
+        ->and(end($rader))->toBe('family_members');
 });
 
 it('formaterar de tre nya cellerna ur plan.limits', function () {
@@ -250,7 +252,7 @@ it('formaterar de tre nya cellerna ur plan.limits', function () {
 
 it('svarar på skillnaden mellan Pro och Pro+ och vad prioriterad support innebär', function () {
     expect(trans('ui.pricing.faq.switch.answer', [], 'en'))
-        ->toBe('Yes. Pro+ adds more storage, a longer version history, higher limits for AI assistants and priority support. Everything else is the same.')
+        ->toBe('Yes. Pro+ adds more storage, a longer version history, higher limits for AI assistants, priority support and family sharing. Everything else is the same.')
         ->and(trans('ui.pricing.faq.priority.question', [], 'en'))
         ->toBe('What does priority support mean?')
         ->and(trans('ui.pricing.faq.priority.answer', [], 'en'))
@@ -282,6 +284,48 @@ it('hämtar de nya gränserna ur plan och ser en ändrad rad', function () {
             ->where('plans.1.limits.mcp_rate_factor', 3)
             ->where('plans.1.limits.priority_support', true)
         );
+});
+
+/*
+ * Klart när (M177 · issue 2562, [[ADR-0128 Pro+ Familj]] § Beslut 1):
+ * jämförelsen har raden Family sharing direkt efter Priority support, och
+ * cellen läses ur `limits.family_members`: 0 är Not included, annars talet
+ * plus ett — inget hårdkodat tal i vyn.
+ */
+it('visar Family sharing ur limits.family_members och säger Not included eller talet plus ett', function () {
+    withoutVite();
+
+    get('/pricing')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans.0.code', 'free')
+            ->where('plans.0.limits.family_members', 0)
+            ->where('plans.1.code', 'pro')
+            ->where('plans.1.limits.family_members', 0)
+            ->where('plans.2.code', 'pro_plus')
+            ->where('plans.2.limits.family_members', 4)
+        );
+
+    $plus = Plan::query()->where('code', 'pro_plus')->firstOrFail();
+    $plus->update([
+        'limits' => [...$plus->limits, 'family_members' => 6],
+    ]);
+
+    get('/pricing')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans.2.code', 'pro_plus')
+            ->where('plans.2.limits.family_members', 6)
+        );
+
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect($kod)->toContain("row === 'family_members'")
+        ->and($kod)->toContain("t('pricing.family_people', { count: value + 1 })")
+        ->and($kod)->not->toContain('Up to 5 people')
+        ->and(trans('ui.pricing.rows.family_members', [], 'en'))->toBe('Family sharing')
+        ->and(trans('ui.pricing.family_people', [], 'en'))->toBe('Up to :count people, sharing the storage')
+        ->and(trans('ui.pricing.family_people', ['count' => 5], 'en'))->toBe('Up to 5 people, sharing the storage');
 });
 
 it('skriver inga gränser i Pricing.vue', function () {

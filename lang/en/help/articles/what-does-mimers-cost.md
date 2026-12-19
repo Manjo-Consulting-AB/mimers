@@ -3,7 +3,7 @@ id: what-does-mimers-cost
 title: "What does Mimers cost?"
 type: faq
 category: plans
-updated: "2026-12-17"
+updated: "2026-12-19"
 order: 10
 featured: true
 context: [account.plan]
@@ -24,5 +24,8 @@ Mimers offers three plans. Pro+ gives you more room and more headroom than Pro. 
 | Webhooks | — | Unlimited | Unlimited |
 | MCP access | — | Standard limits | Double limits |
 | Priority support | — | — | Yes |
+| Family sharing | — | — | Up to 5 people |
 
 All prices are annual. We do not offer monthly subscriptions.
+
+Pro+ can also be shared with up to four family members. Read [Can I share my plan with my family?](help:can-i-share-my-plan-with-my-family) for how it works.

@@ -22,7 +22,7 @@ use RuntimeException;
  * det. Behörigheten prövas av anroparen, samma linje som
  * App\Actions\Item\ListItems och [[ADR-0024 Tunna controllers och actions]].
  *
- * **Siffrorna kommer ur samma formulering som gränserna prövas med.** De sex
+ * **Siffrorna kommer ur samma formulering som gränserna prövas med.** De sju
  * numeriska gränserna läses genom `Account::planLimit()` — exakt den väg
  * App\Support\Plan\Entitlements går — och förbrukningen ur `usage_counter`,
  * aldrig som en egen SUM (Beslut 8). En `SUM(byte_size)` här vore en andra
@@ -125,6 +125,7 @@ class ReadPlanUsage
         $sharedLimit = $this->intLimit('shared_users_per_container', $plan->planLimit('shared_users_per_container'));
         $versioningLimit = $this->intLimit('versioning_max_versions', $plan->planLimit('versioning_max_versions'));
         $mcpRateLimit = $this->intLimit('mcp_rate_factor', $plan->planLimit('mcp_rate_factor'));
+        $familyMembersLimit = $this->intLimit('family_members', $plan->planLimit('family_members'));
 
         $subscription = $account->subscription;
 
@@ -176,6 +177,9 @@ class ReadPlanUsage
                 ],
                 'mcpRateFactor' => [
                     'limit' => $mcpRateLimit,
+                ],
+                'familyMembers' => [
+                    'limit' => $familyMembersLimit,
                 ],
             ],
 

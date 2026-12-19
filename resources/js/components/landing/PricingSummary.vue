@@ -59,6 +59,14 @@ function containersLabel(plan) {
 function versioningLabel(plan) {
     return t('pricing.per_item', { count: plan.limits.versioning_max_versions });
 }
+
+function familyLabel(plan) {
+    const members = plan.limits.family_members;
+
+    return members === 0
+        ? t('pricing.not_included')
+        : t('pricing.family_people', { count: members + 1 });
+}
 </script>
 
 <template>
@@ -115,6 +123,11 @@ function versioningLabel(plan) {
                         <dd class="text-ink">
                             {{ plan.limits.ai_assistants ? t('pricing.included') : t('pricing.not_included') }}
                         </dd>
+                    </div>
+
+                    <div class="flex justify-between gap-4">
+                        <dt class="text-ink-muted">{{ t('pricing.rows.family_members') }}</dt>
+                        <dd class="text-ink">{{ familyLabel(plan) }}</dd>
                     </div>
                 </dl>
             </article>

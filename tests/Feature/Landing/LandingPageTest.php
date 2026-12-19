@@ -401,6 +401,48 @@ it('visar Version history mellan Containers och AI assistants', function () {
         ->and(trans('ui.pricing.per_item', [], 'en'))->toBe(':count per item');
 });
 
+/*
+ * Klart när (M177 · issue 2562, [[ADR-0128 Pro+ Familj]] § Beslut 1):
+ * prissammanfattningen har samma rad som `/pricing`, läst ur
+ * `limits.family_members` — 0 är Not included, annars talet plus ett — och
+ * inget hårdkodat tal.
+ */
+it('visar Family sharing i prissammanfattningen ur plan.limits.family_members', function () {
+    withoutVite();
+
+    get('/')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans.0.code', 'free')
+            ->where('plans.0.limits.family_members', 0)
+            ->where('plans.1.code', 'pro')
+            ->where('plans.1.limits.family_members', 0)
+            ->where('plans.2.code', 'pro_plus')
+            ->where('plans.2.limits.family_members', 4)
+        );
+
+    $plus = Plan::query()->where('code', 'pro_plus')->firstOrFail();
+    $plus->update([
+        'limits' => [...$plus->limits, 'family_members' => 6],
+    ]);
+
+    get('/')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans.2.limits.family_members', 6)
+        );
+
+    $summering = landningsKod('components/landing/PricingSummary.vue');
+
+    expect($summering)->toContain("t('pricing.rows.family_members')")
+        ->and($summering)->toContain('plan.limits.family_members')
+        ->and($summering)->toContain("t('pricing.family_people', { count: members + 1 })")
+        ->and($summering)->not->toContain('Up to 5 people')
+        ->and(trans('ui.pricing.rows.family_members', [], 'en'))->toBe('Family sharing')
+        ->and(trans('ui.pricing.family_people', [], 'en'))->toBe('Up to :count people, sharing the storage')
+        ->and(trans('ui.pricing.family_people', ['count' => 5], 'en'))->toBe('Up to 5 people, sharing the storage');
+});
+
 it('ser en ändrad versionstak, agentgräns och support i planraden utan ny kod', function () {
     withoutVite();
 
