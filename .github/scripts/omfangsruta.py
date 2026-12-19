@@ -498,6 +498,15 @@ def globbar(text: str) -> list[str]:
     där globben står i bakåtcitat följd av en förklaring - `app/Models/Item.php`
     — **bara** relationen `attachments()`. Läses raden rå blir den en glob som
     aldrig matchar något, och då är varenda fil i diffen en överträdelse.
+
+    En katalograd (en rad som slutar på `/`) följd av bara filnamn på raderna
+    under sig läses som katalog + filnamn: `resources/js/components/` och
+    `UiTabs.vue` blir `resources/js/components/UiTabs.vue`. Formen finns i
+    issuerna sedan #1652 (bland dem #784 och #786): utan sammanslagningen blev
+    katalograden en glob för hela katalogen och filnamnsraden en glob i repots
+    rot som aldrig matchade något, så rutan vidgades tyst. Ett bart filnamn
+    utan katalograd ovanför sig, och en katalograd utan filnamn under sig, blir
+    globbar som förut.
     """
     rader = []
     for rad in text.splitlines():
@@ -509,7 +518,27 @@ def globbar(text: str) -> list[str]:
             rader.extend(citerade)
         elif not rad.startswith(("-", "*")):
             rader.append(KOMMENTAR_EFTER_SOKVAG.split(rad, 1)[0])
-    return rader
+
+    globbar_rader = []
+    katalog = None
+    katalog_anvand = False
+    for rad in rader:
+        if katalog is not None:
+            if re.fullmatch(r"[^\s/]+\.[A-Za-z0-9]+", rad):
+                globbar_rader.append(katalog + rad)
+                katalog_anvand = True
+                continue
+            if not katalog_anvand:
+                globbar_rader.append(katalog)
+            katalog = None
+            katalog_anvand = False
+        if rad.endswith("/"):
+            katalog = rad
+        else:
+            globbar_rader.append(rad)
+    if katalog is not None and not katalog_anvand:
+        globbar_rader.append(katalog)
+    return globbar_rader
 
 
 def namn_for_fil(fil: str) -> list[str]:
