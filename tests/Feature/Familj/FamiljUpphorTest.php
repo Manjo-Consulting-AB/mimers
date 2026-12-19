@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Family\EndFamilyMembership;
 use App\Console\EndsLapsedFamilies;
 use App\Models\Account;
 use App\Models\FamilyInvitation;
@@ -220,33 +221,51 @@ it('gör ingenting mer vid en omkörning', function () {
         ->and($andra->updated_at)->toBe($första->updated_at);
 });
 
-it('antalet frågor växer inte med antalet konton utan familj', function () {
+it('antalet frågor växer inte med antalet förfallna familjer', function () {
     Carbon::setTestNow('2026-12-19 12:00:00');
 
-    $räknaFrågor = function (): int {
+    // EndFamilyMembership gör frågor per medlem. Den byts ut mot en tom
+    // attrapp så att provet mäter urvalets frågor och inget annat.
+    $aktion = Mockery::mock(EndFamilyMembership::class);
+    $aktion->shouldReceive('handle')->andReturnNull();
+    app()->instance(EndFamilyMembership::class, $aktion);
+
+    $räknaSelect = function (): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
 
         try {
             familjUpphorKör();
 
-            return count(DB::getQueryLog());
+            return collect(DB::getQueryLog())
+                ->filter(fn (array $fråga): bool => str_starts_with(
+                    strtolower(ltrim($fråga['query'])),
+                    'select',
+                ))
+                ->count();
         } finally {
             DB::disableQueryLog();
         }
     };
 
+    $skapaFörfallenFamilj = function (): void {
+        [$betalare] = familjUpphorBetalare();
+        Subscription::query()->where('account_id', $betalare->id)->update(['status' => 'cancelled']);
+        familjUpphorMedlem($betalare);
+    };
+
     foreach (range(1, 3) as $ignored) {
-        familjUpphorBetalare();
+        $skapaFörfallenFamilj();
     }
-    $förstaVarvet = $räknaFrågor();
+    $förstaVarvet = $räknaSelect();
 
     foreach (range(1, 20) as $ignored) {
-        familjUpphorBetalare();
+        $skapaFörfallenFamilj();
     }
-    $andraVarvet = $räknaFrågor();
+    $andraVarvet = $räknaSelect();
 
-    expect($andraVarvet)->toBe($förstaVarvet);
+    expect($förstaVarvet)->toBeGreaterThan(0)
+        ->and($andraVarvet)->toBe($förstaVarvet);
 });
 
 it('jobbet är schemalagt dagligen med call, inte command', function () {
