@@ -18,6 +18,8 @@
     'agent.connected', 'agent.access_lost' => url('/settings/agents'),
     'agent.deleted' => url('/trash'),
     'account.downgrade_warning' => url('/settings/plan'),
+    // Issue 794 · ADR-0128 Pro+ Familj: familjesidan (issue 796).
+    'family.membership_ended' => url('/settings/family'),
     // Issue 589: mejlet bär den signerade beslutsidan, så användaren kan
     // godkänna eller neka utan att först logga in. Saknas begärans ULID
     // (en handskriven rad) faller knappen tillbaka på säkerhetssidan.

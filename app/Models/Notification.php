@@ -193,6 +193,19 @@ class Notification extends Model
     public const TYPE_TRUSTED_CONTACT_REQUESTED = 'trusted_contact.requested';
 
     /**
+     * Ett familjemedlemskap upphörde — medlemmen lämnade, betalaren tog bort
+     * hen, eller betalarens plan upphörde, se [[ADR-0128 Pro+ Familj]]
+     * § Utformat av Claude och issue 794.
+     *
+     * Går till medlemmens konto i appen och som mejl enligt personens
+     * notisval: båda kanalerna är påslagna som förval och `digest` är av
+     * (App\Support\Notification\NotificationPreferences). `payload` bär
+     * `account` (betalarkontots namn) och `reason` (`left`, `removed` eller
+     * `plan_ended`); ett konto som raderas får ingen notis.
+     */
+    public const TYPE_FAMILY_MEMBERSHIP_ENDED = 'family.membership_ended';
+
+    /**
      * Get the attributes that should be cast.
      *
      * `payload` är JSON (i sqlite en TEXT-kolumn) och castas till array —

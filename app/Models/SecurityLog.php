@@ -282,6 +282,27 @@ class SecurityLog extends Model
     public const ACTION_TRUSTED_CONTACT_EXECUTED = 'trusted_contact.executed';
 
     /**
+     * En person gick med i en familj i Pro+ (issue 794 · [[ADR-0128 Pro+
+     * Familj]] § Utformat av Claude). Skrivs av App\Actions\Family\
+     * AcceptFamilyInvitation i samma transaktion som medlemsraden.
+     *
+     * `meta` bär medlemsradens, betalarkontots och inbjudans ULID — **aldrig
+     * adressen och aldrig tokenet**.
+     */
+    public const ACTION_FAMILY_MEMBER_JOINED = 'family.member_joined';
+
+    /**
+     * En medlem lämnade eller togs bort ur en familj (issue 794). Skrivs av
+     * App\Actions\Family\EndFamilyMembership, det enda stället där en
+     * `family_member`-rad tas bort.
+     *
+     * `meta.reason` säger vilken väg det var (`left`, `removed`, `plan_ended`
+     * eller `account_deleted`), och `meta` bär medlemsradens och betalarens
+     * ULID. Aldrig adressen.
+     */
+    public const ACTION_FAMILY_MEMBER_LEFT = 'family.member_left';
+
+    /**
      * En agent anslöts — ett nytt godkännande, eller samma klient som
      * ansluter på nytt, se [[ADR-0087 MCP-server för agenter]] Riktning 12 och
      * issue 400. Skrivs av App\Actions\Agent\ConnectAgent.

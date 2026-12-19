@@ -166,12 +166,13 @@ it('har ingen konstant och ingen preferensrad för inbjudningar', function () {
     expect($konstanter)->not->toHaveKey('TYPE_INVITATION_RECEIVED');
 
     // Listan preferensytan ritar är nycklarna i EMAIL_DEFAULTS, i
-    // konstanternas ordning — elva typer, ingen för en inbjudan och ingen
+    // konstanternas ordning — tolv typer, ingen för en inbjudan och ingen
     // för `versioning.skipped` (issue 412): den typen går bara i appen och
-    // är ingen mejltyp. `task.assigned` kom med ADR-0123 § 13.
+    // är ingen mejltyp. `task.assigned` kom med ADR-0123 § 13 och
+    // `family.membership_ended` med issue 794 (ADR-0128 Pro+ Familj).
     $preferences = app(NotificationPreferences::class);
 
-    expect($preferences->types())->toHaveCount(11);
+    expect($preferences->types())->toHaveCount(12);
     expect($preferences->types())->not->toContain('invitation.received');
 });
 

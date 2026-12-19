@@ -204,6 +204,7 @@ return [
             'container_content_moving' => 'notices about content moving to your storage',
             'agent_deleted' => 'agent deletion notices',
             'account_export_ready' => 'account export notices',
+            'family_membership_ended' => 'family membership notices',
         ],
     ],
     /*
@@ -410,6 +411,26 @@ return [
      * inbjudan går till adressen, kvittot till ägaren. Adressen står i
      * inbjudan eftersom det är dit den gick; säkerhetsloggen får den aldrig.
      */
+    /*
+     * M177 · Pro+ Familj (issue 794 · [[ADR-0128 Pro+ Familj]] § Utformat av
+     * Claude). Transaktionellt mejl med inbjudningslänken, inget notisrad —
+     * som `trusted_contact_invitation`. Mejlet säger det ADR:en lovar: vem
+     * som bjuder in, att mottagaren behåller sitt eget konto, att ingenting
+     * delas, att betalaren ser hur mycket utrymme mottagaren använder, och
+     * att en egen prenumeration fortsätter löpa.
+     */
+    'family_invitation' => [
+        'subject' => ':inviter has invited you to a family plan',
+        'line' => ':inviter has invited you to the family plan for the account ":account" in Mimers.',
+        'line_own_account' => 'You keep your own account. Everything in it stays yours and nothing is shared with the family.',
+        'line_shared' => 'A family shares the subscription, not an account: no containers, items or inbox are shared.',
+        'line_storage' => 'The family shares a storage pool, and the person who pays can see how much storage your account uses.',
+        'line_subscription' => 'If you already have a subscription of your own, it keeps running unchanged.',
+        'line_verify' => 'You accept with a Mimers account with a verified email address.',
+        'action' => 'Open the invitation',
+        'not_you' => 'If you do not know this person, you can decline the invitation on the page the link opens.',
+    ],
+
     'trusted_contact_invitation' => [
         'subject' => ':owner has named you as a trusted contact',
         'line' => ':owner has named you as a trusted contact for the account ":account" in Mimers. If you accept, you may later be able to read or take over the account\'s containers.',
@@ -452,6 +473,22 @@ return [
         'line_reminder' => 'This is a reminder: :contact is still waiting for an answer about :account. The request takes effect when the waiting time runs out, unless you use the account before then.',
         'line_final' => 'Last chance: :contact\'s request for :account takes effect within a day unless you approve or decline it now.',
         'action' => 'Review the request',
+    ],
+
+    /*
+     * M177 · Pro+ Familj (issue 794 · [[ADR-0128 Pro+ Familj]] § Utformat av
+     * Claude). Notisen när medlemskapet upphör. `reason` i payloaden väljer
+     * meningen: `left`, `removed` eller `plan_ended`. `account` är
+     * betalarkontots namn.
+     */
+    'family_membership_ended' => [
+        'subject' => 'You are no longer part of the family plan for :account',
+        'greeting' => 'Hello!',
+        'line' => 'You are no longer a member of the family plan for the account ":account".',
+        'line_left' => 'You have left the family plan for the account ":account". Your own plan applies again.',
+        'line_removed' => 'You have been removed from the family plan for the account ":account". Your own plan applies again.',
+        'line_plan_ended' => 'The family plan for the account ":account" has ended. Your own plan applies again.',
+        'action' => 'View your plan',
     ],
 
     /*

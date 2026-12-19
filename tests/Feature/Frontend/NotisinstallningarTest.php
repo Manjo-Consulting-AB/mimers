@@ -118,11 +118,12 @@ it('renderar Settings/Notifications med varje typ i konstanternas ordning', func
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Settings/Notifications')
-            // Elva e-postrader och åtta `in_app`-rader (issue 386; issue
+            // Tolv e-postrader och nio `in_app`-rader (issue 386; issue
             // 412:s `versioning.skipped` är ingen mejltyp och har ingen
             // växel; issue 677 gav `task.due` och `task.overdue` kanalen;
-            // ADR-0123 § 13 gav `task.assigned` båda).
-            ->has('preferences', 19)
+            // ADR-0123 § 13 gav `task.assigned` båda; issue 794 gav
+            // `family.membership_ended` båda).
+            ->has('preferences', 21)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all()
                 === app(NotificationPreferences::class)->types())
@@ -182,12 +183,14 @@ it('bär kolumnen In app för typerna som har kanalen och ingen växel för de a
                 Notification::TYPE_TASK_OVERDUE,
                 // ADR-0123 § 13.
                 Notification::TYPE_TASK_ASSIGNED,
+                // Issue 794 · ADR-0128 Pro+ Familj.
+                Notification::TYPE_FAMILY_MEMBERSHIP_ENDED,
             ])->sort()->values()->all())
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_IN_APP)
                 ->every(fn (array $rad) => $rad['enabled'] === true && $rad['is_default'] === true))
             ->where('preferences', fn ($rader) => collect($rader)
-                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 8)
+                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 9)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('type', Notification::TYPE_TASK_DUE)->pluck('channel')->all()
                 === [NotificationDelivery::CHANNEL_EMAIL, NotificationDelivery::CHANNEL_IN_APP])
@@ -651,11 +654,11 @@ it('lämnar /api-rutterna oförändrade', function () {
 
     $svar = getJson('/api/me/notification-preferences', $headers)->assertOk();
 
-    // Elva e-postrader och åtta `in_app`-rader (issue 386; issue 412:s
+    // Tolv e-postrader och nio `in_app`-rader (issue 386; issue 412:s
     // `versioning.skipped` är ingen mejltyp och har ingen växel; issue 677 gav
     // `task.due` och `task.overdue` kanalen; ADR-0123 § 13 gav
-    // `task.assigned` båda).
-    expect($svar->json('data'))->toHaveCount(19);
+    // `task.assigned` båda; issue 794 gav `family.membership_ended` båda).
+    expect($svar->json('data'))->toHaveCount(21);
     expect(collect($svar->json('data'))->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all())
         ->toBe(app(NotificationPreferences::class)->types());
     expect(collect($svar->json('data'))->every(fn (array $rad) => $rad['is_default'] === true))->toBeTrue();

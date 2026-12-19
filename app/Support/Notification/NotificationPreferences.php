@@ -75,6 +75,10 @@ final class NotificationPreferences
         // mejl och i appen, påslagen i båda och direkt — en begäran om ett
         // helt hem får inte samlas ihop till en veckosammanfattning.
         Notification::TYPE_TRUSTED_CONTACT_REQUESTED => ['enabled' => true, 'digest' => false],
+        // `family.membership_ended` (issue 794 · ADR-0128 Pro+ Familj) går
+        // både som mejl och i appen, påslagen i båda och direkt: beskedet att
+        // medlemskapet upphör ska inte ligga kvar till veckosammanfattningen.
+        Notification::TYPE_FAMILY_MEMBERSHIP_ENDED => ['enabled' => true, 'digest' => false],
     ];
 
     /**
@@ -128,6 +132,9 @@ final class NotificationPreferences
         // Issue 589 · [[ADR-0112 Konto efter dödsfall]] § 3: begäran och
         // påminnelserna syns i appen. Påslagen som förval.
         Notification::TYPE_TRUSTED_CONTACT_REQUESTED => ['enabled' => true, 'digest' => false],
+        // Issue 794 · ADR-0128 Pro+ Familj: beskedet att medlemskapet upphör
+        // syns i appen och är påslaget som förval.
+        Notification::TYPE_FAMILY_MEMBERSHIP_ENDED => ['enabled' => true, 'digest' => false],
     ];
 
     /**
