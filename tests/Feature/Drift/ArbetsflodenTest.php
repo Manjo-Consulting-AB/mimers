@@ -1,5 +1,7 @@
 <?php
 
+use Symfony\Component\Yaml\Yaml;
+
 /*
  * Issue 1045: utrullningsflödena får inte infoga ${{ ... }} i skalskript som
  * körs med deploynyckeln. Värden når skalet som miljövariabler.
@@ -128,6 +130,7 @@ it('pekar åtgärderna på de granskade SHA:erna', function () {
     $forvantat = [
         'actions/checkout' => '3d3c42e5aac5ba805825da76410c181273ba90b1',
         'actions/cache' => '55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+        'actions/download-artifact' => '9000827ccba6bdab643e8b6fd33ac0654aef8333',
         'actions/setup-node' => '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce',
         'actions/upload-artifact' => 'cf430e030ddbb5b0abf93d22962f4752f3646cd9',
         'github/codeql-action/upload-sarif' => '536ab0cf61cdc964bbc218ac93b5274e7c297b2c',
@@ -142,4 +145,37 @@ it('pekar åtgärderna på de granskade SHA:erna', function () {
     }
     // Issue 1871: PHPStans cache kräver actions/cache i arbetsflödena.
     expect($anvanda)->toHaveKey('actions/cache');
+});
+
+/*
+ * ADR-0129: tredjepartskod och deploynyckel delar aldrig jobb.
+ */
+
+it('låter inget jobb med DEPLOY_KEY köra tredjepartskod', function (string $fil) {
+    $yaml = Yaml::parseFile($fil);
+    foreach ($yaml['jobs'] ?? [] as $namn => $jobb) {
+        if (! str_contains(json_encode($jobb), 'secrets.DEPLOY_KEY')) {
+            continue;
+        }
+        foreach ($jobb['steps'] ?? [] as $steg) {
+            if (isset($steg['uses'])) {
+                expect($steg['uses'])->toStartWith('actions/', basename($fil).": {$namn}: {$steg['uses']}");
+            }
+            if (isset($steg['run'])) {
+                expect($steg['run'])->not->toContain('composer ')->not->toContain('npm ');
+            }
+        }
+    }
+})->with(glob(dirname(__DIR__, 3).'/.github/workflows/*.yml'));
+
+it('delar staging i bygg och rulla-ut med hemligheterna åtskilda', function () {
+    $jobb = Yaml::parseFile(base_path('.github/workflows/staging.yml'))['jobs'];
+    expect($jobb)->toHaveKeys(['bygg', 'rulla-ut']);
+    expect((array) $jobb['rulla-ut']['needs'])->toContain('bygg');
+
+    foreach ($jobb as $namn => $j) {
+        $text = json_encode($j);
+        expect(str_contains($text, 'DEPLOY_KEY'))->toBe($namn !== 'bygg' && $namn === 'rulla-ut');
+        expect(str_contains($text, 'SENTRY_AUTH_TOKEN'))->toBe($namn === 'bygg');
+    }
 });
