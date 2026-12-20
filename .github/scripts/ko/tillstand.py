@@ -20,7 +20,7 @@ def nytt(byggare):
     return {"byggare": byggare, "varv": 0, "varv_tak": len(modellkedja(byggare)),
             "granskad_sha": "", "utfall": "", "fynd": "", "fynd_kalla": "", "arkitekt_fragad": False,
             "fragor_till_arkitekt": "", "omkord_sha": "", "omfang_fragad_sha": "",
-            "forra_granskning_sha": "", "forra_fynd": ""}
+            "forra_granskning_sha": "", "forra_fynd": "", "uppfoljningar": []}
 
 
 def tolka(kommentarer):

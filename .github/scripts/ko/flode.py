@@ -229,7 +229,22 @@ def kor_pr(issue, pr_nr, wt, gren):
         if val == steg.MERGA:
             if gh.merga(pr_nr, head):
                 gh.ta_bort_etikett(n, IN_PROGRESS)
-                notis(f"✅ #{n} '{issue['titel']}' mergad, PR #{pr_nr}.", "klar")
+                nya, fel = [], []
+                for u in t.get("uppfoljningar") or []:
+                    kropp_text = (f"{u.get('beskrivning', '').strip()}\n\n"
+                                  f"Restes av granskningen av PR #{pr_nr} (issue #{n}).")
+                    try:
+                        nya.append(gh.skapa_issue(u["rubrik"], kropp_text, ["uppföljning"]))
+                    except Exception as e:
+                        fel.append(f"{u.get('rubrik', '?')}: {e}")
+                t["uppfoljningar"] = []
+                tillstand.spara(pr_nr, kid, t)
+                text = f"✅ #{n} '{issue['titel']}' mergad, PR #{pr_nr}."
+                if nya:
+                    text += "\nUppföljningar: " + ", ".join(f"#{nr}" for nr in nya)
+                if fel:
+                    text += "\nKunde inte skapa uppföljningsissues: " + "; ".join(fel)
+                notis(text, "klar")
             else:
                 till_tony(n, pr_nr, "Godkänd och grön, men GitHub vägrade mergen (konflikt?).")
             return
@@ -347,6 +362,14 @@ def granska(pr, issue, t, wt):
         + [f"Fråga: {q['fraga']}\nGranskarens bedömning: {q['svar']}" for q in till_ark])
     if g["utfall"] == "omtag":
         t["fynd"], t["fynd_kalla"] = fynd or g["utlatande"], "granskning"
+    denna_granskning = []
+    for u in g.get("uppfoljningar") or []:
+        rubrik = (u.get("rubrik") or "").strip()
+        if not rubrik:
+            continue
+        denna_granskning.append(u)
+        if not any(x.get("rubrik") == rubrik for x in t["uppfoljningar"]):
+            t["uppfoljningar"].append(u)
     t["forra_granskning_sha"] = pr["head"]
     t["forra_fynd"] = (fynd or g["utlatande"]) if g["utfall"] == "omtag" else ""
     if g["utfall"] == "godkänd":
@@ -360,6 +383,9 @@ def granska(pr, issue, t, wt):
     if g["iakttagelser"]:
         delar.append("**Iakttagelser (påverkar inte utfallet)**\n"
                      + "\n".join(f"- {i}" for i in g["iakttagelser"]))
+    if denna_granskning:
+        delar.append("**Uppföljningar (blir issues när PR:en mergas)**\n"
+                     + "\n".join(f"- {u['rubrik']}" for u in denna_granskning))
     if g["fragor"]:
         delar.append("**Frågor och antaganden — hanterade**\n" + "\n".join(
             f"- {q['fraga']} → {q['svar']}{' _(till arkitekten)_' if q['kraver_arkitekt'] else ''}"

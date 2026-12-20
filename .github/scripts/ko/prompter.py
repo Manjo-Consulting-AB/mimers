@@ -53,13 +53,19 @@ GRANSKNINGSSCHEMA = {
                  "description": "Konkreta fynd implementeraren kan åtgärda utan att fråga."},
         "iakttagelser": {"type": "array", "items": {"type": "string"},
                          "description": "Det du noterat som inte är fynd. Påverkar inte utfallet. Får vara tom."},
+        "uppfoljningar": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"rubrik": {"type": "string"},
+                           "beskrivning": {"type": "string"}},
+            "required": ["rubrik", "beskrivning"]},
+            "description": "Fel eller luckor som PR:en avslöjar men som kräver en egen issue. Får vara tom."},
         "fragor": {"type": "array", "items": {
             "type": "object",
             "properties": {"fraga": {"type": "string"}, "svar": {"type": "string"},
                            "kraver_arkitekt": {"type": "boolean"}},
             "required": ["fraga", "svar", "kraver_arkitekt"]}},
     },
-    "required": ["utfall", "utlatande", "fynd", "iakttagelser", "fragor"],
+    "required": ["utfall", "utlatande", "fynd", "iakttagelser", "uppfoljningar", "fragor"],
 }
 
 
@@ -119,6 +125,13 @@ redogörelse för vad koden gör - läs diffen. Ändra inga filer.
    'In scope', och i läget `spårad` en fil deklarerad under 'Utanför rutan:'.
 6. Det du noterar som inte är ett fynd, till exempel något som issuens egna föreskrifter ger
    upphov till, skriver du i `iakttagelser` (tom lista om inget). De påverkar inte utfallet.
+7. Det som kräver en egen issue skriver du i `uppfoljningar`: ett fel eller en lucka som
+   PR:en avslöjar men som ligger utanför issuens omfång. Det gäller också när implementeraren
+   under Frågor och antaganden föreslår en egen issue och du håller med. Något som
+   implementeraren kan åtgärda i rutan är ett fynd, inte en uppföljning. Samma sak ska inte
+   stå både i `iakttagelser` och i `uppfoljningar`. Varje post har en `rubrik` (en mening)
+   och en `beskrivning` (vad som är fel, var, och varför det inte hör till den här PR:en).
+   En tom lista är det vanliga svaret.
 
 Utfall:
 - `godkänd`: inga fynd kvar.

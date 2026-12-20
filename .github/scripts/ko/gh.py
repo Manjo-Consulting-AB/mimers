@@ -43,6 +43,22 @@ def issue(nummer):
     return _issue(json.loads(res.stdout))
 
 
+def skapa_issue(titel, kropp, etiketter):
+    """Skapar en issue och returnerar numret. Etiketter som saknas skapas först."""
+    for etikett in etiketter:
+        if _gh(["label", "view", etikett], check=False).returncode == 0:
+            continue
+        if etikett == "uppföljning":
+            _gh(["label", "create", etikett, "--force", "--color", "FBCA04",
+                 "--description", "Restes av granskningen; skrivs om till en agentuppgift före bygget"])
+        else:
+            _gh(["label", "create", etikett, "--force"])
+    d = api(f"{API}/issues", "POST", {"title": titel, "body": kropp, "labels": etiketter})
+    if not d or not d.get("number"):
+        raise RuntimeError(f"Kunde inte skapa issue: {titel}")
+    return str(d["number"])
+
+
 def _issue(i):
     return {"nummer": str(i["number"]), "titel": i["title"], "kropp": i.get("body") or "",
             "etiketter": [e["name"] for e in i.get("labels") or []],
