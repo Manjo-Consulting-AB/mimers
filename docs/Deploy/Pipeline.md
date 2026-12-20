@@ -193,6 +193,8 @@ Konsekvensen är att **"ingen pushar direkt till `main`" och "produktion kräver
 
 Vilket det än blir ska det vara ett val. Skillnaden mot [[ADR-0018 Utvecklingsprocess och deploy]] får inte bli något man upptäcker den dag någon pushar fel.
 
+**Läget 2026-12-20:** repot är publikt, och då ger Free både grenskydd, rulesets och required reviewer. Miljöerna `staging`, `production` och `bygg` får sedan 2026-12-20 bara användas från taggar `v*` (och `staging` och `bygg` även från `main`), se [[ADR-0129 Hemligheterna och tredjepartskoden]]. Innan repot stängs ska det läsas av vilka av reglerna som finns kvar på ett privat repo med den plan orgen då har.
+
 ## `.github/workflows/ci.yml`
 
 Körs på varje PR. Grön här är förutsättningen för att merge-knappen ska gå att trycka.
@@ -340,7 +342,7 @@ on:
 
 Bygger artefakten och rullar ut den på testmiljön. **Körs på versionstaggen**, inte på merge till `main` (ändrat 2026-09-07, se § Minutbudgeten).
 
-Bygge och utrullning ligger i **ett** jobb. De var två fram till 2026-09-07, delade bara av artefaktöverlämningen — vilket kostade en hel debiterad minut per körning för ett utrullningssteg som kör på 16 sekunder. `upload-artifact` fungerar lika bra i samma jobb, och `production.yml` hämtar artefakten precis som förut.
+Bygge och utrullning ligger i **två** jobb sedan [[ADR-0129 Hemligheterna och tredjepartskoden]]. `bygg` har miljön `bygg`, som bara bär `SENTRY_AUTH_TOKEN`, och gör allt fram till `upload-artifact`. `rulla-ut` har miljön `staging` och kör bara `actions/checkout`, `actions/download-artifact` och utrullningen. Ett jobb som bär deploynyckeln kör ingen tredjepartskod, och `ArbetsflodenTest` håller regeln. Mellan 2026-09-07 och 2026-12-20 låg de i ett jobb för att spara en debiterad minut per körning. Kodblocket nedan visar fortfarande ett jobb. Det är arbetsflödet som gäller.
 
 ```yaml
 name: Staging

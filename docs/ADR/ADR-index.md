@@ -134,6 +134,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0126 Översiktens fria rutnät]] | Översiktens paneler ligger i ett fritt rutnät om 12 kolumner från `lg:`, med plats och storlek per panel och person; allt kompakteras uppåt; under `lg:` staplas panelerna i läsordning; innehållet följer panelens storlek; tangentbordet flyttar och ändrar storlek; en panel kan döljas och läggas tillbaka; paketet `grid-layout-plus`; *Recent images* blir en egen panel | [[Konton och åtkomst]], Frontend |
 | [[ADR-0127 Anteckningens verktyg]] | Anteckningens redigeringsfält slutar växa vid 50 rader; en verktygsrad byggd i Vue skriver Markdown; anteckningen kan öppnas i helskärm; kryssrutorna går att bocka av i läsläget; målet visar *Linked from*; versionshistoriken jämför anteckningen rad för rad; sökträffen visar ett utdrag | [[Items och organisation]], Frontend |
 | [[ADR-0128 Pro+ Familj]] | Den som betalar för Pro+ kan bjuda in upp till fyra personer; var och en behåller sitt konto och ingenting delas av medlemskapet; familjen delar på 50 GB, betalaren kan sätta ett tak per medlem, och den som lämnar eller vars betalare säger upp går till Free enligt gällande regler; priset är inte bestämt | [[Planer och kvoter]], [[Konton och åtkomst]] |
+| [[ADR-0129 Hemligheterna och tredjepartskoden]] | Ett jobb som bär en miljös hemligheter kör ingen tredjepartskod; staging bygger i jobbet `bygg` och rullar ut i jobbet `rulla-ut`; miljöerna används bara från taggar `v*` och `main`; Sentry-token i en egen miljö `bygg` | [[Pipeline]] |
 
 ## Om att ändra ett beslut
 
