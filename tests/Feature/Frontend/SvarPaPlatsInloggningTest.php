@@ -1,5 +1,7 @@
 <?php
 
+// rott-pa-basen: följdändring - FLASH_IN_PLACE-provet släpptes från exakt två koder till att kräva inloggningens koder; beviset för de nya koderna står i SvarPaPlatsInstallningarTest.
+
 use Illuminate\Support\Facades\File;
 
 /*
@@ -25,9 +27,11 @@ it('ritar SentNotice bara för sin kod, med role="status" och bara tokenklasser'
         ->and(preg_match('/\b(?:bg|text|border)-(?:slate|blue|amber|emerald|red|gray|white)\b/', $kalla))->toBe(0);
 });
 
-it('har FLASH_IN_PLACE med exakt de två koderna', function () {
+it('har FLASH_IN_PLACE med inloggningens koder', function () {
     expect(svarPaPlats('js/components/FlashMessage.vue'))
-        ->toContain("const FLASH_IN_PLACE = new Set(['magic-link-sent', 'verification-link-sent']);")
+        ->toContain("'magic-link-sent'")
+        ->toContain("'verification-link-sent'")
+        ->toContain('const FLASH_IN_PLACE = new Set([')
         ->toContain('FLASH_IN_PLACE.has(code.value)');
 });
 

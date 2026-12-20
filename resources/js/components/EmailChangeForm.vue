@@ -1,7 +1,8 @@
 <script setup>
-import { onMounted, onUnmounted } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
+import SentNotice from './SentNotice.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
 
@@ -73,13 +74,33 @@ function describedByWith(errorId, note) {
     return [errorId, note].filter(Boolean).join(' ');
 }
 
+/*
+ * Issue 2590 · ADR-0042 § Tillägg 2026-12-20. När koden `email-change-requested` är flashad
+ * byts formuläret mot SentNotice; *Start over* tar fram ett tomt formulär.
+ */
+const notice = ref(null);
+const again = ref(false);
+const formEl = ref(null);
+
+const answered = computed(() => usePage().props.flash.status === 'email-change-requested' && !again.value);
+
+function startOver() {
+    again.value = true;
+    nextTick(() => formEl.value?.querySelector('input, select, textarea, button')?.focus());
+}
+
 function submit() {
     form.post('/settings/profile/email', {
+        preserveState: true,
         onError: (errors) => {
             form.reset('current_password', 'code');
             focusFirstError(errors);
         },
-        onSuccess: () => form.reset('new_email', 'current_password', 'code'),
+        onSuccess: () => {
+            again.value = false;
+            form.reset('new_email', 'current_password', 'code');
+            nextTick(() => notice.value?.focus());
+        },
     });
 }
 
@@ -113,8 +134,18 @@ onUnmounted(() => {
              kan inte begäras. Ingen inmatning alls: ett formulär som servern
              ändå avvisar är värre än en hänvisning till den sida där hindret
              tas bort. -->
-        <template v-if="props.hasPassword">
-            <form class="flex flex-col gap-4" @submit.prevent="submit">
+        <SentNotice v-if="props.hasPassword && answered" ref="notice" code="email-change-requested">
+            <button
+                type="button"
+                class="inline-flex min-h-11 items-center rounded border border-border bg-white px-3 text-sm font-medium"
+                @click="startOver"
+            >
+                {{ t('flash_action.start_over') }}
+            </button>
+        </SentNotice>
+
+        <template v-else-if="props.hasPassword">
+            <form ref="formEl" class="flex flex-col gap-4" @submit.prevent="submit">
                 <FormField
                     v-slot="{ describedBy }"
                     :label="t('settings.profile.email_change.new_label')"

@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { computed, nextTick, ref } from 'vue';
+import { useForm, usePage } from '@inertiajs/vue3';
 import FormField from './FormField.vue';
+import SentNotice from './SentNotice.vue';
 import UserDeletionSummary from './UserDeletionSummary.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
@@ -68,14 +69,34 @@ const blocked = computed(() => props.blockers.length > 0);
 const hasWarnings = computed(() => props.warnings.length > 0);
 const needsConfirmation = computed(() => hasWarnings.value && !form.confirm_warnings);
 
+/*
+ * Issue 2590 · ADR-0042 § Tillägg 2026-12-20. När koden `user-deletion-requested` är flashad
+ * byts formuläret mot SentNotice; *Start over* tar fram ett tomt formulär.
+ */
+const notice = ref(null);
+const again = ref(false);
+const formEl = ref(null);
+
+const answered = computed(() => usePage().props.flash.status === 'user-deletion-requested' && !again.value);
+
+function startOver() {
+    again.value = true;
+    nextTick(() => formEl.value?.querySelector('input, select, textarea, button')?.focus());
+}
+
 function submit() {
     if (blocked.value || needsConfirmation.value) {
         return;
     }
 
     form.post('/settings/delete-user', {
+        preserveState: true,
         onError: focusFirstError,
-        onSuccess: () => form.reset('code', 'confirm_warnings'),
+        onSuccess: () => {
+            again.value = false;
+            form.reset('code', 'confirm_warnings');
+            nextTick(() => notice.value?.focus());
+        },
     });
 }
 </script>
@@ -104,7 +125,17 @@ function submit() {
             </template>
         </UserDeletionSummary>
 
-        <form class="flex flex-col gap-4" @submit.prevent="submit">
+        <SentNotice v-if="answered" ref="notice" code="user-deletion-requested">
+            <button
+                type="button"
+                class="inline-flex min-h-11 items-center rounded border border-border bg-white px-3 text-sm font-medium"
+                @click="startOver"
+            >
+                {{ t('flash_action.start_over') }}
+            </button>
+        </SentNotice>
+
+        <form v-else ref="formEl" class="flex flex-col gap-4" @submit.prevent="submit">
             <template v-if="props.totpEnabled">
                 <p id="code_note" class="text-sm text-slate-700">
                     {{ t('settings.security.deletion.code_note') }}
