@@ -69,20 +69,21 @@ function describedByWith(errorId, note) {
  */
 const notice = ref(null);
 const again = ref(false);
+const formEl = ref(null);
 
 const answered = computed(() => usePage().props.flash.status === 'password-change-requested' && !again.value);
 
 function startOver() {
     again.value = true;
-    nextTick(() => document.getElementById('password')?.focus());
+    nextTick(() => formEl.value?.querySelector('input, select, textarea, button')?.focus());
 }
 
 function submit() {
-    again.value = false;
     form.put('/settings/security/password', {
         preserveState: true,
         onError: focusFirstError,
         onSuccess: () => {
+            again.value = false;
             form.reset('password', 'password_confirmation', 'code');
             nextTick(() => notice.value?.focus());
         },
@@ -110,7 +111,7 @@ function submit() {
             </button>
         </SentNotice>
 
-        <form v-else class="flex flex-col gap-4" @submit.prevent="submit">
+        <form v-else ref="formEl" class="flex flex-col gap-4" @submit.prevent="submit">
             <FormField
                 v-slot="{ describedBy }"
                 :label="t('settings.security.password.new_label')"

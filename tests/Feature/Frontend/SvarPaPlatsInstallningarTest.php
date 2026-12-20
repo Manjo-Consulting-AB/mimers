@@ -18,7 +18,7 @@ it('byter formuläret mot SentNotice med Start over och flyttar fokus', function
     expect($kalla)->toContain("code=\"{$kod}\"")
         ->toContain("t('flash_action.start_over')")
         ->toContain("usePage().props.flash.status === '{$kod}'")
-        ->toContain("getElementById('{$falt}')")
+        ->toContain('formEl.value?.querySelector(')
         ->toContain('notice.value?.focus()')
         ->toContain('preserveState: true')
         ->and(strpos($kalla, 'heading'))->toBeLessThan(strpos($kalla, '<SentNotice'));
@@ -32,4 +32,14 @@ it('har koderna i FLASH_IN_PLACE och texten i lang/en/ui.php', function () {
     }
 
     expect((require base_path('lang/en/ui.php'))['flash_action']['start_over'])->toBe('Start over');
+});
+
+it('nollställer again först när begäran lyckats, inte i submit()', function () {
+    foreach (['PasswordForm', 'EmailChangeForm', 'UserDeletionForm'] as $fil) {
+        $src = File::get(resource_path("js/components/{$fil}.vue"));
+        preg_match('/function submit\(\) \{(.*?)\n\}/s', $src, $m);
+
+        expect(preg_replace('/onSuccess: \(\) => \{.*?\n        \},/s', '', $m[1]))->not->toContain('again.value = false');
+        expect($src)->toMatch('/onSuccess: \(\) => \{\s*again\.value = false;/');
+    }
 });

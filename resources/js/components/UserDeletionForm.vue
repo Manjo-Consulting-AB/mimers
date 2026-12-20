@@ -75,12 +75,13 @@ const needsConfirmation = computed(() => hasWarnings.value && !form.confirm_warn
  */
 const notice = ref(null);
 const again = ref(false);
+const formEl = ref(null);
 
 const answered = computed(() => usePage().props.flash.status === 'user-deletion-requested' && !again.value);
 
 function startOver() {
     again.value = true;
-    nextTick(() => document.getElementById('code')?.focus());
+    nextTick(() => formEl.value?.querySelector('input, select, textarea, button')?.focus());
 }
 
 function submit() {
@@ -88,11 +89,11 @@ function submit() {
         return;
     }
 
-    again.value = false;
     form.post('/settings/delete-user', {
         preserveState: true,
         onError: focusFirstError,
         onSuccess: () => {
+            again.value = false;
             form.reset('code', 'confirm_warnings');
             nextTick(() => notice.value?.focus());
         },
@@ -134,7 +135,7 @@ function submit() {
             </button>
         </SentNotice>
 
-        <form v-else class="flex flex-col gap-4" @submit.prevent="submit">
+        <form v-else ref="formEl" class="flex flex-col gap-4" @submit.prevent="submit">
             <template v-if="props.totpEnabled">
                 <p id="code_note" class="text-sm text-slate-700">
                     {{ t('settings.security.deletion.code_note') }}
