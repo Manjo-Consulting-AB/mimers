@@ -6,6 +6,17 @@ parameters:
 
     parseModelCastsMethod: true
 
+    # Rättar Pest\Mixins\Expectation så att ->not och ->each efter en kedjad
+    # förväntan godtas av phpstan (issue #2576).
+    stubFiles:
+        - stubs/phpstan/PestMixinsExpectation.stub
+
+    # phpstan läser bara @property på klasser som tillåter dynamiska egenskaper;
+    # Pest\Mixins\Expectation saknar __get, så mixinens $not och $each når inte
+    # fram utan den här posten (issue #2576).
+    universalObjectCratesClasses:
+        - Pest\Mixins\Expectation
+
     # En process, inte en per kärna. VPS:en har 2 GB RAM och varje worker tar
     # ~450 MiB; med parallella agenter i egna worktrees räckte inte minnet och
     # earlyoom dödade agentsessionerna (2026-11-15).
