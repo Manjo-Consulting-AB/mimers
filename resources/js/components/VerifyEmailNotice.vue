@@ -1,5 +1,7 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { useForm, usePage } from '@inertiajs/vue3';
+import SentNotice from './SentNotice.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -12,8 +14,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * Knappen postar till den befintliga POST /email/verification-notification
  * (issue 4). Kontrollern svarar `back()->with('status',
- * 'verification-link-sent')`, och FlashMessage renderar koden — den här
- * komponenten visar alltså ingen egen bekräftelse.
+ * 'verification-link-sent')`, och SentNotice ritar koden under knappen
+ * (issue 2589); FlashMessage ritar den inte.
  *
  * Ingen egen kontroll av `auth.user.email_verified_at` här: den som
  * renderar komponenten har redan avgjort att adressen är overifierad.
@@ -21,6 +23,9 @@ import { useTranslations } from '../composables/useTranslations.js';
 const { t } = useTranslations();
 
 const form = useForm({});
+
+// Issue 2589: svaret står i rutan under knappen, och knappen byter text.
+const sent = computed(() => usePage().props.flash.status === 'verification-link-sent');
 
 function send() {
     form.post('/email/verification-notification');
@@ -37,7 +42,9 @@ function send() {
             class="inline-flex min-h-11 items-center rounded border border-amber-400 bg-white px-3 text-sm font-medium text-amber-900 disabled:opacity-50"
             @click="send"
         >
-            {{ form.processing ? t('common.pending.default') : t('auth.verify.send') }}
+            {{ form.processing ? t('common.pending.default') : sent ? t('auth.verify.send_again') : t('auth.verify.send') }}
         </button>
+
+        <SentNotice code="verification-link-sent" />
     </div>
 </template>

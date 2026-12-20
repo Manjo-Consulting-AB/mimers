@@ -1,6 +1,8 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { nextTick, ref, computed } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
+import SentNotice from '../../components/SentNotice.vue';
 import FormField from '../../components/FormField.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from './useErrorFocus.js';
@@ -17,8 +19,8 @@ defineOptions({ layout: AppLayout });
  * App\Support\Auth\MagicLinkBroker::issue() grenas aldrig på — så
  * bekräftelsen är "Om adressen finns hos oss har vi skickat en länk" och
  * aldrig "vi har skickat en länk till dig". Texten kommer ur
- * `flash.magic-link-sent` och renderas av FlashMessage, som alla andra
- * flashkoder; den här filen har ingen egen bekräftelse.
+ * `flash.magic-link-sent` och ritas av SentNotice i formulärets ställe
+ * (issue 2589, FLASH_IN_PLACE i FlashMessage). Meningen är oförändrad.
  *
  * En ogiltig eller utgången länk ger abort(403) i MagicLinkLoginController
  * och renderar Error-sidan med status 403. Den här vyn fångar ingenting och
@@ -32,10 +34,25 @@ const form = useForm({
     email: '',
 });
 
+const notice = ref(null);
+const sentTo = ref('');
+const again = ref(false);
+
+const answered = computed(() => usePage().props.flash.status === 'magic-link-sent' && !again.value);
+
 function submit() {
+    again.value = false;
+    sentTo.value = form.email;
     form.post('/login/magic-link', {
+        preserveState: true,
         onError: focusFirstError,
+        onSuccess: () => nextTick(() => notice.value?.focus()),
     });
+}
+
+function useAnother() {
+    again.value = true;
+    nextTick(() => document.getElementById('email')?.focus());
 }
 </script>
 
@@ -45,7 +62,19 @@ function submit() {
     <h1 class="text-2xl font-semibold">{{ t('auth.magic_link.heading') }}</h1>
     <p class="mt-3 max-w-sm text-sm text-slate-600">{{ t('auth.magic_link.intro') }}</p>
 
-    <form class="mt-6 flex max-w-sm flex-col gap-4" @submit.prevent="submit">
+    <SentNotice v-if="answered" ref="notice" code="magic-link-sent" class="mt-6">
+        <p class="break-all text-sm">{{ sentTo }}</p>
+
+        <button
+            type="button"
+            class="inline-flex min-h-11 items-center rounded border border-border bg-white px-3 text-sm font-medium"
+            @click="useAnother"
+        >
+            {{ t('flash_action.use_another_address') }}
+        </button>
+    </SentNotice>
+
+    <form v-else class="mt-6 flex max-w-sm flex-col gap-4" @submit.prevent="submit">
         <FormField v-slot="{ describedBy }" :label="t('form.email')" id="email" :error="form.errors.email">
             <input
                 id="email"

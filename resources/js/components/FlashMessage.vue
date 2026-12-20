@@ -49,9 +49,16 @@ const FLASH_LINKS = {
  */
 const FLASH_WARNINGS = new Set(['trash-emptied-partly']);
 
+/*
+ * Issue 2589 · ADR-0042 § Tillägg 2026-12-20. Koder som ritas där handlingen
+ * gjordes, av en SentNotice, och därför inte i bannern. En kod läggs hit i
+ * samma ändring som ger dess yta en SentNotice, aldrig före.
+ */
+const FLASH_IN_PLACE = new Set(['magic-link-sent', 'verification-link-sent']);
+
 const code = computed(() => usePage().props.flash.status);
 
-const text = computed(() => (code.value ? t(`flash.${code.value}`) : null));
+const text = computed(() => (code.value && !FLASH_IN_PLACE.has(code.value) ? t(`flash.${code.value}`) : null));
 
 const isWarning = computed(() => FLASH_WARNINGS.has(code.value));
 
