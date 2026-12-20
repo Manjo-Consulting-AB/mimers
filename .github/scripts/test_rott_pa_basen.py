@@ -34,9 +34,10 @@ def _kor(cmd, cwd, env=None):
     return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
 
 
-def _kor_skriptet(bas_fil, head_fil):
+def _kor_skriptet(bas_fil, head_fil, filnamn="ExempelTest.php"):
     """Kör skriptet med `bas_fil` som basens testfil (None = ny fil) och
-    `head_fil` som PR:ens. Returnerar (exitkod, utdata)."""
+    `head_fil` som PR:ens. `filnamn` är testfilens namn under tests/.
+    Returnerar (exitkod, utdata)."""
     with tempfile.TemporaryDirectory() as rot:
         repo = os.path.join(rot, "repo")
         bin_ = os.path.join(rot, "bin")
@@ -53,7 +54,7 @@ def _kor_skriptet(bas_fil, head_fil):
         _kor(["git", "init", "-q", "-b", "main"], repo, env)
         with open(os.path.join(repo, ".env.example"), "w") as f:
             f.write("APP_KEY=\n")
-        fil = os.path.join(repo, "tests", "ExempelTest.php")
+        fil = os.path.join(repo, "tests", filnamn)
         if bas_fil is not None:
             with open(fil, "w") as f:
                 f.write(bas_fil)
@@ -124,6 +125,17 @@ def test_markor_maste_sta_direkt_ovanfor():
 def test_ny_fil_med_bara_vakter_ar_ok():
     kod, ut = _kor_skriptet(None, _fil(VAKT_FALL))
     assert kod == 0, ut
+
+
+def test_testfil_med_a_a_o_i_sokvagen():
+    kod, ut = _kor_skriptet(
+        BAS, _fil("it('GRON gammal', function () {});", ROT_FALL), "UtträdeTest.php"
+    )
+    assert kod == 0, ut
+    kod, ut = _kor_skriptet(
+        BAS, _fil("it('GRON gammal', function () {});", OMARKT_GRON), "UtträdeTest.php"
+    )
+    assert kod == 1, ut
 
 
 if __name__ == "__main__":
