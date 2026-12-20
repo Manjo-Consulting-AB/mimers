@@ -2,8 +2,9 @@
 
 /*
  * Issue 2576 · phpstan ska godta ->not och ->each efter en kedjad
- * Pest-förväntan. Fallen är gröna vid körning även utan stubben (Pest\Expectation::__get
- * fångar anropet) — det är phpstans analys av filen som prövar stubben.
+ * Pest-förväntan. Fallen är gröna vid körning även utan posten
+ * universalObjectCratesClasses i phpstan.neon (Pest\Expectation::__get fångar
+ * anropet) — det är phpstans analys av filen som prövar posten.
  */
 
 // vakt: phpstan ska godta ->not efter en kedjad förväntan (issue #2576)

@@ -6,11 +6,6 @@ parameters:
 
     parseModelCastsMethod: true
 
-    # Rättar Pest\Mixins\Expectation så att ->not och ->each efter en kedjad
-    # förväntan godtas av phpstan (issue #2576).
-    stubFiles:
-        - stubs/phpstan/PestMixinsExpectation.stub
-
     # phpstan läser bara @property på klasser som tillåter dynamiska egenskaper;
     # Pest\Mixins\Expectation saknar __get, så mixinens $not och $each når inte
     # fram utan den här posten (issue #2576).
