@@ -88,6 +88,8 @@ fall("nytt tillstånd har förra granskningen",
 _, gammalt = tillstand.tolka([{"id": 3, "body": f'{tillstand.MARKOR}{{"byggare": "sonnet", "varv": 1}} -->'}])
 fall("gammalt tillstånd utan fälten läses",
      (gammalt["varv"], gammalt["forra_granskning_sha"], gammalt["forra_fynd"]), (1, "", ""))
+fall("gammalt tillstånd utan uppfoljningar läses med tom lista", gammalt["uppfoljningar"], [])
+fall("nytt tillstånd har tom uppföljningslista", tillstand.nytt("sonnet")["uppfoljningar"], [])
 
 # --- trådläsning ---------------------------------------------------------
 tråd = [{"body": "### Gammal notis"}, {"body": "Fråga del 1"}, {"body": "Fråga del 2"}]
@@ -137,6 +139,12 @@ fall("granskaren får läslistan", "=== LÄSLISTAN ===\n[[ADR-0106 Ändringslogg
 fall("granskaren ska öppna dokumenten", "Öppna och läs varje dokument i läslistan" in granskning, True)
 fall("schemat kräver iakttagelser", "iakttagelser" in prompter.GRANSKNINGSSCHEMA["required"], True)
 fall("första granskningen får regeln om iakttagelser", "skriver du i `iakttagelser`" in granskning, True)
+fall("schemat kräver uppfoljningar", "uppfoljningar" in prompter.GRANSKNINGSSCHEMA["required"], True)
+fall("uppföljningen har rubrik och beskrivning",
+     prompter.GRANSKNINGSSCHEMA["properties"]["uppfoljningar"]["items"]["required"],
+     ["rubrik", "beskrivning"])
+fall("första granskningen får punkt 7", "7. Det som kräver en egen issue" in granskning
+     and "`uppfoljningar`" in granskning, True)
 OMGRANSKNING = ("=== FÖRRA GRANSKNINGENS FYND ===", "=== ÄNDRAT SEDAN FÖRRA GRANSKNINGEN ===",
                 "Ett fynd får ge `omtag` bara om")
 fall("första granskningen saknar omgranskningsavsnitten", [s in granskning for s in OMGRANSKNING], [False] * 3)
@@ -292,7 +300,8 @@ def _granska(t, head, svar, delta="delta-raden"):
 
     def fraga(modell, prompt, cwd, schema):
         prompter_.append(prompt)
-        return {"utlatande": "Granskat.", "fynd": [], "iakttagelser": [], "fragor": [], **svar}
+        return {"utlatande": "Granskat.", "fynd": [], "iakttagelser": [], "uppfoljningar": [],
+                "fragor": [], **svar}
 
     def git_(args, cwd, check=True):
         begarda.append(args[-1])
@@ -351,9 +360,138 @@ def test_misslyckat_delta_granskar_allt():
     fall("kommentaren säger att allt granskades", "`borta123` går inte att jämföra med" in kommentar, True)
 
 
+def test_uppfoljningar_dedup_och_kommentar():
+    t = t_()
+    u = {"rubrik": "Webbkontrollerna lägger family_cap_exceeded på fel fält.",
+         "beskrivning": "Fem vyer; ligger utanför den här PR:ens omfång."}
+    _, kommentar, _ = _granska(t, "h1", {"utfall": "godkänd", "iakttagelser": ["I."],
+                                         "uppfoljningar": [u]})
+    fall("uppföljningen sparas", t["uppfoljningar"], [u])
+    fall("kommentaren har uppföljningsavsnittet",
+         "**Uppföljningar (blir issues när PR:en mergas)**\n- " + u["rubrik"] in kommentar, True)
+    fall("uppföljningarna står efter iakttagelserna",
+         -1 < kommentar.find("**Iakttagelser") < kommentar.find("**Uppföljningar"), True)
+
+    t["granskad_sha"] = ""
+    _, kommentar2, _ = _granska(t, "h2", {"utfall": "godkänd", "uppfoljningar": [u]})
+    fall("samma rubrik två gånger ger en post", len(t["uppfoljningar"]), 1)
+    fall("denna gransknings uppföljning står i kommentaren",
+         "**Uppföljningar (blir issues när PR:en mergas)**\n- " + u["rubrik"] in kommentar2, True)
+
+    _, kommentar3, _ = _granska(t_(), "h1", {"utfall": "godkänd"})
+    fall("tom lista ger inget uppföljningsavsnitt", "**Uppföljningar" in kommentar3, False)
+
+
+def _kor_pr_merge(t, merga_ok, skapa_fel=None):
+    """Kör flode.kor_pr() fram till mergen med utbytt gh. Returnerar
+    (skapa_issue-anrop, sparade tillstånd, notiser)."""
+    skapade, sparade, notiser = [], [], []
+
+    def skapa(titel, kropp, etiketter):
+        if skapa_fel:
+            raise skapa_fel
+        skapade.append((titel, kropp, list(etiketter)))
+        return str(100 + len(skapade))
+
+    gamla = (flode.gh.satt_etikett, flode.gh.ta_bort_etikett, flode.gh.kommentera,
+             flode.gh.pr, flode.gh.merga, flode.gh.skapa_issue, flode.git.head,
+             flode.ci.vanta, flode.tillstand.las, flode.tillstand.spara, flode.notis,
+             flode.granskningsspar.posta_spar)
+    try:
+        flode.gh.satt_etikett = lambda n, e: None
+        flode.gh.ta_bort_etikett = lambda n, e: None
+        flode.gh.kommentera = lambda n, text: {"id": 5}
+        flode.gh.pr = lambda n: {"nummer": str(n), "titel": "X", "kropp": "", "gren": "gren",
+                                 "head": "h1", "oppen": True, "mergad": False, "etiketter": []}
+        flode.gh.merga = lambda n, sha: merga_ok
+        flode.gh.skapa_issue = skapa
+        flode.git.head = lambda wt: "h1"
+        flode.ci.vanta = lambda head: "gron"
+        flode.tillstand.las = lambda pr: (7, t)
+        flode.tillstand.spara = lambda pr, kid, tt: (sparade.append(
+            {**tt, "uppfoljningar": list(tt.get("uppfoljningar") or [])}), 7)[1]
+        flode.notis = lambda *a, **k: notiser.append(a[0])
+        flode.granskningsspar.posta_spar = lambda *a, **k: None
+        flode.kor_pr({"nummer": "1", "titel": "Fix", "etiketter": []}, "2", ROT, "gren")
+    finally:
+        (flode.gh.satt_etikett, flode.gh.ta_bort_etikett, flode.gh.kommentera,
+         flode.gh.pr, flode.gh.merga, flode.gh.skapa_issue, flode.git.head,
+         flode.ci.vanta, flode.tillstand.las, flode.tillstand.spara, flode.notis,
+         flode.granskningsspar.posta_spar) = gamla
+    return skapade, sparade, notiser
+
+
+def test_merge_skapar_uppfoljningsissues():
+    u = [{"rubrik": "Rubrik ett", "beskrivning": "Vad ett."},
+         {"rubrik": "Rubrik två", "beskrivning": "Vad två."}]
+    t = t_(granskad_sha="h1", utfall="godkänd", uppfoljningar=list(u))
+    skapade, sparade, notiser = _kor_pr_merge(t, True)
+    fall("en issue per uppföljning", [s[0] for s in skapade], ["Rubrik ett", "Rubrik två"])
+    fall("etiketten är uppföljning och inget Build",
+         [s[2] for s in skapade], [["uppföljning"], ["uppföljning"]])
+    fall("kroppen är beskrivningen plus raden",
+         skapade[0][1], "Vad ett.\n\nRestes av granskningen av PR #2 (issue #1).")
+    fall("listan är tom efter mergen", t["uppfoljningar"], [])
+    fall("tillståndet sparas utan uppföljningar", sparade[-1]["uppfoljningar"], [])
+    fall("notisen bär de nya numren",
+         bool(notiser) and "#101" in notiser[0] and "#102" in notiser[0], True)
+
+    t2 = t_(granskad_sha="h1", utfall="godkänd", uppfoljningar=list(u))
+    skapade2, sparade2, notiser2 = _kor_pr_merge(t2, False)
+    fall("misslyckad merge skapar inga issues", skapade2, [])
+    fall("misslyckad merge behåller listan", t2["uppfoljningar"], u)
+    fall("misslyckad merge sparar inte tom lista",
+         all(s["uppfoljningar"] for s in sparade2), True)
+
+    t3 = t_(granskad_sha="h1", utfall="godkänd", uppfoljningar=list(u))
+    skapade3, sparade3, notiser3 = _kor_pr_merge(t3, True, skapa_fel=RuntimeError("nätet"))
+    fall("fel vid issue-skapande påverkar inte mergen", t3["uppfoljningar"], [])
+    fall("felet står i notisen",
+         bool(notiser3) and "Kunde inte skapa" in notiser3[0], True)
+
+
+def test_skapa_issue_skapar_etikett_om_den_saknas():
+    anrop, resultat = [], {"view": 1}
+
+    class R:
+        def __init__(self, rc):
+            self.returncode = rc
+
+    def gh_(args, check=True, input=None):
+        anrop.append(list(args))
+        if args[:2] == ["label", "view"]:
+            return R(resultat["view"])
+        if args[:2] == ["label", "create"]:
+            resultat["view"] = 0
+        return R(0)
+
+    def api_(sokvag, metod="GET", data=None, check=True):
+        anrop.append(["api", metod, sokvag, data])
+        return {"number": 42}
+
+    gamla_gh, gamla_api = flode.gh._gh, flode.gh.api
+    try:
+        flode.gh._gh, flode.gh.api = gh_, api_
+        nr = flode.gh.skapa_issue("Rubrik", "Kropp", ["uppföljning"])
+        skapad = [a for a in anrop if a[:2] == ["label", "create"]]
+        flode.gh.skapa_issue("Rubrik", "Kropp", ["uppföljning"])
+    finally:
+        flode.gh._gh, flode.gh.api = gamla_gh, gamla_api
+    fall("skapa_issue returnerar numret", nr, "42")
+    fall("etiketten skapas med färgen och beskrivningen",
+         skapad, [["label", "create", "uppföljning", "--force", "--color", "FBCA04",
+                   "--description", "Restes av granskningen; skrivs om till en agentuppgift före bygget"]])
+    fall("issuen skapas med etiketten",
+         [a for a in anrop if a[:2] == ["api", "POST"]][0][3]["labels"], ["uppföljning"])
+    fall("befintlig etikett skapas inte om", len([a for a in anrop if a[:2] == ["label", "create"]]), 1)
+
+
 test_iakttagelser_paverkar_inte_utfallet()
 test_omgranskningen_far_forra_fynd_och_delta()
 test_misslyckat_delta_granskar_allt()
+test_uppfoljningar_dedup_och_kommentar()
+test_merge_skapar_uppfoljningsissues()
+test_skapa_issue_skapar_etikett_om_den_saknas()
 
 if FEL:
     print("\n".join(FEL))
