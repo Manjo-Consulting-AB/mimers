@@ -832,6 +832,7 @@ return [
             'banner' => 'Your email address is not verified yet.',
             'body' => 'We have sent an email with a verification link to your address. Click the link in the email to confirm it. Can\'t find it? Check your spam folder or send it again.',
             'send' => 'Resend the verification email',
+            'send_again' => 'Send again',
         ],
 
         'logout' => 'Log out',
@@ -1008,6 +1009,12 @@ return [
     // address in FlashMessage's table.
     'flash_link' => [
         'inbox-task-captured' => 'Open Inbox',
+    ],
+
+    // Issue 2589 · ADR-0042 § Tillägg 2026-12-20: the action under a reply drawn
+    // in place (SentNotice).
+    'flash_action' => [
+        'use_another_address' => 'Use another address',
     ],
 
     'flash' => [
