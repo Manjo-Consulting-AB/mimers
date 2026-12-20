@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import SettingsLayout from '../../layouts/SettingsLayout.vue';
+import SentNotice from '../../components/SentNotice.vue';
 import UiButton from '../../components/UiButton.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import { useRelativeDate } from '../../composables/useRelativeDate.js';
@@ -90,10 +91,28 @@ const inviteForm = useForm({
     storage_cap_bytes: '',
 });
 
+/*
+ * Issue 2591 · ADR-0042 § Tillägg 2026-12-20. Svaret står under knappen med
+ * adressen som bjöds in; den sparas innan fältet töms och släpps när en ny
+ * adress börjar skrivas.
+ */
+const sentTo = ref(null);
+
+watch(() => inviteForm.email, (value) => {
+    if (value !== '') {
+        sentTo.value = null;
+    }
+});
+
 function sendInvitation() {
+    const address = inviteForm.email;
+
     inviteForm.post('/settings/family/invitations', {
         preserveScroll: true,
-        onSuccess: () => inviteForm.reset(),
+        onSuccess: () => {
+            inviteForm.reset();
+            sentTo.value = address;
+        },
     });
 }
 
@@ -425,6 +444,10 @@ function expiryLabel(invitation) {
                         {{ inviteForm.processing ? t('common.pending.default') : t('family.payer.invite_submit') }}
                     </UiButton>
                 </div>
+
+                <SentNotice v-if="sentTo" code="family-invitation-sent">
+                    <p class="break-all text-sm text-slate-700">{{ sentTo }}</p>
+                </SentNotice>
             </form>
         </section>
 

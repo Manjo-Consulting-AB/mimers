@@ -60,6 +60,8 @@ const FLASH_IN_PLACE = new Set([
     'password-change-requested',
     'email-change-requested',
     'user-deletion-requested',
+    'invitation-sent',
+    'family-invitation-sent',
 ]);
 
 const code = computed(() => usePage().props.flash.status);

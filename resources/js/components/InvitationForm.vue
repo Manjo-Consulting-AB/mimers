@@ -1,8 +1,9 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import AccessLevelField from './AccessLevelField.vue';
 import FormField from './FormField.vue';
+import SentNotice from './SentNotice.vue';
 import UiButton from './UiButton.vue';
 import UiInput from './UiInput.vue';
 import UiSelect from './UiSelect.vue';
@@ -85,6 +86,19 @@ const scopeHint = computed(() => form.item === ''
     ? t('sharing.invitations.item_container_hint')
     : t('sharing.invitations.item_hint'));
 
+/*
+ * Issue 2591 · ADR-0042 § Tillägg 2026-12-20. Svaret står under knappen med
+ * adressen som bjöds in; den sparas innan fältet töms och släpps när en ny
+ * adress börjar skrivas.
+ */
+const sentTo = ref(null);
+
+watch(() => form.email, (value) => {
+    if (value !== '') {
+        sentTo.value = null;
+    }
+});
+
 watch(() => form.level, () => {
     if (form.agent_level !== '' && ! agentLevels.value.includes(form.agent_level)) {
         form.agent_level = form.level;
@@ -92,6 +106,8 @@ watch(() => form.level, () => {
 });
 
 function submit() {
+    const address = form.email;
+
     form
         .transform((data) => ({
             ...data,
@@ -106,7 +122,10 @@ function submit() {
             // Adressen töms när den gått igenom — nästa inbjudan gäller en
             // annan person. Nivån och omfånget står kvar: att bjuda in flera
             // till samma omfång är det vanliga.
-            onSuccess: () => form.reset('email'),
+            onSuccess: () => {
+                form.reset('email');
+                sentTo.value = address;
+            },
         });
 }
 </script>
@@ -220,5 +239,9 @@ function submit() {
         <UiButton type="submit" :pending="form.processing" class="self-start">
             {{ form.processing ? t('common.pending.default') : t('sharing.invitations.submit') }}
         </UiButton>
+
+        <SentNotice v-if="sentTo" code="invitation-sent">
+            <p class="break-all text-meta text-ink-muted">{{ sentTo }}</p>
+        </SentNotice>
     </form>
 </template>
