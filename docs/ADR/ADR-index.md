@@ -47,7 +47,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0039 Containerns översikt]] | Containerns förstasida är en översikt, itemlistan en flik; talen räknar det du når | [[Items och organisation]], [[Konton och åtkomst]] |
 | [[ADR-0040 Underträdets summor]] | Status och kostnad räknas över itemet och dess ättlingar, donuten grupperar per item | [[Items och organisation]], [[Planer och kvoter]] |
 | [[ADR-0041 Itemets vy]] | Itemet bor i containern, strukturen har flera vägar till samma item, anteckningen är itemets egen text | [[Items och organisation]], [[Filer och lagring]] |
-| [[ADR-0042 Designsystemet]] | Tokens med roller före komponenter före sidor, designbilderna i `docs/Design/` | Allt |
+| [[ADR-0042 Designsystemet]] | Tokens med roller före komponenter före sidor, designbilderna i `docs/Design/`; bekräftelsen på en handling som skickar ett mejl står där man klickade, inte i bannern *(tillägg 2026-12-20)* | Allt |
 | [[ADR-0043 Tre loggar]] | Händelselogg, säkerhetslogg och anonym mätning med var sin livslängd, plus en rättslig spärr enligt DSA; en spärr kan vara tystnadsbelagd (`--confidential`) *(tillägg 2026-11-25)* | [[Konton och åtkomst]], [[Registerförteckning]] |
 | [[ADR-0044 Användarens dag]] | En dag som användaren ser eller som sparas åt henne räknas i hennes tidszon; nästa förfall i den avbockandes; frontenden får dagen från servern | [[Scheman och uppgifter]], [[Konton och åtkomst]] |
 | [[ADR-0045 Radering av konto och person]] | Främmande bilagor följer containern, författarkolumnerna nollställs, en person raderar sig själv via mejlbekräftelse, delade containrar spärrar inte (2026-11-14) | [[Konton och åtkomst]], [[Planer och kvoter]], [[Registerförteckning]] |
