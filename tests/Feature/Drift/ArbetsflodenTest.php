@@ -130,7 +130,7 @@ it('pekar åtgärderna på de granskade SHA:erna', function () {
         'actions/cache' => '55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
         'actions/setup-node' => '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce',
         'actions/upload-artifact' => 'cf430e030ddbb5b0abf93d22962f4752f3646cd9',
-        'github/codeql-action/upload-sarif' => '819595899d1cfe1cc8699600736abce75d59edb3',
+        'github/codeql-action/upload-sarif' => '536ab0cf61cdc964bbc218ac93b5274e7c297b2c',
         'shivammathur/setup-php' => 'eb7c497e18156a6bbabfef1d3a82760b9eda3962',
     ];
     $anvanda = [];
