@@ -1015,6 +1015,7 @@ return [
     // in place (SentNotice).
     'flash_action' => [
         'use_another_address' => 'Use another address',
+        'start_over' => 'Start over',
     ],
 
     'flash' => [

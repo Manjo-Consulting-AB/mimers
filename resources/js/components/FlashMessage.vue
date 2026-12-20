@@ -54,7 +54,13 @@ const FLASH_WARNINGS = new Set(['trash-emptied-partly']);
  * gjordes, av en SentNotice, och därför inte i bannern. En kod läggs hit i
  * samma ändring som ger dess yta en SentNotice, aldrig före.
  */
-const FLASH_IN_PLACE = new Set(['magic-link-sent', 'verification-link-sent']);
+const FLASH_IN_PLACE = new Set([
+    'magic-link-sent',
+    'verification-link-sent',
+    'password-change-requested',
+    'email-change-requested',
+    'user-deletion-requested',
+]);
 
 const code = computed(() => usePage().props.flash.status);
 

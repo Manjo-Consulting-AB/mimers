@@ -138,7 +138,7 @@ it('visar takgränsens fel för hela formuläret, ovanför knappen', function ()
     $form = File::get(resource_path('js/components/PasswordForm.vue'));
 
     $felet = strpos($form, 'form.errors.email');
-    $knappen = strpos($form, '<button');
+    $knappen = strpos($form, 'type="submit"');
 
     expect($felet)->not->toBeFalse()
         ->and($knappen)->not->toBeFalse()
