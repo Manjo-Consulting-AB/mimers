@@ -96,3 +96,32 @@ När en användare sparar Mimers som app på skrivbordet eller hemskärmen visas
 - **Ingen service worker och inget offlineläge.** Det här gäller ikonen och namnet. En installerbar app med egen cache är ett annat beslut.
 
 Rad: *Byggs som issue 732 (#2406) i [[M162 Appikonen]].*
+
+## Tillägg 2026-12-20: svaret står där man klickade
+
+**Tonys fynd och beslut (2026-12-20):** när en användare ber systemet skicka ett mejl står bekräftelsen i bannern överst på sidan, medan formuläret och knappen ser ut precis som innan. Svaret ska stå där användaren klickade.
+
+**Läget, verifierat i koden 2026-12-20:** sju kontroller svarar `back()` eller en omdirigering till samma sida med en flashkod: `magic-link-sent`, `verification-link-sent`, `password-change-requested`, `email-change-requested`, `user-deletion-requested`, `invitation-sent` och `family-invitation-sent`. `FlashMessage.vue` ritar koden högst upp i `AppLayout` och `AuthSplitLayout`. Formulären tömmer sina fält, men knappen står kvar med samma text. På `/settings/security` och `/settings/profile` ligger formulären långt ner, och bannern hamnar utanför skärmen. På mobil syns den inte alls. En användare som inte ser något svar klickar igen och skickar ett mejl till, eller slår i gränsen för antal försök.
+
+**Regeln (Tony):** bekräftelsen på en handling som lämnar användaren kvar på samma sida ritas vid handlingen, inte i bannern. Bannern är till för svar på en annan sida än den där handlingen gjordes, efter en omdirigering, som `registration-pending` och `item-deleted`. `export-requested` stannar i bannern, eftersom listan där exporten dyker upp redan fungerar som kvitto.
+
+**Utformat av Claude:**
+
+- **Servern ändras inte.** Samma flashkoder, samma nycklar under `flash.*` och samma meningar. Det som ändras är var meningen ritas.
+- **`SentNotice.vue`** är komponenten som ritar svaret på plats. Den tar flashkoden som propp och ritas bara när `flash.status` är just den koden. Ytan är informationsrutan ur § Beslut (`--color-accent-soft` mot `--color-border`). Rutan har `role="status"` och en plats (slot) för en handling under texten.
+- **`FlashMessage.vue` får tabellen `FLASH_IN_PLACE`**, som `FLASH_LINKS` och `FLASH_WARNINGS`. Koderna i tabellen ritas inte i bannern. En kod läggs in i tabellen i samma ändring som ger dess yta en `SentNotice`, aldrig före, så att ett svar aldrig försvinner helt.
+- **Ett formulär som gjort sitt byts mot svaret.** Det gäller formulär där en ny begäran är ett nytt ärende: inloggningslänken, lösenordsbytet, bytet av e-post och raderingen. Svaret har en knapp som tar fram formuläret igen. Fokus flyttas till svaret, eftersom knappen fokus stod på försvinner.
+- **Ett formulär man använder flera gånger står kvar.** Det gäller inbjudningarna. Svaret står direkt under knappen, med adressen som just bjöds in, och fokus stannar i formuläret.
+- **Ingen spärr eller nedräkning i klienten.** Gränserna för antal försök gäller som förut, och felet visas som i dag.
+
+| Yta | Kod | Svaret |
+|---|---|---|
+| `/login/magic-link` | `magic-link-sent` | Formuläret byts mot svaret. Meningen är densamma och säger fortfarande inte om adressen finns hos oss. Under den står adressen användaren skrev, och knappen *Use another address* tar fram formuläret med adressen kvar, så att den som vill skicka igen bara behöver ett klick. |
+| `VerifyEmailNotice` (verifieringssidan och raden i `AppLayout`) | `verification-link-sent` | Svaret står i samma ruta under knappen, och knappen heter *Send again*. |
+| `/settings/security`, lösenord | `password-change-requested` | Formuläret byts mot svaret, och *Start over* tar fram ett tomt formulär. |
+| `/settings/profile`, e-post | `email-change-requested` | Som lösenordet. |
+| `/settings/security`, radering | `user-deletion-requested` | Som lösenordet. |
+| `/containers/{ulid}/sharing` | `invitation-sent` | Formuläret står kvar. Svaret står under knappen med den inbjudna adressen. |
+| `/settings/family` | `family-invitation-sent` | Som delningen. |
+
+Rad: *Byggs som issue 799–801 i [[M178 Svaret där man klickade]].*
