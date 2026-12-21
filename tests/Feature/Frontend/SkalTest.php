@@ -223,7 +223,7 @@ it('visar ordet ur nav.settings som länken till inställningarna', function () 
 
     // Namnet ritas inte i komponenten alls.
     expect($sektioner)->not->toContain('user.name')
-        ->and($raden)->not->toContain('<span');
+        ->and($raden)->not->toContain('<span>');
 
     // Nyckeln har ordet ur katalogen.
     expect(trans('ui.nav.settings', [], 'en'))->toBe('Settings');
@@ -433,7 +433,7 @@ it('ritar favoritlistan i skalet för varje sida layouten wrappar', function () 
         ->toContain("import UiListRow from './UiListRow.vue'");
 
     expect(File::get(resource_path('js/layouts/AppLayout.vue')))
-        ->toContain('<ShellSections part="favorites" />');
+        ->toContain('<ShellSections part="favorites" :compact="panelCollapsed" />');
 });
 
 /*

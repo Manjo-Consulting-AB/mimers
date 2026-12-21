@@ -97,7 +97,9 @@ it('ritar toppraden och flikraden under md: och har kvar desktopraden över', fu
     // bild, som flyttade hit med toppraden, flyttade tillbaka till
     // `ContainerLayout` och ritas in i målet `#shell-topbar`.
     expect($layout)->not->toContain('menuOpen = !menuOpen');
-    expect($layout)->not->toContain('aria-controls="huvudmenyn"');
+    // Panelens egen ihopfällningsknapp (issue 805) pekar på `huvudmenyn`, men den
+    // ska inte öppna mobilmenyn.
+    expect($layout)->not->toContain('@click="openMenu');
 });
 
 it('öppnar sidomenyn med Meny och stänger den med knappen, Esc och ett tryck utanför', function () {
@@ -190,7 +192,7 @@ it('visar samma sektioner i samma ordning ur samma data i menyn som i sidopanele
     expect($sektioner)->toContain('t(`nav.${section.key}`)');
 
     // Favoriterna är samma sektion i båda ytorna: samma anrop, samma data.
-    expect($layout)->toContain('<ShellSections part="favorites" />')
+    expect($layout)->toContain('<ShellSections part="favorites" :compact="panelCollapsed" />')
         ->and($meny)->toContain('<ShellSections part="favorites" />');
 
     // *Nyligen besökta* ritas inte i någon av ytorna sedan issue 677: den kom
@@ -252,12 +254,15 @@ it('ritar sidomenyn i samma ordning som sidopanelen', function () {
     expect($panelen)->not->toBeEmpty('layouten har ingen sidopanel')
         ->and($menyn)->not->toBeEmpty('menyn har ingen sidopanel');
 
-    $sektion = '#<ShellSections part="top" />|<ShellContainerList|<ShellSections />|<ShellSections part="favorites" />|<ShellSections part="trash" />|<ShellSections part="account" />#';
+    $sektion = '#<ShellSections part="top"( :compact="panelCollapsed")? />|<ShellContainerList|<ShellSections( :compact="panelCollapsed")? />|<ShellSections part="favorites"( :compact="panelCollapsed")? />|<ShellSections part="trash"( :compact="panelCollapsed")? />|<ShellSections part="account"( :compact="panelCollapsed")? />#';
 
     preg_match_all($sektion, $panelen, $iPanelen);
     preg_match_all($sektion, $menyn, $iMenyn);
 
     // Alla sex anrop står i båda ytorna, och i mockupens ordning.
+    // Panelen skickar `compact` (issue 805); menyn skickar ingenting.
+    $iPanelen[0] = str_replace(' :compact="panelCollapsed"', '', $iPanelen[0]);
+
     expect($iPanelen[0])->toBe([
         '<ShellSections part="top" />',
         '<ShellContainerList',
