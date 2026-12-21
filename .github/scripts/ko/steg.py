@@ -9,14 +9,16 @@ Fakta (dict):
     head     - PR:ens head-commit
     ci       - CI-läget på head: gron, rod, pagar, saknas, olasbar
     ci_steg  - namnen på stegen som föll, när ci är rod
+    ci_pagat - valfritt: sekunder som CI på head har pågått (förval 0)
     t        - tillståndet ur tillstand.py
 """
-from .konfig import CI_STEG_OMFANG, CI_STEG_TESTER
+from .konfig import CI_PAGAR_TAK, CI_STEG_OMFANG, CI_STEG_TESTER
 
 BYGG = "bygg"
 ATGARDA = "atgarda"            # t["fynd"] till implementeraren
 CI_TILL_FYND = "ci_till_fynd"  # rött CI blir fynd
 KOR_OM_CI = "kor_om_ci"
+VANTA_CI = "vanta_ci"          # godkänd, CI pågår: kön pausar
 ARKITEKT_OMFANG = "arkitekt_omfang"
 GRANSKA = "granska"
 ARKITEKT = "arkitekt"
@@ -64,5 +66,9 @@ def nasta_steg(f):
     if utfall == "godkänd":
         if f["ci"] == "gron":
             return MERGA, ""
+        if f["ci"] == "pagar":
+            if f.get("ci_pagat", 0) < CI_PAGAR_TAK:
+                return VANTA_CI, ""
+            return TONY, f"Godkänd, men CI på {head[:8]} har pågått i över {CI_PAGAR_TAK // 3600} timmar."
         return TONY, f"Godkänd, men CI på {head[:8]} blev aldrig grönt (läge: {f['ci']})."
     return TONY, f"Okänt granskningsutfall `{utfall}`."

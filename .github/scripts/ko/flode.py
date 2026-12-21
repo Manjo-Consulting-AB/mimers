@@ -217,15 +217,30 @@ def kor_pr(issue, pr_nr, wt, gren):
         if git.head(wt) != head:  # någon annan har pushat
             git.natverk(["fetch", "origin", gren], wt)
             git.aterstall(wt, head)
+        fore_vantan = time.time()
         lage = ci.vanta(head)
+        if lage == "pagar" and t["ci_pagar_sha"] != head:
+            t["ci_pagar_sha"], t["ci_pagar_sedan"] = head, fore_vantan
+        ci_pagat = (time.time() - t["ci_pagar_sedan"]
+                    if lage == "pagar" and t["ci_pagar_sha"] == head else 0)
         cifel = ci.fel(head) if lage == "rod" else {"steg": set(), "rader": [], "loggar": []}
         val, skal = steg.nasta_steg({"pr": True, "head": head, "ci": lage,
-                                     "ci_steg": cifel["steg"], "t": t})
+                                     "ci_steg": cifel["steg"], "ci_pagat": ci_pagat, "t": t})
         print(f"--> PR #{pr_nr} @ {head[:8]}: CI {lage}, steg {val}")
 
         if val == steg.TONY:
             till_tony(n, pr_nr, skal)
             return
+        if val == steg.VANTA_CI:
+            if t["ci_vantan_notad_sha"] != head:
+                notera(pr_nr, "Kön väntar på CI",
+                       f"`{head[:8]}` är godkänd, men kontrollerna {', '.join(ci.pagaende(head)) or '(okända)'} "
+                       f"pågår. Kön tar upp PR:en igen nästa körning. Pågår CI fortfarande sex timmar "
+                       f"efter att kön först såg det går PR:en till Tony.")
+                t["ci_vantan_notad_sha"] = head
+            tillstand.spara(pr_nr, kid, t)
+            gh.ta_bort_etikett(n, IN_PROGRESS)
+            raise Paus(f"CI pågår på PR #{pr_nr} @ {head[:8]}")
         if val == steg.MERGA:
             if gh.merga(pr_nr, head):
                 gh.ta_bort_etikett(n, IN_PROGRESS)
