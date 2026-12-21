@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Actions\Access\ResolveItemScope;
-use App\Models\Account;
 use App\Models\Item;
 use App\Models\User;
 use App\Support\Access\AccessLevel;
