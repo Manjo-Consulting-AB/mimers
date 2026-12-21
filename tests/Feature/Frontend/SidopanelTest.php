@@ -304,7 +304,7 @@ it('skiljer sidopanelens block åt med en linje', function () {
     expect($panel)->toMatch('/<hr v-if="user" class="my-2 border-white\/10" \/>\s*<ShellContainerList/');
 
     // Mellan containerlistan och raderna, utan villkor.
-    expect($panel)->toMatch('/<ShellContainerList[^>]*\/>\s*(?:<\/template>\s*)?<hr class="my-2 border-white\/10" \/>\s*<ShellSections :compact="panelCollapsed" \/>/');
+    expect($panel)->toMatch('/<ShellContainerList[^>]*\/>\s*(?:<\/template>\s*)?(?:<ShellFlyout.*?<\/ShellFlyout>\s*)?<hr class="my-2 border-white\/10" \/>\s*<ShellSections :compact="panelCollapsed" \/>/s');
 
     // Före favoriterna, villkorad av att listan har rader.
     expect($panel)->toMatch('/<hr v-if="hasFavorites" class="my-2 border-white\/10" \/>\s*<ShellSections part="favorites" :compact="panelCollapsed" \/>/');

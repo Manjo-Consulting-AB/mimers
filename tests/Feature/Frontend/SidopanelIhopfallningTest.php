@@ -35,7 +35,7 @@ it('skickar compact till varje ShellSections i panelen och döljer listan och fa
     $src = $layout();
     $aside = substr($src, strpos($src, '<aside'), strpos($src, '</aside>') - strpos($src, '<aside'));
 
-    expect(substr_count($aside, '<ShellSections'))->toBe(5)
+    expect(substr_count($aside, '<ShellSections'))->toBe(6)
         ->and(substr_count($aside, ':compact="panelCollapsed"'))->toBe(5)
         ->and($aside)->toContain('<template v-if="!panelCollapsed">');
 });
