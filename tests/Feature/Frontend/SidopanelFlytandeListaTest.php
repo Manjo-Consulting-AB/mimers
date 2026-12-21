@@ -37,6 +37,8 @@ it('stänger med Escape och klick utanför', function () {
     expect($kod)
         ->toContain('@keydown="onKeydown"')
         ->toContain("event.key !== 'Escape'")
+        ->toContain("emit('close')")
+        ->toContain('button.value?.focus()')
         ->toContain("document.addEventListener('click', onDocumentClick)")
         ->toContain("document.removeEventListener('click', onDocumentClick)");
 });
