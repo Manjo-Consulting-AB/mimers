@@ -711,13 +711,17 @@ Publiceringen är utrullningen: `production.yml` triggas på `release: published
 gh issue list --state open -L 100
 ```
 
-**1b. Ändringsloggens post är mergad.** Den publika sidan `/changelog` visar en post per release ([[ADR-0106 Ändringsloggen]]). Samla `**Användartext:**`-raderna från varje issue sedan förra taggen. Det är varje milstolpe i releasen plus issuer som bara finns i GitHub, där raden står i en kommentar. Skriv `resources/changelog/vX.Y.Z.md`, grupperad under *New*, *Improved*, *Fixed* och *For AI agents*. Raderna får jämkas så att de läses som en helhet, men de får inte skrivas om till något nytt. Har ingen issue en text blir posten den fasta raden *Maintenance and behind-the-scenes improvements.* Lägg posten i en PR och merga den före steg 2. PR:en behöver ingen issue och ingen `Closes`-rad: omfångsgrinden räknar inte `resources/changelog/` som kod. `staging.yml` fäller bygget på en tagg som saknar sin post.
+Det är milstolparna i releasen som ska vara stängda, inte alla issues. En milstolpe är en fil under `docs/Backlog/`, och den ingår när en PR sedan förra taggen bär ett av dess `Issue NNN` i rubriken. En öppen issue som inte står i någon sådan fil hindrar inte taggen. Handgreppen står i `/staging` (`.claude/commands/staging.md`).
+
+**1b. Ändringsloggens post är mergad.** Den publika sidan `/changelog` visar en post per release ([[ADR-0106 Ändringsloggen]]). Samla `**Användartext:**`-raderna från varje issue sedan förra taggen. Det är varje milstolpe i releasen plus issuer som bara finns i GitHub, där raden står i en kommentar. Skriv `resources/changelog/vX.Y.Z.md`, grupperad under *New*, *Improved*, *Fixed* och *For AI agents*. Raderna får jämkas så att de läses som en helhet, men de får inte skrivas om till något nytt. Har ingen issue en text blir posten den fasta raden *Maintenance and behind-the-scenes improvements.* Lägg posten i en PR från grenen `changelog-vX.Y.Z` och merga den före steg 2. PR:en behöver ingen issue och ingen `Closes`-rad: omfångsgrinden räknar inte `resources/changelog/` som kod. `staging.yml` fäller bygget på en tagg som saknar sin post.
 
 ```bash
 git log --oneline v0.1.0..origin/main -- resources/changelog/
 ```
 
 **2. Pusha taggen — det är den som bygger staging.** Sedan 2026-09-07 kör `staging.yml` på taggen, inte på merge till `main`. Taggen skapas alltså här, utan release, och releasen publiceras först i steg 5.
+
+**Versionen** är en minor när posten från steg 1b har en rad under *New*, och annars en patch. Förra taggen ger `git tag -l 'v*' --sort=-v:refname | head -1`.
 
 ```bash
 SHA=$(git rev-parse origin/main)
@@ -740,6 +744,8 @@ curl -sS -o /dev/null -w "%{http_code}\n" https://staging.mimers.app
 ```
 
 Artefakten har 90 dagars retention. Det är gott om tid mellan steg 3 och steg 5, men står taggen kvar obefordrad i månader får den byggas om — kör `staging.yml` på nytt med `workflow_dispatch`.
+
+En agent som ska leverera till staging kör steg 1–3 med `/staging` och stannar efter steg 3. Steg 4–6 är Tonys.
 
 **4. Miljöskillnaderna är genomgångna.** Diffa `.env.example` mot förra taggen och kontrollera att varje ny nyckel antingen har rätt standardvärde i `config/` eller är satt i produktionens `shared/.env`. Punkten går inte att verifiera från GitHub — `shared/.env` finns bara på servern — men sedan [[ADR-0029 Agentens läsåtkomst till servern]] går den att läsa av utan att någon loggar in för hand. `retro-fakta` listar vilka nycklar som är satta, och skriver ut värdet för de ofarliga.
 
