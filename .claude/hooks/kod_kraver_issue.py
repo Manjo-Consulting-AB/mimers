@@ -5,7 +5,8 @@ Registreras i .claude/settings.json under PreToolUse med matchern
 Edit|Write|NotebookEdit. Läser tool_input.file_path ur stdin. Ligger filen under
 en kodkatalog och är den aktuella grenen inte en implementationsgren
 (IMPLEMENTATIONSGREN, samma mönster som omfangsruta.py) avslutar hooken med 2
-och skriver skälet på stderr, vilket Claude Code ger sessionen.
+och skriver skälet på stderr, vilket Claude Code ger sessionen. Undantag:
+resources/changelog/ (ICKE_KOD) är innehåll, inte kod, och släpps igenom på varje gren.
 
 Hooken täcker inte skrivningar via Bash - det är känt. Spärren som inte går runt
 är omfangsruta.py i CI. Hooken blockerar aldrig på ett eget fel: saknas git, eller
@@ -23,6 +24,9 @@ KODKATALOGER = (
     "app/", "bootstrap/", "config/", "database/", "lang/",
     "public/", "resources/", "routes/", "tests/",
 )
+# Ska vara samma tuppel som ICKE_KOD i .github/scripts/omfangsruta.py. Ändrings-
+# loggens poster är innehåll som skrivs i releaseritualen och har ingen issue.
+ICKE_KOD = ("resources/changelog/",)
 
 
 def git(*args):
@@ -53,7 +57,7 @@ def beslut(fil):
     if not rot:
         return None
     rel = relativ(fil, rot)
-    if rel is None or not rel.startswith(KODKATALOGER):
+    if rel is None or not rel.startswith(KODKATALOGER) or rel.startswith(ICKE_KOD):
         return None
     gren = git("symbolic-ref", "--short", "-q", "HEAD") or ""
     if IMPLEMENTATIONSGREN.match(gren):
