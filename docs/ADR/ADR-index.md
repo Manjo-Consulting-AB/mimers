@@ -135,6 +135,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0127 Anteckningens verktyg]] | Anteckningens redigeringsfält slutar växa vid 50 rader; en verktygsrad byggd i Vue skriver Markdown; anteckningen kan öppnas i helskärm; kryssrutorna går att bocka av i läsläget; målet visar *Linked from*; versionshistoriken jämför anteckningen rad för rad; sökträffen visar ett utdrag | [[Items och organisation]], Frontend |
 | [[ADR-0128 Pro+ Familj]] | Den som betalar för Pro+ kan bjuda in upp till fyra personer; var och en behåller sitt konto och ingenting delas av medlemskapet; familjen delar på 50 GB, betalaren kan sätta ett tak per medlem, och den som lämnar eller vars betalare säger upp går till Free enligt gällande regler; priset är inte bestämt | [[Planer och kvoter]], [[Konton och åtkomst]] |
 | [[ADR-0129 Hemligheterna och tredjepartskoden]] | Ett jobb som bär en miljös hemligheter kör ingen tredjepartskod; staging bygger i jobbet `bygg` och rullar ut i jobbet `rulla-ut`; miljöerna används bara från taggar `v*` och `main`; Sentry-token i en egen miljö `bygg` | [[Pipeline]] |
+| [[ADR-0130 Sidopanelen fälls ihop]] | Sidopanelen fälls ihop till en ikonrad på 64 px över md:, valet sparas per webbläsare och förvalet är utfällt; i ihopfällt läge öppnas containrarna och favoriterna i en flytande lista med ett klick | Frontend |
 
 ## Om att ändra ett beslut
 
