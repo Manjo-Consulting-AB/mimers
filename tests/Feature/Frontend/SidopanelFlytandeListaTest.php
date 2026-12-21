@@ -61,3 +61,15 @@ it('hoppar över raden Containers i ihopfällt läge', function () {
 
     expect($kod)->toContain("props.compact && section.key === 'containers'");
 });
+
+it('lägger sidopanelen över toppraden så att den flytande ytan syns', function () {
+    $kod = flytandeKalla('resources/js/layouts/AppLayout.vue');
+
+    expect(preg_match('/<aside\s+class="([^"]*)"/', $kod, $m))->toBe(1);
+
+    $klasser = preg_split('/\s+/', $m[1]);
+
+    expect($klasser)
+        ->toContain('md:sticky')
+        ->toContain('md:z-40');
+});

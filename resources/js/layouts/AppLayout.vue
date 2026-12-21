@@ -467,6 +467,11 @@ onBeforeUnmount(() => {
             containrarna, resten av raderna, favoriterna, papperskorgen — och
             användaren med vägen ut sist, tryckt till botten av `mt-auto`.
 
+            **Panelen har `md:z-40`**: `md:sticky` skapar en stapelkontext, så
+            den flytande ytans `z-40` (ShellFlyout) gäller bara inuti panelen.
+            Utan en nivå på panelen ritas ytan under toppraden (`z-30`) och
+            sidans innehåll; dialogerna (`z-50`) ligger fortfarande över.
+
             **Sektionerna ritas av samma komponenter som mobilens sidomeny**
             (ShellSections, ShellContainerList), och samma proppar går till
             båda: `isDesktopPanel` är det här skalets svar på "panelen ritas",
@@ -486,7 +491,7 @@ onBeforeUnmount(() => {
             container*, och den finns för varje inloggad.
         -->
         <aside
-            class="shell-tone hidden bg-shell text-ink md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:gap-2 md:overflow-y-auto md:py-4 md:transition-[width] motion-reduce:transition-none"
+            class="shell-tone hidden bg-shell text-ink md:sticky md:top-0 md:z-40 md:flex md:h-screen md:shrink-0 md:flex-col md:gap-2 md:overflow-y-auto md:py-4 md:transition-[width] motion-reduce:transition-none"
             :class="panelCollapsed ? 'md:w-16 md:px-2' : 'md:w-64 md:px-4'"
         >
             <!--
