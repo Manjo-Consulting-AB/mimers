@@ -30,6 +30,12 @@ use Throwable;
  *     `exports/`-katalogen. En krasch mitt i ett bygge lämnar en sådan, och
  *     ingen annan kod städar den.
  *
+ * Dessutom ett svep för rader som fastnat (se `sweepStuck()`): en `running`-rad
+ * vars `updated_at` är äldre än {@see self::RUNNING_STUCK_AFTER_HOURS} timmar och en
+ * `pending`-rad vars `created_at` är äldre än {@see self::PENDING_STUCK_AFTER_HOURS}
+ * timmar sätts till `failed`, så att användaren kan beställa en ny export.
+ * Jobbens `failed()` tar de flesta fallen; svepet är nätet under.
+ *
  * Bytena först, raden sedan (Beslut 7): en fil som redan saknas på disken är
  * ingen felsignal — jobbet fortsätter och uppdaterar raden ändå. Kastar
  * filraderingen ligger raden kvar och nästa körning försöker igen.
@@ -51,6 +57,12 @@ use Throwable;
  */
 class PurgesExpiredExports
 {
+    /** En `running`-rad utan skrivning så länge är övergiven (jobbet tar 5 minuter). */
+    public const RUNNING_STUCK_AFTER_HOURS = 2;
+
+    /** En `pending`-rad som legat så länge har ingen kö bakom sig. */
+    public const PENDING_STUCK_AFTER_HOURS = 24;
+
     /**
      * Gallrar allt som passerat retentionen.
      *
@@ -65,12 +77,78 @@ class PurgesExpiredExports
         $gallrade = $this->purgeReady(now())
             + $this->purgeFailed(now()->subDays($retentionDays));
         $partFiles = $this->purgePartFiles(now()->subDay());
+        $avbrutna = $this->sweepStuck();
+
+        if ($avbrutna > 0) {
+            Log::info("Markerade {$avbrutna} avbrutna exporter som failed.");
+        }
 
         if ($gallrade > 0 || $partFiles > 0) {
             Log::info("Gallrade {$gallrade} exporter och {$partFiles} .part-filer.");
         }
 
         return $gallrade;
+    }
+
+    /**
+     * Sätter fastnade `running`- och `pending`-rader till `failed`. Räknas inte
+     * in i `handle()`:s returvärde, som räknar gallrade artefakter.
+     *
+     * @return int Antal rader som sattes till `failed`.
+     */
+    private function sweepStuck(): int
+    {
+        $avbrutna = 0;
+        $runningCutoff = now()->subHours(self::RUNNING_STUCK_AFTER_HOURS);
+        $pendingCutoff = now()->subHours(self::PENDING_STUCK_AFTER_HOURS);
+
+        Export::query()
+            ->where(function ($q) use ($runningCutoff, $pendingCutoff): void {
+                $q->where(fn ($r) => $r->where('status', Export::STATUS_RUNNING)->where('updated_at', '<=', $runningCutoff))
+                    ->orWhere(fn ($r) => $r->where('status', Export::STATUS_PENDING)->where('created_at', '<=', $pendingCutoff));
+            })
+            ->chunkById(100, function ($exports) use (&$avbrutna, $runningCutoff, $pendingCutoff): void {
+                foreach ($exports as $export) {
+                    if ($this->sweepStuckRow($export, $runningCutoff, $pendingCutoff)) {
+                        $avbrutna++;
+                    }
+                }
+            });
+
+        return $avbrutna;
+    }
+
+    private function sweepStuckRow(Export $export, Carbon $runningCutoff, Carbon $pendingCutoff): bool
+    {
+        try {
+            return DB::transaction(function () use ($export, $runningCutoff, $pendingCutoff): bool {
+                $locked = Export::query()->whereKey($export->getKey())->lockForUpdate()->first();
+
+                if ($locked === null) {
+                    return false;
+                }
+
+                $stuck = ($locked->status === Export::STATUS_RUNNING && $locked->updated_at <= $runningCutoff)
+                    || ($locked->status === Export::STATUS_PENDING && $locked->created_at <= $pendingCutoff);
+
+                if (! $stuck) {
+                    return false;
+                }
+
+                $locked->status = Export::STATUS_FAILED;
+                $locked->failure_reason = 'Exporten avbröts och markerades av gallringen.';
+                $locked->save();
+
+                return true;
+            });
+        } catch (Throwable $e) {
+            Log::warning('export.purge_failed', [
+                'export_ulid' => $export->ulid,
+                'exception' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
     }
 
     /**

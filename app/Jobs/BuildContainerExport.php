@@ -23,6 +23,10 @@ use Throwable;
  *  3. Sätt `ready` med `storage_path`, `byte_size` och `expires_at`
  *     (Beslut 7).
  *
+ * Dödas jobbet av timeouten eller tar minnet slut nås aldrig `catch`; då
+ * anropar Laravel `failed()`, som sätter raden `failed` på samma sätt.
+ * Det som ändå slinker förbi fångas av timsvepet i PurgesExpiredExports.
+ *
  * Kastar byggaren sätter jobbet `failed` med `failure_reason` och tar bort
  * en halvskriven `.part`-fil — en `pending`-rad som aldrig blir något är ett
  * tillstånd användaren inte kan tolka.
@@ -70,6 +74,28 @@ class BuildContainerExport implements ShouldQueue
         }
 
         $this->notifyBinderReady($export);
+    }
+
+    /**
+     * Laravel anropar den när jobbet dödats av timeouten eller tagits upp igen
+     * efter `retry_after` och överskridit `--tries=1` — då nås aldrig `catch`
+     * i `handle()`. Raden läses om: bara en `pending`- eller `running`-rad
+     * sätts till `failed`, en `ready` eller borttagen rad lämnas orörd.
+     */
+    public function failed(?Throwable $e = null): void
+    {
+        $export = Export::query()->find($this->export->getKey());
+
+        if ($export === null
+            || ! in_array($export->status, [Export::STATUS_PENDING, Export::STATUS_RUNNING], true)) {
+            return;
+        }
+
+        $export->status = Export::STATUS_FAILED;
+        $export->failure_reason = mb_substr($e?->getMessage() ?? 'Jobbet avbröts.', 0, 2000);
+        $export->save();
+
+        $this->deletePartial($export);
     }
 
     /**
