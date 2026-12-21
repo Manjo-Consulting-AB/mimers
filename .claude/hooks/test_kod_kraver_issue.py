@@ -70,6 +70,20 @@ class KodKraverIssueTest(unittest.TestCase):
         git(self.repo, "checkout", "-q", "--detach")
         self.assertEqual(run_hook(self.repo, str(self.repo / "AGENTS.md")).returncode, 0)
 
+    def test_andringsloggen_slapps_igenom_pa_vilken_gren_som_helst(self):
+        git(self.repo, "switch", "-q", "-c", "changelog-v1.2.3")
+        fil = "resources/changelog/v1.2.3.md"
+        self.assertEqual(run_hook(self.repo, str(self.repo / fil)).returncode, 0)
+        self.assertEqual(run_hook(self.repo, fil).returncode, 0)
+        git(self.repo, "checkout", "-q", "--detach")
+        self.assertEqual(run_hook(self.repo, str(self.repo / fil)).returncode, 0)
+        self.assertEqual(run_hook(self.repo, fil).returncode, 0)
+
+    def test_annat_under_resources_blockeras_fortfarande(self):
+        git(self.repo, "switch", "-q", "-c", "changelog-v1.2.3")
+        for fil in ("resources/changelogx/a.md", "resources/js/x.vue"):
+            self.assertEqual(run_hook(self.repo, fil).returncode, 2, fil)
+
     def test_fil_utanfor_repot_slapps_igenom(self):
         git(self.repo, "switch", "-q", "-c", "docs/foo")
         self.assertEqual(run_hook(self.repo, "/tmp/resources/x.vue").returncode, 0)
