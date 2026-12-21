@@ -9,6 +9,7 @@ import MobileMenu from '../components/MobileMenu.vue';
 import MobileTabBar from '../components/MobileTabBar.vue';
 import NotificationBell from '../components/NotificationBell.vue';
 import SearchField from '../components/SearchField.vue';
+import ShellFlyout from '../components/ShellFlyout.vue';
 import ShellContainerList from '../components/ShellContainerList.vue';
 import ShellSections from '../components/ShellSections.vue';
 import UiIcon from '../components/UiIcon.vue';
@@ -402,9 +403,36 @@ function writePanelCollapsed(collapsed) {
 
 const panelCollapsed = ref(readPanelCollapsed());
 
+/*
+ * Vilken flytande yta i den ihopfällda panelen som är öppen (M180 ·
+ * ADR-0130): 'containers', 'favorites' eller null. Bara en åt gången.
+ */
+const openFlyout = ref(null);
+
+function toggleFlyout(name) {
+    openFlyout.value = openFlyout.value === name ? null : name;
+}
+
+function closeFlyout(name) {
+    if (openFlyout.value === name) {
+        openFlyout.value = null;
+    }
+}
+
+const onContainersPath = computed(() => {
+    const path = page.url.split('?')[0];
+
+    return path === '/containers' || path.startsWith('/containers/');
+});
+
+watch(() => page.url, () => {
+    openFlyout.value = null;
+});
+
 function togglePanel() {
     panelCollapsed.value = !panelCollapsed.value;
     writePanelCollapsed(panelCollapsed.value);
+    openFlyout.value = null;
 }
 
 onMounted(() => {
@@ -498,6 +526,23 @@ onBeforeUnmount(() => {
                     <ShellContainerList v-if="user" :load="isDesktopPanel" />
                 </template>
 
+                <ShellFlyout
+                    v-else-if="user"
+                    icon="container"
+                    :label="t('nav.containers')"
+                    :active="onContainersPath"
+                    :open="openFlyout === 'containers'"
+                    class="mt-1"
+                    @toggle="toggleFlyout('containers')"
+                    @close="closeFlyout('containers')"
+                >
+                    <Link href="/containers" class="inline-flex min-h-11 items-center text-meta font-semibold uppercase tracking-wide">
+                        {{ t('nav.containers') }}
+                    </Link>
+
+                    <ShellContainerList :load="openFlyout === 'containers'" />
+                </ShellFlyout>
+
                 <hr class="my-2 border-white/10" />
 
                 <ShellSections :compact="panelCollapsed" />
@@ -508,6 +553,18 @@ onBeforeUnmount(() => {
 
                 <ShellSections part="favorites" :compact="panelCollapsed" />
             </template>
+
+            <ShellFlyout
+                v-else-if="hasFavorites"
+                icon="favorite"
+                :label="t('nav.favorites')"
+                :open="openFlyout === 'favorites'"
+                class="mt-1"
+                @toggle="toggleFlyout('favorites')"
+                @close="closeFlyout('favorites')"
+            >
+                <ShellSections part="favorites" />
+            </ShellFlyout>
 
             <!--
                 Användarens namn och vägen ut, tryckta till panelens botten.

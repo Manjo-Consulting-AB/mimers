@@ -180,7 +180,8 @@ function compactTip(text) {
 const badgeLabel = computed(() => (inboxCount.value > 9 ? '9+' : String(inboxCount.value)));
 
 const sections = computed(() =>
-    allSections.filter((section) => partKeys[props.part].includes(section.key)),
+    allSections.filter((section) => partKeys[props.part].includes(section.key)
+        && !(props.compact && section.key === 'containers')),
 );
 
 /*

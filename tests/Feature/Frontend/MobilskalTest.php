@@ -256,6 +256,9 @@ it('ritar sidomenyn i samma ordning som sidopanelen', function () {
 
     $sektion = '#<ShellSections part="top"( :compact="panelCollapsed")? />|<ShellContainerList|<ShellSections( :compact="panelCollapsed")? />|<ShellSections part="favorites"( :compact="panelCollapsed")? />|<ShellSections part="trash"( :compact="panelCollapsed")? />|<ShellSections part="account"( :compact="panelCollapsed")? />#';
 
+    // De flytande ytorna i ihopfällt läge (M180) är samma listor i en annan yta.
+    $panelen = (string) preg_replace('#<ShellFlyout\b.*?</ShellFlyout>#s', '', $panelen);
+
     preg_match_all($sektion, $panelen, $iPanelen);
     preg_match_all($sektion, $menyn, $iMenyn);
 
