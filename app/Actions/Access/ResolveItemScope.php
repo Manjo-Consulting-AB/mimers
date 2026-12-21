@@ -33,6 +33,15 @@ use Illuminate\Support\Facades\DB;
  * 4. Når flera grants samma item vinner den högsta nivån, via
  *    AccessLevel::max().
  *
+ * 5. En grant till ett KONTO (`grantee_type = account`) vars konto är fryst
+ *    (`Account::isFrozen()`) räknas som nivån `read`, vilken nivå raden än
+ *    har — för både container-breda grants och itemgrants, och ättlingarna
+ *    ärver den sänkta nivån. Nivån sänks här, före max() i regel 4, så att
+ *    en annan giltig rad fortfarande vinner. Sänkningen sitter i
+ *    omfånget och inte bara i policyn för att alla som frågar omfånget,
+ *    även agenterna via ResolveAgentAccess, ska få samma svar som policyn.
+ *    En rad till personen själv (`grantee_type = user`) ger sin fulla nivå.
+ *
  * Tvåfaktorregeln (ADR-0092) sitter EFTER regel 1: en container som kräver
  * tvåfaktor — egen flagga eller ägarkontots — ger en användare utan
  * bekräftad tvåfaktor ingenting via grants. Ägarkontots medlemmar berörs inte
@@ -242,12 +251,26 @@ class ResolveItemScope
         $rows = ContainerAccess::query()
             ->whereIn('container_id', array_values(array_diff($containerIds, array_keys($locked))))
             ->validFor($user, $accountIds)
-            ->get(['container_id', 'item_id', 'level']);
+            ->get(['container_id', 'item_id', 'level', 'grantee_type', 'grantee_id']);
+
+        // Konton som är frysta (`$user->accounts` är redan laddade).
+        $frozenAccountIds = $user->accounts
+            ->filter(fn (Account $account): bool => $account->isFrozen())
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
 
         $containerWide = [];
         $itemGrants = [];
 
         foreach ($rows as $row) {
+            // Regel 5: en rad till ett fruset konto ger bara läsning, vilken
+            // nivå raden än har. Sänks FÖRE max() så att en annan giltig rad
+            // fortfarande vinner. Rader till personen själv berörs inte.
+            if ($row->grantee_type === 'account' && in_array((int) $row->grantee_id, $frozenAccountIds, true)) {
+                $row->level = AccessLevel::READ;
+            }
+
             if ($row->item_id === null) {
                 $containerWide[$row->container_id] = isset($containerWide[$row->container_id])
                     ? AccessLevel::max($containerWide[$row->container_id], $row->level)

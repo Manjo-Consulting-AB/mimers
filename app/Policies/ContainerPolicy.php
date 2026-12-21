@@ -92,7 +92,7 @@ class ContainerPolicy
      */
     public function create(User $user, Account $account): bool
     {
-        return $this->isMemberOfOwnerAccount($user, $account) && ! $this->isFrozen($account);
+        return $this->isMemberOfOwnerAccount($user, $account) && ! $account->isFrozen();
     }
 
     /**
@@ -120,7 +120,7 @@ class ContainerPolicy
             return false;
         }
 
-        if ($this->isFrozen($container->account)) {
+        if ($container->account->isFrozen()) {
             return false;
         }
 
@@ -154,7 +154,7 @@ class ContainerPolicy
             return false;
         }
 
-        if ($this->isFrozen($container->account)) {
+        if ($container->account->isFrozen()) {
             return false;
         }
 
@@ -182,7 +182,7 @@ class ContainerPolicy
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $this->isFrozen($container->account);
+        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen();
     }
 
     /**
@@ -215,7 +215,7 @@ class ContainerPolicy
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $this->isFrozen($container->account);
+        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen();
     }
 
     /**
@@ -231,7 +231,7 @@ class ContainerPolicy
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $this->isFrozen($container->account);
+        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen();
     }
 
     /**
@@ -249,7 +249,7 @@ class ContainerPolicy
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $this->isFrozen($container->account);
+        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen();
     }
 
     /**
@@ -386,21 +386,6 @@ class ContainerPolicy
     }
 
     /**
-     * Regel 4: kontots skrivspärr. Sitter på kontot (`account.status`),
-     * aldrig på användaren. Tre tillstånd fryser skrivandet: `read_only`
-     * (nedgraderingen, issue 28), `closed` (kontolivscykeln, issue 29a —
-     * ett stängt konto ska inte kunna skrivas i, då vore stängningen en
-     * etikett utan verkan) och ett bekräftat dödsfall
-     * (`account.deceased_status = confirmed`, [[ADR-0112 Konto efter
-     * dödsfall]] § 9 och issue 586). Läsning påverkas aldrig av regel 4.
-     */
-    private function isFrozen(Account $account): bool
-    {
-        return in_array($account->status, ['read_only', 'closed'], true)
-            || $account->isDeceasedConfirmed();
-    }
-
-    /**
      * Regel 2 (giltig access) + regel 3 (bara `level` avgör, `kind` aldrig)
      * i en enda `exists()`-fråga, se issue 9a § Att se upp med
      * ("uppslagningen får inte bli N+1 — policyn anropas per container i
@@ -459,7 +444,7 @@ class ContainerPolicy
         $accounts = $user->accounts;
 
         if ($excludeFrozenGranteeAccounts) {
-            $accounts = $accounts->reject(fn (Account $account) => $this->isFrozen($account));
+            $accounts = $accounts->reject(fn (Account $account) => $account->isFrozen());
         }
 
         $query = ContainerAccess::query()
