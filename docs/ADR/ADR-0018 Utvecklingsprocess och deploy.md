@@ -1,6 +1,6 @@
 # ADR-0018 Utvecklingsprocess och deploy
 
-**Status:** Antagen 2026-08-04 · Utökad 2026-09-03 med § Befordranstakt · § *proc_open är avstängt* ersatt 2026-11-06 av [[ADR-0070 Subprocesser hos inleed]] · [[ADR-index]]
+**Status:** Antagen 2026-08-04 · Utökad 2026-09-03 med § Befordranstakt · § *proc_open är avstängt* ersatt 2026-11-06 av [[ADR-0070 Subprocesser hos inleed]] · § Befordranstakt ändrad 2026-12-20 till en release per vecka · [[ADR-index]]
 
 ## Kontext
 
@@ -29,7 +29,7 @@ Driftmiljön är delad hosting hos inleed: ingen root, ingen container, inget Do
 
 **Ingen dev-gren.** `main` är den senast överenskomna versionen, inte produktion. Produktionsgränsen dras med en tagg.
 
-**En release per stängd milstolpe.** När milstolpens sista issue är mergad och staging är grön på den commiten publiceras en release — i samma svep som retron körs, aldrig som en separat sak att komma ihåg. Milstolpen är befordringsenheten: `M0`–`M3` blev `v0.1.0`, `M4` blir `v0.2.0`, och `1.0.0` är MVP i drift. Se § Befordranstakt.
+**En release per stängd milstolpe.** *(ersatt 2026-12-20 av § Befordranstakt, Tillägg 2026-12-20: en release per vecka)* När milstolpens sista issue är mergad och staging är grön på den commiten publiceras en release — i samma svep som retron körs, aldrig som en separat sak att komma ihåg. Milstolpen är befordringsenheten: `M0`–`M3` blev `v0.1.0`, `M4` blir `v0.2.0`, och `1.0.0` är MVP i drift. Se § Befordranstakt.
 
 **Bygg en gång.** Bygget sker ~~vid merge till `main`~~ → på versionstaggen (uppföljning 2026-09-07) och paketeras till en artefakt. Staging och produktion rullar ut **samma artefakt** — produktionsdeployen bygger aldrig om.
 
@@ -116,7 +116,7 @@ Beslutet i den här ADR:en är alltså **oförändrat i sak** — gren per issue
 
 **Tas upp igen när någon av premisserna brister:** en tredje person får skrivrättigheter, någon annan än agenten börjar pusha, eller repot blir publikt (då är spärrarna gratis). Alternativen står i [[Pipeline]] § Kontoplanen tar bort tre av spärrarna.
 
-### Befordranstakt: en release per stängd milstolpe
+### Befordranstakt: en release per vecka
 
 Beslutet ovan sade vem som taggar, men inte när. Under M0–M3 blev följden att `main` sprang ifrån produktionen helt: den 2026-09-03 låg produktionen kvar på `v0.0.1` från 2026-08-23 — issue 0:s tomma Laravel — medan `main` var **166 commits** och fyra milstolpar före. Kedjan var hela tiden grön; ingen hade fel. Det saknades bara ett tillfälle där någon var tvungen att fråga sig om produktionen borde flyttas fram.
 

@@ -35,7 +35,7 @@ gren "issue-11"
                                        rullar ut i produktion
 ```
 
-Taggen sätts **en gång per stängd milstolpe**, inte när det råkar passa — se § Releaseritualen och [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt.
+Taggen sätts **en gång i veckan**, inte när det råkar passa — se § Releaseritualen och [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt.
 
 **Merge till `main` startar ingenting sedan 2026-09-07.** Staging byggde tidigare på varje push till `main`; med agentkön blev det ~80 utrullningar i veckan, och GitHub-kvoten sprack. Så länge inga testare är ombord och ingen milstolpe är utrullad behöver staging bara spegla det som ska befordras — se § Minutbudgeten. Behöver du staging på en otaggad commit, kör `staging.yml` för hand med `workflow_dispatch`.
 
