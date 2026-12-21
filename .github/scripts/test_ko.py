@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import omfangsruta  # noqa: E402
 from ko import agent, ci, flode, kropp, lokalt, proc, prompter, steg, tillstand  # noqa: E402
-from ko.konfig import (ARKITEKTSVAR_MARKOR, CI_STEG_OMFANG, CI_STEG_TESTER, IN_PROGRESS,  # noqa: E402
+from ko.konfig import (ARKITEKTSVAR_MARKOR, CI_PAGAR_TAK, CI_STEG_OMFANG, CI_STEG_TESTER, IN_PROGRESS,  # noqa: E402
                        NEEDS_HUMAN, SPARRADE_VERKTYG)
 
 ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -29,8 +29,8 @@ def t_(**over):
     return {**tillstand.nytt("deepseek"), **over}
 
 
-def f_(ci="gron", ci_steg=(), pr=True, head="h1", **t):
-    return {"pr": pr, "head": head, "ci": ci, "ci_steg": set(ci_steg), "t": t_(**t)}
+def f_(ci="gron", ci_steg=(), pr=True, head="h1", ci_pagat=0, **t):
+    return {"pr": pr, "head": head, "ci": ci, "ci_steg": set(ci_steg), "ci_pagat": ci_pagat, "t": t_(**t)}
 
 
 # --- steg.nasta_steg: hela beslutstabellen -------------------------------
@@ -52,7 +52,9 @@ TABELL = [
     ("oläsbar CI granskas ändå", f_(ci="olasbar"), steg.GRANSKA),
     ("granskad gammal head granskas om", f_(granskad_sha="h0", utfall="godkänd"), steg.GRANSKA),
     ("godkänd och grön mergas", f_(granskad_sha="h1", utfall="godkänd"), steg.MERGA),
-    ("godkänd men CI aldrig klar till Tony", f_(ci="pagar", granskad_sha="h1", utfall="godkänd"), steg.TONY),
+    ("godkänd medan CI pågår väntar", f_(ci="pagar", granskad_sha="h1", utfall="godkänd"), steg.VANTA_CI),
+    ("godkänd, CI pågått i sex timmar, till Tony", f_(ci="pagar", ci_pagat=CI_PAGAR_TAK, granskad_sha="h1", utfall="godkänd"), steg.TONY),
+    ("godkänd men CI saknas till Tony", f_(ci="saknas", granskad_sha="h1", utfall="godkänd"), steg.TONY),
     ("godkänd med fråga frågar arkitekten", f_(granskad_sha="h1", utfall="godkänd", fragor_till_arkitekt="?"), steg.ARKITEKT),
     ("godkänd, arkitekten svarat, mergas", f_(granskad_sha="h1", utfall="godkänd", fragor_till_arkitekt="?", arkitekt_fragad=True), steg.MERGA),
     ("eskalera frågar arkitekten", f_(granskad_sha="h1", utfall="eskalera"), steg.ARKITEKT),
@@ -486,6 +488,85 @@ def test_skapa_issue_skapar_etikett_om_den_saknas():
     fall("befintlig etikett skapas inte om", len([a for a in anrop if a[:2] == ["label", "create"]]), 1)
 
 
+def _kor_pr_pagar(t):
+    """Kör flode.kor_pr() med CI som pågår. Returnerar (paus, etiketter satta,
+    etiketter borttagna, kommentarer, sparade tillstånd)."""
+    satta, borttagna, kommentarer, sparade = [], [], [], []
+    namn = [(flode.gh, "satt_etikett"), (flode.gh, "ta_bort_etikett"), (flode.gh, "kommentera"),
+            (flode.gh, "pr"), (flode.git, "head"), (flode.ci, "vanta"), (flode.ci, "pagaende"),
+            (flode.tillstand, "las"), (flode.tillstand, "spara"), (flode, "notis"),
+            (flode.granskningsspar, "posta_spar")]
+    gamla = [getattr(m, n) for m, n in namn]
+    paus = None
+    try:
+        flode.gh.satt_etikett = lambda n, e: satta.append(e)
+        flode.gh.ta_bort_etikett = lambda n, e: borttagna.append(e)
+        flode.gh.kommentera = lambda n, text: (kommentarer.append(text), {"id": 5})[1]
+        flode.gh.pr = lambda n: {"nummer": str(n), "titel": "X", "kropp": "", "gren": "gren",
+                                 "head": "h1", "oppen": True, "mergad": False, "etiketter": []}
+        flode.git.head = lambda wt: "h1"
+        flode.ci.vanta = lambda head: "pagar"
+        flode.ci.pagaende = lambda head: ["Psalm"]
+        flode.tillstand.las = lambda pr: (7, t)
+        flode.tillstand.spara = lambda pr, kid, tt: (sparade.append(dict(tt)), 7)[1]
+        flode.notis = lambda *a, **k: None
+        flode.granskningsspar.posta_spar = lambda *a, **k: None
+        try:
+            flode.kor_pr({"nummer": "1", "titel": "Fix", "etiketter": []}, "2", ROT, "gren")
+        except flode.Paus as e:
+            paus = e
+    finally:
+        for (m, n), g in zip(namn, gamla):
+            setattr(m, n, g)
+    return paus, satta, borttagna, kommentarer, sparade
+
+
+def test_godkand_medan_ci_pagar_pausar():
+    t = t_(granskad_sha="h1", utfall="godkänd")
+    paus, satta, borttagna, kommentarer, sparade = _kor_pr_pagar(t)
+    fall("Paus höjs", paus is not None, True)
+    fall("needs-human sätts inte", NEEDS_HUMAN in satta, False)
+    fall("in-progress tas bort", IN_PROGRESS in borttagna, True)
+    fall("ci_pagar_sha sparas", sparade[-1]["ci_pagar_sha"], "h1")
+    fall("ci_pagar_sedan sparas", sparade[-1]["ci_pagar_sedan"] > 0, True)
+    fall("ci_vantan_notad_sha sparas", sparade[-1]["ci_vantan_notad_sha"], "h1")
+    fall("en kommentar om Psalm", len([k for k in kommentarer if "Psalm" in k]), 1)
+    kommentarer.clear()
+    paus2, satta2, _, kommentarer2, _ = _kor_pr_pagar(sparade[-1])
+    fall("andra körningen pausar också", paus2 is not None, True)
+    fall("andra körningen kommenterar inte igen", kommentarer2, [])
+    gammalt = {**sparade[-1], "ci_pagar_sedan": sparade[-1]["ci_pagar_sedan"] - CI_PAGAR_TAK - 60}
+    paus3, satta3, _, _, _ = _kor_pr_pagar(gammalt)
+    fall("efter sex timmar sätts needs-human", NEEDS_HUMAN in satta3, True)
+    fall("efter sex timmar ingen Paus", paus3, None)
+
+
+def test_tolka_utan_nya_falt_ger_forval():
+    nytt = tillstand.nytt("deepseek")
+    gammal = {k: v for k, v in nytt.items()
+              if k not in ("ci_pagar_sha", "ci_pagar_sedan", "ci_vantan_notad_sha")}
+    _, t = tillstand.tolka([{"id": 1, "body": tillstand.text(gammal)}])
+    fall("förvalen", (t["ci_pagar_sha"], t["ci_pagar_sedan"], t["ci_vantan_notad_sha"]), ("", 0, ""))
+
+
+def test_pagaende_namnger_ofardiga_kontroller():
+    gammal = ci.gh.check_runs
+    try:
+        ci.gh.check_runs = lambda sha: [{"name": "Psalm", "status": "queued"},
+                                        {"name": "Alfa", "status": "in_progress"},
+                                        {"name": "Klar", "status": "completed"}]
+        ut = ci.pagaende("h1")
+        ci.gh.check_runs = lambda sha: None
+        tom = ci.pagaende("h1")
+    finally:
+        ci.gh.check_runs = gammal
+    fall("sorterade namn på pågående", ut, ["Alfa", "Psalm"])
+    fall("None ger tom lista", tom, [])
+
+
+test_godkand_medan_ci_pagar_pausar()
+test_tolka_utan_nya_falt_ger_forval()
+test_pagaende_namnger_ofardiga_kontroller()
 test_iakttagelser_paverkar_inte_utfallet()
 test_omgranskningen_far_forra_fynd_och_delta()
 test_misslyckat_delta_granskar_allt()

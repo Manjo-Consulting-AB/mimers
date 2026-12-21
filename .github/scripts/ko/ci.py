@@ -21,6 +21,14 @@ def lage(sha):
     return "gron" if all(c.get("conclusion") in GRONA for c in checkar) else "rod"
 
 
+def pagaende(sha):
+    """Sorterade namn på kontrollerna på `sha` som inte är klara. [] om CI inte gick att läsa."""
+    checkar = gh.check_runs(sha)
+    if checkar is None:
+        return []
+    return sorted(c.get("name") or "?" for c in checkar if c.get("status") != "completed")
+
+
 def vanta(sha):
     """Väntar tills CI på `sha` är grön eller röd. "saknas"/"olasbar" väntas
     in i CI_REGISTRERING_TIMEOUT, "pagar" i CI_TIMEOUT."""

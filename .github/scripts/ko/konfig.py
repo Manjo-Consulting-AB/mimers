@@ -74,6 +74,9 @@ ATGARDA_ARKITEKTSVAR_VARV = 4  # nya varv när Tony sätter atgarda:arkitektsvar
 AGENT_TIMEOUT = 90 * 60
 GIT_TIMEOUT = 300
 CI_TIMEOUT = 30 * 60
+# Så länge kön väntar in pågående CI på samma head. Sex timmar är den längsta
+# tid ett jobb i GitHub Actions får köra.
+CI_PAGAR_TAK = 6 * 3600
 CI_REGISTRERING_TIMEOUT = 10 * 60
 CI_POLL = 15
 BAS_ROD_PAUS = 60 * 60
