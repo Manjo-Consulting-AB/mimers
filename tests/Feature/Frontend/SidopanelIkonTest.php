@@ -193,7 +193,11 @@ it('låter sidomenyn och sidopanelen rita samma roll på samma rad', function ()
             ->and($yta)->toContain('<ShellContainerList');
     }
 
-    expect($layout)->not->toContain('<UiIcon');
+    // Layoutens enda egna ikon är ihopfällningsknappens chevron (issue 805).
+    preg_match_all('/<UiIcon[^>]*:name="([^"]+)"/', $layout, $layoutRoller);
+
+    expect($layout)->not->toContain('<UiIcon name=')
+        ->and($layoutRoller[1])->toBe(["panelCollapsed ? 'chevron-right' : 'chevron-left'"]);
 
     // Menyns enda egna ikon är stängknappen. Raderna — sektionerna och
     // containrarna — kommer ur listorna och har ingen egen mappning här.

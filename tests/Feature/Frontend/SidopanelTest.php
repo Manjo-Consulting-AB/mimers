@@ -202,15 +202,17 @@ it('ritar sidopanelen i mockupens ordning', function () {
 
     expect($panel)->not->toBeEmpty('layouten har ingen sidopanel');
 
+    $K = ' :compact="panelCollapsed"';
+
     $ordning = array_map(
         fn (string $nål): int|false => strpos($panel, $nål),
         [
-            '<ShellSections part="top" />',
+            '<ShellSections part="top"'.$K.' />',
             '<ShellContainerList',
-            '<ShellSections />',
-            '<ShellSections part="favorites" />',
-            '<ShellSections part="trash" />',
-            '<ShellSections part="account" />',
+            '<ShellSections'.$K.' />',
+            '<ShellSections part="favorites"'.$K.' />',
+            '<ShellSections part="trash"'.$K.' />',
+            '<ShellSections part="account"'.$K.' />',
         ],
     );
 
@@ -232,7 +234,7 @@ it('ritar sidopanelen i mockupens ordning', function () {
     // inte följa med i skrollen när panelen är lång. Linjen överst i blocket
     // kom med issue 677, och papperskorgen står i samma block strax ovanför
     // den (M39 · issue 320).
-    expect($panel)->toMatch('/<div class="mt-auto">\s*<ShellSections part="trash" \/>\s*<hr class="my-2 border-white\/10" \/>\s*<ShellSections part="account" \/>/');
+    expect($panel)->toMatch('/<div class="mt-auto">\s*<ShellSections part="trash" :compact="panelCollapsed" \/>\s*<hr class="my-2 border-white\/10" \/>\s*<ShellSections part="account" :compact="panelCollapsed" \/>/');
 
     // Listan som frågar servern får sin `load` av layouten, som är den som vet
     // att panelen ritas; favoriterna och kontoraden är delade och behöver
@@ -267,7 +269,7 @@ it('ger papperskorgen en egen del strax ovanför användarens rad', function () 
     expect($sektioner)->not->toContain("section.key === 'trash'");
 
     // AppLayout ritar delen i bottenblocket, ovanför avdelaren.
-    expect($layout)->toMatch('/<div class="mt-auto">\s*<ShellSections part="trash" \/>\s*<hr class="my-2 border-white\/10" \/>/');
+    expect($layout)->toMatch('/<div class="mt-auto">\s*<ShellSections part="trash" :compact="panelCollapsed" \/>\s*<hr class="my-2 border-white\/10" \/>/');
 
     // Hjälpraden står före papperskorgsraden, i listan och i delen.
     expect(strpos($sektioner, "{ key: 'help', href: '/help', icon: 'help' }"))
@@ -302,10 +304,10 @@ it('skiljer sidopanelens block åt med en linje', function () {
     expect($panel)->toMatch('/<hr v-if="user" class="my-2 border-white\/10" \/>\s*<ShellContainerList/');
 
     // Mellan containerlistan och raderna, utan villkor.
-    expect($panel)->toMatch('/<ShellContainerList[^>]*\/>\s*<hr class="my-2 border-white\/10" \/>\s*<ShellSections \/>/');
+    expect($panel)->toMatch('/<ShellContainerList[^>]*\/>\s*(?:<\/template>\s*)?<hr class="my-2 border-white\/10" \/>\s*<ShellSections :compact="panelCollapsed" \/>/');
 
     // Före favoriterna, villkorad av att listan har rader.
-    expect($panel)->toMatch('/<hr v-if="hasFavorites" class="my-2 border-white\/10" \/>\s*<ShellSections part="favorites" \/>/');
+    expect($panel)->toMatch('/<hr v-if="hasFavorites" class="my-2 border-white\/10" \/>\s*<ShellSections part="favorites" :compact="panelCollapsed" \/>/');
 
     // Villkoret är listans längd ur den delade proppen.
     expect($layout)->toContain('(page.props.favorites ?? []).length > 0');

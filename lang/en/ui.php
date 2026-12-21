@@ -162,6 +162,9 @@ return [
     'nav' => [
         'menu' => 'Menu',
         'menu_close' => 'Close the menu',
+        // Issue 805 · ADR-0130: the desktop panel's collapse button.
+        'collapse_menu' => 'Collapse menu',
+        'expand_menu' => 'Expand menu',
         'dashboard' => 'Dashboard',
         // The way to the to-do view, see issue 122: the row sits next to the
         // dashboard because the two pages were one until then, and the label

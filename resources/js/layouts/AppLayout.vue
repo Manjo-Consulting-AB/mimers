@@ -11,6 +11,7 @@ import NotificationBell from '../components/NotificationBell.vue';
 import SearchField from '../components/SearchField.vue';
 import ShellContainerList from '../components/ShellContainerList.vue';
 import ShellSections from '../components/ShellSections.vue';
+import UiIcon from '../components/UiIcon.vue';
 import UserAvatar from '../components/UserAvatar.vue';
 import VerifyEmailNotice from '../components/VerifyEmailNotice.vue';
 import { useInlineCreate } from '../composables/useInlineCreate.js';
@@ -371,6 +372,41 @@ const hasFavorites = computed(() => (page.props.favorites ?? []).length > 0);
  */
 const isDesktopPanel = ref(false);
 
+/*
+ * Sidopanelens läge, se [[ADR-0130 Sidopanelen fälls ihop]] och issue 805.
+ * Valet sparas per webbläsare under `mimers.shell.panel` och läses när
+ * layouten skapas, inte i `onMounted`, så att panelen inte ritas utfälld och
+ * sedan hoppar ihop. Förvalet är utfällt, och saknas lagringen är det också det.
+ */
+const PANEL_KEY = 'mimers.shell.panel';
+
+function readPanelCollapsed() {
+    try {
+        return window.localStorage.getItem(PANEL_KEY) === 'collapsed';
+    } catch {
+        return false;
+    }
+}
+
+function writePanelCollapsed(collapsed) {
+    try {
+        if (collapsed) {
+            window.localStorage.setItem(PANEL_KEY, 'collapsed');
+        } else {
+            window.localStorage.removeItem(PANEL_KEY);
+        }
+    } catch {
+        // Lagringen kan saknas eller vara full; valet gäller då bara tills sidan laddas om.
+    }
+}
+
+const panelCollapsed = ref(readPanelCollapsed());
+
+function togglePanel() {
+    panelCollapsed.value = !panelCollapsed.value;
+    writePanelCollapsed(panelCollapsed.value);
+}
+
 onMounted(() => {
     isDesktopPanel.value = window.matchMedia('(min-width: 768px)').matches;
 
@@ -422,11 +458,30 @@ onBeforeUnmount(() => {
             container*, och den finns för varje inloggad.
         -->
         <aside
-            class="shell-tone hidden bg-shell text-ink md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:gap-2 md:overflow-y-auto md:px-4 md:py-4"
+            class="shell-tone hidden bg-shell text-ink md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:gap-2 md:overflow-y-auto md:py-4 md:transition-[width] motion-reduce:transition-none"
+            :class="panelCollapsed ? 'md:w-16 md:px-2' : 'md:w-64 md:px-4'"
         >
-            <Link href="/" class="inline-flex min-h-11 items-center px-2 text-lg font-semibold">
-                <BrandMark tone="light" />
-            </Link>
+            <!--
+                Knappen som fäller ihop panelen (ADR-0130). Utfälld står den
+                till höger om märket, ihopfälld ensam överst.
+            -->
+            <div class="flex items-center" :class="panelCollapsed ? 'justify-center' : 'justify-between'">
+                <Link v-if="!panelCollapsed" href="/" class="inline-flex min-h-11 items-center px-2 text-lg font-semibold">
+                    <BrandMark tone="light" />
+                </Link>
+
+                <button
+                    type="button"
+                    :aria-expanded="panelCollapsed ? 'false' : 'true'"
+                    aria-controls="huvudmenyn"
+                    :aria-label="panelCollapsed ? t('nav.expand_menu') : t('nav.collapse_menu')"
+                    :title="panelCollapsed ? t('nav.expand_menu') : t('nav.collapse_menu')"
+                    class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control outline-none hover:bg-shell-active/50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    @click="togglePanel"
+                >
+                    <UiIcon :name="panelCollapsed ? 'chevron-right' : 'chevron-left'" />
+                </button>
+            </div>
 
             <!--
                 Navigeringen: översikten, containrarna och resten av raderna.
@@ -435,20 +490,24 @@ onBeforeUnmount(() => {
                 mobilskalet och proven känner den under.
             -->
             <nav id="huvudmenyn" class="w-full">
-                <ShellSections part="top" />
+                <ShellSections part="top" :compact="panelCollapsed" />
 
-                <hr v-if="user" class="my-2 border-white/10" />
+                <template v-if="!panelCollapsed">
+                    <hr v-if="user" class="my-2 border-white/10" />
 
-                <ShellContainerList v-if="user" :load="isDesktopPanel" />
+                    <ShellContainerList v-if="user" :load="isDesktopPanel" />
+                </template>
 
                 <hr class="my-2 border-white/10" />
 
-                <ShellSections />
+                <ShellSections :compact="panelCollapsed" />
             </nav>
 
-            <hr v-if="hasFavorites" class="my-2 border-white/10" />
+            <template v-if="!panelCollapsed">
+                <hr v-if="hasFavorites" class="my-2 border-white/10" />
 
-            <ShellSections part="favorites" />
+                <ShellSections part="favorites" :compact="panelCollapsed" />
+            </template>
 
             <!--
                 Användarens namn och vägen ut, tryckta till panelens botten.
@@ -458,11 +517,11 @@ onBeforeUnmount(() => {
                 därför ritas den ur sin egen del.
             -->
             <div class="mt-auto">
-                <ShellSections part="trash" />
+                <ShellSections part="trash" :compact="panelCollapsed" />
 
                 <hr class="my-2 border-white/10" />
 
-                <ShellSections part="account" />
+                <ShellSections part="account" :compact="panelCollapsed" />
             </div>
         </aside>
 

@@ -89,6 +89,11 @@ const props = defineProps({
      * `favorites`.
      */
     part: { type: String, default: 'rows' },
+    /*
+     * Bara ikonen per rad (ADR-0130, issue 805): ordet blir `sr-only` och
+     * `title`, antalet en bricka i ikonens hörn. Bara sidopanelen skickar den.
+     */
+    compact: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -167,6 +172,13 @@ const partKeys = {
     'account': ['settings'],
 };
 
+/* Ordet som tooltip i `compact`; annars inget attribut alls. */
+function compactTip(text) {
+    return props.compact ? { title: text } : {};
+}
+
+const badgeLabel = computed(() => (inboxCount.value > 9 ? '9+' : String(inboxCount.value)));
+
 const sections = computed(() =>
     allSections.filter((section) => partKeys[props.part].includes(section.key)),
 );
@@ -188,19 +200,27 @@ function isCurrent(section) {
 </script>
 
 <template>
-    <ul v-if="props.part !== 'favorites'" class="flex flex-col gap-1 px-2 text-sm">
+    <ul v-if="props.part !== 'favorites'" class="flex flex-col gap-1 text-sm" :class="props.compact ? '' : 'px-2'">
         <li v-for="section in sections" :key="section.key" class="flex">
             <Link
                 v-if="user"
                 :href="section.href"
                 prefetch
                 :aria-current="isCurrent(section) ? 'page' : undefined"
+                v-bind="compactTip(t(`nav.${section.key}`))"
                 class="inline-flex min-h-11 items-center gap-2 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                :class="['w-full', isCurrent(section) ? 'bg-shell-active text-white' : 'hover:bg-shell-active/50']"
+                :class="[props.compact ? 'relative min-w-11 justify-center' : '', 'w-full', isCurrent(section) ? 'bg-shell-active text-white' : 'hover:bg-shell-active/50']"
             >
                 <UiIcon :name="section.icon" class="shrink-0" />
 
-                {{ t(`nav.${section.key}`) }}
+                <span v-if="props.compact" class="sr-only">{{ t(`nav.${section.key}`) }}</span>
+                <template v-else>{{ t(`nav.${section.key}`) }}</template>
+
+                <span
+                    v-if="props.compact && section.key === 'inbox' && inboxCount > 0"
+                    class="absolute -top-0.5 -right-0.5 rounded-pill bg-shell-active px-1 text-meta leading-4 font-semibold tabular-nums text-white"
+                    aria-hidden="true"
+                >{{ badgeLabel }}</span>
 
                 <!--
                     Antalet står till höger om raden (M27 · issue 245). Det
@@ -211,7 +231,7 @@ function isCurrent(section) {
                     form för ett kort ord vid sidan av ett annat.
                 -->
                 <UiBadge
-                    v-if="section.key === 'inbox' && inboxCount > 0"
+                    v-if="!props.compact && section.key === 'inbox' && inboxCount > 0"
                     state="neutral"
                     class="ml-auto tabular-nums"
                 >
@@ -235,22 +255,28 @@ function isCurrent(section) {
                 href="/logout"
                 method="post"
                 as="button"
+                v-bind="compactTip(t('auth.logout'))"
                 class="inline-flex min-h-11 w-full items-center gap-2 rounded-control outline-none hover:bg-shell-active/50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                :class="props.compact ? 'min-w-11 justify-center' : ''"
             >
                 <UiIcon name="arrow-right" class="shrink-0" />
 
-                {{ t('auth.logout') }}
+                <span v-if="props.compact" class="sr-only">{{ t('auth.logout') }}</span>
+                <template v-else>{{ t('auth.logout') }}</template>
             </Link>
         </li>
 
         <li v-else-if="props.part === 'account'" class="flex">
             <Link
                 href="/login"
+                v-bind="compactTip(t('nav.login'))"
                 class="inline-flex min-h-11 w-full items-center gap-2 rounded-control outline-none hover:bg-shell-active/50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                :class="props.compact ? 'min-w-11 justify-center' : ''"
             >
                 <UiIcon name="arrow-right" class="shrink-0" />
 
-                {{ t('nav.login') }}
+                <span v-if="props.compact" class="sr-only">{{ t('nav.login') }}</span>
+                <template v-else>{{ t('nav.login') }}</template>
             </Link>
         </li>
     </ul>
@@ -262,7 +288,7 @@ function isCurrent(section) {
         inte mötas av ett tomt fack. Ingen räknare och ingen antydan om hur
         många som fallit bort ur omfånget (issue 73 § Beslut 6).
     -->
-    <nav v-else-if="favorites.length" :aria-label="t('nav.favorites')" class="w-full pt-6">
+    <nav v-else-if="favorites.length" v-show="!props.compact" :aria-label="t('nav.favorites')" class="w-full pt-6">
         <h2 class="text-meta font-semibold uppercase tracking-wide text-ink-subtle">
             {{ t('nav.favorites') }}
         </h2>
