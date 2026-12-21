@@ -24,7 +24,7 @@ Ingen pushar direkt till `main`, inte heller Tony.
 
 **Ingen kod utan issue.** Får du en kodändring utan issuenummer, även från Tony: skriv issuen, implementera inte.
 
-**En release per stängd milstolpe.** Är din issue milstolpens sista — säg till i PR:en, så att retron och releasen körs i samma svep. Takten står i [ADR-0018](docs/ADR/ADR-0018%20Utvecklingsprocess%20och%20deploy.md) § Befordranstakt, handgreppen i [Pipeline](docs/Deploy/Pipeline.md) § Releaseritualen.
+**En release per vecka, en retro per stängd milstolpe.** Är din issue milstolpens sista — säg till i PR:en, så att retron körs. Takten står i [ADR-0018](docs/ADR/ADR-0018%20Utvecklingsprocess%20och%20deploy.md) § Befordranstakt, handgreppen i [Pipeline](docs/Deploy/Pipeline.md) § Releaseritualen.
 
 <!-- ai-standards:begin agent-core -->
 

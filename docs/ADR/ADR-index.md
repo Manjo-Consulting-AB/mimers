@@ -23,7 +23,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0015 Backup]] | Tre nivåer, off-site från inleed | Drift |
 | [[ADR-0016 Kostnadsregistrering]] | *Pro-gränsen ersatt av ADR-0038.* Kostnadsrader per item, rapport bakom Pro | [[Items och organisation]] |
 | [[ADR-0017 Missbruksvektorer]] | Detektera och prissätt, spärra inte i förväg | [[Planer och kvoter]], Drift |
-| [[ADR-0018 Utvecklingsprocess och deploy]] | Gren per issue, tagg till produktion, bygg en gång | [[Backlog]], Drift |
+| [[ADR-0018 Utvecklingsprocess och deploy]] | Gren per issue, tagg till produktion, bygg en gång; en release per vecka, retro per stängd milstolpe *(tillägg 2026-12-20)* | [[Backlog]], Drift |
 | [[ADR-0019 Filleverans]] | Intern omdirigering under webbroten, engångslänk som fallback | [[Filer och lagring]] |
 | [[ADR-0020 Plattformsidentitet och frontendgräns]] | Mimers på `mimers.app`, frontend och API på samma origin, API för mobilappar | [[Konton och åtkomst]], Drift |
 | [[ADR-0021 Frontendteknik]] | Inertia med Vue i Laravel-appen, sessionsguard för webben (kategoriförslagen i frontenden ersatta av ADR-0101) | [[Backlog]], [[Pipeline]] |
