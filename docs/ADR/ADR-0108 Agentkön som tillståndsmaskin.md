@@ -48,3 +48,18 @@ Hela testsviten körs lokalt före varje push, som förut; CI är inte den enda 
 - Ett nytt beteende läggs till som en rad i tabellen i `steg.py` och ett fall i `test_ko.py`, inte som en ny gren i ett anropsflöde.
 - Ett felaktigt `--disallowedTools`-mönster öppnar git för agenterna igen utan att något syns; `test_ko.py` låser att spärren står sist i kommandot.
 - Långa kökörningar startas från cron, aldrig ur en Claude-session: en process som startats ur sessionen dör när sessionen tas ned.
+
+## Uppföljning 2026-12-21 — pågående CI väntas in
+
+Tonys beslut 2026-12-21, efter PR #2604 (issue #2601): en godkänd PR vars CI fortfarande pågår går inte till Tony. Kön pausar och tar upp den igen.
+
+**Fyndet.** PR #2604 var en ren docs-PR och godkändes av granskaren 23:38. `ci.vanta()` väntar i högst `CI_TIMEOUT`, 30 minuter, och kontrollen *Psalm* stod fortfarande som pågående klockan 00:08. Den kontrollen skapas av GitHubs code scanning (`github-advanced-security`) och inte av `ci.yml`. `steg.nasta_steg()` gav då `tony` med skälet *"Godkänd, men CI … blev aldrig grönt (läge: pagar)"*, kön satte `needs-human` och stod still. Psalm blev grön 00:12. På tidigare docs-PR:er tar samma kontroll omkring 15 sekunder. Felet låg hos GitHub, inte i PR:en, och ingenting fanns för Tony att göra.
+
+**Beslutet.**
+
+- **Ett nytt steg, `vanta_ci`.** När granskningen är `godkänd` för head och CI-läget är `pagar` väljer `steg.nasta_steg()` steget `vanta_ci` i stället för `tony`. Kön tar då bort `in-progress`, sparar tillståndet och pausar körningen utan `needs-human` och utan notis. Nästa körning tar upp samma PR, eftersom kön är FIFO.
+- **Ett tak på sex timmar per head.** Tillståndet minns vilken head som först sågs med pågående CI och när det var. Har CI på samma head pågått i `CI_PAGAR_TAK`, sex timmar, går PR:en till Tony som förut. Sex timmar är den längsta tid ett jobb i GitHub Actions får köra, så en kontroll som pågår längre än så blir aldrig klar. En ny head börjar om från noll.
+- **Ett synligt spår.** Första gången en head väntas in skriver kön en kommentar på PR:en med de kontroller som pågår. Den kommentaren skrivs en gång per head, inte en gång per körning.
+- **Resten är oförändrat.** `saknas` och `olasbar` på en godkänd PR går fortfarande till Tony, eftersom de redan har väntats in i `CI_REGISTRERING_TIMEOUT` och inte går över av sig själva. Rött CI, granskningen och arkitekten påverkas inte.
+
+Stegen i Riktning 1 är därmed tio: `vanta_ci` kommer till.
