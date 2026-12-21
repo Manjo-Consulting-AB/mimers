@@ -9,7 +9,9 @@ use App\Models\Item;
 use App\Models\StoredFile;
 use App\Models\UsageCounter;
 use App\Models\User;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -169,4 +171,58 @@ it('det ursprungliga undantaget når anroparen oförändrat när städningen lyc
 
     expect($fångad)->not->toBeNull();
     expect($fångad?->errorCode())->toBe('quota.storage_exceeded');
+});
+
+it('städningen tar hashens plats före delete och lämnar ingen rad efter sig', function () {
+    [$account, $user, $item] = uppladdningsluckorSetup();
+    uppladdningsluckorFyllKvoten($account);
+
+    $innehåll = 'städningen tar platsen först';
+    $hash = hash('sha256', $innehåll);
+
+    $radFannsVidDelete = null;
+    $spion = Mockery::mock(Storage::disk('files'))->makePartial();
+    $spion->shouldReceive('delete')->andReturnUsing(function () use ($hash, &$radFannsVidDelete) {
+        $radFannsVidDelete = StoredFile::where('content_hash', $hash)->exists();
+
+        return true;
+    });
+    Storage::set('files', $spion);
+
+    expect(fn () => app(StoreAttachment::class)->handle($item, uppladdningsluckorFil($innehåll), $user, $account))
+        ->toThrow(ApiException::class);
+
+    expect($radFannsVidDelete)->toBeTrue();
+    expect(StoredFile::where('content_hash', $hash)->exists())->toBeFalse();
+});
+
+// vakt: filen ska ligga kvar när någon annan äger raden; grönt på basen, som också ser raden.
+it('filen ligger kvar när raden skapas av någon annan innan städningen hinner ta platsen', function () {
+    [$account, $user, $item] = uppladdningsluckorSetup();
+    uppladdningsluckorFyllKvoten($account);
+
+    $innehåll = 'någon annan hann före';
+    $hash = hash('sha256', $innehåll);
+    $sökväg = uppladdningsluckorSökväg($innehåll);
+
+    $skapad = false;
+    Event::listen(TransactionRolledBack::class, function () use (&$skapad, $hash, $sökväg, $innehåll) {
+        if ($skapad) {
+            return;
+        }
+        $skapad = true;
+        StoredFile::factory()->create([
+            'content_hash' => $hash,
+            'byte_size' => strlen($innehåll),
+            'storage_path' => $sökväg,
+            'reference_count' => 1,
+        ]);
+    });
+
+    expect(fn () => app(StoreAttachment::class)->handle($item, uppladdningsluckorFil($innehåll), $user, $account))
+        ->toThrow(ApiException::class);
+
+    expect($skapad)->toBeTrue();
+    expect(Storage::disk('files')->exists($sökväg))->toBeTrue();
+    expect(StoredFile::where('content_hash', $hash)->sole()->reference_count)->toBe(1);
 });
