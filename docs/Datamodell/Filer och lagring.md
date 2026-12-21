@@ -95,7 +95,7 @@ Ingen `deleted_at`: raden är inget innehåll att återställa, papperskorgen li
 
 ## export
 
-En beställd export av en container: ZIP med metadata och filer, eller en PDF-pärm ([[ADR-0091 PDF-pärmen]]). Även en kontoexport, en ZIP med alla ägda containrar och personens uppgifter ([[ADR-0098 Kontoexporten]]). Raden är beställningens historik och har ingen `deleted_at`. Den räknas inte mot kvoten, och artefakten gallras efter `files.export_retention_days` (7), en kontoexport efter `files.account_export_retention_hours` (24).
+En beställd export av en container: ZIP med metadata och filer, eller en PDF-pärm ([[ADR-0091 PDF-pärmen]]). Även en kontoexport, en ZIP med alla ägda containrar och personens uppgifter ([[ADR-0098 Kontoexporten]]). Raden är beställningens historik och har ingen `deleted_at`. Den räknas inte mot kvoten, och artefakten gallras efter `files.export_retention_days` (7), en kontoexport efter `files.account_export_retention_hours` (24). En export som avbryts sätts till `failed` av jobbets `failed()`, eller av timgallringen när den stått i `running` i 2 timmar eller i `pending` i 24 timmar.
 
 | Kolumn | Typ | Anmärkning |
 |---|---|---|

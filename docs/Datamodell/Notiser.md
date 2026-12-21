@@ -197,6 +197,8 @@ En rad per endpoint och notis. Ett konto kan ha flera endpoints som alla ska få
 
 UNIQUE `(webhook_endpoint_id, notification_id)`. Index: `(status, next_attempt_at)`. Ingen `deleted_at`: raden är drifttillstånd, vilket [[Datamodell – översikt]] redan undantar.
 
+En körning slutar ta nya rader efter `notiser.webhook.max_seconds` (40). Resten tas nästa minut, de som väntat längst först.
+
 ### claimed_at
 
 Gäller både `notification_delivery` och `webhook_delivery`. En arbetare tar raden i en kort transaktion och sätter `claimed_at = now()`. Anropet (SMTP eller HTTP) görs utanför transaktion, och utfallet bokförs i en andra kort transaktion som nollställer `claimed_at`. En rad med en claim yngre än tio minuter plockas inte. En äldre claim räknas som en död arbetare, och raden tas igen. Ändras raden under anropet så att den inte längre är `pending`, skrivs utfallet inte över. Garantin är fortfarande "minst en gång".
