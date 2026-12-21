@@ -349,10 +349,40 @@ class StoreAttachment
             // Lucka 2 (issue 1050): alla försök är slut. Finns ingen rad med
             // hashen ligger bytena kvar utan ägare — gallringen utgår från
             // rader och hittar dem aldrig. Finns en rad hör filen till den.
+            //
+            // En ren "finns ingen rad?"-fråga tar inget lås: en samtidig
+            // uppladdning kan ha sett att filen finns men inte committat sin
+            // rad än, och vi skulle radera filen under den. Därför tar städningen
+            // först hashens plats i det unika indexet, i en egen transaktion,
+            // med en rad vars `reference_count` är 0. Har någon annan raden
+            // (uniknyckelbrott — vår INSERT väntar tills den andra committat)
+            // rör vi inte filen. Annars äger vi platsen: den andra uppladdningen
+            // väntar på oss, och skriver sedan om filen i Lucka 1 eftersom den
+            // kontrollen körs efter att raden är tagen. Vi raderar filen och
+            // sedan raden i samma transaktion. Ett fel här, även ett dödläge,
+            // loggas och lämnar bara en ofarlig fil utan rad.
             try {
-                if (StoredFile::where('content_hash', $hash)->doesntExist()) {
+                DB::transaction(function () use ($hash, $byteSize, $mimeType, $storagePath): void {
+                    try {
+                        StoredFile::create([
+                            'content_hash' => $hash,
+                            'byte_size' => $byteSize,
+                            'mime_type' => $mimeType,
+                            'storage_path' => $storagePath,
+                            'reference_count' => 0,
+                            'scan_status' => 'skipped',
+                        ]);
+                    } catch (QueryException $e) {
+                        if ($this->isDuplicateEntry($e)) {
+                            return;
+                        }
+
+                        throw $e;
+                    }
+
                     Storage::disk('files')->delete($storagePath);
-                }
+                    StoredFile::where('content_hash', $hash)->delete();
+                });
             } catch (Throwable $cleanupError) {
                 // Ett fel i städningen får aldrig dölja det ursprungliga.
                 Log::warning('Städning av föräldralösa bytes efter misslyckad uppladdning föll.', [
