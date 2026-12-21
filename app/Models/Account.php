@@ -103,6 +103,16 @@ class Account extends Model
     }
 
     /**
+     * Är kontot fryst för skrivning? Status `read_only` eller `closed`, eller
+     * ett bekräftat dödsfall. Läsning påverkas aldrig.
+     */
+    public function isFrozen(): bool
+    {
+        return in_array($this->status, ['read_only', 'closed'], true)
+            || $this->isDeceasedConfirmed();
+    }
+
+    /**
      * Är personen medlem i ett konto vars dödsfall är bekräftat? Frågan
      * ställs av inloggningens alla vägar, API-middlewaret, MCP och
      * kalenderflödet — ett låst konto ska inte kunna användas genom någon

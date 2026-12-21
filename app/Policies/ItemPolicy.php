@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Actions\Access\ResolveItemScope;
-use App\Models\Account;
 use App\Models\Item;
 use App\Models\User;
 use App\Support\Access\AccessLevel;
@@ -104,28 +103,10 @@ class ItemPolicy
      */
     private function allows(User $user, Item $item, string $minimum): bool
     {
-        if ($minimum !== AccessLevel::READ && $this->isFrozen($item->container->account)) {
+        if ($minimum !== AccessLevel::READ && $item->container->account->isFrozen()) {
             return false;
         }
 
         return $this->scopes->handle($user, $item->container)->allows($item->id, $minimum);
-    }
-
-    /**
-     * Regel 4: kontots skrivspärr. `read_only` (nedgraderingen, issue 28),
-     * `closed` (kontolivscykeln, issue 29a) och ett bekräftat dödsfall
-     * ([[ADR-0112 Konto efter dödsfall]] § 9) fryser skrivandet; läsning
-     * påverkas aldrig.
-     *
-     * Identisk med ContainerPolicy::isFrozen() — medvetet en andra kopia,
-     * se PR:ens "Frågor och antaganden": den delade platsen hade blivit en
-     * tredje fil utanför issue 70:s omfång, och en flytt hade rört en
-     * befintlig policy för namnkonventionens skull. Formuleringen är två
-     * strängar och en `in_array`; glider de isär är det ett fel någon ser.
-     */
-    private function isFrozen(Account $account): bool
-    {
-        return in_array($account->status, ['read_only', 'closed'], true)
-            || $account->isDeceasedConfirmed();
     }
 }
