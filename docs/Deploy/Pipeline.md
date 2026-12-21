@@ -701,11 +701,13 @@ När något ska tillbaka ur en backup — en hårdraderad rad, en trasig databas
 
 ## Releaseritualen
 
-**En release per stängd milstolpe** — takten och skälet står i [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt. Här står bara handgreppen.
+**En release per vecka** — takten och skälet står i [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt. Här står bara handgreppen.
+
+Steg 1–3 görs på fredagen och ger staging. Steg 4–6 görs på måndagen och ger produktionen. Helgen är Tonys testfönster.
 
 Publiceringen är utrullningen: `production.yml` triggas på `release: published`, och produktionsmiljön har **inga protection rules** på nuvarande kontoplan. Det finns alltså inget godkännandesteg mellan `gh release create` och en flippad `current`. Bocka av listan före kommandot, inte efter.
 
-**1. Milstolpen är faktiskt stängd.** Inga öppna issues kvar i den, och den sista är mergad till `main`.
+**1. Fredag: påfyllningen står still och de påbörjade milstolparna är stängda.** Tony sätter inte Build på någon ny milstolpe förrän taggen är satt. Kön bygger färdigt det som redan har Build. När ingen påbörjad milstolpe har öppna issues kvar mergas ändringsloggens post och taggen sätts på `main`.
 
 ```bash
 gh issue list --state open -L 100
@@ -777,6 +779,19 @@ curl -sS -H "Accept: application/json" -w "\nHTTP %{http_code}\n" https://mimers
 Sista raden ska ge `401 auth.unauthenticated`, inte `404`. En `404` betyder att rutterna är gamla — `current` pekar på fel release, eller `route:cache` kördes mot en halv utrullning.
 
 Går något fel: se § Rollback, och kom ihåg att databasen inte följer med tillbaka.
+
+### Patchrelease och rättning under helgen
+
+En patch byggs från förra releasens tagg, aldrig från `main`: `main` bär köarbete som ingen har testat. Se [[ADR-0018 Utvecklingsprocess och deploy]] § Tillägg 2026-12-20.
+
+```bash
+git switch -c release/v0.80 v0.80.0      # finns grenen redan: git switch release/v0.80
+git cherry-pick <rättningens commit på main>   # PR:erna squash-mergas, så det är en vanlig commit
+git push origin release/v0.80
+git tag -a v0.80.1 -m "v0.80.1" && git push origin v0.80.1
+```
+
+Ändringsloggens post för `v0.80.1` måste finnas i den taggade commiten. Plocka därför in postens commit på grenen före taggen, på samma sätt som rättningen. Sedan gäller steg 3–6 som vanligt. Under helgen betyder det att Tony testar `v0.80.1` på staging och publicerar den på måndagen i stället för `v0.80.0`.
 
 ## Minutbudgeten
 

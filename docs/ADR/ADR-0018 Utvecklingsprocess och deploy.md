@@ -132,6 +132,26 @@ En rättning som inte kan vänta på nästa milstolpe skeppas som en patch — `
 
 Ritualen — kommandona och vad som ska stämma före publiceringen — står i [[Pipeline]] § Releaseritualen. Den hör hemma där, inte här: det här avsnittet säger *när*, Pipeline säger *hur*.
 
+#### Tillägg 2026-12-20: en release per vecka
+
+**Tonys beslut (2026-12-20):** releasen går per vecka, inte per stängd milstolpe. Taggen sätts på fredagen och ger staging. Produktionen publiceras på måndagen, efter att Tony testat under helgen. Retron körs fortfarande när en milstolpe stängs. Releasen samlar det som mergats sedan förra veckan.
+
+**Skälet är minuterna.** Repot ska bli privat igen före public beta, med Actions-kvoten 2 000 minuter i månaden. Med ~70 taggar i månaden kostar MariaDB-sviten på taggen ensam ~840 minuter. Med en tagg i veckan blir det ~50. Det ger också testarna en staging som ligger still under veckan.
+
+**Regeln:**
+
+- **En vanlig release** taggas på fredagen om något mergats sedan förra. En tom vecka ger ingen release.
+- **Releasen väntar in påbörjade milstolpar.** På fredagen sätts inte Build på någon ny milstolpe förrän taggen är satt. Kön bygger färdigt det som redan har Build, och taggen sätts på `main` när ingen påbörjad milstolpe har öppna issues kvar. Taggen innehåller alltså aldrig en halvbyggd milstolpe.
+- **Ändringsloggen** får en post per vecka, med en rubrik per milstolpe ([[ADR-0106 Ändringsloggen]]). En patchrelease får en egen post.
+- **MariaDB-sviten** körs varje natt och på taggen, som sedan [[M176 MariaDB-sviten per natt och per release]]. Ingen ändring.
+- **Måndagens genomgång**, alltså miljöskillnaderna, `retro-fakta` och publiceringen, är steg 4–6 i [[Pipeline]] § Releaseritualen.
+- **En patchrelease** släpps när en rättning inte kan vänta: en kritisk sårbarhet enligt [[ADR-0104 Säkerhetslöften]] § 3 (72 timmar), ett fel som stoppar användare, eller ett fel som Tony hittar under helgen och vill ha rättat före måndagen. En hög sårbarhet (7 dagar) följer med veckans release.
+- **En patch byggs från förra releasens tagg, aldrig från `main`.** `main` bär köarbete som ingen har testat. Rättningen mergas till `main` som vanligt och plockas in med cherry-pick på grenen `release/vX.Y`, som skapas från taggen `vX.Y.0`. Grenen taggas `vX.Y.1`, och den taggen går till staging som vanligt.
+- **Ett fel under helgen har två vägar.** Antingen rättas det direkt som en patch enligt punkten ovan. Då testar Tony `vX.Y.1` på staging och publicerar den på måndagen i stället för `vX.Y.0`. Eller så rättas det under kommande vecka och följer med nästa fredag. Då publicerar Tony fredagens tagg på måndagen om felet går att ha i produktionen, annars står produktionen kvar på förra veckan. Varje extra tagg kostar ungefär 15 minuter (staging och MariaDB-sviten), och det får vägas mot minutbudgeten.
+- **Kravet är oförändrat:** taggen pekar på en commit som varit grön på staging.
+
+**Det här ger vi upp, med öppna ögon:** § Befordranstakt ville ha releaser som går att granska. I dagens takt rymmer en vecka flera milstolpar. Ändringsloggen per vecka är det som ska hålla releasen läsbar. Blir den för lång för att läsa före publiceringen är det signalen att gå tillbaka till en tätare takt.
+
 ## Alternativ
 
 **Dev-gren som befordras till `main`.** Tonys ursprungliga förslag och den vanligaste modellen i äldre material. Valdes bort — den skapar en otestad merge-commit vid varje befordran och lägger ett samlingssteg som inget team drar nytta av när granskaren är en enda person. Skyddet den ger finns redan i branch protection.
