@@ -28,7 +28,9 @@ import { useTranslations } from '../composables/useTranslations.js';
  * egen tabbhanterare och inget `aria-modal` (issue 68b § Beslut 2).
  *
  * **Mobilen först.** Panelen är en kolumn som rullar i höjdled, krymper till
- * skärmbredden och bryter långa ord; ingenting skrollar i sidled.
+ * skärmbredden och bryter långa ord; ingenting skrollar i sidled. På skärmar
+ * som är minst 40rem höga rullar bara listan medan rubrik, diagram och *Add
+ * value* står still; på lägre skärmar rullar hela panelen.
  */
 const props = defineProps({
     /* Sant medan panelen är öppen. Anroparen äger tillståndet. */
@@ -214,7 +216,11 @@ function onClosed() {
 
                     <h3 class="text-sm font-medium text-ink">{{ t('item.series.list_heading') }}</h3>
 
-                    <ul class="flex flex-col">
+                    <ul
+                        tabindex="0"
+                        :aria-label="t('item.series.list_heading')"
+                        class="flex flex-col [@media(min-height:40rem)]:min-h-0 [@media(min-height:40rem)]:overflow-y-auto"
+                    >
                         <li
                             v-for="point in points"
                             :key="point.id"
