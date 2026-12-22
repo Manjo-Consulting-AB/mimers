@@ -174,7 +174,7 @@ const summary = (chart) => {
 
 <template>
     <div class="flex flex-col gap-6">
-        <div v-for="chart in charts" :key="chart.currency" class="flex flex-col gap-3">
+        <div v-for="chart in charts" :key="chart.currency" class="flex min-w-0 flex-col gap-3">
             <!-- Raden finns alltid och har fast höjd, så att inget hoppar. -->
             <p class="min-h-6 text-body font-semibold text-ink" aria-live="off">{{ summary(chart) }}</p>
 
@@ -189,7 +189,9 @@ const summary = (chart) => {
                 </li>
             </ul>
 
-            <div class="grid grid-cols-[auto_1fr] gap-x-2">
+            <!-- `minmax(0, 1fr)`: etikettraden är min-content bred och drev annars
+                 kolumnen, och därmed diagrammet, utanför kortet (M184). -->
+            <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
                 <div class="flex h-40 flex-col justify-between text-meta text-ink-subtle" aria-hidden="true">
                     <span>{{ chart.peak }}</span>
                     <span>0</span>

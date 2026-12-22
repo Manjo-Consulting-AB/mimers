@@ -35,7 +35,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  * och aldrig via `new Date("2026-10-01")` — en DATE-kolumn har ingen tidszon
  * att flytta (issue 13a § Beslut 5).
  *
- * **Kolumnrubrikerna är `<th scope="col">`** och inte bara fet text: en
+ * **Kolumnrubrikerna är `<th scope="col" role="columnheader">`** och inte bara fet text: en
  * skärmläsare läser då cellen som "Supplier, Erlandsons Brygga" i stället för
  * att läsa tolv namn i rad. Tabellen är den enda ytan i produkten som har
  * rubriker av det slaget, och det är därför `scope` står där.
@@ -111,37 +111,45 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
 </script>
 
 <template>
-    <table class="mt-4 w-full border-collapse text-left">
-        <thead>
-            <tr class="border-b border-border">
-                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
+    <!--
+        Under `md` är varje kostnad en rad (M184): beskrivning och belopp på
+        första raden, därunder datum, item, container och leverantör. Samma
+        celler med annan `display` och `order`, så innehållet finns en gång i
+        DOM och läses upp en gång. Rollerna bär tabellens betydelse när
+        webbläsaren släpper den. `overflow-x` används inte.
+    -->
+    <table role="table" class="mt-4 w-full border-collapse text-left max-md:block">
+        <thead role="rowgroup" class="max-md:sr-only">
+            <tr role="row" class="border-b border-border">
+                <th scope="col" role="columnheader" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.date') }}
                 </th>
-                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
+                <th scope="col" role="columnheader" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.description') }}
                 </th>
-                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
+                <th scope="col" role="columnheader" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.item') }}
                 </th>
-                <th v-if="showContainer" scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
+                <th v-if="showContainer" scope="col" role="columnheader" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('finances.container') }}
                 </th>
-                <th scope="col" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
+                <th scope="col" role="columnheader" :class="['py-2 pr-4 text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.supplier') }}
                 </th>
-                <th scope="col" :class="['py-2 text-right text-meta font-medium text-ink-subtle', wrap]">
+                <th scope="col" role="columnheader" :class="['py-2 text-right text-meta font-medium text-ink-subtle', wrap]">
                     {{ t('container.costs.amount') }}
                 </th>
             </tr>
         </thead>
 
-        <tbody>
+        <tbody role="rowgroup" class="max-md:block">
             <tr
+                role="row"
                 v-for="row in rows"
                 :key="row.ulid"
-                :class="['break-inside-avoid border-b border-border', highlight !== null && row.ulid === highlight ? 'bg-accent-soft' : '']"
+                :class="['break-inside-avoid border-b border-border max-md:flex max-md:flex-wrap max-md:items-start max-md:gap-x-4 max-md:py-2', highlight !== null && row.ulid === highlight ? 'bg-accent-soft' : '']"
             >
-                <td :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
+                <td role="cell" :class="['py-1 pr-4 text-body text-ink-muted max-md:order-3 max-md:p-0', wrap]">
                     <time :datetime="row.incurred_on">{{ date(row) }}</time>
                 </td>
 
@@ -154,7 +162,7 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
                     bilagefliken använder för en fil visaren inte kan visa.
                     En transaktion utan bilagor ser ut som förut.
                 -->
-                <td :class="['py-1 pr-4 text-body text-ink', wrap]">
+                <td role="cell" :class="['py-1 pr-4 text-body text-ink max-md:order-1 max-md:min-w-0 max-md:flex-1 max-md:p-0', wrap]">
                     <!--
                         Beskrivningen är frivillig (issue 606 · [[ADR-0114
                         Format för tal och datum]] § 8): saknas den ritas
@@ -206,7 +214,7 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
                     till ett item, och den som undrar vad raden gällde ska
                     komma dit den ändras — itemets kostnadsflik (168).
                 -->
-                <td :class="['py-1 pr-4', wrap]">
+                <td role="cell" :class="['py-1 pr-4 max-md:order-3 max-md:p-0', wrap]">
                     <Link
                         :href="itemUrl(row)"
                         class="inline-flex min-h-11 items-center text-body text-accent hover:underline"
@@ -217,17 +225,17 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
                     <span v-if="row.item.category" class="block text-meta text-ink-muted">{{ row.item.category }}</span>
                 </td>
 
-                <td v-if="showContainer" :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
+                <td v-if="showContainer" role="cell" :class="['py-1 pr-4 text-body text-ink-muted max-md:order-3 max-md:p-0', wrap]">
                     {{ row.container?.name }}
                 </td>
 
                 <!-- Leverantören är nullbar ([[ADR-0016 Kostnadsregistrering]]):
                     en rad utan leverantör ritar ingen cell med tom text. -->
-                <td :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
+                <td role="cell" :class="['py-1 pr-4 text-body text-ink-muted max-md:order-3 max-md:p-0', wrap]">
                     <template v-if="row.counterparty ?? row.supplier">{{ row.counterparty ?? row.supplier }}</template>
                 </td>
 
-                <td :class="['py-1 text-right text-body text-ink', wrap]">
+                <td role="cell" :class="['py-1 text-right text-body text-ink max-md:order-2 max-md:p-0', wrap]">
                     {{ amount(row) }}
                     <!-- Märkt med text, inte bara färg (issue 1781). -->
                     <span v-if="row.kind === 'income'" class="block text-meta text-ink-muted">
