@@ -22,7 +22,7 @@ use function Pest\Laravel\actingAs;
  */
 function svenskHjalpEngelska(): array
 {
-    return array_values((new HelpLibrary)->catalog('en')->articles());
+    return (new HelpLibrary)->catalog('en')->articles();
 }
 
 /**
