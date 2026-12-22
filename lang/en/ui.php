@@ -2258,7 +2258,7 @@ return [
                 // säger det, eftersom en ihågkommen webbläsare inte syns i
                 // listan.
                 'sign_out_others' => 'Sign out everywhere else',
-                'sign_out_others_note' => 'Browsers that have ticked Remember me are signed out too. This browser stays signed in until its session expires.',
+                'sign_out_others_note' => 'Browsers that have ticked Remember me are signed out too. This browser stays signed in until its session expires. Connected agents and API tokens keep working; you disconnect agents on their own page.',
             ],
 
             /*

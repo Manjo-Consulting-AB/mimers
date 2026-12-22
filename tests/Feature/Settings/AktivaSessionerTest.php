@@ -278,3 +278,8 @@ it('visar Sign out everywhere else alltid, med förklaringen om Remember me', fu
     expect(trans('ui.settings.security.sessions.sign_out_others', [], 'en'))
         ->toBe('Sign out everywhere else');
 });
+
+it('säger vid Sign out everywhere else att agenter och API-token inte påverkas', function () {
+    expect(trans('ui.settings.security.sessions.sign_out_others_note', [], 'en'))
+        ->toBe('Browsers that have ticked Remember me are signed out too. This browser stays signed in until its session expires. Connected agents and API tokens keep working; you disconnect agents on their own page.');
+});
