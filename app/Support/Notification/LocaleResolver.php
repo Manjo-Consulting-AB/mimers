@@ -13,11 +13,12 @@ use App\Models\User;
  * fullständiga strängen pekar reservspråket på en katalog som inte finns, och
  * en saknad nyckel renderas som `notiser.task_due.subject` i ett riktigt mejl.
  *
- * **Bara levererade kataloger väljs.** `en` är enda katalogen ADR-0034
- * levererar, så en användare med `sv_SE` får `en` — samma svar som en
- * användare utan locale. Regeln är katalogen och inte språklistan: den som
- * lägger till ett språk lägger till en katalog under `lang/`, och då väljs
- * den igen utan att någon rör den här klassen.
+ * **Bara levererade kataloger väljs.** En locale utan katalog under `lang/` ger
+ * `en` — samma svar som en användare utan locale.
+ *
+ * **Svenskan är dessutom spärrad** ([[ADR-0133 Svenska som andra språk]] § 5):
+ * `sv` ges bara till den vars e-postadress står i `SWEDISH_TESTERS`, oavsett
+ * vad `locale` säger. Spärren tas bort när svenskan släpps till alla (§ 8).
  *
  * Klassen äger BARA översättningen till en katalog. Ordningen mellan användare
  * och konto ägs av `User::preferredLocale()` (issue 3) — den här klassen
@@ -28,6 +29,22 @@ final class LocaleResolver
 {
     /** Katalogen en användare utan levererad locale möts av. */
     private const STANDARD = 'en';
+
+    /** Katalogen som bara testarna på listan får. */
+    private const SWEDISH = 'sv';
+
+    /**
+     * Får användaren svenska? Sant bara när adressen står i
+     * `config('languages.swedish_testers')`, som redan är i gemener. En tom
+     * adress matchar aldrig. Regeln delas med profilens språkval.
+     */
+    public function allowsSwedish(?User $user): bool
+    {
+        $email = mb_strtolower((string) $user?->email);
+
+        return $email !== ''
+            && in_array($email, (array) config('languages.swedish_testers', []), true);
+    }
 
     /**
      * Katalognamnet för en användare. `preferredLocale()` först, sedan de två
@@ -44,6 +61,10 @@ final class LocaleResolver
         }
 
         $katalog = strtolower(substr($locale, 0, 2));
+
+        if ($katalog === self::SWEDISH && ! $this->allowsSwedish($user)) {
+            return self::STANDARD;
+        }
 
         return is_dir(lang_path($katalog)) ? $katalog : self::STANDARD;
     }

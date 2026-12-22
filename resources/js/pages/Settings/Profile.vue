@@ -58,6 +58,10 @@ const props = defineProps({
     // språkKATALOGEN (`sv`/`en`) och skickas till varje sida — en sidprop med
     // samma namn skuggar den. Se ProfileController::edit().
     userLocale: { type: String, default: null },
+
+    // Språken servern erbjuder just den här personen: `sv_SE` finns bara för
+    // den som får svenska (ADR-0133 § 5).
+    userLocales: { type: Array, default: () => ['en_GB'] },
     userTimezone: { type: String, default: null },
     userUnitSystem: { type: String, default: null },
 
@@ -247,7 +251,6 @@ const form = useForm({
         : {}),
 });
 
-const locales = computed(() => ['sv_SE', 'en_GB']);
 const units = computed(() => ['metric', 'imperial']);
 
 /*
@@ -336,7 +339,7 @@ function submit() {
                 name="locale"
                 class="rounded border border-slate-300 bg-white px-3 py-2"
             >
-                <option v-for="locale in locales" :key="locale" :value="locale">
+                <option v-for="locale in userLocales" :key="locale" :value="locale">
                     {{ t(`settings.locales.${locale}`) }}
                 </option>
             </select>

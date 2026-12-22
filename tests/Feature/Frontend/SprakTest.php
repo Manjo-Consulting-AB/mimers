@@ -26,13 +26,14 @@ use function Pest\Laravel\withoutVite;
  * Filen bevisar reglerna i ADR-0013 § Konsekvenser — användarens `locale`
  * åsidosätter kontots, språket kommer aldrig ur requestens `Accept-Language`,
  * och frontenden får sin text ur `lang/`, bara ur ui.php — och de regler
- * [[ADR-0034 Engelska vid lansering]] ändrade: `en` är den ENDA levererade
- * katalogen, ingen väljare byggs, och ett språk till läggs genom att lägga en
- * katalog under `lang/`.
+ * [[ADR-0034 Engelska vid lansering]] ändrade: engelska är språket alla får,
+ * och ett språk till läggs genom att lägga en katalog under `lang/`.
+ * [[ADR-0133 Svenska som andra språk]] § 5 lade till `sv`, spärrad till
+ * adresserna i `SWEDISH_TESTERS`.
  *
  * Kontona och användarna i filen har svensk locale med flit. Det är hela
- * beviset: locale-kolumnen står kvar enligt ADR-0013, men en svensk locale
- * möts av engelska därför att katalogen inte finns.
+ * beviset: listan är tom i proven, så en svensk locale möts av engelska fast
+ * katalogen finns. Den som står på listan prövas i SvenskanTest.
  */
 
 /**
@@ -147,17 +148,26 @@ it('delar locale och översättningar på varje webbsida', function () {
     }
 });
 
-it('har en enda språkkatalog, och den heter en', function () {
-    expect(array_map(fn (string $sokvag): string => basename($sokvag), File::directories(lang_path())))
-        ->toBe(['en']);
+it('har katalogerna en och sv, och den som inte står på listan får engelska', function () {
+    $kataloger = array_map(fn (string $sokvag): string => basename($sokvag), File::directories(lang_path()));
+
+    sort($kataloger);
+
+    expect($kataloger)->toBe(['en', 'sv']);
+
+    config(['languages.swedish_testers' => ['testare@example.com']]);
+
+    $annan = User::factory()->create(['email' => 'annan@example.com', 'locale' => 'sv_SE']);
+
+    expect(app(LocaleResolver::class)->forUser($annan))->toBe('en');
 });
 
 /*
- * LocaleResolver äger valet av katalog, och regeln är katalogen och inte
- * språklistan: en användare vars locale pekar på en katalog som inte finns får
- * `en`. Utan den regeln valde leveransloopen `sv` åt en svensk mottagare,
- * `Lang::has(…, 'sv', false)` svarade nej, och varje mejl blev `failed` i
- * stället för skickat — se EmailChannel.
+ * LocaleResolver äger valet av katalog: en användare vars locale pekar på en
+ * katalog hon inte får, eller som inte finns, får `en`. Utan den regeln valde
+ * leveransloopen `sv` åt en svensk mottagare, `Lang::has(…, 'sv', false)`
+ * svarade nej, och mejlet blev `failed` i stället för skickat — se
+ * EmailChannel.
  */
 it('väljer aldrig en locale som saknar katalog', function () {
     $resolver = app(LocaleResolver::class);
