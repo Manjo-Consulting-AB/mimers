@@ -1323,7 +1323,7 @@ it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1',
     expect($sida)->not->toContain('md:py-20');
     expect($sida)->not->toContain('landing.hero.eyebrow');
 
-    expect($sida)->toContain('<h1 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl">');
+    expect($sida)->toContain('<h1 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl font-medium text-balance">');
 
     $rubriker = [];
 
@@ -1417,4 +1417,74 @@ it('framhäver Pro, ritar grundarpriset som pill och ger avslutet mer luft', fun
 
     expect($avsnitt[0] ?? '')->toContain('md:text-6xl')
         ->toContain('md:py-32');
+});
+
+/**
+ * Deklarationerna i ett CSS-block i app.css, utan kommentarer, som
+ * `egenskap => värde`.
+ *
+ * @return array<string, string>
+ */
+function landningsCssBlock(string $väljare): array
+{
+    $css = (string) preg_replace('#/\*.*?\*/#s', '', File::get(resource_path('css/app.css')));
+
+    preg_match('/^'.preg_quote($väljare, '/').'\s*\{([^}]*)\}/m', $css, $block);
+    preg_match_all('/(--[\w-]+):\s*([^;]+);/', $block[1] ?? '', $rader);
+
+    return array_combine($rader[1], array_map('trim', $rader[2]));
+}
+
+/*
+ * Klart när: de sex färgerna finns som tokens, och `.landing-page` och
+ * `.landing-dark` binder rollerna (M183 · issue #2653,
+ * [[ADR-0132 Startsidans nya uttryck]] § 1).
+ */
+it('har startsidans sex färger som tokens och binder om rollerna under .landing-page och .landing-dark', function () {
+    expect(landningsCssBlock('@theme'))->toMatchArray([
+        '--color-landing-pine' => '#12382f',
+        '--color-landing-deep' => '#0c2922',
+        '--color-landing-moss' => '#2a5a4c',
+        '--color-landing-mist' => '#bcd3c9',
+        '--color-landing-sun' => '#f7cb2d',
+        '--color-landing-paper' => '#f6f5f0',
+    ]);
+
+    expect(landningsCssBlock('.landing-page'))->toBe([
+        '--color-surface-muted' => 'var(--color-landing-paper)',
+        '--color-ink' => '#14231e',
+        '--color-ink-on-sunken' => '#14231e',
+        '--color-ink-muted' => '#51625b',
+        '--color-border' => '#d9dcd3',
+        '--color-success' => 'var(--color-landing-pine)',
+        '--color-success-soft' => '#e3ebe5',
+    ]);
+
+    expect(landningsCssBlock('.landing-dark'))->toBe([
+        '--color-ink' => '#ffffff',
+        '--color-ink-muted' => 'var(--color-landing-mist)',
+        '--color-focus' => 'var(--color-landing-sun)',
+    ]);
+
+    expect(landningsKod('pages/Welcome.vue'))->toMatch('/class="landing-page\b/');
+});
+
+/*
+ * Klart när: H1 och H2 på startsidan är medelfeta, tätt spärrade och
+ * balanserade (M183 · issue #2653).
+ */
+it('sätter font-medium, tracking-tight och text-balance på startsidans H1 och H2', function () {
+    $rubriker = [];
+
+    foreach (['pages/Welcome.vue', 'components/landing/UseCases.vue', 'components/landing/PricingSummary.vue'] as $fil) {
+        preg_match_all('#<h[12]\b[^>]*\sclass="([^"]*)"#', landningsKod($fil), $traffar);
+        $rubriker = [...$rubriker, ...$traffar[1]];
+    }
+
+    // H1, hjältens H2 och de nio avsnittsrubrikerna.
+    expect($rubriker)->toHaveCount(11);
+
+    foreach ($rubriker as $klasser) {
+        expect(explode(' ', $klasser))->toContain('font-serif', 'font-medium', 'tracking-tight', 'text-balance');
+    }
 });

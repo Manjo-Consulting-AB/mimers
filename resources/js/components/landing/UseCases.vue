@@ -105,7 +105,7 @@ function select(key) {
 
 <template>
     <div>
-        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.use_cases.heading') }}</h2>
+        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.use_cases.heading') }}</h2>
         <p class="mt-3 text-ink-muted">{{ t('landing.use_cases.intro') }}</p>
 
         <!--

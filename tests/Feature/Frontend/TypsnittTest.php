@@ -179,3 +179,66 @@ it('gör title medelfet och låter kortets rubrik stå kvar halvfet', function (
         'UiCards rubrik bär inte både text-title och font-semibold',
     );
 });
+
+/*
+ * Issue #2653 · Newsreader på startsidan, se
+ * [[ADR-0132 Startsidans nya uttryck]] § 1.
+ */
+// vakt: filen och licensen lades in i en egen PR före den här issuen
+it('har Newsreader och dess licens i resources/fonts', function () {
+    $typsnitt = resource_path('fonts/NewsreaderVariable.woff2');
+    $licens = resource_path('fonts/Newsreader-LICENSE.txt');
+
+    expect(file_exists($typsnitt))->toBeTrue('resources/fonts/NewsreaderVariable.woff2 saknas.');
+
+    // Samma golv som för Inter, lägre: filen är cirka 130 kB.
+    expect(filesize($typsnitt))->toBeGreaterThan(100_000);
+
+    expect(file_exists($licens))->toBeTrue(
+        'resources/fonts/Newsreader-LICENSE.txt saknas — SIL OFL kräver att licensen följer filen.'
+    );
+
+    expect(File::get($licens))
+        ->toContain('The Newsreader Project Authors')
+        ->toContain('SIL Open Font License');
+});
+
+it('paketerar Newsreader och pekar manifestet på det', function () {
+    $manifestPath = public_path('build/manifest.json');
+
+    expect(file_exists($manifestPath))->toBeTrue(
+        'public/build saknas — kör "npm run build" innan testsviten.'
+    );
+
+    $manifest = json_decode(file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+
+    $ingång = 'resources/fonts/NewsreaderVariable.woff2';
+
+    expect($manifest)->toHaveKey($ingång);
+
+    $byggd = $manifest[$ingång]['file'];
+
+    expect(file_exists(public_path("build/{$byggd}")))->toBeTrue(
+        "manifestet pekar på {$byggd}, men filen finns inte i public/build."
+    );
+
+    expect($manifest['resources/css/app.css']['assets'] ?? [])->toContain($byggd);
+});
+
+it('börjar --font-serif med Newsreader och har en serif som reserv', function () {
+    $css = typsnittUtanKommentarer(File::get(resource_path('css/app.css')));
+
+    $serif = typsnittToken($css, '--font-serif');
+
+    expect($serif)->not->toBeNull('--font-serif saknas i @theme');
+    expect($serif)->toStartWith("'Newsreader',")
+        ->toContain('Georgia')
+        ->toEndWith(', serif');
+
+    preg_match('/@font-face\s*\{[^}]*NewsreaderVariable\.woff2[^}]*\}/s', $css, $block);
+
+    expect($block[0] ?? '')->toContain("font-family: 'Newsreader'")
+        ->toContain("url('../fonts/NewsreaderVariable.woff2')")
+        ->toContain('font-weight: 200 800')
+        ->toContain('font-display: swap');
+});

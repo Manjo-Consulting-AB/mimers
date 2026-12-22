@@ -71,7 +71,7 @@ function familyLabel(plan) {
 
 <template>
     <div>
-        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.pricing.heading') }}</h2>
+        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.pricing.heading') }}</h2>
         <p class="mt-3 text-ink-muted">{{ t('landing.pricing.body') }}</p>
 
         <div class="mt-8 grid gap-6 md:grid-cols-3">
