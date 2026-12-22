@@ -161,3 +161,63 @@ it('SetSecurityHeaders står globalt och inte i web- eller api-gruppen', functio
     expect($groups['web'])->not->toContain(SetSecurityHeaders::class);
     expect($groups['api'])->not->toContain(SetSecurityHeaders::class);
 });
+
+it('GET /login bär Content-Security-Policy-Report-Only med direktiven och ingen skarp CSP', function () {
+    config(['files.url' => null, 'sentry.tracing.js_dsn' => null]);
+
+    $response = get('/login');
+    $csp = $response->headers->get('Content-Security-Policy-Report-Only');
+
+    expect($csp)->toContain("default-src 'self'")
+        ->toContain("script-src 'self';")
+        ->toContain("style-src 'self' 'unsafe-inline'")
+        ->toContain("img-src 'self' data: blob:;")
+        ->toContain("font-src 'self' data:")
+        ->toContain("connect-src 'self';")
+        ->toContain("frame-src 'self' https://www.youtube-nocookie.com;")
+        ->toContain("object-src 'none'")
+        ->toContain("base-uri 'self'")
+        ->not->toContain('form-action')
+        ->not->toContain('frame-ancestors')
+        ->not->toContain('unsafe-eval');
+    expect($response->headers->has('Content-Security-Policy'))->toBeFalse();
+    $response->assertHeader('X-Frame-Options', 'DENY');
+});
+
+it('filoriginet och Sentrys origin hamnar i rätt direktiv, utan DSN-nyckel', function () {
+    config([
+        'files.url' => 'https://files.example.test/x/y',
+        'sentry.tracing.js_dsn' => 'https://hemlignyckel@o1.ingest.de.sentry.io:8443/2',
+    ]);
+
+    $csp = (string) get('/login')->headers->get('Content-Security-Policy-Report-Only');
+
+    expect($csp)->toContain("img-src 'self' data: blob: https://files.example.test;")
+        ->toContain("connect-src 'self' https://o1.ingest.de.sentry.io:8443;")
+        ->toContain('frame-src \'self\' https://www.youtube-nocookie.com https://files.example.test')
+        ->not->toContain('hemlignyckel')
+        ->not->toContain('/x/y');
+});
+
+it('ett JSON-svar och en nedladdning bär inte rapporthuvudet', function () {
+    // vakt: grönt redan på basen, rapporthuvudet finns inte där; provet låser att det inte läcker till icke-HTML.
+    Storage::fake('files');
+    config(['files.internal_redirect' => false, 'files.url' => null]);
+
+    [$account, $user, $headers] = kontoMedMedlem();
+    getJson('/api/containers', $headers)->assertOk()
+        ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+
+    $container = Container::factory()->for($account, 'account')->create();
+    $storedFile = StoredFile::factory()->create(['mime_type' => 'application/pdf', 'byte_size' => 5]);
+    Storage::disk('files')->put($storedFile->storage_path, 'bytes');
+    $item = Item::factory()->for($container, 'container')->create();
+    $attachment = Attachment::factory()->for($item, 'item')->create([
+        'stored_file_id' => $storedFile->id,
+        'filename' => 'manual.pdf',
+        'kind' => 'document',
+    ]);
+
+    actingAs($user)->get("/files/{$attachment->ulid}")->assertOk()
+        ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+});

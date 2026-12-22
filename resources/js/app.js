@@ -124,6 +124,49 @@ function scrubSentryBreadcrumb(breadcrumb) {
     return breadcrumb;
 }
 
+// Ett webbläsartillägg kan anges med hela adressen eller bara schemats namn.
+function isExtensionSource(value) {
+    return SENTRY_EXTENSION_SCHEMES.test(value)
+        || /^(chrome|moz|safari|safari-web)-extension$/.test(value);
+}
+
+// Bara origin när blockedURI är en adress; annars värdet som det är
+// (inline, eval, data). Aldrig sökväg, frågesträng eller dokumentadress.
+function cspBlockedOrigin(blockedURI) {
+    try {
+        const url = new URL(blockedURI);
+
+        return url.origin === 'null' ? url.protocol.replace(/:$/, '') : url.origin;
+    } catch {
+        return blockedURI;
+    }
+}
+
+function reportCspViolations() {
+    const reported = new Set();
+
+    document.addEventListener('securitypolicyviolation', (event) => {
+        if (isExtensionSource(event.sourceFile ?? '') || isExtensionSource(event.blockedURI ?? '')) {
+            return;
+        }
+
+        const directive = event.effectiveDirective;
+        const blocked = cspBlockedOrigin(event.blockedURI ?? '');
+        const key = `${directive} ${blocked}`;
+
+        if (reported.has(key)) {
+            return;
+        }
+
+        reported.add(key);
+
+        Sentry.captureMessage(`CSP: ${directive}`, {
+            level: 'warning',
+            tags: { csp_directive: directive, csp_blocked: blocked },
+        });
+    });
+}
+
 function initSentry(app, config) {
     Sentry.init({
         app,
@@ -142,6 +185,8 @@ function initSentry(app, config) {
             user: config.user ? { id: config.user } : null,
         },
     });
+
+    reportCspViolations();
 
     // En inloggning eller utloggning via Inertia byter användare utan omladdning.
     document.addEventListener('inertia:navigate', (event) => {

@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Http\ContentSecurityPolicy;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -16,7 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Content-Security-Policy — App\Support\Files\AttachmentDelivery låter
  * appens egen origin rama in en PDF via frame-ancestors, och DENY hade
  * brutit det. HSTS sätts bara över https, utan includeSubDomains och
- * preload (driftbeslut). Ingen CSP för appens sidor här.
+ * preload (driftbeslut). Appens HTML-sidor får bara
+ * Content-Security-Policy-Report-Only (se ContentSecurityPolicy); ingen skarp
+ * CSP, och X-Frame-Options påverkas inte.
  */
 class SetSecurityHeaders
 {
@@ -31,11 +35,23 @@ class SetSecurityHeaders
             $this->setIfMissing($response, 'X-Frame-Options', 'DENY');
         }
 
+        if ($this->shouldReport($response)) {
+            $response->headers->set(ContentSecurityPolicy::HEADER, ContentSecurityPolicy::value());
+        }
+
         if ($request->isSecure()) {
             $this->setIfMissing($response, 'Strict-Transport-Security', 'max-age=31536000');
         }
 
         return $response;
+    }
+
+    private function shouldReport(Response $response): bool
+    {
+        return str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')
+            && ! $response->headers->has('Content-Security-Policy')
+            && ! $response->headers->has(ContentSecurityPolicy::HEADER)
+            && ! Vite::isRunningHot();
     }
 
     private function setIfMissing(Response $response, string $name, string $value): void
