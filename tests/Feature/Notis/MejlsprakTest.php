@@ -22,6 +22,7 @@ use App\Support\Notification\OtherLanguageLink;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+
+use function Pest\Laravel\get;
 
 /*
  * Issue 834 · Mejlen skrivs på mottagarens språk, aldrig på avsändarens, se
@@ -369,7 +372,7 @@ it('länkar en svensk testares notis till samma notis på engelska', function ()
         }
     });
 
-    $svar = $this->get($lank)->assertOk();
+    $svar = get($lank)->assertOk();
 
     expect($skrivningar)->toBe([])
         ->and($svar->getContent())
@@ -391,7 +394,7 @@ it('skriver länken på svenska i en engelsk testares mejl', function () {
 
     expect($html)->toContain('Läs mejlet på svenska')->toContain('/unsubscribe/');
 
-    $this->get(mejlsprakLank($html))->assertOk()->assertSee('förfaller 2026-09-20');
+    get(mejlsprakLank($html))->assertOk()->assertSee('förfaller 2026-09-20');
 });
 
 it('nekar en ändrad eller utgången signatur', function () {
@@ -399,11 +402,12 @@ it('nekar en ändrad eller utgången signatur', function () {
     [$mejl] = mejlsprakSkickadNotis($testare);
     $lank = mejlsprakLank($mejl->render());
 
-    $this->get($lank.'0')->assertForbidden();
-    $this->get(str_replace('lang=en', 'lang=sv', $lank))->assertForbidden();
+    get($lank.'0')->assertForbidden();
+    get(str_replace('lang=en', 'lang=sv', $lank))->assertForbidden();
 
-    $this->travel(31)->days();
-    $this->get($lank)->assertForbidden();
+    Carbon::setTestNow(now()->addDays(31));
+    get($lank)->assertForbidden();
+    Carbon::setTestNow();
 });
 
 it('svarar likadant för ett okänt id, ett borttaget och ett ändrat underlag', function () {
@@ -411,15 +415,15 @@ it('svarar likadant för ett okänt id, ett borttaget och ett ändrat underlag',
     [$mejl, $notis] = mejlsprakSkickadNotis($testare);
     $lank = mejlsprakLank($mejl->render());
 
-    $okand = $this->get(app(OtherLanguageLink::class)->for((string) Str::ulid(), 'en', []))->assertNotFound();
+    $okand = get(app(OtherLanguageLink::class)->for((string) Str::ulid(), 'en', []))->assertNotFound();
 
     $notis->payload = [...$notis->payload, 'title' => 'Ny hemlig titel'];
     $notis->save();
-    $andrad = $this->get($lank)->assertNotFound();
+    $andrad = get($lank)->assertNotFound();
 
     $notis->deliveries()->delete();
     $notis->delete();
-    $borta = $this->get($lank)->assertNotFound();
+    $borta = get($lank)->assertNotFound();
 
     expect($andrad->getContent())->toBe($okand->getContent())
         ->not->toContain('Ny hemlig titel')
@@ -439,12 +443,12 @@ it('visar i en sammanfattning bara det som gick ut', function () {
     // En notis som kom efter utskicket hör inte dit.
     mejlsprakLeverans($testare, 'task.assigned', digest: true);
 
-    $sida = $this->get($lank)->assertOk()->assertSee('Here is what is coming up.')->getContent();
+    $sida = get($lank)->assertOk()->assertSee('Here is what is coming up.')->getContent();
     expect(substr_count($sida, 'Byt impeller'))->toBe(2);
 
     // En rad borta: hellre ingenting än något annat än det som gick ut.
     $leveranser[1]->delete();
-    $this->get($lank)->assertNotFound();
+    get($lank)->assertNotFound();
 });
 
 it('lägger varken adress, namn eller kod i länken', function () {
@@ -614,5 +618,5 @@ it('lämnar mejlen oförändrade för den som inte står på listan', function (
 it('hastighetsbegränsar sidan', function () {
     $lank = app(OtherLanguageLink::class)->for((string) Str::ulid(), 'en', []);
 
-    $this->get($lank)->assertNotFound()->assertHeader('X-RateLimit-Limit', '60');
+    get($lank)->assertNotFound()->assertHeader('X-RateLimit-Limit', '60');
 });
