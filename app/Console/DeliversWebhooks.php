@@ -40,7 +40,7 @@ use Throwable;
  * `pending` eller har en `claimed_at` yngre än tio minuter, och får annars
  * `claimed_at = now()`. Sedan görs HTTP-anropet (upp till fem sekunder) utanför
  * varje transaktion, så att databasanslutningen och radlåset inte hålls under
- * nätverksanropet — hundra långsamma mottagare höll dem i över åtta minuter.
+ * nätverksanropet.
  * Till sist bokförs utfallet i en andra transaktion som läser raden om under
  * lås och inte skriver något om den under tiden slutat vara `pending`
  * (34a § Beslut 4), och som nollställer `claimed_at`. En arbetare som dog
@@ -58,6 +58,15 @@ use Throwable;
  * leverans slutgiltigt gett upp (`failed`) — inte vid varje misslyckat
  * försök — annars inaktiveras en endpoint av en enda mottagare som var nere i
  * tio minuter (Beslut 6).
+ *
+ * Körningen har en tidsbudget, `notiser.webhook.max_seconds` (40 s): före
+ * varje rad prövas hur länge den pågått, och är budgeten förbrukad slutar den
+ * ta nya rader. Ett påbörjat anrop avbryts aldrig, så en körning kan ta
+ * budgeten plus en timeout. Raderna som inte hanns med rörs inte — de är
+ * `pending`, utan `claimed_at` och utan räknat försök — och tas nästa minut.
+ * Inget loggas när budgeten tar slut. Urvalet sorteras på `next_attempt_at`
+ * och sedan `id`, så att rader som väntat längst går först och en död
+ * mottagares omförsök ställer sig bakom nya leveranser.
  *
  * Schemaläggs i routes/console.php med `Schedule::call`, aldrig
  * `Schedule::command` och aldrig `->runInBackground()` — se AGENTS.md §
@@ -82,6 +91,8 @@ class DeliversWebhooks
     public function handle(): void
     {
         $batchSize = (int) config('notiser.webhook.batch_size', 100);
+        $maxSeconds = (int) config('notiser.webhook.max_seconds', 40);
+        $startedAt = now();
 
         $deliveryIds = DB::table('webhook_delivery')
             ->where('status', WebhookDelivery::STATUS_PENDING)
@@ -90,11 +101,18 @@ class DeliversWebhooks
                 $query->whereNull('claimed_at')
                     ->orWhere('claimed_at', '<=', now()->subMinutes(self::CLAIM_TIMEOUT_MINUTES));
             })
+            ->orderBy('next_attempt_at')
             ->orderBy('id')
             ->limit($batchSize)
             ->pluck('id');
 
         foreach ($deliveryIds as $id) {
+            // Budgeten prövas FÖRE varje rad: ett påbörjat anrop avbryts
+            // aldrig. Raderna som inte hanns med är orörda och tas nästa minut.
+            if ($startedAt->diffInSeconds(now(), true) >= $maxSeconds) {
+                break;
+            }
+
             $deliveryId = (int) $id;
 
             try {

@@ -95,7 +95,10 @@ return [
     | `deactivate_after_failures` är hur många slutgiltigt misslyckade
     | leveranser i följd en endpoint tål innan den inaktiveras automatiskt
     | (is_active = false) — räknaren nollställs vid varje lyckad leverans och
-    | vid manuell återaktivering (37a § Beslut 3).
+    | vid manuell återaktivering (37a § Beslut 3). `max_seconds` är körningens
+    | tidsbudget: före varje rad prövas den, och när den förbrukats tas inga
+    | nya rader. Ett påbörjat anrop avbryts aldrig, så en körning kan ta
+    | budgeten plus en timeout; resten tas nästa minut.
     |
     */
 
@@ -108,6 +111,8 @@ return [
         'max_attempts' => (int) env('WEBHOOK_MAX_ATTEMPTS', 6),
 
         'deactivate_after_failures' => (int) env('WEBHOOK_DEACTIVATE_AFTER_FAILURES', 20),
+
+        'max_seconds' => (int) env('WEBHOOK_MAX_SECONDS', 40),
 
     ],
 
