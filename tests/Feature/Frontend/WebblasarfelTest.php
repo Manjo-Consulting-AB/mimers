@@ -102,3 +102,14 @@ it('transporterar SENTRY_JS_DSN i båda utrullningsflödena och har den tom i .e
         ->and($yml)->toContain('"SENTRY_JS_DSN=$SENTRY_JS_DSN"')
         ->and(file_get_contents(base_path('.env.example')))->toMatch('/^SENTRY_JS_DSN=$/m');
 })->with(['staging.yml', 'production.yml']);
+
+it('app.js rapporterar CSP-överträdelser med bara origin', function () {
+    $js = file_get_contents(base_path('resources/js/app.js'));
+
+    expect($js)->toContain("document.addEventListener('securitypolicyviolation'")
+        ->toContain('csp_directive')
+        ->toContain('csp_blocked')
+        ->toContain('url.origin')
+        ->not->toContain('documentURI')
+        ->not->toContain('event.sample');
+});
