@@ -1,0 +1,115 @@
+<?php
+
+// Sidan för plan och förbrukning under inställningarna.
+return [
+    'title' => 'Plan och förbrukning',
+    'heading' => 'Plan och förbrukning',
+    'intro' => 'Vad kontot har, hur mycket av varje gräns som används och vad en nedgradering skulle innebära.',
+
+    'account_label' => 'Konto',
+    'name_label' => 'Plan',
+    'price_label' => 'Pris',
+    'current_heading' => 'Nuvarande plan',
+
+    // Plannamnen översätts inte.
+    'names' => [
+        'free' => 'Free',
+        'pro' => 'Pro',
+        'pro_plus' => 'Pro+',
+        'pro_founder' => 'Pro',
+        'pro_plus_founder' => 'Pro+',
+        'broker' => 'Broker',
+        'yard' => 'Yard',
+        'charter' => 'Charter',
+    ],
+
+    'price_free' => 'Kostnadsfritt',
+    'period' => [
+        'year' => 'per år',
+        'month' => 'per månad',
+    ],
+
+    'status' => [
+        'payment_failed' => 'Kontot är fryst: en betalning har inte gått igenom.',
+        'over_quota' => 'Kontot är fryst: det är över gränsen för sin plan.',
+        'inactivity' => 'Kontot är fryst: det har inte använts på länge.',
+        // Följs av *1 dag kvar* eller *:days dagar kvar*.
+        'grace' => 'Respittiden löper ut:',
+    ],
+
+    'usage_heading' => 'Förbrukning och gränser',
+
+    'limits' => [
+        'containers' => 'Containrar',
+        'storage_bytes' => 'Lagring',
+        'max_file_bytes' => 'Största filstorlek',
+        'shared_users_per_container' => 'Delade användare per container',
+        'versioning_max_versions' => 'Versionshistorik',
+        'mcp_rate_factor' => 'Gränser för agentanrop',
+        'family_members' => 'Familjedelning',
+        'per_item' => ':count per objekt',
+        'family_people' => 'Upp till :count personer som delar på lagringen',
+        'standard' => 'Standard',
+        'times_standard' => ':factor× standard',
+    ],
+
+    'of' => ':used av :limit',
+    'of_unlimited' => ':used av obegränsat',
+    'per_container' => ':limit per container',
+
+    'unlimited' => 'Obegränsat',
+    'storage_bar' => ':percent procent av gränsen används',
+
+    'storage_split' => 'Filer :files · Text :text',
+
+    'features_heading' => 'Funktioner',
+    'features' => [
+        'webhooks' => 'Webhooks',
+        'pdf_binder' => 'PDF-pärm',
+        'ownership_transfer' => 'Ägarbyte',
+        'loan_reminders' => 'Påminnelser om utlåning',
+        'cost_reports' => 'Kostnadsrapporter',
+        'priority_support' => 'Prioriterad support',
+    ],
+    'included' => 'Ingår',
+    'not_included' => 'Ingår inte',
+
+    // Varje steg visas som rubriken i fetstil följd av brödtexten.
+    'downgrade' => [
+        'heading' => 'Vad händer om du nedgraderar?',
+        'lead' => 'Dina objekt tas aldrig bort. Bara bilagor kan komma att tas bort.',
+        'intro' => 'Dina objekt och informationen om dem är alltid dina. Bara bilagor kan behöva tas bort när ditt konto går tillbaka till planen Free.',
+
+        'steps' => [
+            'freeze' => [
+                'title' => 'Ditt konto blir skrivskyddat.',
+                'body' => 'Om en betalning misslyckas eller ditt abonnemang upphör kan du fortfarande se och exportera allt, men du kan inte lägga till eller ändra något. Ingenting tas bort.',
+            ],
+            'choose' => [
+                'title' => 'Du väljer vad som ska tas bort.',
+                'body' => 'Det är dina bilagor som tar upp utrymmet. Du ser dem i en lista, störst först, och bestämmer vilka du vill behålla. Det du tar bort tas bort för gott och frigör utrymme direkt.',
+            ],
+            'grace' => [
+                'title' => 'Du har tre månader på dig.',
+                'body' => 'Förnya ditt abonnemang eller exportera dina data. Vi påminner dig en månad och en vecka innan något tas bort.',
+            ],
+            'purge' => [
+                'title' => 'Annars tas bilagor bort automatiskt,',
+                'body' => 'nyast först, tills ditt konto ryms inom planen Free. De tas bort för gott och hamnar inte i papperskorgen.',
+            ],
+            'restore' => [
+                'title' => 'Ditt konto går tillbaka till Free.',
+            ],
+        ],
+
+        'kept' => 'Även när en bilaga tas bort finns objektet kvar. Kostnadsposterna finns också kvar, även om deras kvitton försvinner. Bara det utrymme som går utöver gränserna i planen Free tas bort.',
+
+        'preview' => [
+            'over' => 'Kontot överskrider :free med :over.',
+            'remove_one' => 'En bilaga skulle tas bort, nyast först.',
+            'remove_many' => ':count bilagor skulle tas bort, nyast först.',
+            'fits' => 'Allt du lagrar just nu ryms inom Free.',
+            'cleanup_link' => 'Välj själv vad som ska bort',
+        ],
+    ],
+];
