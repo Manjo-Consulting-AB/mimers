@@ -139,7 +139,7 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
             <tr
                 v-for="row in rows"
                 :key="row.ulid"
-                :class="['border-b border-border', highlight !== null && row.ulid === highlight ? 'bg-accent-soft' : '']"
+                :class="['break-inside-avoid border-b border-border', highlight !== null && row.ulid === highlight ? 'bg-accent-soft' : '']"
             >
                 <td :class="['py-1 pr-4 text-body text-ink-muted', wrap]">
                     <time :datetime="row.incurred_on">{{ date(row) }}</time>

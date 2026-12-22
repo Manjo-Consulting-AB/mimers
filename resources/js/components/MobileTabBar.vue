@@ -50,7 +50,7 @@ const { t } = useTranslations();
 <template>
     <nav
         :aria-label="t('nav.tabbar')"
-        class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface md:hidden"
+        class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface print:hidden md:hidden"
     >
         <ul class="mx-auto flex w-full max-w-3xl items-stretch justify-between">
             <li class="flex-1">

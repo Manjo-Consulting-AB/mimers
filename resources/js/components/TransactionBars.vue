@@ -89,7 +89,7 @@ const charts = computed(() => props.totals
                         <span class="block h-2 w-full" aria-hidden="true">
                             <span
                                 v-if="row.width > 0"
-                                class="block h-full rounded-pill bg-accent"
+                                class="block h-full rounded-pill bg-accent [print-color-adjust:exact]"
                                 :style="{ width: `${row.width}%` }"
                             ></span>
                         </span>
@@ -100,7 +100,7 @@ const charts = computed(() => props.totals
             <button
                 v-if="chart.collapsible"
                 type="button"
-                class="inline-flex min-h-11 items-center self-start text-meta font-medium text-accent hover:underline"
+                class="inline-flex min-h-11 items-center self-start text-meta font-medium text-accent hover:underline print:hidden"
                 :aria-expanded="expanded"
                 @click="expanded = !expanded"
             >

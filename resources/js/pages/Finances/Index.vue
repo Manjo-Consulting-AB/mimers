@@ -11,6 +11,7 @@ import TransactionTimeChart from '../../components/TransactionTimeChart.vue';
 import UiCard from '../../components/UiCard.vue';
 import FinanceCurrencyTable from '../../components/FinanceCurrencyTable.vue';
 import FinanceStats from '../../components/FinanceStats.vue';
+import FinancePrintLine from '../../components/FinancePrintLine.vue';
 import FinanceToolbar from '../../components/FinanceToolbar.vue';
 import { chooseCurrency } from '../../components/financeCurrency.js';
 import { useFormat } from '../../composables/useFormat.js';
@@ -138,9 +139,11 @@ const containerHref = (ulid) => `/finances?container[]=${ulid}`;
         <FinanceToolbar :currencies="currencies" :model-value="currency" @update:model-value="picked = $event" />
     </TransactionFilterBar>
 
-    <div v-else class="mt-6 flex flex-wrap items-end gap-3 sm:justify-end">
+    <div v-else class="mt-6 flex flex-wrap items-end gap-3 print:hidden sm:justify-end">
         <FinanceToolbar :currencies="currencies" :model-value="currency" @update:model-value="picked = $event" />
     </div>
+
+    <FinancePrintLine :filter="report !== null ? report.filter : null" :currency="currency" />
 
     <FinanceStats
         :totals="basis"
@@ -154,7 +157,7 @@ const containerHref = (ulid) => `/finances?container[]=${ulid}`;
     <FinanceCurrencyTable v-if="currencies.length > 1" :totals="basis" />
 
     <!-- Utan rapport: staplar per container, för den valda valutan. -->
-    <div v-if="report === null && hasExpense" class="mt-8">
+    <div v-if="report === null && hasExpense" class="mt-8 break-inside-avoid">
         <UiCard>
             <template #heading>{{ t('finances.donut') }}</template>
 
@@ -170,7 +173,7 @@ const containerHref = (ulid) => `/finances?container[]=${ulid}`;
     </div>
 
     <template v-else>
-        <div v-if="report.period.groups.length > 0 && only(report.period.totals).length > 0" class="mt-8">
+        <div v-if="report.period.groups.length > 0 && only(report.period.totals).length > 0" class="mt-8 break-inside-avoid">
             <UiCard>
                 <template #heading>{{ t(chartHasIncome ? 'container.costs.chart_income' : 'container.costs.chart') }}</template>
 
@@ -190,7 +193,7 @@ const containerHref = (ulid) => `/finances?container[]=${ulid}`;
             class="mt-8 grid gap-8"
             :class="showBreakdown && showItems ? 'lg:grid-cols-2' : ''"
         >
-            <UiCard v-if="showBreakdown">
+            <UiCard v-if="showBreakdown" class="break-inside-avoid">
                 <template #heading>
                     {{ t(byContainerBreakdown ? 'finances.breakdown_container' : 'finances.breakdown_category') }}
                 </template>
@@ -208,7 +211,7 @@ const containerHref = (ulid) => `/finances?container[]=${ulid}`;
                 />
             </UiCard>
 
-            <UiCard v-if="showItems">
+            <UiCard v-if="showItems" class="break-inside-avoid">
                 <template #heading>{{ t('container.costs.donut') }}</template>
 
                 <TransactionBars :totals="only(report.totals)" :groups="report.items.groups" />
@@ -233,7 +236,7 @@ const containerHref = (ulid) => `/finances?container[]=${ulid}`;
 
         <nav
             v-if="rows.last_page > 1"
-            class="mt-4 flex flex-wrap items-center gap-4 text-body"
+            class="mt-4 flex flex-wrap items-center gap-4 text-body print:hidden"
         >
             <Link
                 v-if="rows.prev_page_url"

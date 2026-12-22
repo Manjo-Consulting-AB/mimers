@@ -76,7 +76,7 @@ it('lägger båda sidhuvudena i ett eget staplingslager över innehållet', func
 
     // Skrivbordets rad och mobilens, med resten av klasserna oförändrade och i
     // samma ordning som före rättelsen.
-    expect($huvuden[0][0])->toContain('class="relative z-30 hidden border-b border-slate-200 bg-white md:block"')
+    expect($huvuden[0][0])->toContain('class="relative z-30 hidden border-b border-slate-200 bg-white md:block print:hidden"')
         ->and($huvuden[0][1])->toContain('class="relative z-30 bg-shell text-white md:hidden"');
 });
 
