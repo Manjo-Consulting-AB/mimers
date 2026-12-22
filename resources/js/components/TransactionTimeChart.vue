@@ -180,11 +180,11 @@ const summary = (chart) => {
 
             <ul v-if="chart.hasIncome" class="flex flex-wrap gap-x-4 gap-y-1 text-meta text-ink-subtle">
                 <li class="inline-flex items-center gap-1">
-                    <span class="inline-block size-3 rounded-sm bg-accent" aria-hidden="true"></span>
+                    <span class="inline-block size-3 rounded-sm bg-accent [print-color-adjust:exact]" aria-hidden="true"></span>
                     {{ t('item.cost.total_expenses') }}
                 </li>
                 <li class="inline-flex items-center gap-1">
-                    <span class="inline-block size-3 rounded-sm bg-success" aria-hidden="true"></span>
+                    <span class="inline-block size-3 rounded-sm bg-success [print-color-adjust:exact]" aria-hidden="true"></span>
                     {{ t('item.cost.total_income') }}
                 </li>
             </ul>

@@ -491,7 +491,7 @@ onBeforeUnmount(() => {
             container*, och den finns för varje inloggad.
         -->
         <aside
-            class="shell-tone hidden bg-shell text-ink md:sticky md:top-0 md:z-40 md:flex md:h-screen md:shrink-0 md:flex-col md:gap-2 md:overflow-y-auto md:py-4 md:transition-[width] motion-reduce:transition-none"
+            class="shell-tone print:hidden hidden bg-shell text-ink md:sticky md:top-0 md:z-40 md:flex md:h-screen md:shrink-0 md:flex-col md:gap-2 md:overflow-y-auto md:py-4 md:transition-[width] motion-reduce:transition-none"
             :class="panelCollapsed ? 'md:w-16 md:px-2' : 'md:w-64 md:px-4'"
         >
             <!--
@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
                 innehållsytan under: raden fyller allt bredvid sidopanelen, så
                 att sökfältet står i linje med innehållets högerkant.
             -->
-            <header class="relative z-30 hidden border-b border-slate-200 bg-white md:block">
+            <header class="relative z-30 hidden border-b border-slate-200 bg-white md:block print:hidden">
                 <div class="flex w-full items-center gap-2 px-4 py-2">
                     <!--
                         Sökfältet ligger på sin egen rad under `md:` och skjuts

@@ -15,6 +15,7 @@ import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import UiIcon from '../../components/UiIcon.vue';
 import FinanceCurrencyTable from '../../components/FinanceCurrencyTable.vue';
 import FinanceStats from '../../components/FinanceStats.vue';
+import FinancePrintLine from '../../components/FinancePrintLine.vue';
 import FinanceToolbar from '../../components/FinanceToolbar.vue';
 import { chooseCurrency } from '../../components/financeCurrency.js';
 import { useFormat } from '../../composables/useFormat.js';
@@ -438,7 +439,7 @@ const emptyText = computed(() => (
         <FinanceToolbar :currencies="currencies" :model-value="currency" @update:model-value="picked = $event" :can-add="items.length > 0" @add="openCreate" />
     </TransactionFilterBar>
 
-    <div v-else class="mt-6 flex flex-wrap items-end gap-3 sm:justify-end">
+    <div v-else class="mt-6 flex flex-wrap items-end gap-3 print:hidden sm:justify-end">
         <FinanceToolbar :currencies="currencies" :model-value="currency" @update:model-value="picked = $event" :can-add="items.length > 0" @add="openCreate" />
     </div>
 
@@ -446,6 +447,8 @@ const emptyText = computed(() => (
         Brickorna: en valuta, ur rapportens totaler med rapport och annars ur
         de fasta talen under *All time*. Aldrig en summa över två valutor.
     -->
+    <FinancePrintLine :filter="reporting ? report.filter : null" :currency="currency" />
+
     <FinanceStats
         :totals="basis"
         :currency="currency"
@@ -482,7 +485,7 @@ const emptyText = computed(() => (
 
     <!-- Pro-delen: grafen och nedbrytningen, bara för den valda valutan. -->
     <template v-if="reporting">
-        <div v-if="report.period.groups.length > 0 && only(report.period.totals).length > 0" class="mt-8">
+        <div v-if="report.period.groups.length > 0 && only(report.period.totals).length > 0" class="mt-8 break-inside-avoid">
             <UiCard>
                 <template #heading>{{ t(chartHasIncome ? 'container.costs.chart_income' : 'container.costs.chart') }}</template>
 
@@ -505,7 +508,7 @@ const emptyText = computed(() => (
         class="mt-8 grid gap-8"
         :class="showCategories && hasExpense ? 'lg:grid-cols-2' : ''"
     >
-        <UiCard v-if="showCategories">
+        <UiCard v-if="showCategories" class="break-inside-avoid">
             <template #heading>{{ t('container.costs.breakdown') }}</template>
 
             <TransactionCategoryBreakdown
@@ -514,7 +517,7 @@ const emptyText = computed(() => (
             />
         </UiCard>
 
-        <UiCard v-if="hasExpense">
+        <UiCard v-if="hasExpense" class="break-inside-avoid">
             <template #heading>{{ t('container.costs.donut') }}</template>
 
             <TransactionBars
@@ -538,7 +541,7 @@ const emptyText = computed(() => (
             på, efter brickorna, Pro-delen och staplarna. Ritas bara när
             användaren har ett item att skriva på.
         -->
-        <div v-if="items.length > 0" ref="createBox" class="mt-4">
+        <div v-if="items.length > 0" ref="createBox" class="mt-4 print:hidden">
             <InlineCreate :open="createOpen" :label="t('container.costs.add')" :dirty="createDirty" @update:open="setOpen">
                 <details ref="itemMenu" class="relative mb-4" @keydown="closeItemMenu">
                     <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control border border-border bg-surface px-3 text-meta font-medium text-ink hover:bg-surface-sunken">
@@ -613,7 +616,7 @@ const emptyText = computed(() => (
         -->
         <nav
             v-if="rows.last_page > 1"
-            class="mt-4 flex flex-wrap items-center gap-4 text-body"
+            class="mt-4 flex flex-wrap items-center gap-4 text-body print:hidden"
         >
             <Link
                 v-if="rows.prev_page_url"

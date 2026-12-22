@@ -278,7 +278,7 @@ defineExpose({ addTag });
     <div class="mt-6">
         <!-- Verktygsraden (ADR-0131): perioden till vänster, anroparens
              kontroller (valuta, *Add cost*) till höger. Bryter rad på smal skärm. -->
-        <div class="flex flex-wrap items-end gap-3">
+        <div class="flex flex-wrap items-end gap-3 print:hidden">
             <label for="cost-filter-range" class="flex flex-col gap-1 text-meta font-medium text-ink">
                 {{ t('container.costs.period') }}
                 <select
@@ -338,7 +338,7 @@ defineExpose({ addTag });
         </div>
 
         <details
-            class="mt-4"
+            class="mt-4 print:hidden"
             :open="filtersOpen"
             @toggle="filtersOpen = $event.target.open"
         >

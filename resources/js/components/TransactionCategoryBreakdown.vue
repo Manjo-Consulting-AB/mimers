@@ -72,7 +72,7 @@ const charts = computed(() => props.totals
                     <div class="mt-1 h-2 w-full" aria-hidden="true">
                         <div
                             v-if="row.width > 0"
-                            class="h-full rounded-pill bg-accent"
+                            class="h-full rounded-pill bg-accent [print-color-adjust:exact]"
                             :class="row.level > 0 ? 'opacity-50' : ''"
                             :style="{ width: `${row.width}%` }"
                         ></div>
