@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mimers start page sketch</title>
+<meta name="claude:search" content="Interactive design sketch of a start page for Mimers, an app that keeps track of what you own. A clickable network of things fills the hero, followed by photo panels, a year of reminders, a map around one car, a boat’s logbook that continues with a new owner, and pricing. Pine green, white and yellow, with serif headings. Landing page mock-up, website redesign.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Förlaga till M183, godkänd av Tony 2026-12-22. Ingår inte i appen. Bilder och typsnitt läses ur repot. -->
+<style>
+@font-face{font-family:Newsreader;src:url(../../resources/fonts/NewsreaderVariable.woff2);font-weight:200 800}
+@font-face{font-family:Inter;src:url(../../resources/fonts/InterVariable.woff2);font-weight:100 900}
+
+:root{color-scheme:light;--pine:#12382f;--deep:#0c2922;--moss:#2a5a4c;--mist:#bcd3c9;--sun:#f7cb2d;--paper:#f6f5f0;--ink:#14231e;--soft:#51625b;--line:#d9dcd3}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,5.3vw,76px)}h2{font-size:clamp(34px,4.2vw,58px)}h3{font-size:clamp(26px,2.4vw,34px)}
+p{margin:0;max-width:62ch}img{display:block;max-width:100%}a{color:inherit}ul{list-style:none;margin:0;padding:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid #368fd8;outline-offset:3px}
+.wrap{max-width:1272px;margin:auto;padding-inline:16px}
+.band{padding-block:clamp(64px,8vw,120px)}
+.lead{margin-top:18px;font-size:18px;color:var(--soft)}
+.dark{background:var(--pine);color:#fff}.dark .lead{color:var(--mist)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:99px;font-weight:600;text-decoration:none;background:var(--pine);color:#fff}
+.dark .btn{background:var(--sun);color:var(--ink)}
+.dark .ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px var(--mist)}
+
+/* hero */
+.hero{background:radial-gradient(circle at 72% 48%,#1f5546,var(--pine) 38%,var(--deep) 80%);color:#fff;overflow:hidden}
+nav{display:flex;align-items:center;gap:26px;min-height:76px}
+nav a{text-decoration:none;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+nav .logo{font-weight:600;font-size:20px;gap:9px}nav .logo svg{height:23px}
+nav .r{margin-left:auto}nav .btn{min-height:44px;padding:0 18px}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;min-height:min(760px,calc(100vh - 76px));gap:16px;padding-bottom:40px}
+.top h2{font-size:clamp(22px,2.1vw,30px);line-height:1.25;letter-spacing:-.01em;margin-top:24px;color:var(--sun);font-weight:400}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+#net{position:relative;height:640px;margin-right:-24px}
+#net svg.l{position:absolute;inset:0;width:100%;height:100%}
+.n{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:7px;font-size:14px;font-weight:500;line-height:1.2;white-space:nowrap;will-change:transform;transition:opacity .5s}
+.n i{display:grid;place-items:center;width:var(--s,66px);height:var(--s,66px);border-radius:50%;background:var(--moss) center/cover;box-shadow:0 0 0 3px var(--deep),0 0 0 4.5px var(--mist);transition:width .8s,height .8s,box-shadow .3s}
+.n i svg{width:42%;height:42%}
+button.n:hover i{box-shadow:0 0 0 3px var(--deep),0 0 0 6px var(--sun)}
+.n.c{font-size:20px;z-index:2}.n.c i{--s:148px;box-shadow:0 0 0 4px var(--deep),0 0 0 7px var(--sun)}
+.n.leaf{display:flex;background:#fff;color:var(--ink);padding:8px 13px;border-radius:99px;font-size:13px}
+.n.leaf svg{width:16px;color:var(--moss)}
+.hint{position:absolute;right:24px;bottom:0;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mist)}
+.hint button{min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:3px;color:#fff}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* use cases */
+#fan{display:flex;gap:10px;height:560px;margin-top:44px}
+#fan button{position:relative;flex:1;overflow:hidden;border-radius:18px;background:var(--pine) center/cover;color:#fff;text-align:left;transition:flex .6s cubic-bezier(.3,.8,.3,1)}
+#fan button::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 20%,#081c17b8 62%,#081c17f2)}
+#fan button[aria-pressed=true]{flex:5.2}
+#fan b{position:absolute;z-index:1;left:20px;bottom:20px;font-size:17px;font-weight:600}
+#fan div{position:absolute;z-index:1;left:28px;bottom:28px;width:min(500px,70vw);opacity:0;visibility:hidden}
+#fan [aria-pressed=true] div{opacity:1;visibility:visible;transition:opacity .4s .3s}#fan [aria-pressed=true] b{opacity:0}
+#fan strong{display:block;text-wrap:balance;font:500 clamp(28px,3vw,42px)/1.08 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:4px 0 12px}
+
+#proof{display:grid;margin-top:28px}
+#proof>div{grid-area:1/1;visibility:hidden;opacity:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:26px 32px;align-content:start}
+#proof>.on{visibility:visible;opacity:1;transition:opacity .4s}
+#proof section{border-top:2px solid var(--pine);padding-top:13px}
+#proof h3{font:600 17px/1.35 Inter,system-ui,sans-serif;letter-spacing:0}
+#proof p{color:var(--soft);font-size:15px;margin-top:3px}
+#proof li{display:flex;gap:9px;padding-top:8px;line-height:1.4}#proof li svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--moss)}
+#proof li small{display:block;font-size:14px;color:var(--soft)}
+#proof mark{background:var(--sun);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;margin-left:6px;white-space:nowrap}
+#proof strong{display:block;font:500 34px/1.1 Newsreader,Georgia,serif;margin-top:4px}
+
+/* year */
+#year{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-top:52px}
+#year span{font-size:14px;color:var(--soft);padding-bottom:10px;border-bottom:2px solid var(--pine)}
+#year li{grid-row:2;align-self:start;border-left:2px solid var(--pine);padding:calc(var(--r)*104px + 26px) 0 0;pointer-events:none}
+#year li>div{display:flex;gap:11px;align-items:center;margin-left:-2px;border-left:2px solid var(--pine);padding-left:12px;background:var(--paper)}
+#year img{width:50px;height:50px;border-radius:50%;object-fit:cover;flex:none}
+#year strong{display:block;font-weight:600;line-height:1.25}#year small{font-size:14px;color:var(--soft)}
+#year ul{display:contents}
+
+/* connected */
+.sun{background:var(--sun)}.sun .lead{color:#3c3a1c;margin-inline:auto}.sun .head{text-align:center}
+#map{position:relative;height:690px;margin-top:28px}
+#map>svg{position:absolute;inset:0;width:100%;height:100%;color:var(--ink)}
+#map>*{position:absolute}
+#map .car{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font:500 28px/1.1 Newsreader,serif}
+#map .car i{display:block;width:280px;height:280px;border-radius:50%;background:url(../../public/images/landing/use-vehicles.webp) 58% 50%/auto 125%;border:7px solid var(--ink);margin-bottom:0}
+#map .car span{display:inline-block;background:var(--ink);color:#fff;border-radius:99px;padding:9px 20px 7px;margin-top:-24px;position:relative}
+.sat{left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:236px;text-align:left;background:#fff;border-radius:16px;padding:16px 18px;transition:box-shadow .2s,translate .2s}
+.sat:hover{box-shadow:0 0 0 3px var(--ink);translate:0 -3px}
+.sat b{display:flex;justify-content:space-between;font-weight:600;font-size:17px}.sat b svg{width:18px}
+.sat small{display:block;font-size:14px;color:var(--soft);margin-top:3px}
+.th{left:var(--x);top:var(--y);transform:translate(-50%,-50%);font-size:14px;font-weight:500;background:var(--sun);border:1.5px solid var(--ink);border-radius:99px;padding:6px 14px;white-space:nowrap}
+.wink{text-align:center;margin:26px auto 0;font-size:15px}
+dialog{border:0;border-radius:18px;padding:18px;width:min(980px,calc(100vw - 24px));max-height:92vh;overflow:auto;color:var(--ink);background:#fff}
+dialog::backdrop{background:#081c17d9}
+dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+dialog header button{min-height:44px;padding:0 16px;border-radius:99px;background:var(--paper);font-weight:600}
+.crop{position:relative;overflow:hidden;margin:auto}.crop img{position:absolute;max-width:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}.tabs button{flex:none;min-height:44px;padding:0 15px;border-radius:99px;font-size:15px}.tabs [aria-pressed=true]{background:var(--sun);font-weight:600}
+
+/* ownership */
+.own{background:#fff}
+.own .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,6vw,88px);align-items:stretch}
+.own .pic{border-radius:22px;align-self:center;aspect-ratio:6/7;background:url(../../public/images/landing/use-boat.webp) 82% 50%/cover}
+.log{margin-top:34px}
+.log li{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr);gap:0 44px;padding-bottom:20px}
+.log li::before{content:"";position:absolute;left:113px;top:12px;bottom:-12px;width:2px;background:var(--pine)}
+.log li:last-child::before{display:none}
+.log li::after{content:"";box-sizing:border-box;position:absolute;left:107px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--pine)}
+.log time{color:var(--soft);font-size:15px;text-align:right}.log b{font-weight:600;display:block;line-height:1.4}.log small{font-size:15px;color:var(--soft)}
+.log .turn{padding-block:4px 24px}.log .turn::after{left:101px;top:12px;width:26px;height:26px;background:var(--sun);border:5px solid var(--pine)}
+.log .turn time{padding-top:8px}.log .turn b{font:500 27px/1.2 Newsreader,Georgia,serif;letter-spacing:-.01em}
+.log .next::after{background:#fff;border:2.5px solid var(--pine)}
+.offer{margin-top:14px;padding-top:22px;border-top:2px solid var(--pine)}
+.offer strong{display:block;font:500 clamp(23px,2vw,28px)/1.2 Newsreader,Georgia,serif}.offer p{margin-top:8px;color:var(--soft);font-size:15px}
+
+/* control */
+.ctl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.acc{margin-top:34px;border-top:2px solid var(--pine)}
+.acc li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) auto;gap:14px;align-items:center;padding:15px 0;border-bottom:1px solid var(--line)}
+.acc b{font-weight:600}.acc span{color:var(--soft);font-size:15px}.acc em{font-style:normal;font-weight:600;font-size:14px;border-radius:99px;padding:5px 14px;background:#e3ebe5}
+.acc .ai{background:#fff6d2;margin-inline:-14px;padding-inline:14px;border-radius:12px;border:0}
+.ai2{margin-top:32px}.ai2 p{margin-top:10px;color:var(--soft)}
+video{display:block;width:min(300px,100%);margin:auto;border-radius:30px;border:9px solid var(--ink);background:#fff}
+.trust{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px;margin-top:clamp(56px,7vw,96px);padding-top:32px;border-top:2px solid var(--pine)}
+.trust ul{columns:2;column-gap:32px}.trust li{break-inside:avoid;padding-bottom:14px}
+.trust a{display:inline-flex;min-height:44px;align-items:center;margin-right:18px}
+
+/* price */
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:44px;background:#fff;border-radius:22px;overflow:hidden}
+.plans>div{padding:30px}.plans>div:nth-child(2){background:var(--pine);color:#fff}
+.plans strong{display:block;font:500 50px/1.1 Newsreader,serif;margin:14px 0 2px}.plans small{font-size:15px;opacity:.85;display:block;min-height:24px}
+.plans li{padding:10px 0;border-top:1px solid #8aa19755}.plans ul{margin-top:20px}
+.note{margin-top:18px;font-size:15px;color:var(--soft)}
+.end{text-align:center}.end h2{font-size:clamp(46px,7vw,100px)}.end p{margin-inline:auto}.end .cta{justify-content:center}
+footer{background:var(--deep);color:var(--mist);font-size:15px;padding-block:22px}footer .wrap{display:flex;flex-wrap:wrap;gap:4px 22px}footer a{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}footer p{width:100%}
+
+@media(max-width:940px){
+.top{grid-template-columns:minmax(0,1fr);padding-top:28px}#net{height:480px;margin:0}.hint{right:0}
+nav .m{display:none}
+#fan{overflow-x:auto;scroll-snap-type:x mandatory;height:460px;margin-inline:-16px;padding-inline:16px}#fan button{flex:0 0 80%!important;scroll-snap-align:center}#fan b{opacity:0}#proof>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 18px}#fan div{opacity:1;visibility:visible;width:auto;right:24px;left:22px}
+#year{display:block;margin-top:28px}#year span{display:none}#year ul{display:block}#year li{padding:0 0 18px;border:0}#year li>div{border:0;padding:0}
+#map{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:14px}#map>*:not(svg){position:relative;left:auto;top:auto;transform:none;width:auto}
+#map>svg{z-index:0}#map>*:not(svg){z-index:1}#map .sat,#map .car,#map .th{left:auto;top:auto;transform:none}#map .car{grid-column:1/-1;order:-1;justify-self:center;margin-bottom:22px}#map .car i{width:220px;height:220px}
+#map .th{justify-self:center;white-space:normal;text-align:center}
+.own .pic{aspect-ratio:1}.own .wrap,.ctl,.trust{grid-template-columns:minmax(0,1fr)}
+.plans{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.trust ul{columns:1}.sat{padding:13px}.acc li{grid-template-columns:minmax(0,1fr) auto}.acc span{grid-row:2;grid-column:1/-1;margin-top:-10px}nav{gap:14px}.n.c i{--s:112px}.n i{--s:54px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+
+<div class="hero" id="top"><div class="wrap">
+<nav aria-label="Main"><a class="logo" href="#top"><svg viewBox="0 0 154 166" stroke="none" aria-hidden="true"><path d="M0 0 77 66 154 0V166H132V46L77 94 22 46V166H0Z" fill="#fff"/><path d="M77 98C72 108 56 127 56 140 56 153 65 163 77 163S98 153 98 140C98 127 82 108 77 98Z" fill="#368FD8"/></svg>Mimers</a>
+<a class="m" href="#use">Use cases</a><a class="m" href="#product">Product</a><a class="m" href="#control">Security</a><a class="m" href="#pricing">Pricing</a><a class="r" href="#top">Log in</a><span class="dark" style="background:none"><a class="btn" href="#pricing">Get started</a></span></nav>
+<div class="top"><div class="dark" style="background:none"><h1>A place for everything that matters.</h1>
+<h2>Keep track of what you own, what it needs and everything that goes with it.</h2>
+<div class="cta"><a class="btn" href="#pricing">Get started for free</a><a class="btn ghost" href="#product">See how it works</a></div></div>
+<div id="net" role="group" aria-label="Things in Mimers and how they connect"><svg class="l" aria-hidden="true"></svg><div class="hint"><span>Pick anything to go there</span><button id="pause">Pause</button></div></div>
+</div></div></div>
+
+<main>
+<section class="band" id="use"><div class="wrap"><h2>What matters to you?</h2><div id="fan"></div><div id="proof" aria-live="polite"></div></div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap"><h2>Never lose track of what needs attention.</h2><p class="lead">Every task belongs to a thing. Mimers reminds you before maintenance, renewals and other important dates are due.</p><div id="year"></div></div></section>
+
+<section class="band sun" id="product"><div class="wrap"><div class="head"><h2>Everything connected.</h2><p class="lead">Documents, costs, tasks and details gather around the thing they belong to. Open any of them to see it in Mimers.</p></div>
+<div id="map"><svg aria-hidden="true"></svg><div class="car"><i role="img" aria-label="A small yellow car"></i><span>Volvo V60</span></div></div>
+<p class="wink">Yes, we know that isn’t a Volvo. Your things, your pictures.</p></div></section>
+
+<section class="band own"><div class="wrap"><div class="pic" role="img" aria-label="A sailing boat at sunset"></div><div><h2>When it changes hands, its records go with it.</h2>
+<ul class="log"><li><time>2022</time><div><b>Engine service</b><small>Receipt and service record</small></div></li><li><time>2024</time><div><b>New mainsail</b><small>€6,900, with the invoice</small></div></li>
+<li class="turn"><time>March</time><div><b>Freya gets a new owner</b><small>You choose what to keep, such as your private logbook.</small></div></li>
+<li class="next"><time>18 April</time><div><b>Antifouling</b><small>Already on the new owner’s schedule</small></div></li><li class="next"><time>12 May</time><div><b>Launch</b><small>Comes back every spring</small></div></li></ul>
+<div class="offer"><strong>Selling? The buyer gets a year of Pro, on us.</strong><p>For buyers new to Mimers, from a paid Pro account. Up to two per year. Ownership transfer is included in Pro.</p></div></div></div></section>
+
+<section class="band" id="control"><div class="wrap"><div class="ctl"><div><h2>Share without losing control.</h2><p class="lead">You decide what each person can see and do. An AI assistant is just one more name on the list.</p>
+<ul class="acc"><li><b>Partner</b><span>Member</span><em>Edit</em></li><li><b>Service yard</b><span>Organisation</span><em>Add</em></li><li><b>Insurer</b><span>Guest, until 31 Mar 2027</span><em>Read</em></li><li class="ai"><b>Claude</b><span>Your AI assistant</span><em>Read</em></li></ul>
+<div class="ai2"><h3>Make your information work for you.</h3><p>Assistant access is off by default, is enabled per container and never goes beyond your own. Included in Pro and Pro+.</p></div></div>
+<video src="../../public/images/landing/agent-demo.mp4" poster="../../public/images/landing/agent-demo-poster.webp" controls muted loop playsinline preload="none" aria-label="A recorded session where Claude works with a Mimers container"></video></div>
+<div class="trust"><h3>Your information. Your control.</h3><div><ul><li>Stored in Sweden and France.</li><li>Export your information, including on the Free plan.</li><li>Your content is not used for AI training.</li><li>No advertising or profiling based on your content.</li></ul><a href="#control">Security</a><a href="#control">Privacy</a><a href="#control">Subprocessors</a></div></div></div></section>
+
+<section class="band" id="pricing" style="padding-top:0"><div class="wrap"><h2>Simple pricing.</h2><div class="plans">
+<div><h3>Free</h3><strong>€0</strong><small>Reminders and data export included</small><ul><li>1 container</li><li>500 MB storage</li><li>3 versions per item</li></ul></div>
+<div><h3>Pro</h3><strong>€39</strong><small>per year. Founder price €19</small><ul><li>Unlimited containers</li><li>5 GB storage</li><li>10 versions per item</li><li>AI assistants</li></ul></div>
+<div><h3>Pro+</h3><strong>€69</strong><small>per year. Founder price €39</small><ul><li>Unlimited containers</li><li>50 GB storage</li><li>20 versions per item</li><li>AI assistants</li><li>Up to 5 people, sharing the storage</li></ul></div></div>
+<p class="note">Founder prices are for subscriptions started in the first 12 months after launch, and stay while the subscription runs. Prices include VAT.</p></div></section>
+
+<section class="band dark end"><div class="wrap"><h2>Keep what matters.</h2><p class="lead">Start with one thing. The rest will follow.</p><div class="cta"><a class="btn" href="#top">Get started for free</a></div></div></section>
+</main>
+<footer><div class="wrap"><a href="#top">About</a><a href="#top">Security</a><a href="#top">Privacy</a><a href="#top">Terms</a><a href="#top">Refund policy</a><a href="#top">Contact</a><p>Design sketch with sample data. Buttons for signing up and logging in are not connected.</p></div></footer>
+<dialog id="dlg" aria-labelledby="dt"><header><h3 id="dt"></h3><button id="x">Close</button></header><div class="tabs"></div><div class="crop"><img alt=""></div></dialog>
+
+<script>{
+const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ic={doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',task:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',cost:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-3-2-6 0-6 3s3 5 6 3M7.500 12h5"/>',who:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/>',box:'<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',paw:'<ellipse cx="12" cy="16" rx="4.500" ry="4"/><circle cx="6" cy="10" r="1.700"/><circle cx="10" cy="6" r="1.700"/><circle cx="14" cy="6" r="1.700"/><circle cx="18" cy="10" r="1.700"/>',open:'<path d="M7 17 17 7M9 7h8v8"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>`;
+
+/* Hero network: [label, icon or photo, neighbours]; no neighbours = a leaf */
+const G={
+me:['Your Mimers','drop','home volvo freya bath pumps food moon'],
+home:['Home','use-home','me heat dish volvo h1 bath'],volvo:['Volvo V60','use-vehicles','me v1 tyres v2 home v3'],
+freya:['Freya','use-boat','me f1 engine f2 f3'],bath:['Bathroom','use-projects','me b1 b2 home b3'],
+pumps:['Spare pumps','use-business','me p1 p2 p3'],food:['Recipes','use-something-else','me r1 r2 r3'],moon:['Moon','moon','me m1 m2 m3'],
+heat:['Heat pump','box','home e1 e2 e3'],dish:['Dishwasher','box','home d1 d2 d3'],tyres:['Winter tyres','box','volvo t1 t2'],engine:['Engine','box','freya n1 n2 n3'],
+h1:['Home insurance','doc'],v1:['Brake discs, receipt','doc'],v2:['Renew insurance 1 Feb','task'],v3:['Running costs','cost'],
+f1:['Launch 12 May','task'],f2:['Winter storage','cost'],f3:['Service yard','who'],b1:['Plumber €2,850','cost'],b2:['Drawings','doc'],b3:['Tiles €1,640','cost'],
+p1:['Fjordlund Pumps','who'],p2:['Drawings','doc'],p3:['Count stock in June','task'],r1:['Sunday meatballs','doc'],r2:['Notes in the margin','doc'],r3:['Photos','doc'],
+m1:['Vaccination in March','task'],m2:['Vet visits','cost'],m3:['Pet passport','doc'],e1:['Service in 5 days','task'],e2:['Manual','doc'],e3:['Installer','who'],
+d1:['Receipt','doc'],d2:['Warranty to March 2028','task'],d3:['Manual','doc'],t1:['Change in April','task'],t2:['Receipt','doc'],n1:['Change impeller','task'],n2:['Service record','doc'],n3:['Spare parts','cost']};
+const net=$('#net'),ls=net.querySelector('svg'),N={};let cur='me',ang=0,vis=true,run=!still;
+for(const k in G){const [t,p,nb]=G[k],e=document.createElement(nb?'button':'span');e.className='n'+(nb?'':' leaf');
+ e.innerHTML=nb?(p.startsWith('use')||p=='moon'?`<i style="background-image:url(../../public/images/landing/${p}-thumb.webp)"></i>`:p=='drop'?'<i style="background:#fff"><svg viewBox="50 92 54 76" stroke="none"><path d="M77 98C72 108 56 127 56 140 56 153 65 163 77 163S98 153 98 140C98 127 82 108 77 98Z" fill="#368FD8"/></svg></i>':`<i>${svg(p)}</i>`)+t:svg(p)+t;
+ if(nb)e.onclick=()=>{stop();go(k)};net.append(e);N[k]={e,x:.5,y:.5,tx:.5,ty:.5,a:0,o:0,ph:Math.random()*6}}
+function go(k){const prev=cur,from=N[k].a;cur=k;const nb=G[k][2].split(' ');let i0=nb.indexOf(prev);const st=i0>=0?from+Math.PI:-Math.PI/2;if(i0<0)i0=0;
+ for(const j in N){const n=N[j],i=nb.indexOf(j),was=n.o;n.o=+(j==k||i>=0);n.e.classList.toggle('c',j==k);n.e.style.opacity=n.o;n.e.style.visibility=n.o?'visible':'hidden';
+  if(j==k){n.tx=.5;n.ty=.47}else if(i>=0){n.a=st+(i-i0)*2*Math.PI/nb.length;n.tx=.5+.38*Math.cos(n.a);n.ty=.47+.37*Math.sin(n.a);if(!was){n.x=N[k].x;n.y=N[k].y}}}
+ if(still)for(const j in N){N[j].x=N[j].tx;N[j].y=N[j].ty}}
+function draw(t){const W=net.clientWidth,H=net.clientHeight;let d='';const P=n=>[n.x*W+(still?0:Math.sin(t/1700+n.ph)*5),n.y*H+(still?0:Math.cos(t/2100+n.ph)*5)];
+ const [cx,cy]=P(N[cur]);
+ for(const j in N){const n=N[j];if(!n.o)continue;n.x+=(n.tx-n.x)*.07;n.y+=(n.ty-n.y)*.07;let [x,y]=P(n);const w=n.e.offsetWidth/2,h=n.e.offsetHeight/2;x=Math.max(w+6,Math.min(W-w-6,x));y=Math.max(h+6,Math.min(H-h-6,y));
+  n.e.style.transform=`translate(${x-w}px,${y-h}px)`;if(j!=cur)d+=`M${cx} ${cy-12}Q${(cx+x)/2} ${cy} ${x} ${y-(G[j][2]?12:0)}`}
+ ls.innerHTML=`<path d="${d}" stroke="#8fb8a8" stroke-width="1.5"/>`;if(vis&&!still)requestAnimationFrame(draw)}
+const tour=['volvo','home','heat','home','me','freya','engine','freya','me','moon','me','bath','me'];let ti=0;
+function stop(){run=false;$('#pause').textContent='Play'}
+$('#pause').onclick=()=>{run=!run;$('#pause').textContent=run?'Pause':'Play'};if(still)$('#pause').hidden=true;
+setInterval(()=>{if(run&&vis&&!document.hidden){let k=tour[ti++%tour.length];if(!G[cur][2].split(' ').includes(k)){k='me';ti=0;if(cur=='me')k='volvo'}go(k)}},3800);
+go('me');for(const j in N){N[j].x=N[j].tx;N[j].y=N[j].ty}draw(0);if(still){new ResizeObserver(()=>draw(0)).observe(net);net.addEventListener('click',()=>draw(0))}
+const see=new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!vis){vis=true;if(!still)requestAnimationFrame(draw)}vis=v});see.observe(net);
+
+/* Use cases */
+$('#fan').innerHTML=[['Home','home','Know your home. Take care of it.','When did you last change the filter? Where’s the dishwasher receipt? Is the warranty still valid?'],['Vehicles','vehicles','Know your vehicle. Keep it running.','When is the next service due? Where’s the receipt for the tyres?'],['Boat','boat','Ready for the season, every season.','When was the impeller last changed? Are the flares still in date? What did winter storage cost last year?'],['Business','business','Everyone sees what they need. Nothing more.','Does the new colleague have access? Has the supplier got the latest drawings? When does the consultant’s access end?'],['Projects','projects','From the first sketch to the final invoice.','What has the bathroom cost so far? Where’s the plumber’s invoice? Where are the drawings?'],['Something else','something-else','If you can name it, Mimers can keep it.','A recipe collection, a cat, a home network. Same tools, your structure.']].map(([l,f,h,q],i)=>`<button aria-pressed="${i==1}" style="background-image:url(../../public/images/landing/use-${f}.webp)"><b>${l}</b><div>${['Your home, always in order','Your vehicle, fully documented','Your boat, season by season','Your business, shared right','Your project, every cost counted','Your thing, your way'][i]}<strong>${h}</strong>${q}</div></button>`).join('');
+const fb=[...document.querySelectorAll('#fan button')];
+ic.done='<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>';ic.todo='<circle cx="12" cy="12" r="9"/>';
+const sec=(h,b)=>`<section><h3>${h}</h3>${b}</section>`,row=(k,t,m)=>`<li>${svg(k)}<span>${t}${m?`<small>${m}</small>`:''}</span></li>`,ul=x=>'<ul>'+x.join('')+'</ul>',txt=x=>x.map(([h,p])=>sec(h,`<p>${p}</p>`)).join('');
+const proofs=[
+[2,sec('Coming up',ul([row('todo','Change the ventilation filter','In 3 days'),row('todo','Clean the gutters','Next week'),row('done','Service the heat pump','Done in June')]))+sec('Dishwasher',ul([row('doc','Receipt attached'),row('task','Warranty until March 2028'),row('doc','Manual (PDF)')]))],
+[4,txt([['The full history','Every service, repair and owner, ready to hand over when you sell.'],['Service on time','Reminders before the next service, inspection or tyre change.'],['Papers in one place','Registration, insurance, warranties and receipts.'],['What it really costs','Fuel, repairs and running costs over time.']])],
+[4,sec('Spring',ul([row('done','Antifouling'),row('done','Engine service'),row('done','Launch · 12 May')]))+sec('Summer <mark>You are here</mark>',ul([row('todo','Check the safety gear')]))+sec('Autumn',ul([row('todo','Haul out'),row('todo','Winterise the engine')]))+sec('Winter',ul([row('todo','Winter storage')]))],
+[4,sec('Rack B3 · Spare pumps','<p>Shared with three people</p>')+[['Anna Lind','Colleague','Can edit'],['Fjordlund Pumps','Supplier','Can view'],['Jonas Ek','Consultant','Until 31 January']].map(([n,w,a])=>sec(n,`<p>${w}</p>`+ul([row(a[0]=='U'?'task':'who',a)]))).join('')],
+[5,sec('Bathroom renovation','<strong>€5,820</strong>')+[['Plumber','€2,850'],['Tiles','€1,640'],['Electrician','€1,120'],['Drawings','€210']].map(([n,v])=>sec(n,`<p>${v}</p>`)).join('')],
+[6,txt([['Recipes','Your cookbook, with photos and notes in the margin.'],['Pets','Vet visits, vaccinations and the next reminder.'],['Network','Devices, configs and where everything lives.'],['Finances','Income and costs across everything you own.'],['Travel','Bookings, passports and packing lists.'],['Studies','Notes and sources, subject by subject.']])]];
+$('#proof').innerHTML=proofs.map(([n,h])=>`<div style="--n:${n}">${h}</div>`).join('');
+const pick=i=>{fb.forEach((o,j)=>o.setAttribute('aria-pressed',i==j));[...$('#proof').children].forEach((p,j)=>p.classList.toggle('on',i==j))};
+const fan=$('#fan'),slides=()=>fan.scrollWidth>fan.clientWidth+2,centre=i=>fan.scrollTo({left:fb[i].offsetLeft-fan.offsetLeft-(fan.clientWidth-fb[i].offsetWidth)/2,behavior:'auto'});
+fb.forEach((b,i)=>b.onclick=()=>{pick(i);if(slides())centre(i)});
+pick(1);if(slides())centre(1);
+let settle;fan.addEventListener('scroll',()=>{clearTimeout(settle);settle=setTimeout(()=>{if(!slides())return;const m=fan.getBoundingClientRect().left+fan.clientWidth/2;let best=0,d=1e9;fb.forEach((b,i)=>{const q=b.getBoundingClientRect(),e=Math.abs(q.left+q.width/2-m);if(e<d){d=e;best=i}});pick(best)},120)});
+
+/* Year */
+$('#year').innerHTML='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map(m=>`<span>${m}</span>`).join('')+'<ul>'+[[1,2,'../../public/images/landing/use-home-thumb.webp','Replace smoke alarm batteries','5 Jan, Home'],[2,1,'../../public/images/landing/use-vehicles-thumb.webp','Renew the car insurance','1 Feb, Volvo V60'],[3,0,'../../public/images/landing/moon-thumb.webp','Vaccination','14 Mar, Moon'],[5,2,'../../public/images/landing/use-boat-thumb.webp','Launch','12 May, Freya'],[6,1,'../../public/images/landing/use-business-thumb.webp','Count the spare pumps','14 Jun, Rack B3'],[7,0,'../../public/images/landing/use-vehicles-thumb.webp','Annual inspection','20 Jul, Volvo V60'],[9,2,'../../public/images/landing/use-home-thumb.webp','Chimney sweep','8 Sep, Home'],[10,1,'../../public/images/landing/use-boat-thumb.webp','Haul out','3 Oct, Freya'],[11,0,'../../public/images/landing/use-home-thumb.webp','Service the heat pump','27 Nov, Home']].map(([c,r,f,t,w])=>`<li style="grid-column:${c}/span ${Math.min(r+2,3)};--r:${r}"><div><img src="${f}" alt=""><p><strong>${t}</strong><small>${w}</small></p></div></li>`).join('')+'</ul>';
+
+/* Connected map: label, text, position, then screenshot crop */
+const S=[['Details','Registration, warranty, odometer',14,17,'product-details',100,300,940,360],['Documents','7 files, from manual to receipts',86,17,'product-documents',100,5,940,810],['Costs','9 entries, with date and supplier',10,50,'product-costs',100,620,940,330],['Tasks','Front brake pads, in 2 days',90,50,'product-tasks',100,5,940,965],['History','Who changed what, and when',14,83,'product-history',100,510,940,490],['Relations','3 child items, 5 related',86,83,'product-relations-focus',180,150,1240,700]];
+const map=$('#map');map.insertAdjacentHTML('beforeend',S.map((s,i)=>`<button class="sat" data-i="${i}" style="--x:${s[2]}%;--y:${s[3]}%"><b>${s[0]}${svg('open')}</b><small>${s[1]}</small></button>`).join('')+[['Roof box',38,7],['Winter tyres',62,7],['Garage',35,93],['EV charger',50,97],['Boat trailer',65,93]].map(([t,x,y])=>`<span class="th" style="--x:${x}%;--y:${y}%">${t}</span>`).join(''));
+const lines=()=>{const r=map.getBoundingClientRect(),q=e=>{const b=e.getBoundingClientRect();return[b.left-r.left+b.width/2,b.top-r.top+b.height/2]},[cx,cy]=q(map.querySelector('.car i'));
+ map.querySelector('svg').innerHTML=[...map.querySelectorAll('.sat,.th')].map(e=>{const [x,y]=q(e),t=e.classList.contains('th');return `<path d="M${cx} ${cy}C${(cx+x)/2} ${cy} ${(cx+x)/2} ${y} ${x} ${y}" stroke-width="${t?1.5:2.5}" ${t?'stroke-dasharray="3 6"':''}/>`}).join('')};
+const mapRo=new ResizeObserver(lines);mapRo.observe(map);document.fonts?.ready.then(lines);
+const dlg=$('#dlg');dlg.querySelector('.tabs').innerHTML=S.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
+function show(i){const [t,,,,f,x,y,w,h]=S[i],c=dlg.querySelector('.crop'),m=c.querySelector('img');$('#dt').textContent=t;m.src='../../public/images/landing/'+f+'.webp';m.alt=t+' for the car in Mimers';c.style.cssText=`aspect-ratio:${w}/${h};width:min(100%,${w*.75}px,calc(66vh*${w/h}))`;m.style.cssText=`width:${160000/w}%;left:${-x/w*100}%;top:${-y/h*100}%`;dlg.querySelectorAll('.tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',j==i))}
+map.onclick=e=>{const b=e.target.closest('.sat');if(b){show(+b.dataset.i);dlg.showModal()}};
+dlg.onclick=e=>{if(e.target==dlg||e.target.id=='x')dlg.close();else if(e.target.dataset.i)show(+e.target.dataset.i)};
+
+}</script></body></html>
