@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Account;
 use App\Models\User;
 use App\Support\Notification\LocaleResolver;
 use Illuminate\Support\Facades\File;
@@ -267,11 +268,46 @@ it('har svenska filer som svarar mot de engelska', function () {
             // Laddaren lägger appens engelska ovanpå ramverkets.
             $grupp = $fil->getFilenameWithoutExtension();
             $sv = require $fil->getPathname();
-            $fel = [...$fel, ...svenskanFel(app('translation.loader')->load('en', $grupp), $sv, $grupp)];
+            $en = app('translation.loader')->load('en', $grupp);
+
+            // Fältnamnen har engelskan inga rader för: den bygger dem ur
+            // nyckeln. De prövas därför för sig nedan.
+            if ($grupp === 'validation') {
+                unset($en['attributes'], $sv['attributes']);
+            }
+
+            $fel = [...$fel, ...svenskanFel($en, $sv, $grupp)];
         }
     }
 
     expect($fel)->toBe([], implode("\n", $fel));
+});
+
+it('har en svensk text för varje regel i Laravels validation.php', function () {
+    foreach (['notiser', 'export', 'auth', 'validation'] as $grupp) {
+        expect(lang_path("sv/{$grupp}.php"))->toBeFile();
+    }
+
+    $ramverket = require base_path('vendor/laravel/framework/src/Illuminate/Translation/lang/en/validation.php');
+    $sv = require lang_path('sv/validation.php');
+    $attribut = $sv['attributes'];
+    unset($ramverket['attributes'], $sv['attributes']);
+
+    $saknas = array_keys(array_diff_key(
+        svenskanStrangar($ramverket, 'validation'),
+        svenskanStrangar($sv, 'validation'),
+    ));
+
+    expect($saknas)->toBe([], implode("\n", $saknas))
+        ->and(array_filter($attribut, fn (string $namn): bool => trim($namn) === ''))->toBe([]);
+});
+
+it('ger ett svenskt fel för ett tomt obligatoriskt fält', function () {
+    $anvandare = svenskanAnvandare(['testare@example.com']);
+    Account::factory()->create()->users()->attach($anvandare, ['role' => 'owner']);
+
+    actingAs($anvandare)->post('/containers', ['name' => ''])
+        ->assertSessionHasErrors(['name' => 'Fältet namn måste fyllas i.']);
 });
 
 it('använder inte orden som ADR-0133 valt bort', function () {
