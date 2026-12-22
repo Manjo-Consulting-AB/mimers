@@ -650,8 +650,8 @@ it('nedbrytningen grupperar på itemets kategori och rader utan kategori hamnar 
     $vy = File::get(resource_path('js/components/TransactionCategoryBreakdown.vue'));
 
     expect($vy)->toContain("t('container.costs.other')")
-        ->toContain('group.key?.ulid ??')
-        ->toContain('<rect');
+        ->toContain('row.name ??')
+        ->toContain('bg-accent');
 });
 
 /*
@@ -709,8 +709,8 @@ it('nedbrytningen ritar motorns alla grupper som staplar och ingen andel av tota
     $vy = File::get(resource_path('js/components/TransactionCategoryBreakdown.vue'));
 
     expect($vy)->toContain('props.groups')
-        ->toContain('<svg')
-        ->toContain('<rect')
+        ->toContain('categoryRows(')
+        ->toContain('bg-accent')
         ->and($vy)->not->toContain('<TransactionDonut')
         ->and($vy)->not->toContain('props.categories');
 });
@@ -1025,12 +1025,11 @@ it('ritar diagrammen som SVG utan ett nytt npm-paket', function () {
         // att gå in i varandra, medan varje stapel och varje tal i listan
         // under grafen står kvar.
         ->toContain('MAX_LABELS')
-        ->toContain('v-if="bar.showLabel"');
+        ->toContain('bar.labelClass');
 
     // Nedbrytningen är staplar och ingen ring: motorns kategorigrupper
     // överlappar, och en ring hade påstått en partition (se provet ovanför).
-    expect($nedbrytning)->toContain('<svg')
-        ->toContain('<rect')
-        ->toContain('viewBox')
+    expect($nedbrytning)->toContain('bg-accent')
+        ->toContain('categoryRows(')
         ->and($nedbrytning)->not->toContain('<TransactionDonut');
 });

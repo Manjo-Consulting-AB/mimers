@@ -24,98 +24,81 @@ export function periodLabel(period, locale) {
 </script>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
+import { fillMonths } from './financeChart.js';
 
 /*
- * Kostnader över tid — Pro-delen, se issue 176 · [[ADR-0050 Desktopdesignen]]
- * § 9 och `docs/Design/kostnader.png`.
+ * Kostnader över tid — Pro-delen, se issue 176 · [[ADR-0131 Finances en valuta
+ * och en period]] § Diagrammen.
  *
- * **SVG för hand, inget diagrampaket** (Beslut 4). Staplarna är `<rect>` i en
- * `viewBox`, precis som TransactionDonut ritar sina bågar, och det finns inget nytt
- * npm-beroende att hålla uppdaterat. Komponenten är sin egen fil och inte
- * markup inuti Costs.vue, av samma skäl som donuten: ritreglerna ska gå att
- * läsa för sig.
+ * **SVG för hand, inget diagrampaket.** Staplarna är `<rect>` i en `viewBox`
+ * med `preserveAspectRatio="none"`, så att grafen fyller kortets bredd. Därför
+ * står ingen text i SVG:n — en text i en sträckt viewBox sträcks med. Y-axeln,
+ * månadsnamnen, totalraden och teckenförklaringen är HTML.
  *
- * **En graf per valuta, och aldrig ett tal över två.** Valutor summeras inte
- * ihop ([[ADR-0040 Underträdets summor]] § Konsekvenser), så `totals` bär en
- * post per valuta och varje post får sin egen axel. Att skala två valutor mot
- * samma y-axel hade varit en växelkurs som ingenstans står.
+ * **Alla månader mellan periodens gränser ritas**, även de utan rader
+ * (`fillMonths`). En tom månad är en lucka som syns.
  *
- * **Komponenten räknar ingenting.** Servern skickar färdigsummerade månader ur
- * CostReport::build() — `groups` är en post per månad och valuta — och det
- * enda som beräknas här är staplehöjden, som är en ritregel och ingen summa.
+ * **En graf per valuta, och aldrig ett tal över två.** Servern skickar
+ * färdigsummerade månader; det enda som beräknas här är staplehöjden.
  *
- * **En negativ månad ritas inte som en stapel.** En återbetalning kan göra en
- * månads netto negativt, och en stapel med negativ höjd är ingen stapel;
- * månaden blir då tom i ringen, och listan bredvid visar talet som det är —
- * samma val som TransactionDonut gör för en negativ tårtbit.
+ * **En negativ månad ritas inte som en stapel.** Talet står kvar i raden
+ * ovanför och i månadslistan.
  *
- * **Staplarna är dekorativa och dolda för skärmläsaren.** En bildbeskrivning
- * av ett stapeldiagram är inget någon kan formulera ur data, så listan under
- * grafen bär samma sak som text: månad och belopp, i serverns ordning. Den är
- * också grafens x-axel — månadsnamnen står i SVG:n och i listan, och båda
- * kommer ur serverns periodnycklar.
+ * **Staplarna är dekorativa.** SVG:n är `aria-hidden`; månadslistan är
+ * `sr-only` och bär samma sak som text.
  *
- * **Etiketterna glesas ut när perioden är lång.** Perioden har ingen övre
- * gräns — väljaren tar två datum — och ett spann på några år ger ett hundratal
- * staplar. En etikett är omkring sex viewBox-enheter bred och varje stapel får
- * `100 / antalet` enheter, så redan vid tolv månader ligger namnen dikt an och
- * vid trettio går de in i varandra. Var `labelStep`:te stapel får därför en
- * etikett, alltid den första, och taket är tolv stycken oavsett spannets längd.
- * **Staplarna ritas alltid allihop** — det är bara orden under dem som glesas,
- * och listan under grafen bär varje månad och varje belopp för den som vill
- * läsa talen. Grafen är en översikt; x-axeln är listan.
+ * **Månadsnamnen glesas**: högst tolv, och högst sex under `sm:`.
  */
 const props = defineProps({
     /* Månaderna i stigande ordning: `[{key: {period}, totals: [{currency, amount, count}]}]`. */
     groups: { type: Array, required: true },
     /* Periodens total per valuta: `[{currency, amount, count}]`. */
     totals: { type: Array, required: true },
+    /* Periodens gränser, `YYYY-MM-DD` eller null när de är öppna. */
+    from: { type: String, default: null },
+    to: { type: String, default: null },
 });
 
 const { t } = useTranslations();
 const page = usePage();
 
-/* Ordens språk — månadsnamnen följer språket och inte formatet (§ 4). */
 const locale = computed(() => page.props.locale);
-
-/* Beloppet formateras i useFormat.js, webbens enda formateringsmodul. */
 const { formatAmount } = useFormat();
 
-/*
- * Ringens geometri, i viewBox-enheter: baslinjen ligger på 30, stapeln får
- * som mest 26 enheter på höjden, och månadsnamnen står under baslinjen.
- */
 const BASELINE = 30;
-const MAX_HEIGHT = 26;
-
-/*
- * Taket för antalet månadsnamn i x-axeln. Tolv ryms med marginal — en etikett
- * är omkring sex enheter bred och tolv staplar ger drygt åtta enheter var —
- * och fler än så behövs inte för att läsaren ska känna igen axeln. Längre
- * spann får glesare etiketter och inte mindre text.
- */
+const MAX_HEIGHT = 30;
 const MAX_LABELS = 12;
+const MAX_LABELS_MOBILE = 6;
 
-/*
- * Intäkter (issue 1782 · ADR-0102 § Riktning 5): med `kind=all` bär varje
- * grupp `expense` och `income` per valuta, och med `kind=income` bara
- * `income`. Finns en intäkt i perioden får grafen en andra serie bredvid
- * utgifterna; annars ritas den som förut. Serierna skiljs åt med färg OCH med
- * text — listan under grafen namnger båda, så färgen bär inget ensam.
- */
 const expenseOf = (row) => (row === undefined ? 0 : (row.expense ?? ('income' in row ? 0 : row.amount)));
 const incomeOf = (row) => row?.income ?? 0;
 
+/* Månaden man pekar på eller trycker på: `currency:period`, eller null. */
+const active = ref(null);
+
+const press = (id) => {
+    active.value = active.value === id ? null : id;
+};
+
+const leave = (event) => {
+    if (event.pointerType === 'mouse') {
+        active.value = null;
+    }
+};
+
+const months = computed(() => fillMonths(props.groups, props.from, props.to));
+
 const charts = computed(() => props.totals.map((total) => {
-    const bars = props.groups.map((group) => {
+    const bars = months.value.map((group) => {
         const row = group.totals.find((candidate) => candidate.currency === total.currency);
 
         return {
             period: group.key.period,
+            id: `${total.currency}:${group.key.period}`,
             label: periodLabel(group.key.period, locale.value),
             amount: expenseOf(row),
             income: incomeOf(row),
@@ -123,28 +106,38 @@ const charts = computed(() => props.totals.map((total) => {
     });
 
     const hasIncome = bars.some((bar) => bar.income > 0);
-
-    // Skalan är grafens egen: den högsta månaden sätter taket. Noll månader
-    // ger en nämnare på 1 i stället för en division med noll.
-    const peak = Math.max(1, ...bars.flatMap((bar) => [Math.abs(bar.amount), Math.abs(bar.income)]));
+    const peak = Math.max(0, ...bars.flatMap((bar) => [bar.amount, bar.income]));
+    const scale = Math.max(1, peak);
     const step = 100 / Math.max(bars.length, 1);
     const series = hasIncome ? 2 : 1;
     const width = Math.min((step * 0.6) / series, 8);
-    // Aldrig 0: en tom graf ger ingen stapel att sätta en etikett på, men
-    // `index % 0` är NaN och inte falskt.
     const labelStep = Math.max(1, Math.ceil(bars.length / MAX_LABELS));
+    const mobileStep = Math.max(1, Math.ceil(bars.length / MAX_LABELS_MOBILE));
 
-    const heightOf = (value) => (value > 0 ? Math.max((value / peak) * MAX_HEIGHT, 0.5) : 0);
+    const heightOf = (value) => (value > 0 ? Math.max((value / scale) * MAX_HEIGHT, 0.5) : 0);
 
     return {
         currency: total.currency,
         total: formatAmount(expenseOf(total), total.currency),
         hasIncome,
         incomeTotal: formatAmount(incomeOf(total), total.currency),
+        peak: formatAmount(peak, total.currency),
         bars: bars.map((bar, index) => {
             const center = index * step + step / 2;
             const height = heightOf(bar.amount);
             const incomeHeight = heightOf(bar.income);
+            const desktop = index % labelStep === 0;
+            const mobile = index % mobileStep === 0;
+
+            let labelClass = 'invisible';
+
+            if (mobile && desktop) {
+                labelClass = '';
+            } else if (mobile) {
+                labelClass = 'sm:invisible';
+            } else if (desktop) {
+                labelClass = 'max-sm:invisible';
+            }
 
             return {
                 ...bar,
@@ -157,70 +150,121 @@ const charts = computed(() => props.totals.map((total) => {
                 y: BASELINE - height,
                 incomeHeight,
                 incomeY: BASELINE - incomeHeight,
-                center,
-                showLabel: index % labelStep === 0,
+                labelClass,
             };
         }),
     };
 }));
+
+/* Raden ovanför grafen: perioden, eller månaden man pekar på. */
+const summary = (chart) => {
+    const bar = chart.bars.find((candidate) => candidate.id === active.value);
+
+    if (bar !== undefined) {
+        return chart.hasIncome
+            ? `${bar.label}: ${bar.text} / ${bar.incomeText}`
+            : `${bar.label}: ${bar.text}`;
+    }
+
+    return chart.hasIncome
+        ? `${t('item.cost.total_expenses')}: ${chart.total} · ${t('item.cost.total_income')}: ${chart.incomeTotal}`
+        : `${t('container.costs.total')}: ${chart.total}`;
+};
 </script>
 
 <template>
     <div class="flex flex-col gap-6">
         <div v-for="chart in charts" :key="chart.currency" class="flex flex-col gap-3">
-            <svg viewBox="0 0 100 40" class="h-40 w-full" aria-hidden="true">
-                <line x1="0" :y1="BASELINE" x2="100" :y2="BASELINE" stroke="currentColor" stroke-width="0.3" class="text-border" />
+            <!-- Raden finns alltid och har fast höjd, så att inget hoppar. -->
+            <p class="min-h-6 text-body font-semibold text-ink" aria-live="off">{{ summary(chart) }}</p>
 
-                <template v-for="bar in chart.bars" :key="bar.period">
-                    <rect
-                        v-if="bar.height > 0"
-                        :x="bar.x"
-                        :y="bar.y"
-                        :width="bar.width"
-                        :height="bar.height"
-                        rx="0.6"
-                        class="fill-accent"
-                    />
-                    <rect
-                        v-if="bar.incomeHeight > 0"
-                        :x="bar.incomeX"
-                        :y="bar.incomeY"
-                        :width="bar.width"
-                        :height="bar.incomeHeight"
-                        rx="0.6"
-                        class="fill-success"
-                    />
-                    <!-- Etiketten ritas för var `labelStep`:te stapel, så att
-                         namnen inte går in i varandra när perioden är lång.
-                         Alla månader står kvar i listan under grafen. -->
-                    <text
-                        v-if="bar.showLabel"
-                        :x="bar.center"
-                        y="37"
-                        text-anchor="middle"
-                        font-size="3.2"
-                        class="fill-ink-subtle"
-                    >{{ bar.label }}</text>
-                </template>
-            </svg>
+            <ul v-if="chart.hasIncome" class="flex flex-wrap gap-x-4 gap-y-1 text-meta text-ink-subtle">
+                <li class="inline-flex items-center gap-1">
+                    <span class="inline-block size-3 rounded-sm bg-accent" aria-hidden="true"></span>
+                    {{ t('item.cost.total_expenses') }}
+                </li>
+                <li class="inline-flex items-center gap-1">
+                    <span class="inline-block size-3 rounded-sm bg-success" aria-hidden="true"></span>
+                    {{ t('item.cost.total_income') }}
+                </li>
+            </ul>
 
-            <!-- Listan bär grafen som text: månad och belopp, i serverns
-                 ordning. Talet i rubriken är periodens total i valutan. -->
-            <div>
-                <p v-if="chart.hasIncome" class="text-body font-semibold text-ink">
-                    {{ t('item.cost.total_expenses') }}: {{ chart.total }} ·
-                    {{ t('item.cost.total_income') }}: {{ chart.incomeTotal }}
-                </p>
-                <p v-else class="text-body font-semibold text-ink">
-                    {{ t('container.costs.total') }}: {{ chart.total }}
-                </p>
+            <div class="grid grid-cols-[auto_1fr] gap-x-2">
+                <div class="flex h-40 flex-col justify-between text-meta text-ink-subtle" aria-hidden="true">
+                    <span>{{ chart.peak }}</span>
+                    <span>0</span>
+                </div>
 
-                <ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                    <li v-for="bar in chart.bars" :key="bar.period" class="text-meta text-ink-subtle">
-                        {{ bar.label }}: {{ bar.text }}<template v-if="chart.hasIncome"> / {{ bar.incomeText }}</template>
-                    </li>
-                </ul>
+                <div class="relative h-40">
+                    <svg
+                        viewBox="0 0 100 30"
+                        preserveAspectRatio="none"
+                        class="h-full w-full"
+                        aria-hidden="true"
+                    >
+                        <line
+                            x1="0"
+                            :y1="BASELINE"
+                            x2="100"
+                            :y2="BASELINE"
+                            stroke="currentColor"
+                            stroke-width="1"
+                            vector-effect="non-scaling-stroke"
+                            class="text-border"
+                        />
+
+                        <template v-for="bar in chart.bars" :key="bar.period">
+                            <rect
+                                v-if="bar.height > 0"
+                                :x="bar.x"
+                                :y="bar.y"
+                                :width="bar.width"
+                                :height="bar.height"
+                                class="fill-accent"
+                            />
+                            <rect
+                                v-if="bar.incomeHeight > 0"
+                                :x="bar.incomeX"
+                                :y="bar.incomeY"
+                                :width="bar.width"
+                                :height="bar.incomeHeight"
+                                class="fill-success"
+                            />
+                        </template>
+                    </svg>
+
+                    <!-- Träffytor över månaderna: peka eller tryck för beloppet. -->
+                    <div class="absolute inset-0 flex" aria-hidden="true">
+                        <div
+                            v-for="bar in chart.bars"
+                            :key="bar.period"
+                            class="min-w-0 flex-1"
+                            :class="active === bar.id ? 'bg-surface-sunken/60' : ''"
+                            @pointerenter="active = bar.id"
+                            @pointerleave="leave"
+                            @pointerdown="press(bar.id)"
+                        ></div>
+                    </div>
+                </div>
+
+                <div></div>
+                <div class="flex text-meta text-ink-subtle" aria-hidden="true">
+                    <div
+                        v-for="bar in chart.bars"
+                        :key="bar.period"
+                        class="flex min-w-0 flex-1 justify-center"
+                    >
+                        <span class="whitespace-nowrap" :class="bar.labelClass">{{ bar.label }}</span>
+                    </div>
+                </div>
             </div>
+
+            <!-- Listan bär grafen som text: månad och belopp. -->
+            <ul class="sr-only">
+                <li v-for="bar in chart.bars" :key="bar.period">
+                    {{ bar.label }}: {{ bar.text }}<template v-if="chart.hasIncome"> / {{ bar.incomeText }}</template>
+                </li>
+            </ul>
         </div>
     </div>
 </template>

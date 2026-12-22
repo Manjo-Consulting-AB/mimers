@@ -426,7 +426,6 @@ it('fäller en ny handskriven svg utanför undantagen', function () {
         'components/UiIcon.vue',
         'components/TransactionDonut.vue',
         'components/TransactionTimeChart.vue',
-        'components/TransactionCategoryBreakdown.vue',
         'components/ActivityTimeChart.vue',
         'components/ActivityTypeChart.vue',
         'components/StorageBar.vue',

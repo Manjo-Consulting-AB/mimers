@@ -4,7 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import AppHero from '../../components/AppHero.vue';
 import TransactionCategoryBreakdown from '../../components/TransactionCategoryBreakdown.vue';
-import TransactionDonut from '../../components/TransactionDonut.vue';
+import TransactionBars from '../../components/TransactionBars.vue';
 import TransactionFilterBar from '../../components/TransactionFilterBar.vue';
 import TransactionTable from '../../components/TransactionTable.vue';
 import TransactionTimeChart from '../../components/TransactionTimeChart.vue';
@@ -24,10 +24,10 @@ defineOptions({ layout: AppLayout });
  * Finances över hela kontot]] Riktning 3. Samma innehåll som containerns flik
  * (`Containers/Costs.vue`), men över varje container användaren når.
  *
- * **Sidan räknar ingenting.** Brickorna, donuten och raderna kommer
+ * **Sidan räknar ingenting.** Brickorna, staplarna och raderna kommer
  * färdiga ur App\Http\Controllers\FinanceController. Summorna är per valuta
  * och aldrig en summa över två; nettoraden ritas bara när det finns intäkter.
- * Brickorna och donuten är fasta och påverkas inte av ett filter.
+ * Brickorna och staplarna per container är fasta och påverkas inte av ett filter.
  *
  * **`report`** är `null` när ingen container ingår i rapporten, och då ritas
  * uppgraderingsytan i stället för filterraden. Filtret läses ur `report.filter`,
@@ -95,6 +95,16 @@ const only = (rows) => (rows ?? []).filter((row) => row.currency === currency.va
 const hasExpense = computed(() => (only(basis.value)[0]?.amount ?? 0) > 0);
 const byContainerBreakdown = computed(() => props.report?.breakdown?.group_by === 'container');
 const categoryTotals = computed(() => only(props.report?.breakdown?.totals));
+const chartHasIncome = computed(() => only(props.report?.period?.totals).some((total) => (total.income ?? 0) > 0));
+const showBreakdown = computed(() => props.report !== null
+    && props.report.breakdown.groups.length > 0
+    && categoryTotals.value.some((total) => total.amount > 0));
+const showItems = computed(() => props.report !== null
+    && props.report.items.groups.length > 0
+    && only(props.report.totals).some((total) => total.amount > 0));
+
+/* En container i nedbrytningen länkar till rapporten för just den containern. */
+const containerHref = (ulid) => `/finances?container[]=${ulid}`;
 </script>
 
 <template>
@@ -143,17 +153,12 @@ const categoryTotals = computed(() => only(props.report?.breakdown?.totals));
 
     <FinanceCurrencyTable v-if="currencies.length > 1" :totals="basis" />
 
-    <!-- Utan rapport: ringen per container, för den valda valutan. Med rapport
-         visar nedbrytningen per container samma sak. -->
+    <!-- Utan rapport: staplar per container, för den valda valutan. -->
     <div v-if="report === null && hasExpense" class="mt-8">
         <UiCard>
             <template #heading>{{ t('finances.donut') }}</template>
 
-            <TransactionDonut
-                :totals="only(totals)"
-                :breakdown="byContainer"
-                :label="t('container.costs.total')"
-            />
+            <TransactionBars :totals="only(totals)" :groups="byContainer" />
         </UiCard>
     </div>
 
@@ -167,22 +172,46 @@ const categoryTotals = computed(() => only(props.report?.breakdown?.totals));
     <template v-else>
         <div v-if="report.period.groups.length > 0 && only(report.period.totals).length > 0" class="mt-8">
             <UiCard>
-                <template #heading>{{ t('container.costs.chart') }}</template>
+                <template #heading>{{ t(chartHasIncome ? 'container.costs.chart_income' : 'container.costs.chart') }}</template>
 
-                <TransactionTimeChart :groups="report.period.groups" :totals="only(report.period.totals)" />
+                <TransactionTimeChart
+                    :groups="report.period.groups"
+                    :totals="only(report.period.totals)"
+                    :from="report.filter.from ?? null"
+                    :to="report.filter.to ?? null"
+                />
             </UiCard>
         </div>
 
-        <div v-if="report.breakdown.groups.length > 0 && categoryTotals.some((total) => total.amount > 0)" class="mt-8">
-            <UiCard>
+        <!-- Nedbrytningen och itemen sida vid sida från `lg:`; finns bara ett
+             av korten får det hela bredden. -->
+        <div
+            v-if="showBreakdown || showItems"
+            class="mt-8 grid gap-8"
+            :class="showBreakdown && showItems ? 'lg:grid-cols-2' : ''"
+        >
+            <UiCard v-if="showBreakdown">
                 <template #heading>
                     {{ t(byContainerBreakdown ? 'finances.breakdown_container' : 'finances.breakdown_category') }}
                 </template>
 
+                <TransactionBars
+                    v-if="byContainerBreakdown"
+                    :totals="categoryTotals"
+                    :groups="report.breakdown.groups"
+                    :row-href="containerHref"
+                />
                 <TransactionCategoryBreakdown
+                    v-else
                     :totals="categoryTotals"
                     :groups="report.breakdown.groups"
                 />
+            </UiCard>
+
+            <UiCard v-if="showItems">
+                <template #heading>{{ t('container.costs.donut') }}</template>
+
+                <TransactionBars :totals="only(report.period.totals)" :groups="report.items.groups" />
             </UiCard>
         </div>
     </template>

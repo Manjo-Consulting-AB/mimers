@@ -4,7 +4,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ContainerLayout from '../../layouts/ContainerLayout.vue';
 import TransactionCategoryBreakdown from '../../components/TransactionCategoryBreakdown.vue';
-import TransactionDonut from '../../components/TransactionDonut.vue';
+import TransactionBars from '../../components/TransactionBars.vue';
 import TransactionFilterBar from '../../components/TransactionFilterBar.vue';
 import TransactionForm from '../../components/TransactionForm.vue';
 import TransactionTable from '../../components/TransactionTable.vue';
@@ -77,7 +77,7 @@ defineOptions({
  * inte hennes tidszon: en vinterresa eller en felställd dator hade flyttat
  * etiketten utan att flytta talet.
  *
- * **Donuten ritas ur `costs` och inte ur `yearCosts`.** Bitarna är de items
+ * **Staplarna per item ritas ur `costs` och inte ur `yearCosts`.** Bitarna är de items
  * som bär kostnadsraderna i HELA containern ([[ADR-0040 Underträdets summor]],
  * [[ADR-0041 Itemets vy]] § Rättelsen av ADR-0040), och ringens bildtext säger
  * *Total* av samma skäl som på översikten: mängden har ingen period. Panelen
@@ -101,7 +101,7 @@ defineOptions({
  * Är listan tom ritas ingen knapp: en meny man inte får använda är en meny
  * utan rader, och en knapp som öppnar ingenting är en död yta.
  *
- * **Tomma containern.** Har containern inga rader ritas ingen donut och
+ * **Tomma containern.** Har containern inga rader ritas inga staplar och
  * ingen tabell — bara meningen att det inte finns några kostnader. Sidans
  * `<h1>` står kvar: rubriken är var man är och inte vad som finns där.
  *
@@ -397,6 +397,13 @@ const only = (rows) => (rows ?? []).filter((row) => row.currency === currency.va
 const chosenTotal = computed(() => only(basis.value)[0] ?? null);
 const hasExpense = computed(() => (chosenTotal.value?.amount ?? 0) > 0);
 const categoryTotals = computed(() => only(props.report?.category?.totals));
+const showCategories = computed(() => reporting.value
+    && props.report.category.groups.length > 0
+    && categoryTotals.value.some((total) => total.amount > 0));
+const chartHasIncome = computed(() => only(props.report?.period?.totals).some((total) => (total.income ?? 0) > 0));
+
+/* Radens länk: itemets flik *Finances* i den här containern. */
+const itemHref = (ulid) => `/containers/${props.container.ulid}/items/${ulid}?tab=costs`;
 
 /*
  * Tabellens tomtext. En Pro-användares tabell följer alltid en period, så en
@@ -477,33 +484,43 @@ const emptyText = computed(() => (
     <template v-if="reporting">
         <div v-if="report.period.groups.length > 0 && only(report.period.totals).length > 0" class="mt-8">
             <UiCard>
-                <template #heading>{{ t('container.costs.chart') }}</template>
+                <template #heading>{{ t(chartHasIncome ? 'container.costs.chart_income' : 'container.costs.chart') }}</template>
 
-                <TransactionTimeChart :groups="report.period.groups" :totals="only(report.period.totals)" />
-            </UiCard>
-        </div>
-
-        <div v-if="report.category.groups.length > 0 && categoryTotals.some((total) => total.amount > 0)" class="mt-8">
-            <UiCard>
-                <template #heading>{{ t('container.costs.breakdown') }}</template>
-
-                <TransactionCategoryBreakdown
-                    :totals="categoryTotals"
-                    :groups="report.category.groups"
+                <TransactionTimeChart
+                    :groups="report.period.groups"
+                    :totals="only(report.period.totals)"
+                    :from="report.filter.from ?? null"
+                    :to="report.filter.to ?? null"
                 />
             </UiCard>
         </div>
+
     </template>
 
-    <!-- Donuten per item: rapportens items med rapport, annars de fasta talen. -->
-    <div v-if="hasExpense" class="mt-8">
-        <UiCard>
+    <!-- Kategori och item sida vid sida från `lg:`; finns bara ett av korten
+         får det hela bredden. Items: rapportens items med rapport, annars de
+         fasta talen. -->
+    <div
+        v-if="showCategories || hasExpense"
+        class="mt-8 grid gap-8"
+        :class="showCategories && hasExpense ? 'lg:grid-cols-2' : ''"
+    >
+        <UiCard v-if="showCategories">
+            <template #heading>{{ t('container.costs.breakdown') }}</template>
+
+            <TransactionCategoryBreakdown
+                :totals="categoryTotals"
+                :groups="report.category.groups"
+            />
+        </UiCard>
+
+        <UiCard v-if="hasExpense">
             <template #heading>{{ t('container.costs.donut') }}</template>
 
-            <TransactionDonut
+            <TransactionBars
                 :totals="only(basis)"
-                :breakdown="reporting ? report.items.groups : costs.breakdown"
-                :label="t('container.costs.total')"
+                :groups="reporting ? report.items.groups : costs.breakdown"
+                :row-href="itemHref"
             />
         </UiCard>
     </div>
@@ -518,7 +535,7 @@ const emptyText = computed(() => (
 
         <!--
             Registreringsraden (ADR-0074 § 2): rad noll i listan den fyller
-            på, efter brickorna, donuten och Pro-delen. Ritas bara när
+            på, efter brickorna, Pro-delen och staplarna. Ritas bara när
             användaren har ett item att skriva på.
         -->
         <div v-if="items.length > 0" ref="createBox" class="mt-4">

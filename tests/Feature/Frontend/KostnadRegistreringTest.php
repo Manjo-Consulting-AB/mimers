@@ -27,12 +27,12 @@ function kostregKod(string $sokvag): string
 it('har ingen details-meny i huvudet och ritar InlineCreate efter brickorna och före TransactionTable', function () {
     $vy = kostregKod('pages/Containers/Costs.vue');
 
-    // Rubriken står ensam: ingen länk till itemets kostnadsflik och ingen meny i huvudet.
-    expect($vy)->not->toContain('?tab=costs')
-        ->and($vy)->not->toContain('justify-between gap-4');
+    // Rubriken står ensam: ingen meny i huvudet. (Itemlänken `?tab=costs` bor
+    // sedan issue 2647 i staplarna per item, inte i rubriken.)
+    expect($vy)->not->toContain('justify-between gap-4');
 
     $brickor = strpos($vy, '<FinanceStats');
-    $donut = strpos($vy, '<TransactionDonut');
+    $donut = strpos($vy, '<TransactionBars');
     $rad = strpos($vy, '<InlineCreate');
     $tabell = strpos($vy, '<TransactionTable');
 
