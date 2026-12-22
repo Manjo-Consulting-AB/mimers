@@ -747,3 +747,53 @@ it('skriver inte över utfallet när raden ändrats till failed medan anropet p�
     expect($rad->attempts)->toBe(0);
     expect($rad->delivered_at)->toBeNull();
 });
+
+it('slutar ta nya rader när tidsbudgeten är förbrukad och tar resten nästa körning', function () {
+    Carbon::setTestNow('2026-11-12 12:00:00');
+    [$account] = webhookKonto();
+    $endpoint = webhookEndpoint($account);
+    $rader = collect(range(1, 12))->map(fn () => webhookLeverans($endpoint));
+
+    $anrop = 0;
+    Http::fake(function () use (&$anrop) {
+        $anrop++;
+        Carbon::setTestNow(now()->addSeconds(5));
+
+        return Http::response('ok', 200);
+    });
+
+    webhookKor();
+
+    expect($anrop)->toBe(8);
+    $kvar = WebhookDelivery::query()->whereIn('id', $rader->pluck('id'))->where('status', WebhookDelivery::STATUS_PENDING)->get();
+    expect($kvar)->toHaveCount(4);
+    foreach ($kvar as $rad) {
+        expect($rad->attempts)->toBe(0);
+        expect($rad->claimed_at)->toBeNull();
+    }
+
+    webhookKor();
+
+    expect($anrop)->toBe(12);
+    expect(WebhookDelivery::query()->whereIn('id', $rader->pluck('id'))->where('status', WebhookDelivery::STATUS_SENT)->count())->toBe(12);
+});
+
+it('levererar raden med äldst next_attempt_at först', function () {
+    Carbon::setTestNow('2026-11-12 12:00:00');
+    [$account] = webhookKonto();
+    $endpoint = webhookEndpoint($account);
+    $nyare = webhookLeverans($endpoint, [], ['next_attempt_at' => now()->subMinute()]);
+    $äldre = webhookLeverans($endpoint, [], ['next_attempt_at' => now()->subHour()]);
+    expect($äldre->id)->toBeGreaterThan($nyare->id);
+
+    $ordning = [];
+    Http::fake(function ($request) use (&$ordning) {
+        $ordning[] = $request->header('X-Mimers-Delivery')[0];
+
+        return Http::response('ok', 200);
+    });
+
+    webhookKor();
+
+    expect($ordning)->toBe([$äldre->ulid, $nyare->ulid]);
+});
