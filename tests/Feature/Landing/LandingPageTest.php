@@ -2,6 +2,7 @@
 
 use App\Models\Plan;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia;
 
@@ -525,58 +526,91 @@ it('har varje bild kartan nämner', function () {
 });
 
 /*
- * Klart när: `Avsnittet *Reminders and time* ritar `reminders.webp` i en ram
- * med formatet 16:10` och ``reminders.svg` är borttagen, och alt-texten är
- * oförändrad` (M154 · issue #2360 · [[ADR-0119 Startsidan och prissidan]]
- * § Tillägg 2026-12-13).
+ * Klart när: `Avsnittet ritar `YearLine` med de nio uppgifterna ur tabellen,
+ * var och en med sin sak och sin bild` (M183 · issue #2656 ·
+ * [[ADR-0132 Startsidans nya uttryck]] § 4).
  */
-it('ritar Reminders and time med den panorerande skärmbilden', function () {
-    expect(file_exists(public_path('images/landing/reminders.webp')))->toBeTrue()
-        ->and(file_exists(public_path('images/landing/reminders.svg')))->toBeFalse()
-        ->and(trans('ui.landing.images.reminders', [], 'en'))->toBe('Upcoming tasks and reminders');
-
+it('ritar påminnelserna som ett år med nio uppgifter, var och en med sin sak och bild', function () {
     preg_match('#data-section="reminders".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
 
-    expect($avsnitt[0] ?? '')->toContain('<PanningImage')
-        ->toContain('name="reminders"')
-        ->toContain('extension="webp"')
-        ->toContain(':width="1320"')
-        ->toContain(':height="2324"');
+    expect($avsnitt[0] ?? '')->toContain('<YearLine')
+        ->toContain("t('landing.reminders.heading')")
+        ->toContain("t('landing.reminders.body')")
+        ->toContain('max-w-7xl');
+
+    $kod = landningsKod('components/landing/YearLine.vue');
+
+    preg_match_all("#\{ key: '(\w+)', month: (\d+), level: (\d), image: '([\w-]+)' \}#", $kod, $rader, PREG_SET_ORDER);
+
+    $tabell = array_map(function (array $rad) {
+        $text = trans('ui.landing.reminders.year.tasks.'.$rad[1], [], 'en');
+        $månad = trans('ui.landing.reminders.year.months', [], 'en');
+
+        return [array_values($månad)[$rad[2] - 1], (int) $rad[3], $text['title'], $text['detail'], $rad[4]];
+    }, $rader);
+
+    expect($tabell)->toBe([
+        ['Jan', 3, 'Replace smoke alarm batteries', '5 Jan, Home', 'use-home-thumb'],
+        ['Feb', 2, 'Renew the car insurance', '1 Feb, Volvo V60', 'use-vehicles-thumb'],
+        ['Mar', 1, 'Vaccination', '14 Mar, Moon', 'moon-thumb'],
+        ['May', 3, 'Launch', '12 May, Freya', 'use-boat-thumb'],
+        ['Jun', 2, 'Count the spare pumps', '14 Jun, Rack B3', 'use-business-thumb'],
+        ['Jul', 1, 'Annual inspection', '20 Jul, Volvo V60', 'use-vehicles-thumb'],
+        ['Sep', 3, 'Chimney sweep', '8 Sep, Home', 'use-home-thumb'],
+        ['Oct', 2, 'Haul out', '3 Oct, Freya', 'use-boat-thumb'],
+        ['Nov', 1, 'Service the heat pump', '27 Nov, Home', 'use-home-thumb'],
+    ]);
+
+    foreach ($rader as $rad) {
+        expect(file_exists(public_path("images/landing/{$rad[4]}.webp")))->toBeTrue("{$rad[4]}.webp saknas");
+    }
+
+    expect($kod)->toContain('landing.reminders.year.tasks.${task.key}.title')
+        ->toContain('landing.reminders.year.tasks.${task.key}.detail')
+        ->toContain('/images/landing/${task.image}.webp');
+
+    expect(trans('ui.landing.reminders.body', [], 'en'))
+        ->toBe('Every task belongs to a thing. Mimers reminds you before maintenance, renewals and other important dates are due.');
 });
 
 /*
- * Klart när: `Avsnittet *Reminders and time* visar tre uppgiftskort med titel,
- * item och tid, i ordningen heat pump, smoke alarms, car insurance`, `Från
- * `md:` överlappar korten telefonbildens högra kant och sticker ut åt höger
- * från `xl:`, och under `md:` står de under bilden` och `Korten är `aria-hidden` och ritar ingen egen
- * `<svg>`` (M166 · issue #2444 · [[ADR-0119 Startsidan och prissidan]]
- * § Tillägg 2026-12-16 (2) punkt 7).
+ * Issue #2656 punkt 2 och 3: tolv kolumner över `lg:`, en vanlig lista under.
+ * Månadsraden är dold för skärmläsaren, eftersom varje rad bär sitt datum.
  */
-it('lägger tre uppgiftskort med sina item över telefonbilden', function () {
-    preg_match('#data-section="reminders".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+it('har månadsraden bara över lg och dold för skärmläsaren', function () {
+    $kod = landningsKod('components/landing/YearLine.vue');
 
-    expect($avsnitt[0] ?? '')->toContain('<PanningImage')
-        ->toContain('<TaskCards />')
-        ->toMatch('#<div class="relative">\s*<PanningImage\b[^>]*/>\s*<div class="mt-4 md:absolute md:bottom-8 md:right-0 md:mt-0 md:w-80 xl:-right-12">\s*<TaskCards />#s');
+    expect($kod)->toContain('<div aria-hidden="true" class="hidden grid-cols-12 lg:grid">')
+        ->toContain('<ol class="lg:grid lg:grid-cols-12 lg:items-start">')
+        ->toContain('landing.reminders.year.months.${month}');
 
-    expect($avsnitt[0] ?? '')->not->toContain('-left-');
+    expect(array_values(trans('ui.landing.reminders.year.months', [], 'en')))
+        ->toBe(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+});
 
-    $kod = landningsKod('components/landing/TaskCards.vue');
+/*
+ * Klart när: `Inget årtal står i `landing.reminders``.
+ */
+it('skriver inget årtal i påminnelserna', function () {
+    $texter = Arr::dot(trans('ui.landing.reminders', [], 'en'));
 
-    expect($kod)->toContain('aria-hidden="true"')
-        ->toContain("const TASKS = ['heat_pump', 'smoke_alarms', 'car_insurance'];")
-        ->toContain('rounded-full border-2 border-border')
-        ->toContain('landing.reminders.tasks.${task}.title')
-        ->toContain('landing.reminders.tasks.${task}.item')
-        ->toContain('landing.reminders.tasks.${task}.when');
+    expect($texter)->toHaveKey('year.tasks.heat_pump.detail');
 
-    expect($kod)->not->toContain('<svg');
+    foreach ($texter as $nyckel => $text) {
+        expect(preg_match('#\b(19|20)\d{2}\b#', $text))->toBe(0, "{$nyckel} bär ett årtal");
+    }
+});
 
-    expect(trans('ui.landing.reminders.tasks', [], 'en'))->toBe([
-        'heat_pump' => ['title' => 'Service the heat pump', 'item' => 'Heat pump', 'when' => 'In 5 days'],
-        'smoke_alarms' => ['title' => 'Replace smoke alarm batteries', 'item' => 'The house', 'when' => 'In 2 weeks'],
-        'car_insurance' => ['title' => 'Renew the car insurance', 'item' => 'Car insurance', 'when' => 'Next month'],
-    ]);
+/*
+ * Klart när: ``PanningImage`, `TaskCards`, `reminders.webp` och deras texter är
+ * borta`.
+ */
+it('har tagit bort den panorerande skärmbilden och uppgiftskorten', function () {
+    expect(file_exists(resource_path('js/components/landing/PanningImage.vue')))->toBeFalse()
+        ->and(file_exists(resource_path('js/components/landing/TaskCards.vue')))->toBeFalse()
+        ->and(file_exists(public_path('images/landing/reminders.webp')))->toBeFalse()
+        ->and(trans()->has('ui.landing.reminders.tasks', 'en', false))->toBeFalse()
+        ->and(trans()->has('ui.landing.images.reminders', 'en', false))->toBeFalse();
 });
 
 /*
@@ -725,23 +759,6 @@ it('visar AI-avsnittet som en film som öppnas större', function () {
 
         expect($text === 'ui.landing.ai.video.'.$nyckel || $text === '')->toBeFalse();
     }
-});
-
-/*
- * Klart när: `Med `prefers-reduced-motion: reduce` eller under 768 px står
- * bilden still` och `Scroll-lyssnaren är passiv, gäller bara medan ramen syns
- * och kopplas av när komponenten tas bort` (M154 · issue #2360).
- */
-it('panorerar bara när rörelse är önskad och ramen syns', function () {
-    expect(landningsKod('components/landing/PanningImage.vue'))
-        ->toContain('prefers-reduced-motion')
-        ->toContain('min-width: 768px')
-        ->toContain('IntersectionObserver')
-        ->toContain('requestAnimationFrame')
-        ->toContain('passive: true')
-        ->toContain('onBeforeUnmount')
-        ->toContain("removeEventListener('scroll'")
-        ->toContain('aspect-[16/10]');
 });
 
 /*

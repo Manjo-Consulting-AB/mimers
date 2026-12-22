@@ -3457,25 +3457,35 @@ return [
         // 03 – Reminders and time.
         'reminders' => [
             'heading' => 'Never lose track of what needs attention.',
-            'body' => 'Mimers connects tasks and schedules to the things they belong to. Get reminders before maintenance, renewals and other important dates are due.',
+            'body' => 'Every task belongs to a thing. Mimers reminds you before maintenance, renewals and other important dates are due.',
 
-            // Uppgiftskorten ovanpå skärmbilden, se [[ADR-0119 Startsidan och
-            // prissidan]] § Tillägg 2026-12-16 (2) punkt 7.
-            'tasks' => [
-                'heat_pump' => [
-                    'title' => 'Service the heat pump',
-                    'item' => 'Heat pump',
-                    'when' => 'In 5 days',
+            // Året i components/landing/YearLine.vue ([[ADR-0132 Startsidans
+            // nya uttryck]] § 4). Inget årtal skrivs ut.
+            'year' => [
+                'months' => [
+                    'jan' => 'Jan',
+                    'feb' => 'Feb',
+                    'mar' => 'Mar',
+                    'apr' => 'Apr',
+                    'may' => 'May',
+                    'jun' => 'Jun',
+                    'jul' => 'Jul',
+                    'aug' => 'Aug',
+                    'sep' => 'Sep',
+                    'oct' => 'Oct',
+                    'nov' => 'Nov',
+                    'dec' => 'Dec',
                 ],
-                'smoke_alarms' => [
-                    'title' => 'Replace smoke alarm batteries',
-                    'item' => 'The house',
-                    'when' => 'In 2 weeks',
-                ],
-                'car_insurance' => [
-                    'title' => 'Renew the car insurance',
-                    'item' => 'Car insurance',
-                    'when' => 'Next month',
+                'tasks' => [
+                    'smoke_alarms' => ['title' => 'Replace smoke alarm batteries', 'detail' => '5 Jan, Home'],
+                    'car_insurance' => ['title' => 'Renew the car insurance', 'detail' => '1 Feb, Volvo V60'],
+                    'vaccination' => ['title' => 'Vaccination', 'detail' => '14 Mar, Moon'],
+                    'launch' => ['title' => 'Launch', 'detail' => '12 May, Freya'],
+                    'spare_pumps' => ['title' => 'Count the spare pumps', 'detail' => '14 Jun, Rack B3'],
+                    'inspection' => ['title' => 'Annual inspection', 'detail' => '20 Jul, Volvo V60'],
+                    'chimney' => ['title' => 'Chimney sweep', 'detail' => '8 Sep, Home'],
+                    'haul_out' => ['title' => 'Haul out', 'detail' => '3 Oct, Freya'],
+                    'heat_pump' => ['title' => 'Service the heat pump', 'detail' => '27 Nov, Home'],
                 ],
             ],
         ],
@@ -3654,7 +3664,6 @@ return [
             'use-business' => 'A warehouse with stocked pallet racks',
             'use-projects' => 'Rolled-up building plans',
             'use-something-else' => 'A bowl of spaghetti with meatballs',
-            'reminders' => 'Upcoming tasks and reminders',
         ],
     ],
 

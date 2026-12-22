@@ -5,11 +5,10 @@ import HeroMap from '../components/landing/HeroMap.vue';
 import AgentVideo from '../components/landing/AgentVideo.vue';
 import ItemParts from '../components/landing/ItemParts.vue';
 import OwnershipCard from '../components/landing/OwnershipCard.vue';
-import PanningImage from '../components/landing/PanningImage.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
 import SharingCard from '../components/landing/SharingCard.vue';
-import TaskCards from '../components/landing/TaskCards.vue';
 import UseCases from '../components/landing/UseCases.vue';
+import YearLine from '../components/landing/YearLine.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -32,9 +31,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * `config('pricing.show_founder_price')` i samma klass (§ 8).
  *
  * **Hjälten är en karta** (`HeroMap.vue`, M183 · issue #2654 ·
- * [[ADR-0132 Startsidans nya uttryck]] § 2). Sektion 03 har sin
- * skärmbild och ritar den med `PanningImage.vue` (§ Tillägg 2026-12-13), och
- * sektion 04 ritar utsnitt ur skärmbilderna på mörk yta med `ItemParts.vue`
+ * [[ADR-0132 Startsidans nya uttryck]] § 2). Sektion 03 ritar ett år med
+ * `YearLine.vue` (§ 4), och sektion 04 ritar utsnitt ur skärmbilderna på mörk yta med `ItemParts.vue`
  * (§ Tillägg 2026-12-16 (2)).
  *
  * **CTA:erna** (§ 6): *Get started for free* går till registreringen, *See how
@@ -148,28 +146,17 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                 </div>
             </section>
 
-            <!-- 03 – Reminders and time -->
-            <section data-section="reminders" class="border-y border-border bg-surface">
-                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
-                    <div>
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.reminders.heading') }}</h2>
-                        <p class="mt-3 text-ink-muted">{{ t('landing.reminders.body') }}</p>
-                    </div>
+            <!--
+                03 – Reminders and time: rubriken i full bredd över året. Ingen
+                egen yta och ingen toppmarginal, så att det hänger ihop med
+                avsnittet ovanför som i förlagan.
+            -->
+            <section data-section="reminders">
+                <div class="mx-auto w-full max-w-7xl px-4 pb-16 md:pb-24">
+                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.reminders.heading') }}</h2>
+                    <p class="mt-[18px] max-w-[62ch] text-lg text-ink-muted">{{ t('landing.reminders.body') }}</p>
 
-                    <!-- Korten överlappar ramens högra kant från `md:`, sticker ut från `xl:` och står under den på mobil. -->
-                    <div class="relative">
-                        <PanningImage
-                            name="reminders"
-                            extension="webp"
-                            :alt="t('landing.images.reminders')"
-                            :width="1320"
-                            :height="2324"
-                        />
-
-                        <div class="mt-4 md:absolute md:bottom-8 md:right-0 md:mt-0 md:w-80 xl:-right-12">
-                            <TaskCards />
-                        </div>
-                    </div>
+                    <YearLine class="mt-7 lg:mt-[52px]" />
                 </div>
             </section>
 
