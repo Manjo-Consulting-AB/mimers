@@ -1,6 +1,6 @@
 # ADR-0050 Desktopdesignen
 
-**Status:** Antagen 2026-09-30 · § 1, 2 och 4 justerade 2026-10-17 · § 4 ersatt av [[ADR-0075 Tasks som listans namn]] · § 16 ersatt i frågan om GTD-listorna av [[ADR-0052 Uppgifternas listor och uppgifter utan datum]] · Bygger vidare på [[ADR-0042 Designsystemet]], [[ADR-0038 Gränsen för Pro i kostnaderna]] och [[ADR-0041 Itemets vy]] · Uppföljning 2026-12-09: containerns meny i hjälten · [[ADR-index]]
+**Status:** Antagen 2026-09-30 · § 1, 2 och 4 justerade 2026-10-17 · § 4 ersatt av [[ADR-0075 Tasks som listans namn]] · § 16 ersatt i frågan om GTD-listorna av [[ADR-0052 Uppgifternas listor och uppgifter utan datum]] · Bygger vidare på [[ADR-0042 Designsystemet]], [[ADR-0038 Gränsen för Pro i kostnaderna]] och [[ADR-0041 Itemets vy]] · Uppföljning 2026-12-09: containerns meny i hjälten · Ändrad på enskilda punkter av [[ADR-0131 Finances en valuta och en period]] · [[ADR-index]]
 
 Tonys beslut 2026-09-29 och 30, vid gapanalysen efter [[M23 Mobilen och kartan]] och genomgången av designerns fyra nya bilder: `kostnader.png`, `dokument.png`, `uppgifter_1.png` och `Historik.png` i `docs/Design/`.
 

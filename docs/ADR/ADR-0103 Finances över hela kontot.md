@@ -1,6 +1,6 @@
 # ADR-0103 Finances över hela kontot
 
-**Status:** Antagen 2026-11-28 · Bygger på [[ADR-0038 Gränsen för Pro i kostnaderna]] och [[ADR-0102 Transaktioner på items]], som båda gäller oförändrat · [[ADR-index]]
+**Status:** Antagen 2026-11-28 · Bygger på [[ADR-0038 Gränsen för Pro i kostnaderna]] och [[ADR-0102 Transaktioner på items]], som båda gäller oförändrat · Ändrad på enskilda punkter av [[ADR-0131 Finances en valuta och en period]] · [[ADR-index]]
 
 Tonys beslut 2026-11-28.
 

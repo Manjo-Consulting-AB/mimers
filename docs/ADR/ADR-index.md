@@ -136,6 +136,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0128 Pro+ Familj]] | Den som betalar för Pro+ kan bjuda in upp till fyra personer; var och en behåller sitt konto och ingenting delas av medlemskapet; familjen delar på 50 GB, betalaren kan sätta ett tak per medlem, och den som lämnar eller vars betalare säger upp går till Free enligt gällande regler; priset är inte bestämt | [[Planer och kvoter]], [[Konton och åtkomst]] |
 | [[ADR-0129 Hemligheterna och tredjepartskoden]] | Ett jobb som bär en miljös hemligheter kör ingen tredjepartskod; staging bygger i jobbet `bygg` och rullar ut i jobbet `rulla-ut`; miljöerna används bara från taggar `v*` och `main`; Sentry-token i en egen miljö `bygg` | [[Pipeline]] |
 | [[ADR-0130 Sidopanelen fälls ihop]] | Sidopanelen fälls ihop till en ikonrad på 64 px över md:, valet sparas per webbläsare och förvalet är utfällt; i ihopfällt läge öppnas containrarna och favoriterna i en flytande lista med ett klick | Frontend |
+| [[ADR-0131 Finances en valuta och en period]] | Finances visar en valuta i taget utan omräkning och en period för hela sidan, förvalt de senaste tolv månaderna för Pro; Free behåller den fasta summeringen; staplar ersätter ringen; hjälten rörs inte | Frontend |
 
 ## Om att ändra ett beslut
 
