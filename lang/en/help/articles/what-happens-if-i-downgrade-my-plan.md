@@ -3,7 +3,7 @@ id: what-happens-if-i-downgrade-my-plan
 title: "What happens if I downgrade my plan?"
 type: faq
 category: plans
-updated: "2026-12-17"
+updated: "2026-12-22"
 order: 60
 keywords: []
 related: []
@@ -25,10 +25,12 @@ During this period, you can:
 
 You cannot create or edit data or use paid features.
 
-You have three months to bring your account within the new plan's limits. If you don't, Mimers automatically removes data in the following order:
+You have three months to bring your account within the new plan's limits. If you don't, Mimers automatically deletes data for good, but only until your account fits within the new plan, and only in your own containers:
 
-1. **Attachments:** The newest attachments are deleted first until your storage usage fits the new plan's limit.
-2. **Containers:** If you still have more containers than your new plan allows, the newest containers are deleted until you are within the limit.
+1. **Attachments:** first those in the trash, then the newest ones.
+2. **Items:** only if deleting attachments is not enough. First those in the trash, then the newest ones.
+
+A downgrade never deletes a container.
 
 For example, when moving to Free, your account must fit within 500 MB of storage and one container.
 

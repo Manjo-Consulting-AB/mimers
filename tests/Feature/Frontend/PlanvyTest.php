@@ -659,11 +659,11 @@ it('förklarar nedgraderingen med lead först och titel och brödtext per steg',
     expect(trans("{$katalog}.heading", [], 'en'))
         ->toBe('What happens if you downgrade?')
         ->and(trans("{$katalog}.lead", [], 'en'))
-        ->toBe('Your items are never deleted. Only attachments may be removed.')
+        ->toBe('After three months, data is deleted for good, but only until your account fits within the Free plan. Containers are never deleted.')
         ->and(trans("{$katalog}.intro", [], 'en'))
-        ->toBe('Your items and their information are always yours. Only attachments may need to go when your account returns to the Free plan.')
+        ->toBe('Only in your own containers, and only as much as it takes to fit within the Free plan: attachments first, and only if that is not enough, items. A downgrade never deletes a container.')
         ->and(trans("{$katalog}.kept", [], 'en'))
-        ->toBe('Even when an attachment is removed, the item stays. Cost records stay too, even if their receipts go. Only the storage beyond the Free plan\'s limits is removed.');
+        ->toBe('Containers are never deleted by a downgrade. Only what goes beyond the Free plan\'s limits is removed, and only until the account fits.');
 
     // Stegen, ordagrant: titeln är det som står i fetstil, brödtexten det som
     // följer. Sista steget har bara en titel — ingen tom sträng i katalogen.
@@ -681,8 +681,8 @@ it('förklarar nedgraderingen med lead först och titel och brödtext per steg',
             'Renew your subscription or export your data. We\'ll remind you a month and a week before anything is removed.',
         ],
         'purge' => [
-            'Otherwise, attachments are deleted automatically,',
-            'newest first, until your account fits within the Free plan. They are deleted permanently and do not go to the trash.',
+            'Otherwise, data is deleted automatically,',
+            'only until your account fits within the Free plan: attachments first (those in the trash, then the newest), and only if that is not enough, items (those in the trash, then the newest). Only in your own containers. It is deleted permanently and does not go to the trash.',
         ],
         'restore' => [
             'Your account returns to Free.',

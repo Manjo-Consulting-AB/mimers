@@ -25,11 +25,13 @@ Under den tiden kan du:
 
 Du kan inte skapa eller redigera data eller använda betalfunktioner.
 
-Du har tre månader på dig att få ner kontot under gränserna i den nya planen. Gör du inte det tar Mimers automatiskt bort data i den här ordningen:
+Du har tre månader på dig att få ner kontot under gränserna i den nya planen. Gör du inte det raderar Mimers automatiskt data för gott, men bara tills kontot ryms i den nya planen, och bara i dina egna containrar:
 
-1. **Bilagor:** De nyaste bilagorna tas bort först, tills din lagring ryms inom gränsen i den nya planen.
-2. **Containrar:** Om du fortfarande har fler containrar än den nya planen tillåter tas de nyaste containrarna bort, tills du är inom gränsen.
+1. **Bilagor:** först de i papperskorgen, sedan de nyaste.
+2. **Objekt:** bara om det inte räcker att radera bilagor. Först de i papperskorgen, sedan de nyaste.
+
+En nedgradering raderar aldrig en container.
 
 Går du till exempel över till Free måste kontot rymmas inom 500 MB lagring och en container.
 
-Vi påminner dig en månad och en vecka innan den automatiska borttagningen börjar.
+Vi påminner dig en månad och en vecka innan den automatiska raderingen börjar.

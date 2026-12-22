@@ -49,7 +49,7 @@ return [
 
     'account' => [
         'inactive' => 'Ditt konto har inte använts på :months månader – det stängs :close_at',
-        'downgrade_warning' => 'Ditt konto är skrivskyddat – allt i dina egna containrar kan tas bort',
+        'downgrade_warning' => 'Ditt konto är skrivskyddat – filer och objekt i dina egna containrar kan raderas',
     ],
 
     'container' => [

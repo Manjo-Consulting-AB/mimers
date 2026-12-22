@@ -399,7 +399,7 @@ return [
             // Issue 1457: kontot är nedgraderat och det egna innehållet kan
             // raderas i steg 4. Klockans mening; appraden använder
             // `notifications.list.type.account.downgrade_warning`.
-            'downgrade_warning' => 'Your account is read-only — everything in your own containers can be deleted',
+            'downgrade_warning' => 'Your account is read-only — files and items in your own containers can be deleted',
         ],
 
         // Issue 1235: the container was deleted with the account that owned
@@ -2714,7 +2714,7 @@ return [
                  * beside it, because `downgrade_warning` is already a string.
                  */
                 'account' => [
-                    'downgrade_warning' => 'Your account is read-only. If nothing changes, everything in your own containers is deleted for good: files first, then entries. Pay to keep your plan, or export what you want to keep. Deadline: :date.',
+                    'downgrade_warning' => 'Your account is read-only. If nothing changes, data in your own containers is deleted for good, but only until the account fits within the Free plan: files first (those in the trash, then the newest), and only if that is not enough, items. Containers are never deleted. Pay to keep your plan, or export what you want to keep. Deadline: :date.',
                     'downgrade_no_date' => 'Your account is read-only. Pay to keep your plan, or export what you want to keep.',
                     'downgrade_mcp' => 'MCP access ends when the plan does: your connected agents can no longer read or change anything until you upgrade again.',
                 ],
@@ -3122,9 +3122,11 @@ return [
         // The downgrade explained before it happens, and no longer word for
         // word from [[Planer och kvoter]] § Nedgradering: the text is Tony's
         // proposal, corrected against how the downgrade works after #1060 and
-        // #1231 — step 4 deletes for good, which is what #1231 made true. What
-        // does NOT happen is still the most important thing on the page: items
-        // are never deleted, cost rows are never deleted.
+        // #1231 — step 4 deletes for good, which is what #1231 made true, and
+        // since #1304 (ADR-0081 § 6) it takes items too when attachments are
+        // not enough. What the page may promise is that containers are never
+        // deleted by a downgrade — nothing more. It must not say that items
+        // or costs are safe.
         //
         // **The bold is the title.** Every step is `{title, body}` and the
         // view draws the title in `<strong>`; no key carries markup. The last
@@ -3132,8 +3134,8 @@ return [
         // (SprakTest), so `body` is absent rather than blank.
         'downgrade' => [
             'heading' => 'What happens if you downgrade?',
-            'lead' => 'Your items are never deleted. Only attachments may be removed.',
-            'intro' => 'Your items and their information are always yours. Only attachments may need to go when your account returns to the Free plan.',
+            'lead' => 'After three months, data is deleted for good, but only until your account fits within the Free plan. Containers are never deleted.',
+            'intro' => 'Only in your own containers, and only as much as it takes to fit within the Free plan: attachments first, and only if that is not enough, items. A downgrade never deletes a container.',
 
             'steps' => [
                 'freeze' => [
@@ -3149,8 +3151,8 @@ return [
                     'body' => 'Renew your subscription or export your data. We\'ll remind you a month and a week before anything is removed.',
                 ],
                 'purge' => [
-                    'title' => 'Otherwise, attachments are deleted automatically,',
-                    'body' => 'newest first, until your account fits within the Free plan. They are deleted permanently and do not go to the trash.',
+                    'title' => 'Otherwise, data is deleted automatically,',
+                    'body' => 'only until your account fits within the Free plan: attachments first (those in the trash, then the newest), and only if that is not enough, items (those in the trash, then the newest). Only in your own containers. It is deleted permanently and does not go to the trash.',
                 ],
                 'restore' => [
                     'title' => 'Your account returns to Free.',
@@ -3158,7 +3160,7 @@ return [
             ],
 
             // The closing paragraph: the item stays, the cost rows stay.
-            'kept' => 'Even when an attachment is removed, the item stays. Cost records stay too, even if their receipts go. Only the storage beyond the Free plan\'s limits is removed.',
+            'kept' => 'Containers are never deleted by a downgrade. Only what goes beyond the Free plan\'s limits is removed, and only until the account fits.',
 
             // The preview (decision 7). Concrete when the account is over the
             // free limit, and "everything fits" with no numbers about deletion
@@ -4981,6 +4983,7 @@ return [
          * that groups rows ("Costs", "Tasks"), never the subject of a sentence.
          */
         'subject' => [
+            'account' => 'Account',
             'attachment' => 'Files',
             'calendar_feed' => 'Calendar links',
             'category' => 'Categories',
@@ -4989,6 +4992,7 @@ return [
             'cost_entry' => 'Costs',
             'field' => 'Fields',
             'invitation' => 'Invitations',
+            'item' => 'Items',
             'loan' => 'Loans',
             'ownership_transfer' => 'Transfers',
             'schedule' => 'Tasks',
@@ -5248,6 +5252,7 @@ return [
             'allowed_currencies' => 'the currencies for costs',
             'amount' => 'the amount',
             'anchor_date' => 'the start date',
+            'assignee_user_id' => 'the assignee',
             'borrower_email' => 'the borrower\'s email address',
             'borrower_name' => 'the borrower',
             'category' => 'the category',

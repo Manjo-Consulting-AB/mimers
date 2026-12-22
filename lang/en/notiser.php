@@ -41,7 +41,7 @@ return [
         'action' => 'Log in',
     ],
     'transfer_requested' => [
-        'subject' => 'Someone wants to take over the container ":container"',
+        'subject' => 'You have been offered the container ":container"',
         'greeting' => 'Hello!',
         'line' => 'A transfer request is waiting for the container ":container". Sign in to see it under Transfers.',
         'action' => 'View transfer',
@@ -169,7 +169,7 @@ return [
     'account_downgrade_warning' => [
         'subject' => 'Your account is read-only',
         'greeting' => 'Hello!',
-        'line' => 'Your account is read-only. If nothing changes, on :grace_until everything in your own containers is deleted for good: files first, then entries. Pay to keep your plan, or export what you want to keep before then.',
+        'line' => 'Your account is read-only. If nothing changes, on :grace_until data in your own containers is deleted for good, but only until the account fits within the Free plan: files first (those in the trash, then the newest), and only if that is not enough, items. Containers are never deleted. Pay to keep your plan, or export what you want to keep before then.',
         'line_no_date' => 'Your account is read-only. Pay to keep your plan, or export what you want to keep.',
         'mcp' => 'MCP access ends when the plan does: your connected agents can no longer read or change anything until you upgrade again.',
         'action' => 'View your plan',
@@ -395,7 +395,7 @@ return [
         'expires' => 'The invitation expires in :days days.',
     ],
     'ownership_transfer' => [
-        'subject' => 'Someone wants to take over the container ":container"',
+        'subject' => 'You have been offered the container ":container"',
         'line' => 'Someone wants to transfer the container ":container" to you.',
         'line_verify' => 'Create an account with this email address and verify it — everyone who reads anything in the system must be identified. Then log in and open the transfers tab to see the request.',
         'action' => 'View ownership transfer',

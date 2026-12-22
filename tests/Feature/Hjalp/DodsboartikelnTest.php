@@ -59,7 +59,7 @@ it('förklarar vad en betrodd kontakt gör, hur ett dödsfall anmäls och vilka 
     $text = (string) $artikel?->markdown;
 
     expect($text)->toContain('trusted contact')
-        ->toContain('Death of an account holder')
+        ->toContain('Death of an Account Holder')
         ->toContain('European Certificate of Succession')
         ->toContain('Grant of Probate')
         ->toContain('Letters Testamentary')
