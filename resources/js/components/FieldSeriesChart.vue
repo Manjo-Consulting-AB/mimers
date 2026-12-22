@@ -6,7 +6,7 @@ import { computed } from 'vue';
  * issue 620.
  *
  * **SVG för hand, inget diagrampaket.** Komponenten är en egen fil och ritar
- * en `<polyline>` och en `<circle>` per värde i en `viewBox`, precis som
+ * en `<polyline>` genom alla punkter och en `<circle>` per värde (bara den sista när `markers` är falsk, i en lång serie) i en `viewBox`, precis som
  * TransactionTimeChart ritar sina staplar. Inget nytt npm-beroende och ingen
  * tredje form för ett diagram i appen.
  *
@@ -37,6 +37,8 @@ const props = defineProps({
      * `[{id, time: number, value: number, atText, valueText}]`.
      */
     points: { type: Array, required: true },
+    /* Falsk i en lång serie: då ritas bara det senaste värdets cirkel. */
+    markers: { type: Boolean, default: true },
 });
 
 const BASELINE = 36;
@@ -63,6 +65,8 @@ const plotted = computed(() => {
             : BASELINE - ((point.value - low) / (high - low)) * (BASELINE - TOP),
     }));
 });
+
+const circles = computed(() => (props.markers ? plotted.value : plotted.value.slice(-1)));
 
 const line = computed(() => plotted.value.map((point) => `${point.x},${point.y}`).join(' '));
 </script>
@@ -91,7 +95,7 @@ const line = computed(() => plotted.value.map((point) => `${point.x},${point.y}`
         />
 
         <circle
-            v-for="point in plotted"
+            v-for="point in circles"
             :key="point.id"
             :cx="point.x"
             :cy="point.y"
