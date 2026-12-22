@@ -7,6 +7,7 @@ use App\Models\EmailChange;
 use App\Models\MagicLinkToken;
 use App\Models\SecurityLog;
 use App\Models\User;
+use App\Models\UserDeletion;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -52,6 +53,13 @@ use Illuminate\Validation\ValidationException;
  * redan av sig själva (tokenet är bundet till adressen, och den finns inte
  * kvar på kontot), men ett obegagnat token som pekar på en adress ingen har
  * är skräp som ska bort medan vi vet varför det finns.
+ *
+ * **En väntande raderingslänk slutar gälla.** Länken från
+ * App\Actions\User\RequestUserDeletion gick till den gamla adressen, och den
+ * som inte längre äger kontots adress ska inte kunna radera personen med den.
+ * Obekräftade `user_deletion`-rader får `expires_at` till nu — raden raderas
+ * inte. Den som fortfarande vill radera sig begär en ny länk, som går till den
+ * nya adressen.
  *
  * **Väntande inbjudningar följer adressen och inte användaren**, och det är
  * avsiktligt: en inbjudan till den gamla adressen går inte längre att
@@ -138,6 +146,14 @@ class ConfirmEmailChange
                 ->where('email', $oldEmail)
                 ->whereNull('used_at')
                 ->delete();
+
+            // En väntande raderingslänk gick till den gamla adressen och får
+            // inte överleva bytet. Samma ogiltigförklaring som
+            // RequestUserDeletion gör: `expires_at` till nu, raden kvar.
+            UserDeletion::query()
+                ->where('user_id', $user->id)
+                ->whereNull('confirmed_at')
+                ->update(['expires_at' => now()]);
 
             $this->recordSecurityEvent->handle(
                 action: SecurityLog::ACTION_EMAIL_CHANGED,

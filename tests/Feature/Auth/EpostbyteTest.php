@@ -1,13 +1,16 @@
 <?php
 
 use App\Actions\Account\RequestEmailChange;
+use App\Actions\User\RequestUserDeletion;
 use App\Models\EmailChange;
 use App\Models\MagicLinkToken;
 use App\Models\SecurityLog;
 use App\Models\User;
+use App\Models\UserDeletion;
 use App\Notifications\EmailChangeConfirmationNotification;
 use App\Notifications\EmailChangeRequestedNotification;
 use App\Notifications\MagicLinkNotification;
+use App\Notifications\UserDeletionConfirmationNotification;
 use App\Support\Auth\MagicLinkBroker;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -386,6 +389,60 @@ it('tar bort magic link-token för den gamla adressen, och länken slutar funger
     post('/login/magic-link/confirm', $magicLinkParametrar)->assertForbidden();
 
     expect($user->fresh()->email)->toBe('ny@example.com');
+});
+
+/** Begär en personradering och returnerar länken ur mejlet. */
+function epostRaderingslänk(User $user): string
+{
+    $url = null;
+
+    app(RequestUserDeletion::class)->handle($user);
+
+    Notification::assertSentTo($user, UserDeletionConfirmationNotification::class, function (UserDeletionConfirmationNotification $notis) use (&$url): bool {
+        $url = $notis->url;
+
+        return true;
+    });
+
+    return $url;
+}
+
+it('gör en väntande raderingslänk ogiltig när adressbytet bekräftas', function () {
+    Notification::fake();
+
+    $user = epostKonto();
+    actingAs($user);
+
+    $raderingslänk = epostRaderingslänk($user);
+    $länk = epostBegär($user, 'ny@example.com');
+
+    get($länk)->assertRedirect('/settings/profile');
+
+    get($raderingslänk)->assertNotFound();
+
+    expect(User::query()->whereKey($user->id)->exists())->toBeTrue()
+        ->and(UserDeletion::query()->where('user_id', $user->id)->sole()->confirmed_at)->toBeNull();
+});
+
+// vakt: en annan användares väntande radering ska inte röras av bytet; provet är grönt även utan ändringen eftersom ett för brett villkor är det som skulle fälla det.
+it('rör inte en annan användares väntande radering', function () {
+    Notification::fake();
+
+    $user = epostKonto();
+    $annan = epostKonto('annan@example.com');
+    actingAs($annan);
+    $annansLänk = epostRaderingslänk($annan);
+
+    actingAs($user);
+    $länk = epostBegär($user, 'ny@example.com');
+    get($länk)->assertRedirect('/settings/profile');
+
+    $rad = UserDeletion::query()->where('user_id', $annan->id)->sole();
+
+    expect($rad->expires_at->isFuture())->toBeTrue()
+        ->and($rad->confirmed_at)->toBeNull();
+
+    get($annansLänk)->assertOk();
 });
 
 // --- Mejlen och loggen ---------------------------------------------------
