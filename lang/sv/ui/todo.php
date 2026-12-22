@@ -48,7 +48,7 @@ return [
 
     // `in_progress` är radens tillstånd, `mark_in_progress` knappen dit.
     'in_progress' => 'Pågår',
-    'mark_in_progress' => 'Markera som pågående',
+    'mark_in_progress' => 'Påbörja',
 
     'row_menu' => 'Åtgärder',
 

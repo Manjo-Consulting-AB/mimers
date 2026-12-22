@@ -7,6 +7,6 @@ return [
     'throttle' => 'För många inloggningsförsök. Försök igen om :seconds sekunder.',
     'totp_required' => 'Ange koden från din autentiseringsapp.',
     'totp_invalid' => 'Koden är inte giltig. Försök igen.',
-    'passkey_failed' => 'Passkeyn kunde inte användas.',
+    'passkey_failed' => 'Den passkeyn kunde inte användas.',
     'account_closed' => 'Kontot är stängt.',
 ];

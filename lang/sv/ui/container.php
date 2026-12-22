@@ -265,7 +265,7 @@ return [
         'quick' => [
             'label' => 'Titel på ny uppgift',
             // `:place` är *Inkorg* eller objektets namn.
-            'placeholder' => 'Lägg till en uppgift i :place…',
+            'placeholder' => 'Ny uppgift i :place…',
             'submit' => 'Lägg till',
             'hidden' => 'Uppgiften är tillagd, men den aktuella fliken eller filtret döljer den.',
         ],

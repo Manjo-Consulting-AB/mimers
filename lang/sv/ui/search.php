@@ -29,7 +29,7 @@ return [
         'summary_all' => 'Alla containrar',
         'summary_owned' => 'Mina containrar',
         'summary_shared' => 'Delade med mig',
-        'summary_selected' => ':count containrar valda',
+        'summary_selected' => 'Valda containrar: :count',
         'clear_filters' => 'Rensa filter',
     ],
 

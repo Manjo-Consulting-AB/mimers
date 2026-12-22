@@ -7,7 +7,7 @@ return [
         'heading' => 'Historik',
         'empty' => 'Inget har hänt här ännu.',
         'empty_filtered' => 'Inga händelser matchar filtret.',
-        'day_count' => ':count händelser',
+        'day_count' => 'Händelser: :count',
         'activity_over_time' => 'Aktivitet över tid',
         'activity_types' => 'Typer av aktivitet',
         'recent_items' => 'Nyligen aktiva objekt',

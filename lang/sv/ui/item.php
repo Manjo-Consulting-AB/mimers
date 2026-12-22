@@ -154,8 +154,8 @@ return [
         'toolbar_hint' => 'Skriv [[ för att länka till ett annat objekt.',
         'formatting_help' => 'Hjälp med formatering',
         'saving' => 'Sparar…',
-        'saved' => 'Sparad',
-        'not_saved' => 'Inte sparad',
+        'saved' => 'Sparat',
+        'not_saved' => 'Inte sparat',
         'try_again' => 'Försök igen',
         'fullscreen' => 'Helskärm',
         'exit_fullscreen' => 'Lämna helskärm',
@@ -243,8 +243,9 @@ return [
         'error' => 'Det gick inte att läsa in förhandsvisningen',
         'loading' => 'Läser in förhandsvisningen…',
         // `:group` är en grupprubrik från uppgiftslistan, till exempel *Försenade*.
-        'summary_group' => ':count :group',
-        'summary' => 'Uppgifter här och under: :counts.',
+        // Rubriken har versal, så antalet står efter den och inte före.
+        'summary_group' => ':group: :count',
+        'summary' => 'Uppgifter här och under (:counts).',
         'summary_none' => 'Inga schemalagda uppgifter.',
         'open_item' => 'Öppna objektet',
         'centre_here' => 'Centrera här',
@@ -558,7 +559,7 @@ return [
         'documents_remove' => 'Ta bort',
         'documents_picker_heading' => 'Välj dokument',
         'documents_search' => 'Sök på filnamn',
-        'documents_selected' => ':count valda',
+        'documents_selected' => 'Valda: :count',
         'documents_done' => 'Klar',
         'documents_picker_empty' => 'Objektet har inga dokument ännu.',
         'documents_no_match' => 'Inga dokument matchar sökningen.',
@@ -688,11 +689,12 @@ return [
             'recurrence_interval' => 'Räknas från dagen du bockar av den. En service tolv månader efter den förra.',
 
             // Enheten står i en lista efter ett antal, under `repeat_every`.
+            // Antalet kan vara 1, och listan kan inte böjas: båda formerna.
             'unit' => 'Enhet',
             'units' => [
-                'day' => 'dagar',
-                'week' => 'veckor',
-                'month' => 'månader',
+                'day' => 'dag/dagar',
+                'week' => 'vecka/veckor',
+                'month' => 'månad/månader',
                 'year' => 'år',
             ],
             'unit_none' => '— välj enhet —',

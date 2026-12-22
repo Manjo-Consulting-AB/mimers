@@ -62,7 +62,7 @@ return [
         'connected' => ':client har anslutits som agent',
         'deleted' => ':agent tog bort :total saker',
         'deleted_one' => ':agent tog bort 1 sak',
-        'access_lost' => 'Dina agenter har förlorat åtkomsten till containrarna som tillhör :owner',
+        'access_lost' => 'Dina agenter når inte längre containrarna som ägs av :owner',
     ],
 
     'page' => [
@@ -104,7 +104,7 @@ return [
         'process_confirm' => 'Bearbeta',
 
         'move_selected' => 'Flytta valda…',
-        'selected_count' => ':count valda',
+        'selected_count' => 'Valda: :count',
         'move_heading' => 'Var hör filerna hemma?',
         'move_confirm' => 'Flytta',
         'move_error' => 'Det gick inte att flytta filerna.',

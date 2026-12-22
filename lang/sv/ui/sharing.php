@@ -5,8 +5,8 @@ return [
     'title' => 'Delning',
     'heading' => 'Delning',
 
-    'expand_all' => 'Fäll ut alla',
-    'collapse_all' => 'Fäll ihop alla',
+    'expand_all' => 'Fäll ut allt',
+    'collapse_all' => 'Fäll ihop allt',
 
     'role' => [
         'owner' => 'Ägare',

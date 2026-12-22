@@ -110,7 +110,7 @@ return [
     'agent_access_lost' => [
         'subject' => 'Dina agenter når inte längre containrarna som ägs av :owner',
         'greeting' => 'Hej!',
-        'line' => 'Dina agenter kan inte längre nå containrarna som ägs av :owner, eftersom ägarens plan inte längre omfattar MCP. Ingenting har tagits bort, och åtkomsten kommer tillbaka om planen återigen omfattar MCP.',
+        'line' => 'Dina agenter når inte längre containrarna som ägs av :owner, eftersom MCP inte längre ingår i ägarens plan. Ingenting har tagits bort, och åtkomsten kommer tillbaka om MCP ingår i planen igen.',
         'action' => 'Hantera agenter',
     ],
 
@@ -118,7 +118,7 @@ return [
         'subject' => 'Ditt konto är skrivskyddat',
         'greeting' => 'Hej!',
         'line' => 'Ditt konto är skrivskyddat. Om ingenting ändras tas allt i dina egna containrar bort för gott den :grace_until: först filerna, sedan posterna. Betala för att behålla din plan, eller exportera det du vill behålla innan dess.',
-        'line_no_date' => 'Ditt konto är skrivskyddat. Betala för att behålla din plan, eller exportera det du vill behålla.',
+        'line_no_date' => 'Ditt konto är skrivskyddat. Betala för att behålla din plan, eller exportera det du vill spara.',
         'mcp' => 'Åtkomsten via MCP upphör när planen gör det. Dina anslutna agenter kan inte längre läsa eller ändra något förrän du uppgraderar igen.',
         'action' => 'Visa din plan',
     ],

@@ -4,7 +4,7 @@
 return [
     'title' => 'Ägarbyte',
     'heading' => 'Ägarbyte',
-    'intro' => 'Hela containern byter konto. Det omfattar samma sak när en verkstad lämnar över till en kund, när en byrå lämnar över till en ny ägare och när något du äger säljs vidare.',
+    'intro' => 'Hela containern byter konto. Det fungerar likadant när en verkstad lämnar över till en kund, när en byrå lämnar över till en ny ägare och när något du äger säljs vidare.',
 
     'plan_link' => 'Läs om planerna',
 

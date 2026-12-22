@@ -148,7 +148,7 @@ return [
 
         'see_all' => 'Visa alla',
         'mark_all_read' => 'Markera alla som lästa',
-        'load_more' => 'Läs in fler',
+        'load_more' => 'Visa fler',
         'empty' => 'Du har inga notiser.',
         'fallback' => 'Du har en ny notis.',
 
@@ -161,9 +161,9 @@ return [
             'release' => ['published' => 'Mimers :version är ute. Se vad som är nytt.'],
             'container' => [
                 'deleted' => [
-                    'owner_deleted' => 'Containern ”:container” togs bort av sin ägare, som tog bort sitt konto. Du har inte längre åtkomst till den eller till något som du lade till där.',
-                    'account_inactive' => 'Containern ”:container” togs bort eftersom kontot som ägde den inte hade använts på 18 månader. Du har inte längre åtkomst till den eller till något som du lade till där.',
-                    'owner_unavailable' => 'Containern ”:container” togs bort eftersom ägaren inte längre kan sköta kontot. Du har inte längre åtkomst till den eller till något som du lade till där.',
+                    'owner_deleted' => 'Containern ”:container” har tagits bort av sin ägare, som har tagit bort sitt konto. Du har inte längre åtkomst till den, eller till något som du har lagt till i den.',
+                    'account_inactive' => 'Containern ”:container” har tagits bort eftersom kontot som ägde den inte hade använts på 18 månader. Du har inte längre åtkomst till den, eller till något som du har lagt till i den.',
+                    'owner_unavailable' => 'Containern ”:container” har tagits bort eftersom ägaren inte längre kan sköta kontot. Du har inte längre åtkomst till den, eller till något som du har lagt till i den.',
                 ],
                 // Ingen orsak får anges, varken här eller i `deletion_ahead`.
                 'locked' => 'Containern ”:container” kan inte längre ändras. Du kan fortfarande läsa det som finns där.',
@@ -199,7 +199,7 @@ return [
                 'downgrade_warning' => 'Ditt konto är skrivskyddat. Om ingenting ändras tas allt i dina egna containrar bort för gott: först filerna, sedan posterna. Betala för att behålla din plan, eller exportera det du vill spara. Tidsfrist: :date.',
                 'downgrade_no_date' => 'Ditt konto är skrivskyddat. Betala för att behålla din plan, eller exportera det du vill spara.',
                 // Läggs efter någon av de två ovan.
-                'downgrade_mcp' => 'MCP-åtkomsten upphör när planen gör det: dina anslutna agenter kan inte läsa eller ändra något förrän du uppgraderar igen.',
+                'downgrade_mcp' => 'Åtkomsten via MCP upphör när planen gör det. Dina anslutna agenter kan inte längre läsa eller ändra något förrän du uppgraderar igen.',
             ],
             'trusted_contact' => [
                 'requested' => ':contact har begärt åtkomst till dina containrar i :account. Du kan godkänna eller avslå på säkerhetssidan.',
