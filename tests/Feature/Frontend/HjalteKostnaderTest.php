@@ -316,9 +316,9 @@ it('håller hjälten på samma höjd med en eller ingen valuta', function () {
 it('lämnar containerns kostnadsflik orörd', function () {
     $fliken = hjalkostUtanKommentarer(File::get(resource_path('js/pages/Containers/Costs.vue')));
 
-    expect($fliken)->toContain("import TransactionDonut from '../../components/TransactionDonut.vue'")
+    expect($fliken)->toContain("import TransactionBars from '../../components/TransactionBars.vue'")
         ->toContain("import { useFormat } from '../../composables/useFormat.js'")
-        ->toContain('<TransactionDonut');
+        ->toContain('<TransactionBars');
     expect($fliken)->not->toContain('HeroCosts');
 
     // Och donuten själv finns kvar, med formateringen i den delade modulen.

@@ -585,6 +585,12 @@ return [
         'heading' => 'Finances',
         'container' => 'Container',
         'donut' => 'Expenses by container',
+        'category_includes' => 'A category includes its subcategories.',
+        'share' => ':percent%',
+        'share_small' => '<1%',
+        'other_count' => 'Other (:count)',
+        'show_all' => 'Show all',
+        'show_fewer' => 'Show fewer',
         'filter_container' => 'Containers',
         'breakdown_container' => 'By container',
         'breakdown_category' => 'By category',
@@ -4642,6 +4648,7 @@ return [
             'filter_clear' => 'Clear',
 
             'chart' => 'Expenses over time',
+            'chart_income' => 'Expenses and income over time',
             'breakdown' => 'Expenses per category',
             'other' => 'Other',
 
