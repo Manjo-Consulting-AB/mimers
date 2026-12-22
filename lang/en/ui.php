@@ -3569,30 +3569,20 @@ return [
         // Ägarbytets bonus till nya kunder]] och får inte kortas bort.
         'ownership' => [
             'heading' => 'When it changes hands, its records go with it.',
-            'body' => 'When something changes owner, its documents, schedules and structured details can go with it. The new owner continues where you left off.',
             'hook' => 'Selling? The buyer gets a year of Pro, on us.',
             'footnote' => 'For buyers new to Mimers, from a paid Pro account. Up to two per year. Ownership transfer is included in Pro.',
 
-            // Ägarbyteskortet, [[ADR-0119 Startsidan och prissidan]] § Tillägg
-            // 2026-12-16 (2) punkt 9. Versionshistorik och agentregler följer
-            // inte med vid ett ägarbyte och står därför inte bland posterna.
-            // Under *You keep* står två item, se Tillägg 2026-12-17 punkt 4.
-            'card' => [
-                'container' => 'Freya',
-                'from' => 'You',
-                'to' => 'New owner',
-                'goes' => 'Goes with it',
-                'records' => [
-                    'documents' => 'Documents',
-                    'schedules' => 'Schedules',
-                    'fields' => 'Fields',
-                    'costs' => 'Costs',
-                ],
-                'keep' => 'You keep',
-                'kept' => [
-                    'receipt' => 'Purchase receipt',
-                    'logbook' => 'Private logbook',
-                ],
+            'photo_alt' => 'A sailing boat at sunset',
+
+            // Båtens historia, [[ADR-0132 Startsidans nya uttryck]] § 6.
+            // Versionshistorik och agentregler följer inte med vid ett
+            // ägarbyte och nämns därför inte.
+            'log' => [
+                'engine' => ['when' => '2022', 'title' => 'Engine service', 'detail' => 'Receipt and service record'],
+                'mainsail' => ['when' => '2024', 'title' => 'New mainsail', 'detail' => '€6,900, with the invoice'],
+                'transfer' => ['when' => 'March', 'title' => 'Freya gets a new owner', 'detail' => 'You choose what to keep, such as your private logbook.'],
+                'antifouling' => ['when' => '18 April', 'title' => 'Antifouling', 'detail' => 'Already on the new owner’s schedule'],
+                'launch' => ['when' => '12 May', 'title' => 'Launch', 'detail' => 'Comes back every spring'],
             ],
         ],
 

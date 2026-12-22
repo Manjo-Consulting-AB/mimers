@@ -4,7 +4,7 @@ import BrandMark from '../components/BrandMark.vue';
 import HeroMap from '../components/landing/HeroMap.vue';
 import AgentVideo from '../components/landing/AgentVideo.vue';
 import ItemMap from '../components/landing/ItemMap.vue';
-import OwnershipCard from '../components/landing/OwnershipCard.vue';
+import OwnershipLog from '../components/landing/OwnershipLog.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
 import SharingCard from '../components/landing/SharingCard.vue';
 import UseCases from '../components/landing/UseCases.vue';
@@ -20,9 +20,10 @@ import { useTranslations } from '../composables/useTranslations.js';
  * egen meny och sidfot enligt briefen § 3 — och `Welcome`-namnet och `/` står
  * kvar för alla som länkar hit.
  *
- * **Sektionerna är briefens tio, i briefens ordning.** `data-section` märker
- * dem så att ordningen går att pröva utan en webbläsare
- * (tests/Feature/Landing/LandingPageTest.php). Sektion 01–04, 06–10 ligger
+ * **Sektionerna är briefens tio**, i briefens ordning utom att ägarbytet står
+ * före delningen ([[ADR-0132 Startsidans nya uttryck]] § 7). `data-section`
+ * märker dem så att ordningen går att pröva utan en webbläsare
+ * (tests/Feature/Landing/LandingPageTest.php). Sektion 01–08 och 10 ligger
  * här; 02 och 09 är egna komponenter under components/landing/.
  *
  * **Ingen text och inget belopp bor i filen.** All copy kommer ur
@@ -33,7 +34,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * **Hjälten är en karta** (`HeroMap.vue`, M183 · issue #2654 ·
  * [[ADR-0132 Startsidans nya uttryck]] § 2). Sektion 03 ritar ett år med
  * `YearLine.vue` (§ 4), och sektion 04 har bilen i mitten på gul yta med
- * `ItemMap.vue` (§ 5).
+ * `ItemMap.vue` (§ 5). Sektion 05 ritar båtens historia med `OwnershipLog.vue`
+ * (§ 6).
  *
  * **CTA:erna** (§ 6): *Get started for free* går till registreringen, *See how
  * it works* rullar till produktsektionen via ankaret `#product`.
@@ -172,7 +174,42 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                 </div>
             </section>
 
-            <!-- 05 – Sharing and permissions: text till vänster. -->
+            <!--
+                05 – Ownership transfer: fotot till vänster och historien till
+                höger över `lg:`, fotot överst under. Hela skrovet ska synas i
+                båda formaten, därav fotots läge.
+            -->
+            <section data-section="ownership" class="bg-surface">
+                <div class="mx-auto grid w-full max-w-7xl grid-cols-1 gap-[clamp(32px,6vw,88px)] px-4 py-16 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+                    <img
+                        src="/images/landing/use-boat.webp"
+                        :alt="t('landing.ownership.photo_alt')"
+                        width="896"
+                        height="597"
+                        loading="lazy"
+                        decoding="async"
+                        class="aspect-square w-full self-center rounded-[22px] object-cover object-[82%_50%] lg:aspect-[6/7]"
+                    />
+
+                    <div>
+                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.ownership.heading') }}</h2>
+
+                        <OwnershipLog class="mt-[34px]" />
+
+                        <!--
+                            Kroken och fotnoten är beslutade (Tony 2026-12-06)
+                            och får inte kortas bort; villkoren är ordagrant de
+                            i [[ADR-0093 Ägarbytets bonus till nya kunder]].
+                        -->
+                        <div class="mt-3.5 border-t-2 border-landing-pine pt-[22px]">
+                            <p class="font-serif text-[clamp(23px,2vw,28px)] font-medium leading-tight text-ink">{{ t('landing.ownership.hook') }}</p>
+                            <p class="mt-2 text-[15px] text-ink-muted">{{ t('landing.ownership.footnote') }}</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 06 – Sharing and permissions: text till vänster. -->
             <section data-section="sharing" class="border-y border-border bg-surface">
                 <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
                     <div>
@@ -181,28 +218,6 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                     </div>
 
                     <SharingCard />
-                </div>
-            </section>
-
-            <!-- 06 – Ownership transfer: kortet till vänster, så att 05 och 06 byter sida. -->
-            <section data-section="ownership">
-                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
-                    <OwnershipCard />
-
-                    <div>
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.ownership.heading') }}</h2>
-                        <p class="mt-3 text-ink-muted">{{ t('landing.ownership.body') }}</p>
-
-                        <!--
-                            Kroken och fotnoten är beslutade (Tony 2026-12-06)
-                            och får inte kortas bort; villkoren är ordagrant de
-                            i [[ADR-0093 Ägarbytets bonus till nya kunder]].
-                        -->
-                        <div class="mt-6 rounded-card border border-success bg-success-soft p-4">
-                            <p class="font-semibold text-ink">{{ t('landing.ownership.hook') }}</p>
-                            <p class="mt-2 text-sm text-ink-muted">{{ t('landing.ownership.footnote') }}</p>
-                        </div>
-                    </div>
                 </div>
             </section>
 
