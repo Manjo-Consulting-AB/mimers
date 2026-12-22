@@ -132,3 +132,10 @@ it('raderna har min-h-11 och långa namn bryts', function () {
         ->and($barer)->toContain('break-words');
     expect(finDiagramKalla('components/TransactionCategoryBreakdown.vue'))->toContain('break-words');
 });
+
+it('itemkortet på Finances delar med utgiftstotalen, inte periodens riktningsfiltrerade total', function () {
+    $index = finDiagramKalla('pages/Finances/Index.vue');
+
+    expect($index)->toContain('<TransactionBars :totals="only(report.totals)" :groups="report.items.groups" />')
+        ->and($index)->not->toContain(':totals="only(report.period.totals)" :groups="report.items.groups"');
+});

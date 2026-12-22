@@ -211,7 +211,7 @@ const containerHref = (ulid) => `/finances?container[]=${ulid}`;
             <UiCard v-if="showItems">
                 <template #heading>{{ t('container.costs.donut') }}</template>
 
-                <TransactionBars :totals="only(report.period.totals)" :groups="report.items.groups" />
+                <TransactionBars :totals="only(report.totals)" :groups="report.items.groups" />
             </UiCard>
         </div>
     </template>
