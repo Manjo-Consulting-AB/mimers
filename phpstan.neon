@@ -6,6 +6,9 @@ parameters:
 
     parseModelCastsMethod: true
 
+    bootstrapFiles:
+        - phpstan-bootstrap.php
+
     # phpstan läser bara @property på klasser som tillåter dynamiska egenskaper;
     # Pest\Mixins\Expectation saknar __get, så mixinens $not och $each når inte
     # fram utan den här posten (issue #2576).
