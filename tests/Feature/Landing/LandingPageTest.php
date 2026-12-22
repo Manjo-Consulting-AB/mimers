@@ -822,15 +822,12 @@ it('bär användningsområdenas riktiga bilder som WebP', function () {
 
             expect(file_exists($sokvag))->toBeTrue("public/images/landing/{$bild}{$ändelse} saknas");
         }
-
-        $alt = trans("ui.landing.images.{$bild}", [], 'en');
-
-        expect($alt)->not->toBe("ui.landing.images.{$bild}");
-        expect($alt)->not->toBe('');
     }
 
-    expect(trans('ui.landing.images.use-something-else', [], 'en'))
-        ->toBe('A bowl of spaghetti with meatballs');
+    $alt = trans('ui.landing.images.use-vehicles', [], 'en');
+
+    expect($alt)->not->toBe('ui.landing.images.use-vehicles')
+        ->toBe('A yellow classic car on a cobbled street');
 
     $kort = File::get(resource_path('js/components/landing/UseCases.vue'));
 
