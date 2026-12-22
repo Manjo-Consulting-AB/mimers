@@ -7,6 +7,8 @@
 **CTA:** Get started for free  
 **Positionering:** A place for everything that matters.
 
+*Ändrat 2026-12-22: sidans uttryck, avsnittens ordning och flera texter är nya. Där briefen säger emot [[ADR-0132 Startsidans nya uttryck]] gäller ADR:en. Sakpåståendena i § 7 och avgränsningarna i § 9 gäller fortfarande.*
+
 ## 1. Strategisk riktning
 
 Mimers ska beskrivas som en plats där användaren samlar och organiserar information kopplad till sådant som är viktigt: saker man äger, använder, underhåller, planerar eller vill bevara.

@@ -137,6 +137,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0129 Hemligheterna och tredjepartskoden]] | Ett jobb som bär en miljös hemligheter kör ingen tredjepartskod; staging bygger i jobbet `bygg` och rullar ut i jobbet `rulla-ut`; miljöerna används bara från taggar `v*` och `main`; Sentry-token i en egen miljö `bygg` | [[Pipeline]] |
 | [[ADR-0130 Sidopanelen fälls ihop]] | Sidopanelen fälls ihop till en ikonrad på 64 px över md:, valet sparas per webbläsare och förvalet är utfällt; i ihopfällt läge öppnas containrarna och favoriterna i en flytande lista med ett klick | Frontend |
 | [[ADR-0131 Finances en valuta och en period]] | Finances visar en valuta i taget utan omräkning och en period för hela sidan, förvalt de senaste tolv månaderna för Pro; Free behåller den fasta summeringen; staplar ersätter ringen; hjälten rörs inte | Frontend |
+| [[ADR-0132 Startsidans nya uttryck]] | Startsidan får Newsreader, skogsgrönt, varmvitt och gult, en klickbar karta i hjälten, fotoband, ett år av påminnelser, bilen i mitten, båtens historia genom ägarbytet och delning, AI och förtroende i ett avsnitt; filmerna under Something else tas bort | Frontend |
 
 ## Om att ändra ett beslut
 
