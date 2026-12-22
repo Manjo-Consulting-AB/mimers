@@ -8,31 +8,38 @@ use App\Support\Help\HelpValidator;
 use function Pest\Laravel\actingAs;
 
 /*
- * M184 · issue 842 — hjälpen på svenska, [[ADR-0133 Svenska som andra språk]]
- * § 1 till § 4 och [[ADR-0094 Hjälpcentret]] § 1.
+ * M184 · issue 842 och 843 — hjälpen på svenska,
+ * [[ADR-0133 Svenska som andra språk]] § 1 till § 4 och
+ * [[ADR-0094 Hjälpcentret]] § 1.
  *
- * Kategorierna i SVENSKHJALP_KATEGORIER ska ha varje engelsk artikel på
- * svenska. En issue som översätter fler kategorier lägger till dem i listan.
+ * Varje engelsk artikel, i alla kategorier, ska ha en svensk.
  */
-const SVENSKHJALP_KATEGORIER = [
-    'getting-started',
-    'containers-and-items',
-    'tasks',
-    'files-and-storage',
-    'agents',
-];
 
 /**
- * De engelska artiklarna i de översatta kategorierna.
+ * De engelska artiklarna.
  *
  * @return list<HelpArticle>
  */
 function svenskHjalpEngelska(): array
 {
-    return array_values(array_filter(
-        (new HelpLibrary)->catalog('en')->articles(),
-        static fn (HelpArticle $artikel): bool => in_array($artikel->category, SVENSKHJALP_KATEGORIER, true),
-    ));
+    return (new HelpLibrary)->catalog('en')->articles();
+}
+
+/**
+ * Talen i en artikelfil, utom datumet i `updated`.
+ *
+ * @return list<string>
+ */
+function svenskHjalpTal(string $sprak, string $id): array
+{
+    $text = (string) file_get_contents(lang_path("{$sprak}/help/articles/{$id}.md"));
+
+    preg_match_all('/\d+(?:[.,]\d+)?/', (string) preg_replace('/^updated:.*$/m', '', $text), $tal);
+
+    $sorterade = $tal[0];
+    sort($sorterade, SORT_STRING);
+
+    return $sorterade;
 }
 
 /**
@@ -52,7 +59,7 @@ function svenskHjalpSok(string $fraga): array
     return array_column($svar->json('results'), 'id');
 }
 
-it('har en svensk artikel för varje engelsk i de översatta kategorierna', function () {
+it('har en svensk artikel för varje engelsk', function () {
     $engelska = svenskHjalpEngelska();
 
     expect($engelska)->not->toBeEmpty();
@@ -86,6 +93,12 @@ it('behåller kategori, typ, ordning, relaterat, sammanhang och länkar i den sv
         preg_match_all('/\]\(([^)]*)\)/', $sv->markdown, $svMal);
 
         expect($svMal[1])->toBe($enMal[1], $en->id);
+    }
+});
+
+it('har samma tal i den svenska artikeln som i den engelska', function () {
+    foreach (svenskHjalpEngelska() as $en) {
+        expect(svenskHjalpTal('sv', $en->id))->toBe(svenskHjalpTal('en', $en->id), $en->id);
     }
 });
 
