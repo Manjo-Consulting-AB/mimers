@@ -37,5 +37,6 @@ it('använder BrandMark på de sex ställena', function () {
     expect(substr_count($js('components/AuthSplitLayout.vue'), '<BrandMark tone="light" />'))->toBe(1);
     expect(substr_count($js('components/AuthSplitLayout.vue'), '<BrandMark />'))->toBe(1);
     expect($js('components/MobileMenu.vue'))->toContain('<BrandMark />');
-    expect($js('pages/Welcome.vue'))->toContain('<BrandMark />');
+    // Menyn ligger på hjältens mörka yta (issue #2654).
+    expect($js('pages/Welcome.vue'))->toContain('<BrandMark tone="light" />');
 });

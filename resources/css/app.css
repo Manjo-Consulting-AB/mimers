@@ -226,6 +226,26 @@
 }
 
 /*
+ * Hjältens yta: ett ljusare parti bakom kartan som går ut i det mörka
+ * ([[ADR-0132 Startsidans nya uttryck]] § 2).
+ */
+.hero-ring-center {
+    box-shadow: 0 0 0 4px var(--color-landing-deep), 0 0 0 7px var(--color-landing-sun);
+}
+
+.hero-ring {
+    box-shadow: 0 0 0 3px var(--color-landing-deep), 0 0 0 4.5px var(--color-landing-mist);
+}
+
+.group:hover .hero-ring {
+    box-shadow: 0 0 0 3px var(--color-landing-deep), 0 0 0 6px var(--color-landing-sun);
+}
+
+.landing-hero {
+    background: radial-gradient(circle at 72% 48%, #1f5546, var(--color-landing-pine) 38%, var(--color-landing-deep) 80%);
+}
+
+/*
  * Typografin för itemets anteckning — M42 · issue 325 ·
  * [[ADR-0066 Itemets anteckning]] § 3.
  *

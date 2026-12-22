@@ -466,34 +466,114 @@ it('ser en ändrad versionstak, agentgräns och support i planraden utan ny kod'
         );
 });
 
-/*
- * Klart när: `Bilderna läggs i public/images/landing/ med namnen i listan`
- * (§ 7). De övriga sektionerna ritar fortfarande neutrala SVG-platshållare i
- * samma bildförhållande tills Tony levererat de riktiga; användningsområdenas
- * riktiga WebP-bilder prövas i provet nedan (M148 · issue #2301).
+/**
+ * Noderna i hjältens karta, lästa ur `const NODES` i HeroMap.vue.
+ *
+ * @return array<string, array{image: ?string, grannar: list<string>}>
  */
-it('har en platshållare för varje bild i listan', function () {
-    $bilder = [
-        'hero',
-    ];
+function landningsNoder(): array
+{
+    preg_match('#const NODES = \{(.*?)\n\};#s', landningsKod('components/landing/HeroMap.vue'), $lista);
+    preg_match_all('#^ {4}(\w+): \{(.*)\},$#m', $lista[1] ?? '', $rader, PREG_SET_ORDER);
 
-    foreach ($bilder as $bild) {
-        $sokvag = public_path("images/landing/{$bild}.svg");
+    $noder = [];
 
-        expect(file_exists($sokvag))->toBeTrue("public/images/landing/{$bild}.svg saknas");
+    foreach ($rader as [, $nyckel, $innehall]) {
+        preg_match("#image: '([^']+)'#", $innehall, $bild);
+        preg_match('#neighbours: \[([^\]]*)\]#', $innehall, $grannar);
+        preg_match_all("#'(\w+)'#", $grannar[1] ?? '', $namn);
 
-        expect(File::get($sokvag))->toContain('viewBox=');
-
-        $alt = trans("ui.landing.images.{$bild}", [], 'en');
-
-        expect($alt)->not->toBe("ui.landing.images.{$bild}");
-        expect($alt)->not->toBe('');
+        $noder[$nyckel] = ['image' => $bild[1] ?? null, 'grannar' => $namn[1]];
     }
 
-    $bildkomponent = landningsKod('components/landing/LandingImage.vue');
+    return $noder;
+}
 
-    expect($bildkomponent)->toContain(':alt=')
-        ->toContain('/images/landing/');
+/*
+ * Klart när: `Hjälten ritar HeroMap, och hero.svg, landing.images.hero och
+ * landing.hero.body är borta` (M183 · issue #2654 ·
+ * [[ADR-0132 Startsidans nya uttryck]] § 2).
+ */
+it('ritar kartan i hjälten i stället för platshållaren och brödtexten', function () {
+    expect(file_exists(public_path('images/landing/hero.svg')))->toBeFalse()
+        ->and(trans()->has('ui.landing.images.hero', 'en', false))->toBeFalse()
+        ->and(trans()->has('ui.landing.hero.body', 'en', false))->toBeFalse();
+
+    preg_match('#<section\b[^>]*data-section="hero".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('<HeroMap')
+        ->toContain('landing-dark')
+        ->not->toContain('<LandingImage')
+        ->not->toContain('landing.hero.body');
+});
+
+/*
+ * Klart när: `Noder med grannar är knappar och löv är span. Varje etikett
+ * kommer ur landing.hero.map.*, och varje granne som nämns finns som nod`.
+ */
+it('gör saker till knappar och löv till span, med etiketter ur språkfilen', function () {
+    $kod = landningsKod('components/landing/HeroMap.vue');
+    $noder = landningsNoder();
+
+    expect($noder)->toHaveCount(42)
+        ->and($noder['me']['grannar'])->toBe(['home', 'volvo', 'freya', 'bathroom', 'pumps', 'recipes', 'moon'])
+        ->and(array_keys(trans('ui.landing.hero.map.nodes', [], 'en')))->toEqualCanonicalizing(array_keys($noder));
+
+    foreach ($noder as $nod) {
+        foreach ($nod['grannar'] as $granne) {
+            expect($noder)->toHaveKey($granne);
+        }
+    }
+
+    preg_match('#const TOUR = \[(.*?)\];#', $kod, $tur);
+    preg_match_all("#'(\w+)'#", $tur[1] ?? '', $steg);
+
+    expect($steg[1])->not->toBeEmpty();
+
+    foreach ($steg[1] as $nyckel) {
+        expect($noder[$nyckel]['grannar'] ?? [])->not->toBeEmpty();
+    }
+
+    expect($kod)->toMatch('#<button\s+v-if="node\.neighbours"[^@]*type="button"#s')
+        ->toMatch('#<span\s+v-else\s+:ref#s')
+        ->toContain('landing.hero.map.nodes.${key}')
+        ->toContain("'invisible opacity-0'");
+});
+
+/*
+ * Klart när: `Kartan har en knapp för paus, läser prefers-reduced-motion,
+ * använder IntersectionObserver och städar efter sig i onBeforeUnmount`.
+ */
+it('går att pausa, står still utom synhåll och städar efter sig', function () {
+    $kod = landningsKod('components/landing/HeroMap.vue');
+
+    expect($kod)->toContain("t('landing.hero.map.pause')")
+        ->toContain("t('landing.hero.map.play')")
+        ->toContain('v-if="!still"')
+        ->toContain('prefers-reduced-motion')
+        ->toContain('IntersectionObserver')
+        ->toContain('visibilitychange')
+        ->toContain('document.hidden')
+        ->toContain('const TOUR_STEP_MS = 4000;');
+
+    $städning = (string) strstr($kod, 'onBeforeUnmount(() => {');
+
+    foreach (['halt()', 'clearInterval', 'visibility?.disconnect()', 'size?.disconnect()', "removeEventListener('visibilitychange'"] as $anrop) {
+        expect($städning)->toContain($anrop);
+    }
+});
+
+/*
+ * Klart när: `Varje bild kartan nämner finns i public/images/landing/`.
+ */
+it('har varje bild kartan nämner', function () {
+    $bilder = array_values(array_filter(array_column(landningsNoder(), 'image')));
+
+    expect($bilder)->toHaveCount(7);
+
+    foreach ($bilder as $bild) {
+        expect(file_exists(public_path("images/landing/{$bild}.webp")))->toBeTrue("{$bild}.webp saknas");
+    }
 });
 
 /*
@@ -1323,7 +1403,8 @@ it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1',
     expect($sida)->not->toContain('md:py-20');
     expect($sida)->not->toContain('landing.hero.eyebrow');
 
-    expect($sida)->toContain('<h1 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl font-medium text-balance">');
+    // Hjältens H1 har skissens flytande skala ([[ADR-0132 Startsidans nya uttryck]] § 2).
+    expect($sida)->toContain('<h1 class="font-serif text-[clamp(42px,5.3vw,76px)] font-medium leading-[1.05] tracking-tight text-balance text-ink">');
 
     $rubriker = [];
 
