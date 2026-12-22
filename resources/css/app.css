@@ -25,6 +25,20 @@
 }
 
 /*
+ * Newsreader, startsidans rubriker — se [[ADR-0132 Startsidans nya uttryck]]
+ * § 1. Också den från vår egen server, med sin licens i resources/fonts/
+ * (SIL OFL 1.1). Bara startsidan använder `font-serif`, så appens sidor
+ * hämtar aldrig filen.
+ */
+@font-face {
+    font-family: 'Newsreader';
+    src: url('../fonts/NewsreaderVariable.woff2') format('woff2');
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+/*
  * Designtokens, se [[ADR-0042 Designsystemet]] § Beslut.
  *
  * Rollnamn, aldrig färgnamn: `--color-surface` och inte `--color-blue-600`.
@@ -37,6 +51,7 @@
 @theme {
     --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
 
     /* Ytor och kanter */
     --color-shell: #0b1f35;
@@ -121,6 +136,18 @@
     --color-tint-violet-soft: #f5f3ff;
 
     /*
+     * Startsidans egna färger — se [[ADR-0132 Startsidans nya uttryck]] § 1.
+     * Skogsgrönt, varmvitt och gult. Liksom itemets ikonfärger heter de som
+     * färger: de är palett, och rollerna binds om till dem i `.landing-page`.
+     */
+    --color-landing-pine: #12382f;
+    --color-landing-deep: #0c2922;
+    --color-landing-moss: #2a5a4c;
+    --color-landing-mist: #bcd3c9;
+    --color-landing-sun: #f7cb2d;
+    --color-landing-paper: #f6f5f0;
+
+    /*
      * Fokusringen. Får aldrig tas bort — en nollställd outline utan ring
      * river tangentbordsarbetet i issue 68a och 68b. Se FormField.vue.
      */
@@ -171,6 +198,31 @@
     --color-ink: #ffffff;
     --color-ink-muted: #cbd5e1;
     --color-ink-subtle: #94a3b8;
+}
+
+/*
+ * Startsidans uttryck — [[ADR-0132 Startsidans nya uttryck]] § 1. Samma grepp
+ * som `.shell-tone`: rollerna binds om på sidans yttersta element, så att
+ * komponenterna behåller sina klasser. Appen och `/pricing` ändras inte.
+ */
+.landing-page {
+    --color-surface-muted: var(--color-landing-paper);
+    --color-ink: #14231e;
+    --color-ink-on-sunken: #14231e;
+    --color-ink-muted: #51625b;
+    --color-border: #d9dcd3;
+    --color-success: var(--color-landing-pine);
+    --color-success-soft: #e3ebe5;
+}
+
+/*
+ * Mörka ytor på startsidan: vit text, dämpad text i dimgrönt och gul
+ * fokusring.
+ */
+.landing-dark {
+    --color-ink: #ffffff;
+    --color-ink-muted: var(--color-landing-mist);
+    --color-focus: var(--color-landing-sun);
 }
 
 /*

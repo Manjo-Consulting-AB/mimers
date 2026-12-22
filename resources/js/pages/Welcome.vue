@@ -108,12 +108,12 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             <section data-section="hero" class="border-b border-border bg-surface">
                 <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
                     <div>
-                        <h1 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl">
+                        <h1 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl font-medium text-balance">
                             {{ t('landing.hero.heading') }}
                         </h1>
 
                         <!-- H2:an bär nästan lika mycket tyngd som H1 (§ 1). -->
-                        <h2 class="mt-5 font-serif text-2xl leading-snug text-ink md:text-3xl">
+                        <h2 class="mt-5 font-serif text-2xl leading-snug text-ink md:text-3xl font-medium tracking-tight text-balance">
                             {{ t('landing.hero.subheading') }}
                         </h2>
 
@@ -157,7 +157,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             <section data-section="reminders" class="border-y border-border bg-surface">
                 <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
                     <div>
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.reminders.heading') }}</h2>
+                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.reminders.heading') }}</h2>
                         <p class="mt-3 text-ink-muted">{{ t('landing.reminders.body') }}</p>
                     </div>
 
@@ -182,7 +182,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             <section id="product" data-section="product" class="shell-tone scroll-mt-20 bg-shell">
                 <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-24">
                     <div class="max-w-3xl">
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.product.heading') }}</h2>
+                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.product.heading') }}</h2>
                         <p class="mt-3 text-ink-muted">{{ t('landing.product.body') }}</p>
                     </div>
 
@@ -196,7 +196,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             <section data-section="sharing" class="border-y border-border bg-surface">
                 <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
                     <div>
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.sharing.heading') }}</h2>
+                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.sharing.heading') }}</h2>
                         <p class="mt-3 text-ink-muted">{{ t('landing.sharing.body') }}</p>
                     </div>
 
@@ -210,7 +210,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                     <OwnershipCard />
 
                     <div>
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.ownership.heading') }}</h2>
+                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.ownership.heading') }}</h2>
                         <p class="mt-3 text-ink-muted">{{ t('landing.ownership.body') }}</p>
 
                         <!--
@@ -230,7 +230,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             <section data-section="ai" class="border-y border-border bg-surface">
                 <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
                     <div>
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.ai.heading') }}</h2>
+                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.ai.heading') }}</h2>
                         <p class="mt-3 text-ink-muted">{{ t('landing.ai.body') }}</p>
                         <p class="mt-3 text-sm text-ink-muted">{{ t('landing.ai.supporting') }}</p>
 
@@ -250,7 +250,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             <!-- 08 – Trust, privacy and control -->
             <section data-section="trust">
                 <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-24">
-                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl">{{ t('landing.trust.heading') }}</h2>
+                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.trust.heading') }}</h2>
                     <p class="mt-3 max-w-3xl text-ink-muted">{{ t('landing.trust.body') }}</p>
 
                     <ul class="mt-10 grid gap-x-10 gap-y-6 md:grid-cols-2">
@@ -287,7 +287,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             <!-- 10 – Final CTA -->
             <section data-section="final-cta" class="bg-success-soft">
                 <div class="mx-auto w-full max-w-4xl px-4 py-16 text-center md:py-32">
-                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl">{{ t('landing.final.heading') }}</h2>
+                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl font-medium text-balance">{{ t('landing.final.heading') }}</h2>
                     <p class="mx-auto mt-3 max-w-2xl text-ink-muted">{{ t('landing.final.body') }}</p>
 
                     <Link
