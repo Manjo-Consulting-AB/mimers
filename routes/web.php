@@ -403,7 +403,13 @@ Route::get('/', function (PlanSummary $summary) {
 
     return Inertia::render('Welcome', [
         'plans' => $summary->plans(),
-    ]);
+    ])->withViewData(['meta' => [
+        'title' => (string) __('ui.landing.meta.title'),
+        'description' => (string) __('ui.landing.meta.description'),
+        'canonical' => route('welcome'),
+        'image' => asset('images/landing/share.png'),
+        'image_alt' => (string) __('ui.landing.meta.image_alt'),
+    ]]);
 })->name('welcome');
 
 /*
