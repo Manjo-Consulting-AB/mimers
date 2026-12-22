@@ -63,7 +63,7 @@ it('ritar filterraden, grafen, nedbrytningen och jämförelsen med rapport och u
 
     expect($sida)->toContain('v-if="report === null"')
         ->toContain("t('container.costs.upgrade')")
-        ->toContain('<TransactionFilterBar :filter="report.filter"');
+        ->toContain(':filter="report.filter"');
 });
 
 it('läser filtret ur report.filter och aldrig ur adressen', function () {
@@ -100,13 +100,12 @@ it('visar raden om containrar utanför rapporten bara när excluded är över no
         ->toContain(":count containers aren\\'t in the report because their owner doesn\\'t have Pro");
 });
 
-it('länkar tårtbiten till /finances?container[]= bara med rapport', function () {
+it('ritar ringen per container bara utan rapport', function () {
     $sida = finrapportSida();
 
-    expect($sida)->toContain('props.report === null')
-        ->toContain('? null')
-        ->toContain('`/finances?container[]=${ulid}`')
-        ->toContain(':slice-href="sliceHref"');
+    // ADR-0131: med rapport tas ringen bort, nedbrytningen per container visar samma sak.
+    expect($sida)->toContain('v-if="report === null && hasExpense"')
+        ->not->toContain(':slice-href');
 });
 
 it('har ett containerfält som skickar container[] och visar kategorin bara med exakt en container', function () {
@@ -114,7 +113,7 @@ it('har ett containerfält som skickar container[] och visar kategorin bara med 
 
     expect($filterrad)->toContain('name="container[]"')
         ->toContain('multiple')
-        ->toContain('params.container = containers.value')
+        ->toContain('container: containers.value')
         ->toContain('containers.value.length === 1')
         ->toContain('v-if="showCategory"')
         ->toContain("props.containerUlid === null ? '/finances'");

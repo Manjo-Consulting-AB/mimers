@@ -384,9 +384,11 @@ it('brickorna visar en summa per valuta och aldrig en summa över två valutor',
     // varit den summa över två valutor som ADR-0040 förbjuder.
     $vy = File::get(resource_path('js/pages/Containers/Costs.vue'));
 
-    expect($vy)->toContain('v-for="total in costs.totals"')
-        ->and($vy)->toContain('v-for="total in yearCosts"')
-        ->and($vy)->not->toMatch('/reduce\(/');
+    // Sedan ADR-0131 ritas EN valuta i taget; `By currency` listar alla.
+    expect($vy)->toContain(':totals="basis"')
+        ->and($vy)->toContain(':year-totals="reporting ? null : yearCosts"')
+        ->and($vy)->not->toMatch('/reduce\(/')
+        ->and(File::get(resource_path('js/components/FinanceCurrencyTable.vue')))->toContain('v-for="total in totals"');
 });
 
 /*
@@ -465,7 +467,7 @@ it('en gratisanvändare får canReport falsk och ser uppgraderingsytan', functio
         // Och Pro-delen står inuti ett block som är stängt när flaggan är
         // falsk: varken filterfältet, grafen, nedbrytningen eller
         // jämförelsen når en gratisanvändare (issue 176, Beslut 2).
-        ->and($vy)->toContain('v-if="canReport && report"');
+        ->and($vy)->toContain('v-if="reporting"');
 });
 
 /*

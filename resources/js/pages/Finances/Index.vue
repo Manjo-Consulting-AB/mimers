@@ -9,7 +9,10 @@ import TransactionFilterBar from '../../components/TransactionFilterBar.vue';
 import TransactionTable from '../../components/TransactionTable.vue';
 import TransactionTimeChart from '../../components/TransactionTimeChart.vue';
 import UiCard from '../../components/UiCard.vue';
-import UiStat from '../../components/UiStat.vue';
+import FinanceCurrencyTable from '../../components/FinanceCurrencyTable.vue';
+import FinanceStats from '../../components/FinanceStats.vue';
+import FinanceToolbar from '../../components/FinanceToolbar.vue';
+import { chooseCurrency } from '../../components/financeCurrency.js';
 import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
@@ -77,20 +80,21 @@ const clickableTags = computed(() => (
         : []
 ));
 
-const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
-
-/* En tårtbit länkar bara för en användare med rapport; `container[]` ersätter filtret. */
-const sliceHref = computed(() => (
-    props.report === null
-        ? null
-        : (ulid) => `/finances?container[]=${ulid}`
-));
-
-const byContainerBreakdown = computed(() => props.report?.breakdown?.group_by === 'container');
-
 const hasRows = computed(() => props.rows.data.length > 0);
-const hasCosts = computed(() => props.totals.length > 0);
-const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0) !== 0));
+
+/*
+ * Valutan (ADR-0131): rapportens totaler med rapport, annars de fasta.
+ * `/finances` har ingen egen valuta att föredra, så utan val vinner den med
+ * flest transaktioner. Valet är webbläsarens.
+ */
+const basis = computed(() => (props.report !== null ? props.report.totals : props.totals));
+const currencies = computed(() => basis.value.map((total) => total.currency));
+const picked = ref(null);
+const currency = computed(() => chooseCurrency(basis.value, null, picked.value));
+const only = (rows) => (rows ?? []).filter((row) => row.currency === currency.value);
+const hasExpense = computed(() => (only(basis.value)[0]?.amount ?? 0) > 0);
+const byContainerBreakdown = computed(() => props.report?.breakdown?.group_by === 'container');
+const categoryTotals = computed(() => only(props.report?.breakdown?.totals));
 </script>
 
 <template>
@@ -106,54 +110,7 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
         :subtitle="t('hero.subtitle.finances')"
     />
 
-    <div class="mt-4 flex flex-wrap gap-4">
-        <template v-if="hasIncome">
-            <template v-for="total in totals" :key="`total-${total.currency}`">
-                <UiStat
-                    :value="formatAmount(total.amount, total.currency)"
-                    :label="t('item.cost.total_expenses')"
-                />
-                <UiStat
-                    :value="formatAmount(total.income ?? 0, total.currency)"
-                    :label="t('item.cost.total_income')"
-                />
-                <UiStat
-                    :value="formatAmount(total.net ?? 0, total.currency)"
-                    :label="t('item.cost.total_net')"
-                />
-            </template>
-        </template>
-
-        <template v-else>
-            <UiStat
-                v-for="total in totals"
-                :key="`total-${total.currency}`"
-                :value="formatAmount(total.amount, total.currency)"
-                :label="t('container.costs.total')"
-            />
-        </template>
-
-        <UiStat
-            v-for="total in yearTotals"
-            :key="`year-${total.currency}`"
-            :value="formatAmount(total.amount, total.currency)"
-            :label="t('container.costs.this_year', { year })"
-        />
-    </div>
-
-    <div v-if="hasCosts" class="mt-8">
-        <UiCard>
-            <template #heading>{{ t('finances.donut') }}</template>
-
-            <TransactionDonut
-                :totals="totals"
-                :breakdown="byContainer"
-                :label="t('container.costs.total')"
-                :slice-href="sliceHref"
-            />
-        </UiCard>
-    </div>
-
+    <!-- Containrar utanför rapporten står före brickorna (ADR-0131). -->
     <p
         v-if="report && report.excluded > 0"
         role="status"
@@ -161,6 +118,44 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
     >
         {{ t(report.excluded === 1 ? 'finances.excluded_one' : 'finances.excluded', { count: report.excluded }) }}
     </p>
+
+    <TransactionFilterBar
+        v-if="report !== null"
+        ref="filterBar"
+        :filter="report.filter"
+        :options="filterOptions"
+    >
+        <FinanceToolbar :currencies="currencies" :model-value="currency" @update:model-value="picked = $event" />
+    </TransactionFilterBar>
+
+    <div v-else class="mt-6 flex flex-wrap items-end gap-3 sm:justify-end">
+        <FinanceToolbar :currencies="currencies" :model-value="currency" @update:model-value="picked = $event" />
+    </div>
+
+    <FinanceStats
+        :totals="basis"
+        :currency="currency"
+        :comparison="report !== null ? report.comparison : null"
+        :year-totals="report !== null ? null : yearTotals"
+        :year="year"
+        :heading="report !== null ? null : t('container.costs.all_time')"
+    />
+
+    <FinanceCurrencyTable v-if="currencies.length > 1" :totals="basis" />
+
+    <!-- Utan rapport: ringen per container, för den valda valutan. Med rapport
+         visar nedbrytningen per container samma sak. -->
+    <div v-if="report === null && hasExpense" class="mt-8">
+        <UiCard>
+            <template #heading>{{ t('finances.donut') }}</template>
+
+            <TransactionDonut
+                :totals="only(totals)"
+                :breakdown="byContainer"
+                :label="t('container.costs.total')"
+            />
+        </UiCard>
+    </div>
 
     <div
         v-if="report === null"
@@ -170,38 +165,22 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
     </div>
 
     <template v-else>
-        <TransactionFilterBar :filter="report.filter" :options="filterOptions" ref="filterBar" />
-
-        <div v-if="report.comparison.length > 0" class="mt-4">
-            <p class="text-meta text-ink-subtle">{{ t('container.costs.comparison') }}</p>
-
-            <ul class="mt-1 flex flex-wrap gap-4">
-                <li v-for="row in report.comparison" :key="row.currency" class="text-body text-ink">
-                    <span class="font-semibold">{{ formatAmount(row.current, row.currency) }}</span>
-
-                    <span v-if="row.percent !== null" class="ml-2 text-ink-muted">
-                        {{ t('container.costs.comparison_percent', { percent: signedPercent(row.percent) }) }}
-                    </span>
-                </li>
-            </ul>
-        </div>
-
-        <div v-if="report.period.groups.length > 0" class="mt-8">
+        <div v-if="report.period.groups.length > 0 && only(report.period.totals).length > 0" class="mt-8">
             <UiCard>
                 <template #heading>{{ t('container.costs.chart') }}</template>
 
-                <TransactionTimeChart :groups="report.period.groups" :totals="report.period.totals" />
+                <TransactionTimeChart :groups="report.period.groups" :totals="only(report.period.totals)" />
             </UiCard>
         </div>
 
-        <div v-if="report.breakdown.groups.length > 0" class="mt-8">
+        <div v-if="report.breakdown.groups.length > 0 && categoryTotals.some((total) => total.amount > 0)" class="mt-8">
             <UiCard>
                 <template #heading>
                     {{ t(byContainerBreakdown ? 'finances.breakdown_container' : 'finances.breakdown_category') }}
                 </template>
 
                 <TransactionCategoryBreakdown
-                    :totals="report.breakdown.totals"
+                    :totals="categoryTotals"
                     :groups="report.breakdown.groups"
                 />
             </UiCard>
@@ -231,6 +210,7 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
                 v-if="rows.prev_page_url"
                 :href="rows.prev_page_url"
                 preserve-scroll
+                preserve-state
                 class="inline-flex min-h-11 items-center text-accent hover:underline"
             >
                 {{ t('container.costs.previous') }}
@@ -244,6 +224,7 @@ const hasIncome = computed(() => props.totals.some((total) => (total.income ?? 0
                 v-if="rows.next_page_url"
                 :href="rows.next_page_url"
                 preserve-scroll
+                preserve-state
                 class="inline-flex min-h-11 items-center text-accent hover:underline"
             >
                 {{ t('container.costs.next') }}

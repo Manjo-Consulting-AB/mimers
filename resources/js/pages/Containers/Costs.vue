@@ -13,7 +13,10 @@ import InlineCreate from '../../components/InlineCreate.vue';
 import UiCard from '../../components/UiCard.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import UiIcon from '../../components/UiIcon.vue';
-import UiStat from '../../components/UiStat.vue';
+import FinanceCurrencyTable from '../../components/FinanceCurrencyTable.vue';
+import FinanceStats from '../../components/FinanceStats.vue';
+import FinanceToolbar from '../../components/FinanceToolbar.vue';
+import { chooseCurrency } from '../../components/financeCurrency.js';
 import { useFormat } from '../../composables/useFormat.js';
 import { useInlineCreate } from '../../composables/useInlineCreate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -244,14 +247,17 @@ const createBox = ref(null);
 
 const { onRequest } = useInlineCreate();
 
-onRequest(async () => {
+/* Plusknappen i skalet och *Add cost* i verktygsraden gör exakt detsamma. */
+async function openCreate() {
     setOpen(true);
 
     await nextTick();
 
     createBox.value?.scrollIntoView({ block: 'nearest' });
     createBox.value?.querySelector('summary, input, select, textarea, button')?.focus();
-});
+}
+
+onRequest(openCreate);
 
 function cancel() {
     if (createDirty.value) {
@@ -375,15 +381,22 @@ const pageUrl = (page) => {
 };
 
 const hasRows = computed(() => props.rows.data.length > 0);
-const hasCosts = computed(() => props.costs.totals.length > 0);
 
 /*
- * Intäkter (issue 1782 · ADR-0102 § Riktning 6): har containern ingen intäkt
- * ser summan ut som förut, med en total per valuta. Annars tre rader per
- * valuta — utgifter, intäkter och netto, ur nycklarna `amount`, `income` och
- * `net` som servern räknat.
+ * Valutan (ADR-0131 § En valuta i taget). Underlaget är rapportens totaler
+ * med rapport, annars de fasta; valet är webbläsarens, och `preserve-state`
+ * på sidlänkarna och filteranropet låter det stå kvar.
  */
-const hasIncome = computed(() => props.costs.totals.some((total) => (total.income ?? 0) !== 0));
+const reporting = computed(() => props.canReport && props.report !== null);
+const basis = computed(() => (reporting.value ? props.report.totals : props.costs.totals));
+const currencies = computed(() => basis.value.map((total) => total.currency));
+const picked = ref(null);
+const currency = computed(() => chooseCurrency(basis.value, props.costDefaults?.currency ?? null, picked.value));
+
+const only = (rows) => (rows ?? []).filter((row) => row.currency === currency.value);
+const chosenTotal = computed(() => only(basis.value)[0] ?? null);
+const hasExpense = computed(() => (chosenTotal.value?.amount ?? 0) > 0);
+const categoryTotals = computed(() => only(props.report?.category?.totals));
 
 /*
  * Tabellens tomtext. En Pro-användares tabell följer alltid en period, så en
@@ -394,8 +407,6 @@ const emptyText = computed(() => (
     props.canReport ? t('container.costs.empty_filtered') : t('container.costs.empty')
 ));
 
-/* Procenten bär sitt tecken: +12 % och −4 % är samma mening med olika tal. */
-const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
 </script>
 
 <template>
@@ -406,49 +417,42 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
     </div>
 
     <!--
-        Brickorna: en per valuta, alltid två grupper och aldrig en summa
-        över dem. Etiketten är densamma i varje tuta och talet skiljer dem
-        åt — beloppet bär sin egen valuta.
+        Verktygsraden (ADR-0131): perioden och filtren ägs av
+        TransactionFilterBar och finns bara med rapport; valutaväljaren och
+        *Add cost* är samma kontroller i båda fallen.
     -->
-    <div class="mt-6 flex flex-wrap gap-4">
-        <template v-if="hasIncome">
-            <template v-for="total in costs.totals" :key="`total-${total.currency}`">
-                <UiStat
-                    :value="formatAmount(total.amount, total.currency)"
-                    :label="t('item.cost.total_expenses')"
-                />
-                <UiStat
-                    :value="formatAmount(total.income ?? 0, total.currency)"
-                    :label="t('item.cost.total_income')"
-                />
-                <UiStat
-                    :value="formatAmount(total.net ?? 0, total.currency)"
-                    :label="t('item.cost.total_net')"
-                />
-            </template>
-        </template>
+    <TransactionFilterBar
+        v-if="reporting"
+        ref="filterBar"
+        :container-ulid="container.ulid"
+        :filter="report.filter"
+        :options="filterOptions"
+    >
+        <FinanceToolbar :currencies="currencies" :model-value="currency" @update:model-value="picked = $event" :can-add="items.length > 0" @add="openCreate" />
+    </TransactionFilterBar>
 
-        <template v-else>
-            <UiStat
-                v-for="total in costs.totals"
-                :key="`total-${total.currency}`"
-                :value="formatAmount(total.amount, total.currency)"
-                :label="t('container.costs.total')"
-            />
-        </template>
-
-        <UiStat
-            v-for="total in yearCosts"
-            :key="`year-${total.currency}`"
-            :value="formatAmount(total.amount, total.currency)"
-            :label="t('container.costs.this_year', { year })"
-        />
+    <div v-else class="mt-6 flex flex-wrap items-end gap-3 sm:justify-end">
+        <FinanceToolbar :currencies="currencies" :model-value="currency" @update:model-value="picked = $event" :can-add="items.length > 0" @add="openCreate" />
     </div>
 
     <!--
-        Uppgraderingsytan (Beslut 4). Den ritas bara när `canReport` är
-        falsk, och den står där Pro-delen kommer att stå — issue 176
-        fyller platsen med periodväljaren, filtren och grafen.
+        Brickorna: en valuta, ur rapportens totaler med rapport och annars ur
+        de fasta talen under *All time*. Aldrig en summa över två valutor.
+    -->
+    <FinanceStats
+        :totals="basis"
+        :currency="currency"
+        :comparison="reporting ? report.comparison : null"
+        :year-totals="reporting ? null : yearCosts"
+        :year="year"
+        :heading="reporting ? null : t('container.costs.all_time')"
+    />
+
+    <FinanceCurrencyTable v-if="currencies.length > 1" :totals="basis" />
+
+    <!--
+        Uppgraderingsytan. Den ritas bara när `canReport` är falsk, och
+        den står där Pro-delen står.
     -->
     <div
         v-if="! canReport"
@@ -469,74 +473,36 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
         <p v-else class="mt-2 text-ink-muted">{{ t('container.costs.upgrade_owner') }}</p>
     </div>
 
-    <!--
-        Pro-delen (Beslut 3). Filterfältet, grafen över tid, nedbrytningen
-        per kategori och jämförelsen mot föregående period — allt ur
-        `report`, som är null för en gratisanvändare. Ordningen är
-        bildens: först det man ställer frågan med, sedan svaret.
-    -->
-    <template v-if="canReport && report">
-        <TransactionFilterBar
-            ref="filterBar"
-            :container-ulid="container.ulid"
-            :filter="report.filter"
-            :options="filterOptions"
-        />
-
-        <!--
-            Jämförelsen (Beslut 3): periodens total per valuta mot en lika
-            lång period direkt före. En post per valuta och aldrig en
-            jämförelse över två — och `percent` är null när föregående
-            period saknar total i valutan, för då finns ingen kvot att visa.
-        -->
-        <div v-if="report.comparison.length > 0" class="mt-4">
-            <p class="text-meta text-ink-subtle">{{ t('container.costs.comparison') }}</p>
-
-            <ul class="mt-1 flex flex-wrap gap-4">
-                <li v-for="row in report.comparison" :key="row.currency" class="text-body text-ink">
-                    <span class="font-semibold">{{ formatAmount(row.current, row.currency) }}</span>
-
-                    <span v-if="row.percent !== null" class="ml-2 text-ink-muted">
-                        {{ t('container.costs.comparison_percent', { percent: signedPercent(row.percent) }) }}
-                    </span>
-                </li>
-            </ul>
-        </div>
-
-        <!-- Grafen över tid. En graf per valuta, som donuten. -->
-        <div v-if="report.period.groups.length > 0" class="mt-8">
+    <!-- Pro-delen: grafen och nedbrytningen, bara för den valda valutan. -->
+    <template v-if="reporting">
+        <div v-if="report.period.groups.length > 0 && only(report.period.totals).length > 0" class="mt-8">
             <UiCard>
                 <template #heading>{{ t('container.costs.chart') }}</template>
 
-                <TransactionTimeChart :groups="report.period.groups" :totals="report.period.totals" />
+                <TransactionTimeChart :groups="report.period.groups" :totals="only(report.period.totals)" />
             </UiCard>
         </div>
 
-        <!-- Nedbrytningen per itemets kategori, med *Övrigt* för raderna
-             utan kategori ([[ADR-0040 Underträdets summor]]). Staplar och
-             ingen ring: motorns grupper rullas upp över underträdet och
-             överlappar, så en andel av totalen hade påstått en partition —
-             se TransactionCategoryBreakdown. -->
-        <div v-if="report.category.groups.length > 0" class="mt-8">
+        <div v-if="report.category.groups.length > 0 && categoryTotals.some((total) => total.amount > 0)" class="mt-8">
             <UiCard>
                 <template #heading>{{ t('container.costs.breakdown') }}</template>
 
                 <TransactionCategoryBreakdown
-                    :totals="report.category.totals"
+                    :totals="categoryTotals"
                     :groups="report.category.groups"
                 />
             </UiCard>
         </div>
     </template>
 
-    <!-- Donuten per item. Ritas inte alls för en container utan rader. -->
-    <div v-if="hasCosts" class="mt-8">
+    <!-- Donuten per item: rapportens items med rapport, annars de fasta talen. -->
+    <div v-if="hasExpense" class="mt-8">
         <UiCard>
             <template #heading>{{ t('container.costs.donut') }}</template>
 
             <TransactionDonut
-                :totals="costs.totals"
-                :breakdown="costs.breakdown"
+                :totals="only(basis)"
+                :breakdown="reporting ? report.items.groups : costs.breakdown"
                 :label="t('container.costs.total')"
             />
         </UiCard>
@@ -636,6 +602,7 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
                 v-if="rows.prev_page_url"
                 :href="pageUrl(rows.current_page - 1)"
                 preserve-scroll
+                preserve-state
                 class="inline-flex min-h-11 items-center text-accent hover:underline"
             >
                 {{ t('container.costs.previous') }}
@@ -649,6 +616,7 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
                 v-if="rows.next_page_url"
                 :href="pageUrl(rows.current_page + 1)"
                 preserve-scroll
+                preserve-state
                 class="inline-flex min-h-11 items-center text-accent hover:underline"
             >
                 {{ t('container.costs.next') }}

@@ -81,28 +81,28 @@ it('bär utgifter, intäkter och netto i summan, och bara en total utan intäkte
 
     expect($proppar['costs']['totals'][0])->toMatchArray(['amount' => 1000, 'income' => 400, 'net' => -600]);
 
-    $sida = finansvyKalla('pages/Containers/Costs.vue');
+    // Sedan ADR-0131 ritas brickorna av FinanceStats, en valuta i taget.
+    $sida = finansvyKalla('components/FinanceStats.vue');
 
     expect($sida)->toContain('const hasIncome = computed(')
         ->toContain('v-if="hasIncome"')
-        ->toContain("t('item.cost.total_expenses')")
-        ->toContain("t('item.cost.total_income')")
-        ->toContain("t('item.cost.total_net')")
-        ->toContain("t('container.costs.total')");
+        ->toContain("t('container.costs.stat_expenses')")
+        ->toContain("t('container.costs.stat_income')")
+        ->toContain("t('container.costs.stat_net')");
 });
 
 it('skickar kind och counterparty från filtret och döljer det för en gratisanvändare', function () {
     $filter = finansvyKalla('components/TransactionFilterBar.vue');
 
     expect($filter)->toContain('name="kind"')
-        ->toContain('params.kind = kind.value')
-        ->toContain('params.counterparty = supplier.value')
+        ->toContain('params.kind = values.kind')
+        ->toContain('params.counterparty = values.supplier')
         ->toContain('name="counterparty"')
         ->toContain("t('container.costs.counterparty')")
         ->toContain('<option value="all">')
         ->toContain('<option value="expense">')
         ->toContain('<option value="income">')
-        ->and(finansvyKalla('pages/Containers/Costs.vue'))->toContain('<template v-if="canReport && report">');
+        ->and(finansvyKalla('pages/Containers/Costs.vue'))->toContain('v-if="reporting"');
 
     [$gratis, $container, $item] = finansvyKontext(pro: false);
     finansvyRad($item, 100, 'income');
