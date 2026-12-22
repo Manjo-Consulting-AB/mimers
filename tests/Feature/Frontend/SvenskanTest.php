@@ -361,3 +361,92 @@ it('känner igen de bortvalda orden men släpper igenom PDF-pärm', function () 
         expect(svenskanHarBortvaltOrd($text))->toBeFalse($text);
     }
 });
+
+/*
+ * Issue 844 · Samma ord överallt. En kort engelsk text — ett ord i `common`
+ * eller `nav`, en knapp, en rubrik eller en bricka — har samma svenska på
+ * varje nyckel. Undantagen står här med de svenska former som får finnas.
+ */
+it('har samma svenska ord för samma korta engelska text', function () {
+    $undantag = [
+        // Kongruens: ordet rättar sig efter det som det beskriver.
+        'Accepted' => ['Accepterad', 'Accepterat'], // inbjudan, ägarbyte
+        'Active' => ['Aktiv', 'Aktiva'], // en container, flera uppgifter
+        'Done' => ['Klar', 'Klara', 'Klart'], // knapp, flera uppgifter, tillfälle
+        'Expired' => ['Utgången', 'Utgånget'], // inbjudan, ägarbyte
+        'Leave it' => ['Låt den vara', 'Låt det vara'], // anmälan, ägarbyte
+        'None' => ['Inga', 'Ingen'], // taggar, ikon
+        'Open' => ['Öppet', 'Öppen'], // tillfälle, status
+        'Overdue' => ['Försenad', 'Försenade'], // en uppgift, grupprubrik
+        'Withdrawn' => ['Tillbakadragen', 'Tillbakadraget'], // inbjudan, ägarbyte
+        // Engelskan har ett ord för två saker.
+        'Add' => ['Lägg till', 'Lägga till'], // knapp, åtkomstnivå (ADR-0133)
+        'Change' => ['Byt', 'Ändra'], // byta plats, ändra en kostnad
+        'Container details' => ['Containerns detaljer', 'Om containern'], // rättighetsgrupp, panel
+        'Decline' => ['Tacka nej', 'Avslå'], // inbjudan, begäran
+        'Filter' => ['Filtrera', 'Filter'], // knapp, rubrik
+        'In progress' => ['Pågående', 'Pågår'], // flik och rubrik, raden
+        'Income' => ['Intäkter', 'Intäkt'], // summa, en post
+        'Link' => ['Länk', 'Koppla'], // i anteckningen, relationen
+        'Note' => ['Anteckning', 'Obs'], // fält, rutan i hjälpen
+        'Other' => ['Övrigt', 'Annat'], // grupp, slag av dokument
+        'Updated :date' => ['Uppdaterad :date', 'Ändrat :date'], // hjälpartikel, objekt
+    ];
+
+    $en = svenskanStrangar(require lang_path('en/ui.php'), 'ui');
+    $sv = svenskanStrangar(require lang_path('sv/ui.php'), 'ui');
+    $ord = [];
+
+    foreach ($sv as $nyckel => $text) {
+        $engelska = trim($en[$nyckel] ?? '');
+
+        if ($engelska !== '' && count(explode(' ', $engelska)) <= 4) {
+            $ord[$engelska][$text][] = $nyckel;
+        }
+    }
+
+    $fel = [];
+
+    foreach ($ord as $engelska => $former) {
+        if (count($former) > 1 && array_diff(array_keys($former), $undantag[$engelska] ?? []) !== []) {
+            $fel[] = "{$engelska}: ".json_encode($former, JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    expect($ord)->toHaveKeys(['Save', 'Cancel', 'Delete'])
+        ->and($fel)->toBe([], implode("\n", $fel));
+});
+
+it('har samma mening i mejlet och i notislistan', function () {
+    $en = [
+        ...svenskanStrangar(require lang_path('en/ui.php'), 'ui'),
+        ...svenskanStrangar(require lang_path('en/notiser.php'), 'notiser'),
+    ];
+    $sv = [
+        ...svenskanStrangar(require lang_path('sv/ui.php'), 'ui'),
+        ...svenskanStrangar(require lang_path('sv/notiser.php'), 'notiser'),
+    ];
+    $mejl = [];
+
+    foreach ($sv as $nyckel => $text) {
+        if (str_starts_with($nyckel, 'notiser.')) {
+            $mejl[$en[$nyckel]] = $text;
+        }
+    }
+
+    $fel = [];
+    $jamforda = 0;
+
+    foreach ($sv as $nyckel => $text) {
+        if (str_starts_with($nyckel, 'ui.notifications.') && isset($mejl[$en[$nyckel]]) && str_word_count($en[$nyckel]) > 4) {
+            $jamforda++;
+
+            if ($mejl[$en[$nyckel]] !== $text) {
+                $fel[] = "{$nyckel}: {$text}";
+            }
+        }
+    }
+
+    expect($jamforda)->toBeGreaterThan(0)
+        ->and($fel)->toBe([], implode("\n", $fel));
+});
