@@ -117,7 +117,7 @@ it('sänker även en itemrad i ResolveItemScope', function () {
 });
 
 it('har ingen egen isFrozen kvar i policyerna', function () {
-    foreach (['ContainerPolicy', 'ItemPolicy'] as $fil) {
+    foreach (['ContainerPolicy', 'ItemPolicy', 'AccountPolicy'] as $fil) {
         expect(file_get_contents(base_path("app/Policies/{$fil}.php")))
             ->not->toContain('function isFrozen');
     }
