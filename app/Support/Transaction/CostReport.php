@@ -312,7 +312,7 @@ final class CostReport
         $groups = match ($groupBy) {
             'item' => $this->groupByItem($base, $kind),
             'supplier' => $this->groupBySupplier($base, $kind),
-            'category' => $this->groupByCategory($base, $container ?? throw new \LogicException('group_by=category kräver en container.'), $kind),
+            'category' => $this->groupByCategory($base, $container ?? throw new \LogicException('group_by=category kräver en container.'), $kind, ! empty($params['tree'])),
             'tag' => $this->groupByTag($base, $container ?? throw new \LogicException('group_by=tag kräver en container.'), $kind),
             'container' => $this->groupByContainer($base, $kind),
             'period' => $this->groupByPeriod($base, (string) $params['period'], $kind),
@@ -981,7 +981,7 @@ final class CostReport
      *
      * @return list<array{key: mixed, totals: list<array{currency: string, amount: int, count: int}>}>
      */
-    private function groupByCategory(Builder $base, Container $container, string $mode): array
+    private function groupByCategory(Builder $base, Container $container, string $mode, bool $tree = false): array
     {
         $rows = (clone $base)
             ->selectRaw('item.category_id AS category_id')
@@ -1034,8 +1034,20 @@ final class CostReport
 
             foreach ($ids as $id) {
                 $category = $categoriesById[$id];
+                $key = ['ulid' => $category->ulid, 'name' => $category->name];
+
+                // Förälderns ULID bara när anroparen ber om trädet (intern
+                // parameter `tree`, aldrig från API:et). `null` för en
+                // toppkategori och när föräldern är raderad.
+                if ($tree) {
+                    $parentId = $category->parent_id === null ? null : (int) $category->parent_id;
+                    $key['parent'] = $parentId !== null && isset($categoriesById[$parentId])
+                        ? $categoriesById[$parentId]->ulid
+                        : null;
+                }
+
                 $buckets[$id] ??= [
-                    'key' => ['ulid' => $category->ulid, 'name' => $category->name],
+                    'key' => $key,
                     'name' => $category->name,
                     'ulid' => $category->ulid,
                     'currencies' => [],

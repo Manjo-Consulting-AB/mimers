@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Transaction;
 
 use App\Models\Container;
+use App\Support\Transaction\ReportRange;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -60,6 +61,9 @@ class ContainerCostFilterRequest extends FormRequest
         ) + [
             // Riktningen och motparten (ADR-0102 § Riktning 5, issue 1782);
             // `supplier` står kvar för gamla länkar.
+            // Perioden (ADR-0131); `period` är redan rapportens gruppering och
+            // CostReportRequest delas med API:et, så den bor inte där.
+            'range' => ['nullable', 'string', Rule::in(ReportRange::VALUES)],
             'kind' => ['nullable', 'string', Rule::in(['expense', 'income', 'all'])],
             'counterparty' => ['nullable', 'string', 'max:255'],
         ];

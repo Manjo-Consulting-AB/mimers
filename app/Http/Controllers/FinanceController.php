@@ -10,6 +10,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Transaction\CostReport;
+use App\Support\Transaction\ReportRange;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -36,9 +37,9 @@ use Inertia\Response;
  * tom är `report` `null` och querysträngen läses aldrig: ett filter ger
  * varken fel eller 403 (Riktning 5). Annars är nedbrytningen per container,
  * eller per kategori när exakt en container är vald (CostReport avgör), och
- * perioden är innevarande månad när ingen gräns är vald.
+ * perioden är de senaste tolv månaderna när ingen gräns är vald (ADR-0131).
  *
- * **`rows`:** utan filter hela `all`; med filter bara `reportable`, så att ett
+ * **`rows`:** utan filter hela `all`, inom förvalsperiodens datum; med filter bara `reportable`, så att ett
  * filter aldrig når en container vars ägare inte betalat för rapporten.
  */
 class FinanceController extends Controller
@@ -79,9 +80,13 @@ class FinanceController extends Controller
             'year' => (int) $year,
             // withQueryString: sidlänkarna bär exakt det som står i adressen,
             // inte rapportens förvalda månad (annars byter sida 2 fråga).
+            // Utan filter och med en rapport: alla containrar, avgränsade till
+            // förvalsperiodens datum. Utan rapport oavgränsat som förr.
             'rows' => ($filtered
                 ? $listTransactions->handle($user, $scopes['reportable'], $this->rowFilter($reportData['filter']))
-                : $listTransactions->handle($user, $scopes['all']))->withQueryString(),
+                : $listTransactions->handle($user, $scopes['all'], $reportData === null ? [] : $this->rowFilter(
+                    ['from' => $reportData['filter']['from'], 'to' => $reportData['filter']['to']],
+                )))->withQueryString(),
             'report' => $reportData,
             'tagOptions' => $selected === null ? [] : $listTags->handle($user, $selected)
                 ->map(static fn (Tag $tag): array => ['ulid' => $tag->ulid, 'name' => $tag->name, 'color' => $tag->color])
@@ -106,6 +111,11 @@ class FinanceController extends Controller
                 continue;
             }
 
+            // Förvalsperioden är inget filter (ADR-0131).
+            if ($key === 'range' && $value === ReportRange::LAST_12_MONTHS) {
+                continue;
+            }
+
             return true;
         }
 
@@ -118,6 +128,9 @@ class FinanceController extends Controller
      */
     private function rowFilter(array $applied): array
     {
+        // `range` är en period, inte en radkolumn: datumen bär den (ADR-0131).
+        unset($applied['range']);
+
         return array_filter($applied, static fn (mixed $value): bool => $value !== null && $value !== []);
     }
 
@@ -128,15 +141,8 @@ class FinanceController extends Controller
      */
     private function report(CostReport $report, array $scopes, int $excluded, User $user, array $filter): array
     {
-        $from = $filter['from'] ?? null;
-        $to = $filter['to'] ?? null;
-
-        if ($from === null && $to === null) {
-            $month = Carbon::now($user->preferredTimezone());
-
-            $from = $month->copy()->startOfMonth()->toDateString();
-            $to = $month->copy()->endOfMonth()->toDateString();
-        }
+        // Perioden (ADR-0131): utan parametrar de senaste tolv månaderna.
+        ['range' => $range, 'from' => $from, 'to' => $to] = ReportRange::resolve($filter, $user);
 
         $kind = $filter['kind'] ?? 'all';
         $counterparty = $filter['counterparty'] ?? $filter['supplier'] ?? null;
@@ -163,11 +169,19 @@ class FinanceController extends Controller
         // Som på fliken: grafen följer riktningen, nedbrytningen och
         // jämförelsen räknar bara utgifter.
         $period = $report->buildForContainers($scopes, $params + ['kind' => $kind, 'group_by' => 'period', 'period' => 'month']);
+
+        // Periodens totaler över alla filter utom riktningen.
+        $totals = $kind === 'all'
+            ? $period['totals']
+            : $report->buildForContainers($scopes, $params + ['kind' => 'all', 'group_by' => 'container'])['totals'];
+
         $params['kind'] = 'expense';
-        $breakdown = $report->buildForContainers($scopes, $params + ['group_by' => 'category']);
+        $breakdown = $report->buildForContainers($scopes, $params + ['group_by' => 'category', 'tree' => true]);
+        $items = $report->buildForContainers($scopes, $params + ['group_by' => 'item']);
 
         return [
             'filter' => [
+                'range' => $range,
                 'from' => $from,
                 'to' => $to,
                 'item' => $params['item'] ?? null,
@@ -180,6 +194,8 @@ class FinanceController extends Controller
             ],
             'period' => $period,
             'breakdown' => $breakdown,
+            'items' => $items,
+            'totals' => $totals,
             'comparison' => $report->comparisonForContainers($scopes, $params),
             'excluded' => $excluded,
         ];

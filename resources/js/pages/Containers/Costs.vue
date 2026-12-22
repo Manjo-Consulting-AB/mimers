@@ -346,7 +346,21 @@ const pageUrl = (page) => {
     const params = new URLSearchParams({ page: String(page) });
     const filter = props.report?.filter;
 
+    // Perioden (ADR-0131 § En period för hela sidan): ett namngivet spann
+    // skickas som `range` utan datum, `12m` är förvalet och hålls utanför
+    // adressen, och egna datum skickas som `from` och `to`.
+    const range = filter?.range;
+    const named = range !== undefined && range !== 'custom' && range !== '12m';
+
+    if (named) {
+        params.set('range', range);
+    }
+
     for (const key of FILTER_KEYS) {
+        if ((key === 'from' || key === 'to') && range !== undefined && range !== 'custom') {
+            continue;
+        }
+
         // `all` är förvalet och hålls utanför adressen.
         if (filter?.[key] && ! (key === 'kind' && filter[key] === 'all')) {
             params.set(key, filter[key]);

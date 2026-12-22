@@ -48,6 +48,9 @@ final class ListAccessibleTransactions
             $query->where('item_transaction.kind', $filters['kind']);
         }
 
+        // Itemets levande kategori i samma fråga, ingen fråga per rad.
+        $query->leftJoin('category', fn ($join) => $join->on('category.id', '=', 'item.category_id')->whereNull('category.deleted_at'));
+
         $pages = $query
             ->select([
                 'item_transaction.id as transaction_id',
@@ -61,6 +64,7 @@ final class ListAccessibleTransactions
                 'item_transaction.currency',
                 'item.ulid as item_ulid',
                 'item.name as item_name',
+                'category.name as category_name',
                 'container.ulid as container_ulid',
                 'container.name as container_name',
             ])
@@ -97,7 +101,7 @@ final class ListAccessibleTransactions
             'quantity' => $row->quantity === null ? null : (string) $row->quantity,
             'amount' => (int) $row->amount,
             'currency' => (string) $row->currency,
-            'item' => ['ulid' => (string) $row->item_ulid, 'name' => (string) $row->item_name],
+            'item' => ['ulid' => (string) $row->item_ulid, 'name' => (string) $row->item_name, 'category' => $row->category_name === null ? null : (string) $row->category_name],
             'container' => ['ulid' => (string) $row->container_ulid, 'name' => (string) $row->container_name],
             'attachments' => $attachments[(int) $row->transaction_id] ?? [],
             'tags' => $tags[(int) $row->transaction_id] ?? [],

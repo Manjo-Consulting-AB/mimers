@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Frontend\CreateTarget;
 use App\Support\Transaction\CostReport;
+use App\Support\Transaction\ReportRange;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -270,9 +271,9 @@ class ContainerCostController extends Controller
     /**
      * Pro-delen: perioden, grafen, nedbrytningen och jämförelsen (Beslut 3).
      *
-     * **Förvalet är innevarande kalendermånad — men bara när användaren inte
-     * namnger NÅGON gräns** (Beslut 1), och månaden räknas i användarens
-     * tidszon, som *I år* ovan (issue 135). Skickas bara den ena gränsen är
+     * **Förvalet är de senaste tolv månaderna (M182 · ADR-0131) — men bara när
+     * användaren inte namnger NÅGON gräns** (Beslut 1), räknat i användarens
+     * tidszon (ReportRange). Skickas bara den ena gränsen är
      * den andra ÖPPEN och lämnas vidare som saknad till
      * CostReport::build(): `?to=2024-12-31` betyder *allt till och med 2024*
      * och ska besvaras som den frågan, inte tystas av ett förval som gjorde
@@ -295,7 +296,7 @@ class ContainerCostController extends Controller
      * mellan en fri summering och en fråga.
      *
      * @param  array<string, mixed>  $filter  de validerade parametrarna
-     * @return array{filter: array<string, string|list<string>|null>, period: array<string, mixed>, category: array<string, mixed>, comparison: list<array{currency: string, current: int, previous: int|null, percent: int|null}>}
+     * @return array{filter: array<string, string|list<string>|null>, period: array<string, mixed>, category: array<string, mixed>, items: array<string, mixed>, totals: list<array<string, mixed>>, comparison: list<array{currency: string, current: int, previous: int|null, percent: int|null}>}
      */
     private function report(
         Container $container,
@@ -304,15 +305,9 @@ class ContainerCostController extends Controller
         User $user,
         array $filter,
     ): array {
-        $from = $filter['from'] ?? null;
-        $to = $filter['to'] ?? null;
-
-        if ($from === null && $to === null) {
-            $month = Carbon::now($user->preferredTimezone());
-
-            $from = $month->copy()->startOfMonth()->toDateString();
-            $to = $month->copy()->endOfMonth()->toDateString();
-        }
+        // Perioden (ADR-0131): utan parametrar de senaste tolv månaderna, och
+        // en utelämnad gräns vid egna datum är öppen.
+        ['range' => $range, 'from' => $from, 'to' => $to] = ReportRange::resolve($filter, $user);
 
         // Bara de nycklar som har ett värde: ett `null` i parametrarna är
         // samma sak som en utelämnad parameter i CostReport::baseQuery(), men
@@ -339,8 +334,15 @@ class ContainerCostController extends Controller
         // nedbrytningen och jämförelsen räknar bara utgifter (ADR-0102
         // § Riktning 5, issue 1782).
         $period = $report->build($container, $params + ['kind' => $kind, 'group_by' => 'period', 'period' => 'month'], $scope);
+
+        // Periodens totaler över alla filter utom riktningen.
+        $totals = $kind === 'all'
+            ? $period['totals']
+            : $report->build($container, $params + ['kind' => 'all', 'group_by' => 'item'], $scope)['totals'];
+
         $params['kind'] = 'expense';
-        $category = $report->build($container, $params + ['group_by' => 'category'], $scope);
+        $category = $report->build($container, $params + ['group_by' => 'category', 'tree' => true], $scope);
+        $items = $report->build($container, $params + ['group_by' => 'item'], $scope);
 
         return [
             // Filtret som det APPLICERADES: förvalen ifyllda, och en öppen
@@ -348,6 +350,7 @@ class ContainerCostController extends Controller
             // aldrig ett datum som inte gäller, och känner aldrig serverns
             // klocka.
             'filter' => [
+                'range' => $range,
                 'from' => $from,
                 'to' => $to,
                 'item' => $params['item'] ?? null,
@@ -359,6 +362,8 @@ class ContainerCostController extends Controller
             ],
             'period' => $period,
             'category' => $category,
+            'items' => $items,
+            'totals' => $totals,
             'comparison' => $report->comparison($container, $params, $scope),
         ];
     }
