@@ -8,6 +8,7 @@ use App\Models\FamilyInvitation;
 use App\Models\FamilyMember;
 use App\Models\User;
 use App\Notifications\FamilyInvitationNotification;
+use App\Support\Notification\LocaleResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -38,6 +39,10 @@ class InviteFamilyMember
 {
     /** Inbjudan gäller i 14 dagar. */
     private const TTL_DAYS = 14;
+
+    public function __construct(
+        private readonly LocaleResolver $locales,
+    ) {}
 
     /**
      * @throws ApiException 403 `family.not_payer`, 422 `family.limit_reached`
@@ -104,11 +109,11 @@ class InviteFamilyMember
         $url = rtrim((string) config('app.url'), '/').'/family/invitations/'.$rawToken;
 
         Notification::route('mail', $normalizedEmail)
-            ->notify(new FamilyInvitationNotification(
+            ->notify((new FamilyInvitationNotification(
                 $url,
                 $invitedBy->name,
                 $payer->name,
-            ));
+            ))->locale($this->locales->forAddress($normalizedEmail)));
 
         return $invitation;
     }

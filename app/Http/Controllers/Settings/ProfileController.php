@@ -78,7 +78,7 @@ class ProfileController extends Controller
         // detsamma gäller när inget språk går att avgöra: väljaren är aldrig
         // tom.
         $swedish = $locales->allowsSwedish($user);
-        $locale = $user->preferredLocale();
+        $locale = $user->chosenLocale();
 
         if ($locale === null || (! $swedish && $locale === 'sv_SE')) {
             $locale = 'en_GB';
@@ -90,7 +90,7 @@ class ProfileController extends Controller
             'emailVerifiedAt' => $user->email_verified_at?->toIso8601String(),
 
             // De GÄLLANDE värdena (ADR-0085 § 4): ett lager i gränssnittet.
-            // Språk och tidszon ur preferredLocale()/preferredTimezone(),
+            // Språk och tidszon ur chosenLocale()/preferredTimezone(),
             // som själva faller tillbaka på kontot; enhetssystemet ur
             // `user.unit_system` med personkontots värde som reserv.
             'userLocale' => $locale,

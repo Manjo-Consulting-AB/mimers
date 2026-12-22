@@ -22,9 +22,10 @@ use Illuminate\Notifications\Notification;
  * inloggningsmejl ADR-0034 nämner som beviset för att två språk inte hålls i
  * synk.
  *
- * Ingen locale sätts på mailet: `en` är enda katalogen, och en mottagare utan
- * konto har ingen `locale` att välja ur. Leveransloopens mottagare har en, och
- * den ägs av App\Support\Notification\LocaleResolver (ADR-0034).
+ * Ingen locale sätts här: mottagaren är en användare, och Laravel läser
+ * språket ur `User::preferredLocale()`, som frågar
+ * App\Support\Notification\LocaleResolver ([[ADR-0133 Svenska som andra
+ * språk]] § 7).
  */
 class MagicLinkNotification extends Notification
 {

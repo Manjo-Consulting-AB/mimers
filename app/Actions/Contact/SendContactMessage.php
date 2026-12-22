@@ -22,6 +22,10 @@ use Illuminate\Support\Facades\Mail;
  *
  * Kontots ULID slås upp här och inte i mailet — en `Mailable` ska bygga sitt
  * innehåll och inte fråga databasen.
+ *
+ * **Mejlet går till oss och är på engelska oavsett avsändare**
+ * ([[ADR-0133 Svenska som andra språk]] § 7). `contentLocale` bär
+ * avsändarens språk, och läses innan mejlet byter språk.
  */
 final class SendContactMessage
 {
@@ -37,7 +41,7 @@ final class SendContactMessage
         ?User $user,
         ?string $privacyReference = null,
     ): void {
-        Mail::to((string) config('support.address'))->send(new ContactMessageMail(
+        Mail::to((string) config('support.address'))->locale('en')->send(new ContactMessageMail(
             category: $category,
             name: $name,
             email: $email,
