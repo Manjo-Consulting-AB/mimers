@@ -5301,6 +5301,7 @@ return [
             'load_failed' => 'The values could not be loaded.',
             'empty' => 'No values yet.',
             'close' => 'Close',
+            'show_more' => 'Show more',
         ],
 
         // The filter bar lives in resources/js/components/ItemFilterBar.vue

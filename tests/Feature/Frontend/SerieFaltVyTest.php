@@ -338,7 +338,7 @@ it('har alla sina ord i ui.php', function () {
         'heading', 'open_label', 'add', 'add_heading', 'edit_heading', 'at',
         'value', 'note', 'save', 'cancel', 'edit', 'delete', 'delete_heading',
         'delete_body', 'replace_warning', 'list_heading', 'loading',
-        'load_failed', 'empty', 'close', 'limit_reached',
+        'load_failed', 'empty', 'close', 'limit_reached', 'show_more',
     ] as $nyckel) {
         expect($ui['item']['series'][$nyckel] ?? null)->not->toBeNull("ui.item.series.{$nyckel} saknas");
     }
@@ -354,4 +354,80 @@ it('namner serien i hjälpartikeln om egna fält', function () {
     expect($artikel)->toContain('You can choose between five field types:')
         ->toContain('**Series** – numbers over time, like engine hours, stock or the value of a portfolio. Each value has a date and time, the item shows the latest value and a chart.')
         ->toContain('updated: "2026-12-05"');
+});
+
+function serieDiagramNode(string $skript): string
+{
+    $kod = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const m = await import(pathToFileURL('
+            .json_encode(resource_path('js/components/fields/seriesChart.js'), JSON_UNESCAPED_SLASHES).').href);',
+        $skript,
+    ]);
+
+    $rader = [];
+    $status = 0;
+
+    exec('node --input-type=module -e '.escapeshellarg($kod).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    return implode("\n", $rader);
+}
+
+it('gallrar inte en serie med 400 punkter och ger högst 402 av 10 000', function () {
+    $svar = json_decode(serieDiagramNode(<<<'JS'
+const make = (n, f) => Array.from({ length: n }, (_, i) => ({ time: i * 1000, value: f(i) }));
+const short = make(400, (i) => i % 7);
+const long = make(10000, (i) => 50 + (i % 3));
+long[4321].value = 1000;
+long[7777].value = -1000;
+const thin = m.thinSeries(long);
+const times = thin.map((p) => p.time);
+process.stdout.write(JSON.stringify({
+    same: m.thinSeries(short) === short,
+    count: thin.length,
+    sorted: times.every((t, i) => i === 0 || t > times[i - 1]),
+    first: thin[0] === long[0],
+    last: thin[thin.length - 1] === long[9999],
+    peak: thin.includes(long[4321]),
+    dip: thin.includes(long[7777]),
+    a: m.showsMarkers(60),
+    b: m.showsMarkers(61),
+}));
+JS), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($svar['same'])->toBeTrue()
+        ->and($svar['count'])->toBeLessThanOrEqual(402)
+        ->and($svar['sorted'])->toBeTrue()
+        ->and($svar['first'])->toBeTrue()
+        ->and($svar['last'])->toBeTrue()
+        ->and($svar['peak'])->toBeTrue()
+        ->and($svar['dip'])->toBeTrue()
+        ->and($svar['a'])->toBeTrue()
+        ->and($svar['b'])->toBeFalse();
+});
+
+it('ritar bara sista cirkeln utan markers och listar 50 rader med Show more', function () {
+    $diagram = serieVyKalla('components/FieldSeriesChart.vue');
+    $panel = serieVyKalla('components/FieldSeriesPanel.vue');
+
+    expect($diagram)->toContain('markers: { type: Boolean, default: true }')
+        ->toContain('plotted.value.slice(-1)')
+        ->toContain('v-for="point in circles"')
+        ->and($panel)->toContain(':markers="showsMarkers(points.length)"')
+        ->toContain('const FIRST_ROWS = 50;')
+        ->toContain('const MORE_ROWS = 100;')
+        ->toContain('v-for="point in visiblePoints"')
+        ->toContain('v-if="points.length > visibleRows"')
+        ->toContain("t('item.series.show_more')");
+
+    // Återställs när panelen öppnas, inte vid refreshKey.
+    $oppna = substr($panel, (int) strpos($panel, '() => props.open,'));
+    $oppna = substr($oppna, 0, (int) strpos($oppna, 'watch(() => props.refreshKey'));
+    $ny = substr($panel, (int) strpos($panel, 'watch(() => props.refreshKey'));
+    $ny = substr($ny, 0, (int) strpos($ny, 'function close'));
+
+    expect($oppna)->toContain('visibleRows.value = FIRST_ROWS')
+        ->and($ny)->not->toContain('visibleRows');
 });

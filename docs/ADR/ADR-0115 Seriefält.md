@@ -90,6 +90,8 @@ Att ta bort ett värde räknas inte mot raderingstaket och ger ingen notis enlig
 - Seriens värden visas som ett linjediagram och en lista där varje värde går att ändra och ta bort.
 - Formuläret för itemet tar inte emot seriens värden.
 
+*Tillägg 2026-12-22 (Tony):* i en serie med fler än 60 värden ritar diagrammet linjen och bara det senaste värdet som punkt. Med fler än 400 värden delas tiden i 200 intervall, och lägsta och högsta värdet i varje intervall ritas, så att topparna syns. Listan visar de 50 senaste värdena och fler med *Show more*.
+
 ## Kvar
 
 - **Serier under *Costs*.** Ett värde i en valuta, som portföljens värde, kan inte summeras med transaktionerna ([[ADR-0016 Kostnadsregistrering]]) så länge valutan bara står i rubriken. Det kräver ett valutaattribut på fältet. Tas upp längre fram (Tony 2026-12-04).

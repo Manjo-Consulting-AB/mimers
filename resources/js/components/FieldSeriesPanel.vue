@@ -5,6 +5,7 @@ import UiButton from './UiButton.vue';
 import UiIcon from './UiIcon.vue';
 import { formatFieldValue, formatSeriesDateTime, newestFirst } from './fields/fieldPresentation.js';
 import { fetchSeriesPoints } from './fields/seriesClient.js';
+import { showsMarkers, thinSeries } from './fields/seriesChart.js';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -84,18 +85,31 @@ function atText(point) {
     return formatSeriesDateTime(point.at, formatLocale.value, props.timezone);
 }
 
-/* Diagrammet vill ha tal och tid som tal, och texterna färdiga. */
-const chartPoints = computed(() => points.value
+/*
+ * Diagrammet vill ha tal och tid som tal, och texterna färdiga. Gallringen
+ * sker FÖRE formateringen, så att bara de punkter som ritas formateras.
+ */
+const chartPoints = computed(() => thinSeries(points.value
     .slice()
     .reverse()
     .map((point) => ({
         id: point.id,
         time: Date.parse(point.at),
         value: Number(point.value),
-        atText: atText(point),
-        valueText: valueText(point),
+        source: point,
     }))
-    .filter((point) => Number.isFinite(point.time) && Number.isFinite(point.value)));
+    .filter((point) => Number.isFinite(point.time) && Number.isFinite(point.value)))
+    .map(({ source, ...point }) => ({
+        ...point,
+        atText: atText(source),
+        valueText: valueText(source),
+    })));
+
+/* Listan visar de 50 nyaste värdena och 100 till per tryck på Show more. */
+const FIRST_ROWS = 50;
+const MORE_ROWS = 100;
+const visibleRows = ref(FIRST_ROWS);
+const visiblePoints = computed(() => points.value.slice(0, visibleRows.value));
 
 /*
  * Listan hämtas när panelen öppnas och när anroparen säger att ett värde
@@ -127,6 +141,7 @@ watch(
     () => props.open,
     async (open) => {
         if (open) {
+            visibleRows.value = FIRST_ROWS;
             await nextTick();
             dialogElement.value?.showModal();
             await load();
@@ -212,7 +227,7 @@ function onClosed() {
                 <template v-else>
                     <!-- Diagrammet är dekorativt; listan nedanför bär samma
                          värden som text. -->
-                    <FieldSeriesChart :points="chartPoints" />
+                    <FieldSeriesChart :points="chartPoints" :markers="showsMarkers(points.length)" />
 
                     <h3 class="text-sm font-medium text-ink">{{ t('item.series.list_heading') }}</h3>
 
@@ -222,7 +237,7 @@ function onClosed() {
                         class="flex flex-col [@media(min-height:40rem)]:min-h-0 [@media(min-height:40rem)]:overflow-y-auto"
                     >
                         <li
-                            v-for="point in points"
+                            v-for="point in visiblePoints"
                             :key="point.id"
                             class="flex flex-wrap items-start justify-between gap-2 border-b border-border py-2 last:border-b-0"
                         >
@@ -240,6 +255,11 @@ function onClosed() {
                                     {{ t('item.series.delete') }}
                                 </UiButton>
                             </div>
+                        </li>
+                        <li v-if="points.length > visibleRows" class="py-2">
+                            <UiButton size="compact" variant="quiet" @click="visibleRows += MORE_ROWS">
+                                {{ t('item.series.show_more') }}
+                            </UiButton>
                         </li>
                     </ul>
                 </template>
