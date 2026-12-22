@@ -10,6 +10,7 @@ use App\Models\TrustedContact;
 use App\Models\User;
 use App\Notifications\TrustedContactChangedNotification;
 use App\Notifications\TrustedContactInvitationNotification;
+use App\Support\Notification\LocaleResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -38,6 +39,7 @@ class AddTrustedContact
     public function __construct(
         private readonly TrustedContactRules $rules,
         private readonly RecordSecurityEvent $recordSecurityEvent,
+        private readonly LocaleResolver $locales,
     ) {}
 
     /**
@@ -109,7 +111,8 @@ class AddTrustedContact
         $url = rtrim((string) config('app.url'), '/').'/trusted-contacts/invitations/'.$rawToken;
 
         Notification::route('mail', (string) $contact->email)
-            ->notify(new TrustedContactInvitationNotification($url, $owner->name, $account->name));
+            ->notify((new TrustedContactInvitationNotification($url, $owner->name, $account->name))
+                ->locale($this->locales->forAddress((string) $contact->email)));
 
         $owner->notify(new TrustedContactChangedNotification(
             TrustedContactChangedNotification::ADDED,

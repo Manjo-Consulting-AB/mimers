@@ -21,7 +21,7 @@ use App\Models\User;
  * vad `locale` säger. Spärren tas bort när svenskan släpps till alla (§ 8).
  *
  * Klassen äger BARA översättningen till en katalog. Ordningen mellan användare
- * och konto ägs av `User::preferredLocale()` (issue 3) — den här klassen
+ * och konto ägs av `User::chosenLocale()` (issue 3) — den här klassen
  * normaliserar bara resultatet. Klassen är en injicerbar stödklass, samma form
  * som App\Support\Notification\NotificationPreferences.
  */
@@ -47,14 +47,14 @@ final class LocaleResolver
     }
 
     /**
-     * Katalognamnet för en användare. `preferredLocale()` först, sedan de två
+     * Katalognamnet för en användare. `chosenLocale()` först, sedan de två
      * första tecknen i gemener — och resultatet måste ha en katalog under
      * `lang/`, annars blir det `en`. `null` (användare utan locale och utan
      * entydigt konto) ger `en`. Se [[ADR-0034 Engelska vid lansering]].
      */
     public function forUser(?User $user): string
     {
-        $locale = $user?->preferredLocale();
+        $locale = $user?->chosenLocale();
 
         if ($locale === null) {
             return self::STANDARD;
@@ -67,5 +67,18 @@ final class LocaleResolver
         }
 
         return is_dir(lang_path($katalog)) ? $katalog : self::STANDARD;
+    }
+
+    /**
+     * Språket för ett mejl till en adress: det för den användare som har den,
+     * annars `en` ([[ADR-0133 Svenska som andra språk]] § 7). Adressen jämförs
+     * i gemener. Svaret går bara in i mejlet, aldrig tillbaka till avsändaren,
+     * som därför inte får veta om adressen har ett konto.
+     */
+    public function forAddress(string $email): string
+    {
+        return $this->forUser(
+            User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first()
+        );
     }
 }

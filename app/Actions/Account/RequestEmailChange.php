@@ -8,6 +8,7 @@ use App\Models\SecurityLog;
 use App\Models\User;
 use App\Notifications\EmailChangeConfirmationNotification;
 use App\Notifications\EmailChangeRequestedNotification;
+use App\Support\Notification\LocaleResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -73,6 +74,7 @@ class RequestEmailChange
 
     public function __construct(
         private readonly RecordSecurityEvent $recordSecurityEvent,
+        private readonly LocaleResolver $locales,
     ) {}
 
     /**
@@ -116,10 +118,12 @@ class RequestEmailChange
         });
 
         // Efter commit: den nya adressen får länken, den gamla får varningen.
+        // Den nya adressen har inget konto än, så språket är den bytandes.
         // `$user->notify()` går till `user.email`, som fortfarande är den
         // gamla adressen — det är den som ska varnas.
         Notification::route('mail', $newEmail)
-            ->notify(new EmailChangeConfirmationNotification(self::url($raw)));
+            ->notify((new EmailChangeConfirmationNotification(self::url($raw)))
+                ->locale($this->locales->forUser($user)));
 
         $user->notify(new EmailChangeRequestedNotification);
     }

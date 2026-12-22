@@ -14,6 +14,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Notifications\OwnershipTransferNotification;
+use App\Support\Notification\LocaleResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 
@@ -54,7 +55,10 @@ use Illuminate\Support\Facades\Notification as NotificationFacade;
  */
 class OfferOwnershipTransfer
 {
-    public function __construct(private readonly RecordAuditEvent $recordAuditEvent) {}
+    public function __construct(
+        private readonly RecordAuditEvent $recordAuditEvent,
+        private readonly LocaleResolver $locales,
+    ) {}
 
     /**
      * @param  User  $actor  Den som erbjuder containern. Behörigheten är redan
@@ -241,6 +245,7 @@ class OfferOwnershipTransfer
         $url = rtrim((string) config('app.url'), '/').'/transfers';
 
         NotificationFacade::route('mail', $email)
-            ->notify(new OwnershipTransferNotification($url, $container));
+            ->notify((new OwnershipTransferNotification($url, $container))
+                ->locale($this->locales->forAddress($email)));
     }
 }

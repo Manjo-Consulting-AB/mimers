@@ -103,13 +103,14 @@ final class SendsWeeklyDigest
         $locale = $this->locales->forUser($user);
 
         // Okända typer rensas ut innan mejlet byggs (Beslut 5): raden blir
-        // `failed`, resten av sammanfattningen skickas. Kontrollen är samma
-        // språkuppsättning som EmailChannel gör — `Lang::has` mot mottagarens
-        // katalog, utan fallback till reservspråket.
+        // `failed`, resten av sammanfattningen skickas. Kontrollen är den
+        // EmailChannel gör — `Lang::has` mot den engelska filen. En text som
+        // saknas på mottagarens språk faller tillbaka på engelska
+        // ([[ADR-0133 Svenska som andra språk]] § 6).
         [$kanda, $okanda] = $deliveries->partition(
             fn (NotificationDelivery $delivery): bool => Lang::has(
                 'notiser.'.str_replace('.', '_', $delivery->notification->type),
-                $locale,
+                'en',
                 false,
             ),
         );

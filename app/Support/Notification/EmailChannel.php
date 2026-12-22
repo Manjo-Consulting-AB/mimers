@@ -70,17 +70,16 @@ final class EmailChannel
 
         // En okänd typ kastar i stället för att skicka ett tomt mejl (Beslut
         // 6): M6 lägger till `loan.due` och kommer att glömma språkfilen om
-        // felet är tyst. Saknar den aktiva katalogen typen är det samma fel
-        // som en okänd typ — de två språkfilerna ska ha samma nyckeluppsättning
-        // (Beslut 5).
+        // felet är tyst. Prövningen görs mot den engelska filen, som är
+        // källan. En text som saknas på mottagarens språk faller tillbaka på
+        // engelska ([[ADR-0133 Svenska som andra språk]] § 6).
         $key = str_replace('.', '_', $notification->type);
-        if (! Lang::has("notiser.{$key}", $locale, false)) {
+        if (! Lang::has("notiser.{$key}", 'en', false)) {
             throw UnknownNotificationTypeException::forType($notification->type);
         }
 
         // Språket sätts på PendingMail, som lägger det på mailet innan det
-        // skickas. `Mail::to($user)` skulle annars välja råa `preferredLocale()`
-        // (`sv_SE`), som ingen katalog heter (Beslut 3).
+        // skickas (Beslut 3).
         Mail::to($user)->locale($locale)->send(
             new NotificationMail($user, $notification->type, $notification->payload)
         );

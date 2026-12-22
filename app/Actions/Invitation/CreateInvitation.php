@@ -13,6 +13,7 @@ use App\Models\SecurityLog;
 use App\Models\User;
 use App\Notifications\InvitationNotification;
 use App\Support\Access\AccessLevel;
+use App\Support\Notification\LocaleResolver;
 use App\Support\Plan\Entitlements;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,7 @@ class CreateInvitation
         private readonly Entitlements $entitlements,
         private readonly RecordAuditEvent $recordAuditEvent,
         private readonly RecordSecurityEvent $recordSecurityEvent,
+        private readonly LocaleResolver $locales,
     ) {}
 
     /**
@@ -198,7 +200,9 @@ class CreateInvitation
         // `/invitations/{token}` är kontraktet issue 55 implementerar.
         $url = rtrim((string) config('app.url'), '/').'/invitations/'.$rawToken;
 
-        Notification::route('mail', $invitation->email)->notify(new InvitationNotification($url, $container));
+        Notification::route('mail', $invitation->email)
+            ->notify((new InvitationNotification($url, $container))
+                ->locale($this->locales->forAddress($invitation->email)));
 
         return $invitation;
     }

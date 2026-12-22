@@ -10,6 +10,7 @@ use App\Models\Export;
 use App\Models\SecurityLog;
 use App\Models\User;
 use App\Notifications\EstateExportReadyNotification;
+use App\Support\Notification\LocaleResolver;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -63,6 +64,7 @@ class RequestEstateExport
     public function __construct(
         private readonly RecordEstateCaseEvent $recordEvent,
         private readonly RecordSecurityEvent $recordSecurityEvent,
+        private readonly LocaleResolver $locales,
     ) {}
 
     /**
@@ -151,7 +153,8 @@ class RequestEstateExport
         // Länken och adressen: mejlet går till ärendets adress, aldrig till
         // den avlidnes. Se klassdocblocket.
         Notification::route('mail', $requesterEmail)
-            ->notify(new EstateExportReadyNotification($this->downloadUrl($export)));
+            ->notify((new EstateExportReadyNotification($this->downloadUrl($export)))
+                ->locale($this->locales->forAddress($requesterEmail)));
 
         $this->recordSecurityEvent->handle(
             action: SecurityLog::ACTION_ACCOUNT_EXPORT_REQUESTED,

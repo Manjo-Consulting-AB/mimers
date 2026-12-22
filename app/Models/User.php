@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUlid;
+use App\Support\Notification\LocaleResolver;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -43,8 +44,9 @@ use Laravel\Sanctum\HasApiTokens;
  * PR #34) — se [[ADR-0013 Språk och i18n]] § Konsekvenser: serverrenderat
  * innehåll (mejl, ICS, PDF) väljer språk från mottagarens `locale`, inte
  * requestens, och användarens `locale` åsidosätter kontots. Laravel
- * plockar upp kontraktet självt vid rendering av notifikationer — se
- * `preferredLocale()`.
+ * plockar upp kontraktet självt vid rendering av mejl och notifikationer —
+ * se `preferredLocale()`, som svarar med språkkatalogen. Den sparade
+ * locale-strängen läses ur `chosenLocale()`.
  *
  * `notifications_read_at` kom med issue 127. Det är klockans "oläst": en
  * TIDSSTÄMPEL på personen och ingen kolumn per notisrad, se
@@ -429,12 +431,14 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      * tar upp, se PR #34-uppföljningen "Frågor och antaganden": det finns
      * inget entydigt "kontot" att falla tillbaka på då, och att gissa ett
      * (t.ex. först skapade, eller det med rollen `owner`) vore att hitta på
-     * en regel ingen bett om. Returnerar i stället NULL, vilket Laravels
-     * `Illuminate\Support\Traits\Localizable::withLocale()` tolkar som "rör
-     * inte den aktiva locale-inställningen" — appens vanliga default
-     * gäller (`config('app.locale')`), i stället för en gissning.
+     * en regel ingen bett om. Returnerar i stället NULL, som
+     * `LocaleResolver` gör till katalogen `en`.
+     *
+     * Svaret är locale-strängen (`sv_SE`), inte en språkkatalog, och prövar
+     * inte vem som får svenska. Det läser App\Support\Notification\
+     * LocaleResolver och profilsidan.
      */
-    public function preferredLocale(): ?string
+    public function chosenLocale(): ?string
     {
         if ($this->locale !== null) {
             return $this->locale;
@@ -443,6 +447,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         $accounts = $this->accounts;
 
         return $accounts->count() === 1 ? $accounts->first()->locale : null;
+    }
+
+    /**
+     * Språket Laravel skriver mejl och notifikationer till personen på
+     * ([[ADR-0133 Svenska som andra språk]] § 7): alltid en katalog, `en`
+     * eller `sv`, och aldrig `null`. Ett `null` hade gett mejlet det språk
+     * anropet råkar ha, alltså avsändarens. Regeln ägs av
+     * App\Support\Notification\LocaleResolver::forUser().
+     */
+    public function preferredLocale(): string
+    {
+        return app(LocaleResolver::class)->forUser($this);
     }
 
     /**
@@ -457,7 +473,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      * fråga. QuietHours har sin kvar än så länge; den rörs inte av issue 135.
      *
      * `first()` är godtyckligt när användaren har flera konton — accepterat,
-     * en gissning är bättre än UTC. Samma resonemang som `preferredLocale()`
+     * en gissning är bättre än UTC. Samma resonemang som `chosenLocale()`
      * och QuietHours::timezoneFor(); `account.timezone` är till skillnad från
      * `user.timezone` inte nullable, så reserven finns alltid.
      */
