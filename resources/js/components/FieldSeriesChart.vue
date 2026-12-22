@@ -26,6 +26,10 @@ import { computed } from 'vue';
  * under diagrammet bär samma rader som text, så punkterna är `aria-hidden`:
  * en bildbeskrivning av ett diagram är inget någon kan formulera ur data, och
  * listan är den läsbara formen.
+ *
+ * **`shrink-0` på `<svg>`.** Panelen är en flexkolumn med begränsad höjd; utan
+ * `shrink-0` trycks diagrammet ihop till noll höjd när listan är längre än
+ * panelen.
  */
 const props = defineProps({
     /*
@@ -64,7 +68,7 @@ const line = computed(() => plotted.value.map((point) => `${point.x},${point.y}`
 </script>
 
 <template>
-    <svg viewBox="0 0 100 40" class="h-40 w-full" aria-hidden="true">
+    <svg viewBox="0 0 100 40" class="h-40 w-full shrink-0" aria-hidden="true">
         <line
             x1="2"
             :y1="BASELINE"

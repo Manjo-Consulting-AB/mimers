@@ -256,7 +256,18 @@ it('ritar diagrammet som en egen SVG med en punkt per värde och tid och värde 
         ->toContain('<title>{{ point.atText }}: {{ point.valueText }}</title>')
         ->toContain('plotted.length > 1')
         ->toContain('stroke-width="0.6"')
-        ->toContain('class="h-40 w-full"');
+        ->toContain('class="h-40 w-full shrink-0"');
+});
+
+it('låter listan rulla själv på höga skärmar och nå tangentbordet', function () {
+    $panel = serieVyKalla('components/FieldSeriesPanel.vue');
+
+    expect($panel)->toContain('tabindex="0"')
+        ->toContain(":aria-label=\"t('item.series.list_heading')\"")
+        ->toContain('[@media(min-height:40rem)]:min-h-0')
+        ->toContain('[@media(min-height:40rem)]:overflow-y-auto')
+        ->toContain('max-h-full')
+        ->toContain('overflow-y-auto rounded-card');
 });
 
 it('krymper panelen och dialogen till mobilbredden utan vågrät rullning', function () {
