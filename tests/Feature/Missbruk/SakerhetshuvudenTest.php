@@ -199,8 +199,8 @@ it('filoriginet och Sentrys origin hamnar i rätt direktiv, utan DSN-nyckel', fu
         ->not->toContain('/x/y');
 });
 
+// vakt: grönt redan på basen, rapporthuvudet finns inte där; provet låser att det inte läcker till icke-HTML.
 it('ett JSON-svar och en nedladdning bär inte rapporthuvudet', function () {
-    // vakt: grönt redan på basen, rapporthuvudet finns inte där; provet låser att det inte läcker till icke-HTML.
     Storage::fake('files');
     config(['files.internal_redirect' => false, 'files.url' => null]);
 
