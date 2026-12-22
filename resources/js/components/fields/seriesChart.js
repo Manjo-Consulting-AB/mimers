@@ -54,3 +54,19 @@ export function thinSeries(points) {
 
     return [...keep].sort((a, b) => a - b).map((index) => points[index]);
 }
+
+/*
+ * Punkten vars `time` ligger närmast `time`; vid lika avstånd den tidigare.
+ * En tom lista ger null. Används för avläsningen när man pekar på diagrammet.
+ */
+export function nearestByTime(points, time) {
+    let best = null;
+
+    for (const point of points) {
+        if (best === null || Math.abs(point.time - time) < Math.abs(best.time - time)) {
+            best = point;
+        }
+    }
+
+    return best;
+}

@@ -248,15 +248,48 @@ it('visar felet från en misslyckad radering i panelen', function () {
         ->toContain('v-if="error"');
 });
 
-it('ritar diagrammet som en egen SVG med en punkt per värde och tid och värde i tooltipen', function () {
+it('ritar diagrammet som en SVG i full bredd med punkterna som span ovanpå', function () {
     $diagram = serieVyKalla('components/FieldSeriesChart.vue');
 
-    expect($diagram)->toContain('<svg viewBox="0 0 100 40"')
-        ->toContain('<circle')
-        ->toContain('<title>{{ point.atText }}: {{ point.valueText }}</title>')
+    expect($diagram)->toContain('viewBox="0 0 100 40" preserveAspectRatio="none"')
+        ->toContain('vector-effect="non-scaling-stroke"')
         ->toContain('plotted.length > 1')
-        ->toContain('stroke-width="0.6"')
-        ->toContain('class="h-40 w-full shrink-0"');
+        ->toContain('stroke-width="2"')
+        ->toContain('class="relative h-40 shrink-0"')
+        ->toContain('aria-hidden="true"')
+        ->toContain('touch-action: pan-y')
+        ->toContain('@pointerdown="pick"')
+        ->toContain('@pointermove="pick"')
+        ->toContain('@pointerleave="leave"')
+        ->toContain("event.pointerType === 'mouse'")
+        ->toContain('selectedId.value = null')
+        ->toContain('rounded-full bg-accent')
+        ->toContain('pointer-events-none')
+        ->toContain('scale.highText')
+        ->toContain('scale.lastText')
+        ->not->toContain('<circle')
+        ->not->toContain('<title>');
+
+    $panel = serieVyKalla('components/FieldSeriesPanel.vue');
+
+    expect($panel)->toContain(':scale="scale"')
+        ->toContain('formatLocaleDate(')
+        ->toContain("lowText: high.value === low.value ? ''");
+});
+
+it('ger närmaste punkt i tid, den tidigare vid lika avstånd och null för tom lista', function () {
+    $svar = json_decode(serieDiagramNode(<<<'JS'
+const p = [{ id: 1, time: 0 }, { id: 2, time: 10 }, { id: 3, time: 30 }];
+process.stdout.write(JSON.stringify({
+    a: m.nearestByTime(p, 4).id,
+    b: m.nearestByTime(p, 5).id,
+    c: m.nearestByTime(p, 6).id,
+    d: m.nearestByTime(p, 100).id,
+    e: m.nearestByTime([], 1),
+}));
+JS), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($svar)->toBe(['a' => 1, 'b' => 1, 'c' => 2, 'd' => 3, 'e' => null]);
 });
 
 it('låter listan rulla själv på höga skärmar och nå tangentbordet', function () {

@@ -6,6 +6,7 @@ import UiIcon from './UiIcon.vue';
 import { formatFieldValue, formatSeriesDateTime, newestFirst } from './fields/fieldPresentation.js';
 import { fetchSeriesPoints } from './fields/seriesClient.js';
 import { showsMarkers, thinSeries } from './fields/seriesChart.js';
+import { formatLocaleDate } from '../composables/useRelativeDate.js';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
@@ -104,6 +105,35 @@ const chartPoints = computed(() => thinSeries(points.value
         atText: atText(source),
         valueText: valueText(source),
     })));
+
+/*
+ * Skalans texter: högsta och lägsta värdet, första och sista datumet (med
+ * klockslag när de är samma dag i användarens tidszon). Lika värden eller ett
+ * enda värde ger en text; diagrammet ritar den i mitten.
+ */
+const scale = computed(() => {
+    const list = chartPoints.value;
+
+    if (list.length === 0) {
+        return { highText: '', lowText: '', firstText: '', lastText: '' };
+    }
+
+    const high = list.reduce((best, point) => (point.value > best.value ? point : best));
+    const low = list.reduce((best, point) => (point.value < best.value ? point : best));
+    const first = list[0];
+    const last = list[list.length - 1];
+
+    const day = (point) => formatLocaleDate(new Date(point.time), formatLocale.value, props.timezone);
+    const single = first.time === last.time;
+    const sameDay = day(first) === day(last);
+
+    return {
+        highText: high.valueText,
+        lowText: high.value === low.value ? '' : low.valueText,
+        firstText: single || !sameDay ? day(first) : first.atText,
+        lastText: single ? '' : (sameDay ? last.atText : day(last)),
+    };
+});
 
 /* Listan visar de 50 nyaste värdena och 100 till per tryck på Show more. */
 const FIRST_ROWS = 50;
@@ -227,7 +257,7 @@ function onClosed() {
                 <template v-else>
                     <!-- Diagrammet är dekorativt; listan nedanför bär samma
                          värden som text. -->
-                    <FieldSeriesChart :points="chartPoints" :markers="showsMarkers(points.length)" />
+                    <FieldSeriesChart :points="chartPoints" :markers="showsMarkers(points.length)" :scale="scale" />
 
                     <h3 class="text-sm font-medium text-ink">{{ t('item.series.list_heading') }}</h3>
 
