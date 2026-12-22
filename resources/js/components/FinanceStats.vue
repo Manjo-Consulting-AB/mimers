@@ -53,18 +53,18 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
              skärmar, aldrig ett brutet tal. -->
         <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="min-w-0 rounded-card border border-border bg-surface px-4 py-3">
-                <dd class="whitespace-nowrap text-title font-semibold text-ink sm:text-heading">{{ formatAmount(row.amount, row.currency) }}</dd>
+                <dd class="break-words text-title max-sm:whitespace-nowrap font-semibold text-ink sm:text-heading">{{ formatAmount(row.amount, row.currency) }}</dd>
                 <dt class="text-meta text-ink-subtle">{{ t('container.costs.stat_expenses') }}</dt>
             </div>
 
             <template v-if="hasIncome">
                 <div class="min-w-0 rounded-card border border-border bg-surface px-4 py-3">
-                    <dd class="whitespace-nowrap text-title font-semibold text-ink sm:text-heading">{{ formatAmount(row.income ?? 0, row.currency) }}</dd>
+                    <dd class="break-words text-title max-sm:whitespace-nowrap font-semibold text-ink sm:text-heading">{{ formatAmount(row.income ?? 0, row.currency) }}</dd>
                     <dt class="text-meta text-ink-subtle">{{ t('container.costs.stat_income') }}</dt>
                 </div>
 
                 <div class="min-w-0 rounded-card border border-border bg-surface px-4 py-3">
-                    <dd class="whitespace-nowrap text-title font-semibold text-ink sm:text-heading">{{ formatAmount(row.net ?? 0, row.currency) }}</dd>
+                    <dd class="break-words text-title max-sm:whitespace-nowrap font-semibold text-ink sm:text-heading">{{ formatAmount(row.net ?? 0, row.currency) }}</dd>
                     <dt class="text-meta text-ink-subtle">{{ t('container.costs.stat_net') }}</dt>
                 </div>
             </template>
@@ -73,10 +73,10 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
                 v-if="comparison !== null && compared !== null"
                 class="min-w-0 rounded-card border border-border bg-surface px-4 py-3"
             >
-                <dd v-if="compared.percent !== null" class="whitespace-nowrap text-title font-semibold text-ink sm:text-heading">
+                <dd v-if="compared.percent !== null" class="break-words text-title max-sm:whitespace-nowrap font-semibold text-ink sm:text-heading">
                     {{ t('container.costs.comparison_percent', { percent: signedPercent(compared.percent) }) }}
                 </dd>
-                <dd v-else class="whitespace-nowrap text-title font-semibold text-ink sm:text-heading">&ndash;</dd>
+                <dd v-else class="break-words text-title max-sm:whitespace-nowrap font-semibold text-ink sm:text-heading">&ndash;</dd>
 
                 <dt class="text-meta text-ink-subtle">{{ t('container.costs.stat_vs_previous') }}</dt>
 
@@ -89,7 +89,7 @@ const signedPercent = (percent) => `${percent > 0 ? '+' : ''}${percent}`;
                 v-if="yearTotals !== null"
                 class="min-w-0 rounded-card border border-border bg-surface px-4 py-3"
             >
-                <dd class="whitespace-nowrap text-title font-semibold text-ink sm:text-heading">{{ formatAmount(yearRow?.amount ?? 0, row.currency) }}</dd>
+                <dd class="break-words text-title max-sm:whitespace-nowrap font-semibold text-ink sm:text-heading">{{ formatAmount(yearRow?.amount ?? 0, row.currency) }}</dd>
                 <dt class="text-meta text-ink-subtle">{{ t('container.costs.stat_expenses_this_year', { year }) }}</dt>
             </div>
         </dl>

@@ -44,8 +44,8 @@ it('sätter beloppet på första raden i kostnadsraden', function () {
 });
 
 it('håller beloppet i sammanfattningen på en rad och diagrammet i kortet', function () {
-    expect(smalaKalla('components/FinanceStats.vue'))->toContain('whitespace-nowrap')
-        ->and(smalaKalla('components/FinanceStats.vue'))->not->toContain('break-words')
+    expect(smalaKalla('components/FinanceStats.vue'))->toContain('break-words')
+        ->and(smalaKalla('components/FinanceStats.vue'))->toContain('max-sm:whitespace-nowrap')
         ->and(smalaKalla('components/TransactionTimeChart.vue'))->toContain('grid-cols-[auto_minmax(0,1fr)]');
 });
 

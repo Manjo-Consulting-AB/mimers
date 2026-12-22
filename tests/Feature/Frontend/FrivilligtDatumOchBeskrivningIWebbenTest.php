@@ -192,7 +192,7 @@ it('ritar ingenting i beskrivningens ställe i tabellen på /finances och contai
         ->and($tabell)->not->toMatch('/row\.description\s*(\?\?|\|\|)\s*row\./');
 
     // Beskrivningens cell ritar inget annat än beskrivningen och bilagorna.
-    preg_match('#<td :class="\[\'py-1 pr-4 text-body text-ink(?: max-md:[^\']*)?\', wrap\]">(.*?)</td>#s', $tabell, $cell);
+    preg_match('#<td role="cell" :class="\[\'py-1 pr-4 text-body text-ink(?: max-md:[^\']*)?\', wrap\]">(.*?)</td>#s', $tabell, $cell);
 
     expect($cell[1] ?? '')->toContain('row.description')
         ->and($cell[1])->not->toContain('counterparty')
