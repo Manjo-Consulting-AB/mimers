@@ -1153,7 +1153,15 @@ function toggleFavorite() {
                 `focus-visible:ring-focus` som UiButton bär, för fokuset
                 sätts av en tabb och inte av kod.
             -->
-            <div class="flex items-start justify-between gap-4">
+            <!--
+                Rubrik och knappar (M184): raden är sin egen container, och
+                knapparna ligger under rubriken tills det finns plats för dem
+                bredvid. Det är kolumnens bredd som avgör och inte skärmens —
+                mittkolumnen är bara 400 px på 1440 px. Ett ord som ändå är för
+                långt bryts.
+            -->
+            <div class="@container">
+                <div class="flex flex-col items-start gap-3 @xl:flex-row @xl:justify-between @xl:gap-4">
                 <div class="flex min-w-0 items-start gap-3">
                     <!--
                         Omslagets miniatyr när itemet har ett omslag med
@@ -1179,7 +1187,7 @@ function toggleFavorite() {
                     />
 
                     <div class="min-w-0">
-                        <h1 class="text-2xl font-semibold">{{ item.name }}</h1>
+                        <h1 class="text-2xl font-semibold [overflow-wrap:anywhere]">{{ item.name }}</h1>
 
                         <!--
                             Kategorin och taggarna som chips under namnet
@@ -1244,6 +1252,7 @@ function toggleFavorite() {
                         @binder="askBinder"
                     />
                 </div>
+            </div>
             </div>
 
             <!--

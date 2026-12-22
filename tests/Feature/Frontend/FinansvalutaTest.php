@@ -104,8 +104,8 @@ it('jämförelsen visar procent, ett streck med texten eller ingen bricka', func
         ->and($brickor)->toContain('&ndash;')
         ->and($brickor)->toContain("t('container.costs.nothing_to_compare')")
         ->and($brickor)->toContain('hasIncome')
-        ->and($brickor)->toContain('grid-cols-2 gap-4 lg:grid-cols-4')
-        ->and($brickor)->toContain('break-words');
+        ->and($brickor)->toContain('grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4')
+        ->and($brickor)->toContain('whitespace-nowrap');
 });
 
 it('perioden är en select som skickar förvalet direkt, håller 12m utanför adressen och visar datumfälten för Custom dates', function () {

@@ -905,8 +905,8 @@ function destroy() {
             radlinjerna på cellerna och markeringen på cellerna, inte på raden.
         -->
         <div v-else-if="view === 'list'" class="mt-4 rounded-card border border-border bg-surface">
-            <table class="w-full border-separate border-spacing-0 text-left">
-                <thead>
+            <table role="table" class="w-full border-separate border-spacing-0 text-left max-md:block">
+                <thead class="max-md:sr-only">
                     <tr class="[&>th]:border-b [&>th]:border-border">
                         <th scope="col" class="py-2 pl-4 pr-4 text-meta font-medium text-ink-subtle">
                             {{ t('container.documents.filename') }}
@@ -929,14 +929,19 @@ function destroy() {
                     </tr>
                 </thead>
 
-                <tbody>
+                <!--
+                    Under `md` är varje fil en rad: namnet överst, övriga
+                    uppgifter och åtgärderna under (M184). Samma celler med
+                    annan `display`, så innehållet finns en gång i DOM.
+                -->
+                <tbody class="max-md:block">
                     <tr
                         v-for="row in attachments.data"
                         :key="row.ulid"
-                        class="[&>td]:border-b [&>td]:border-border last:[&>td]:border-b-0 last:[&>td:first-child]:rounded-bl-card last:[&>td:last-child]:rounded-br-card"
-                        :class="{ '[&>td]:bg-accent-soft': highlight.includes(row.ulid) }"
+                        class="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:border-b max-md:border-border max-md:px-4 max-md:py-2 max-md:last:border-b-0 md:[&>td]:border-b md:[&>td]:border-border md:last:[&>td]:border-b-0 last:[&>td:first-child]:rounded-bl-card last:[&>td:last-child]:rounded-br-card"
+                        :class="{ '[&>td]:bg-accent-soft': highlight.includes(row.ulid), 'max-md:bg-accent-soft': highlight.includes(row.ulid) }"
                     >
-                        <td class="py-1 pl-4 pr-4">
+                        <td class="py-1 pl-4 pr-4 max-md:w-full max-md:min-w-0 max-md:p-0 max-md:[overflow-wrap:anywhere]">
                             <!--
                                 Namnet och miniatyren öppnar visaren när filen
                                 går att visa och är ren text annars (M57 ·
@@ -1038,11 +1043,11 @@ function destroy() {
                             </div>
                         </td>
 
-                        <td class="py-1 pr-4">
+                        <td class="py-1 pr-4 max-md:p-0 max-md:[overflow-wrap:anywhere]">
                             <UiBadge>{{ t(`item.attachment.kind.${row.kind}`) }}</UiBadge>
                         </td>
 
-                        <td class="py-1 pr-4">
+                        <td class="py-1 pr-4 max-md:p-0 max-md:[overflow-wrap:anywhere]">
                             <Link
                                 :href="itemUrl(row)"
                                 class="inline-flex min-h-11 items-center text-accent hover:underline"
@@ -1051,13 +1056,13 @@ function destroy() {
                             </Link>
                         </td>
 
-                        <td class="py-1 pr-4 text-ink-muted">
+                        <td class="py-1 pr-4 text-ink-muted max-md:p-0">
                             <time :datetime="row.created_at">{{ opened(row) }}</time>
                         </td>
 
-                        <td class="py-1 pr-4 text-ink-muted">{{ size(row) }}</td>
+                        <td class="py-1 pr-4 text-ink-muted max-md:p-0">{{ size(row) }}</td>
 
-                        <td class="py-1 pr-4">
+                        <td class="py-1 pr-4 max-md:ml-auto max-md:w-full max-md:p-0">
                             <!-- *Download* och *More* (issue 373). Menyn bär
                                  *Move…* och *Back to Inbox* bakom `can.delete`,
                                  *Copy…* på varje rad och *Delete* bakom

@@ -355,7 +355,7 @@ class ReadPlanUsage
             return (string) trans('ui.plan.price_free');
         }
 
-        return Number::currency($plan->price_amount / 100, $plan->price_currency);
+        return Number::currency($plan->price_amount / 100, $plan->price_currency, app()->getLocale());
     }
 
     /**

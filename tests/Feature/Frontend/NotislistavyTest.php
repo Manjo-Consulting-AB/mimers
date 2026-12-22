@@ -193,12 +193,16 @@ it('ritar inbjudningsraden med notisradens anatomi, utan tid', function () {
         'flex items-start gap-3 px-1 py-1',
         // Punktkolumnen.
         'mt-3.5 size-2 shrink-0 rounded-pill',
-        // Länken: samma träffyta och samma textkolumn.
-        'flex min-h-11 min-w-0 flex-1 items-center gap-3 text-ink',
     ] as $klasser) {
         expect($notis)->toContain($klasser)
             ->and($inbjudan)->toContain($klasser);
     }
+
+    // Länken: samma träffyta (44 px, hela raden). Notisraden ritar sedan M184
+    // tiden under texten i en smal container, så dess länk är ett rutnät och
+    // inbjudans (utan tid) en rad.
+    expect($notis)->toContain('grid min-h-11 min-w-0 flex-1')
+        ->and($inbjudan)->toContain('flex min-h-11 min-w-0 flex-1 items-center gap-3 text-ink');
 
     // En väntande inbjudan räknas som oläst i märket: accentpunkten och den
     // tyngre texten är alltid på. Ikonen är inbjudningens egen, och länken är

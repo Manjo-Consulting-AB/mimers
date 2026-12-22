@@ -211,8 +211,8 @@ const filtered = computed(() => props.filter.container.length > 0 || props.filte
                 åtgärdskolumn: filnamnet ÄR länken (Beslut 4).
             -->
             <div v-else class="mt-0 overflow-hidden rounded-card border border-border bg-surface">
-                <table class="w-full border-collapse text-left">
-                    <thead>
+                <table role="table" class="w-full border-collapse text-left max-md:block">
+                    <thead class="max-md:sr-only">
                         <tr class="border-b border-border">
                             <th scope="col" class="py-2 pl-4 pr-4 text-meta font-medium text-ink-subtle">
                                 {{ t('documents.filename') }}
@@ -235,10 +235,20 @@ const filtered = computed(() => props.filter.container.length > 0 || props.filte
                         </tr>
                     </thead>
 
-                    <tbody>
-                        <tr v-for="row in attachments.data" :key="row.ulid" class="border-b border-border last:border-b-0">
-                            <td class="py-1 pl-4 pr-4">
-                                <span class="flex items-center gap-2">
+                    <!--
+                        Under `md` är varje fil en rad: namnet överst och de övriga
+                        uppgifterna under (M184). Samma celler, bara annan
+                        `display` — innehållet finns en gång i DOM, och rollerna
+                        bär tabellens betydelse när webbläsaren släpper den.
+                    -->
+                    <tbody class="max-md:block">
+                        <tr
+                            v-for="row in attachments.data"
+                            :key="row.ulid"
+                            class="border-b border-border last:border-b-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:px-4 max-md:py-2"
+                        >
+                            <td class="py-1 pl-4 pr-4 max-md:w-full max-md:min-w-0 max-md:p-0">
+                                <span class="flex min-w-0 items-center gap-2">
                                     <!-- Filikonen är dekor; filnamnet säger
                                          redan vad raden är. -->
                                     <span
@@ -254,25 +264,25 @@ const filtered = computed(() => props.filter.container.length > 0 || props.filte
                                          ner filen. -->
                                     <Link
                                         :href="fileUrl(row.ulid)"
-                                        class="inline-flex min-h-11 items-center font-medium text-accent hover:underline"
+                                        class="inline-flex min-h-11 min-w-0 items-center font-medium text-accent [overflow-wrap:anywhere] hover:underline"
                                     >
                                         {{ row.filename }}
                                     </Link>
                                 </span>
                             </td>
 
-                            <td class="py-1 pr-4">
+                            <td class="py-1 pr-4 max-md:p-0">
                                 <UiBadge>{{ t(`item.attachment.kind.${row.kind}`) }}</UiBadge>
                             </td>
 
                             <!-- Platsen (Beslut 2). Itemkolumnen är ingen
                                  länk; för en inboxfil finns inget item, och
                                  då står *Inbox* i båda kolumnerna. -->
-                            <td class="py-1 pr-4 text-ink-muted">
+                            <td class="py-1 pr-4 text-ink-muted max-md:min-w-0 max-md:p-0 max-md:[overflow-wrap:anywhere]">
                                 {{ row.in_inbox ? t('documents.inbox') : row.item.name }}
                             </td>
 
-                            <td class="py-1 pr-4">
+                            <td class="py-1 pr-4 max-md:p-0">
                                 <!-- Inboxen: EN länk till `/inbox`, aldrig
                                      till det dolda itemet eller containern
                                      ([[ADR-0054 Inboxen]] § 1). -->
@@ -292,11 +302,11 @@ const filtered = computed(() => props.filter.container.length > 0 || props.filte
                                 </Link>
                             </td>
 
-                            <td class="py-1 pr-4 text-ink-muted">
+                            <td class="py-1 pr-4 text-ink-muted max-md:min-w-0 max-md:p-0 max-md:[overflow-wrap:anywhere]">
                                 <time :datetime="row.created_at">{{ uploaded(row) }}</time>
                             </td>
 
-                            <td class="py-1 pr-4 text-ink-muted">{{ size(row) }}</td>
+                            <td class="py-1 pr-4 text-ink-muted max-md:min-w-0 max-md:p-0 max-md:[overflow-wrap:anywhere]">{{ size(row) }}</td>
                         </tr>
                     </tbody>
                 </table>

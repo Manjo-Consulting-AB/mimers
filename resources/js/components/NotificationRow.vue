@@ -210,7 +210,12 @@ const message = computed(() => {
 </script>
 
 <template>
-    <li class="flex items-start gap-3 px-1 py-1" :class="unread ? 'font-medium' : ''">
+    <!--
+        Raden är sin egen container (M184): panelen är 320 px och tiden tar då
+        en fjärdedel av raden. Under `@md` står tiden under texten, från `@md`
+        bredvid den — så sidan *Notiser* på dator ser ut som förut.
+    -->
+    <li class="@container flex items-start gap-3 px-1 py-1" :class="unread ? 'font-medium' : ''">
         <span
             class="mt-3.5 size-2 shrink-0 rounded-pill"
             :class="unread ? 'bg-accent' : 'bg-transparent'"
@@ -224,13 +229,13 @@ const message = computed(() => {
         <Link
             v-if="notification.target"
             :href="notification.target"
-            class="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            class="grid min-h-11 min-w-0 flex-1 grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 py-2 @md:grid-cols-[1.25rem_minmax(0,1fr)_auto] @md:items-center @md:py-0 text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
         >
             <UiIcon :name="icon" :size="20" class="size-5 shrink-0" />
 
-            <span class="min-w-0 flex-1">{{ message }}</span>
+            <span class="min-w-0 [overflow-wrap:anywhere]">{{ message }}</span>
 
-            <time :datetime="notification.created_at" class="shrink-0 text-meta font-normal text-ink-muted">
+            <time :datetime="notification.created_at" class="col-start-2 text-meta font-normal text-ink-muted @md:col-start-3 @md:row-start-1">
                 {{ time }}
             </time>
         </Link>
@@ -240,12 +245,12 @@ const message = computed(() => {
             att trycka på. Den ritas ändå med samma höjd som en länkad rad, så
             listan inte hoppar mellan raderna.
         -->
-        <div v-else class="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-ink">
+        <div v-else class="grid min-h-11 min-w-0 flex-1 grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 py-2 @md:grid-cols-[1.25rem_minmax(0,1fr)_auto] @md:items-center @md:py-0 text-ink">
             <UiIcon :name="icon" :size="20" class="size-5 shrink-0" />
 
-            <span class="min-w-0 flex-1">{{ message }}</span>
+            <span class="min-w-0 [overflow-wrap:anywhere]">{{ message }}</span>
 
-            <time :datetime="notification.created_at" class="shrink-0 text-meta font-normal text-ink-muted">
+            <time :datetime="notification.created_at" class="col-start-2 text-meta font-normal text-ink-muted @md:col-start-3 @md:row-start-1">
                 {{ time }}
             </time>
         </div>

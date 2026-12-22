@@ -68,7 +68,7 @@ it('ritar itemväljaren och kön som rad noll mellan verktygsraden och listan', 
     $filter = strpos($vy, '<DocumentFilterBar');
     $valjare = strpos($vy, '<details ref="itemMenu"');
     $ko = strpos($vy, '<AttachmentUploadQueue');
-    $lista = strpos($vy, '<tbody>');
+    $lista = strpos($vy, '<tbody');
 
     expect($filter)->not->toBeFalse()
         ->and($valjare)->toBeGreaterThan((int) $filter)
