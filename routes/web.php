@@ -60,6 +60,7 @@ use App\Http\Controllers\ItemPreviewController;
 use App\Http\Controllers\ItemTransactionController;
 use App\Http\Controllers\ItemVersionController;
 use App\Http\Controllers\LoanController;
+use App\Http\Controllers\MailLanguageController;
 use App\Http\Controllers\Mcp\DisconnectAgentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationInboxController;
@@ -98,6 +99,12 @@ use App\Http\Controllers\TrashOverviewController;
 use App\Http\Controllers\TrustedContactDecisionController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\WebhookEndpointController;
+use App\Http\Middleware\CountRouteView;
+use App\Http\Middleware\EnsureAccountNotClosed;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleWrites;
+use App\Http\Middleware\UpdateLastActiveAt;
 use App\Support\Api\ApiError;
 use App\Support\Auth\BindsMagicLinkCodeThrottleToPendingLogin;
 use App\Support\Auth\BindsPasswordChangeThrottleToUser;
@@ -105,8 +112,12 @@ use App\Support\Auth\LoginRateLimiter;
 use App\Support\Files\FileOrigin;
 use App\Support\InfoPage;
 use App\Support\Plan\PlanSummary;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Inertia\Inertia;
 
 /*
@@ -3043,6 +3054,33 @@ Route::post('/notifications/unsubscribe/{user}/{type}', [UnsubscribeController::
     ->middleware('signed')
     ->withoutMiddleware(PreventRequestForgery::class)
     ->name('notifications.unsubscribe');
+
+/*
+ * Issue 845 · Samma mejl på det andra språket, se
+ * App\Http\Controllers\MailLanguageController och [[ADR-0133 Svenska som
+ * andra språk]] § 7. Signaturen är hela skyddet och länken gäller i 30 dagar.
+ *
+ * **Sidan ändrar ingenting.** Sessionen, kakorna, aktivitetsstämpeln och
+ * sidvisningsräknaren tas bort ur webbgruppen: var och en hade skrivit i
+ * databasen av att någon läste ett mejl. `throttle:60,1` som på
+ * `/drift/heartbeat`.
+ */
+Route::get('/emails/{notification}', MailLanguageController::class)
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        PreventRequestForgery::class,
+        EnsureAccountNotClosed::class,
+        SetLocale::class,
+        HandleInertiaRequests::class,
+        UpdateLastActiveAt::class,
+        CountRouteView::class,
+        ThrottleWrites::class,
+    ])
+    ->middleware(['throttle:60,1', 'signed'])
+    ->name('mail.other-language');
 
 /*
  * Issue 400 · Bortkoppling av en agent ur mejlet, se

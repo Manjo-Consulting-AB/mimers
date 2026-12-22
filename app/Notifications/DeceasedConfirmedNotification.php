@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -50,10 +51,10 @@ class DeceasedConfirmedNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.deceased_confirmed.subject'))
             ->line(trans('notiser.deceased_confirmed.line'))
             ->action(trans('notiser.deceased_confirmed.action'), $this->url)
-            ->line(trans('notiser.deceased_confirmed.not_you'));
+            ->line(trans('notiser.deceased_confirmed.not_you')));
     }
 }

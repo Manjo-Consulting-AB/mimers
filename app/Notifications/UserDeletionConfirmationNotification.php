@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Actions\User\RequestUserDeletion;
+use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -61,11 +62,11 @@ class UserDeletionConfirmationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.user_deletion.confirm.subject'))
             ->line(trans('notiser.user_deletion.confirm.line'))
             ->action(trans('notiser.user_deletion.confirm.action'), $this->url)
             ->line(trans('notiser.user_deletion.confirm.expires', ['minutes' => RequestUserDeletion::TTL_MINUTES]))
-            ->line(trans('notiser.user_deletion.confirm.not_you'));
+            ->line(trans('notiser.user_deletion.confirm.not_you')));
     }
 }

@@ -77,8 +77,18 @@ final class LocaleResolver
      */
     public function forAddress(string $email): string
     {
-        return $this->forUser(
-            User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first()
-        );
+        return $this->forUser($this->userForAddress($email));
+    }
+
+    /** Användaren som har adressen, jämförd i gemener, eller `null`. */
+    public function userForAddress(string $email): ?User
+    {
+        return User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first();
+    }
+
+    /** Det andra språket: det mejlet inte redan är skrivet på. */
+    public function other(string $locale): string
+    {
+        return $locale === self::SWEDISH ? self::STANDARD : self::SWEDISH;
     }
 }

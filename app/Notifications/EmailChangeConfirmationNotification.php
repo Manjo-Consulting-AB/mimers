@@ -3,6 +3,8 @@
 namespace App\Notifications;
 
 use App\Actions\Account\RequestEmailChange;
+use App\Models\User;
+use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -42,6 +44,7 @@ class EmailChangeConfirmationNotification extends Notification
      */
     public function __construct(
         public readonly string $url,
+        public readonly ?User $sender = null,
     ) {}
 
     /**
@@ -54,11 +57,11 @@ class EmailChangeConfirmationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return app(BilingualMail::class)->compose($notifiable, $this->sender, fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.email_change.confirm.subject'))
             ->line(trans('notiser.email_change.confirm.line'))
             ->action(trans('notiser.email_change.confirm.action'), $this->url)
             ->line(trans('notiser.email_change.confirm.expires', ['minutes' => RequestEmailChange::TTL_MINUTES]))
-            ->line(trans('notiser.email_change.confirm.not_you'));
+            ->line(trans('notiser.email_change.confirm.not_you')));
     }
 }

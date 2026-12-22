@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -50,10 +51,10 @@ class EstateExportReadyNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.estate_export_ready.subject'))
             ->line(trans('notiser.estate_export_ready.line'))
             ->action(trans('notiser.estate_export_ready.action'), $this->url)
-            ->line(trans('notiser.estate_export_ready.expires'));
+            ->line(trans('notiser.estate_export_ready.expires')));
     }
 }

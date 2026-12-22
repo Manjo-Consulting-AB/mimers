@@ -111,7 +111,7 @@ class AddTrustedContact
         $url = rtrim((string) config('app.url'), '/').'/trusted-contacts/invitations/'.$rawToken;
 
         Notification::route('mail', (string) $contact->email)
-            ->notify((new TrustedContactInvitationNotification($url, $owner->name, $account->name))
+            ->notify((new TrustedContactInvitationNotification($url, $owner->name, $account->name, $owner))
                 ->locale($this->locales->forAddress((string) $contact->email)));
 
         $owner->notify(new TrustedContactChangedNotification(

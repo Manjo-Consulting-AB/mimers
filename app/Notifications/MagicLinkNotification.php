@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Support\Auth\MagicLinkBroker;
+use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -45,10 +46,10 @@ class MagicLinkNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.magic_link.subject'))
             ->line(trans('notiser.magic_link.line'))
             ->action(trans('notiser.magic_link.action'), $this->url)
-            ->line(trans('notiser.magic_link.expires', ['minutes' => MagicLinkBroker::TTL_MINUTES]));
+            ->line(trans('notiser.magic_link.expires', ['minutes' => MagicLinkBroker::TTL_MINUTES])));
     }
 }
