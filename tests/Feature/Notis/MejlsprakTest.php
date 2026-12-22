@@ -232,3 +232,17 @@ it('skriver kontaktmejlet till supporten på engelska när avsändaren har svens
         fn (ContactMessageMail $mail): bool => $mail->locale === 'en' && $mail->contentLocale === 'sv',
     );
 });
+
+it('skickar ämne och text på svenska till en svensk mottagare', function () {
+    Mail::fake();
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    mejlsprakLeverans($testare, 'task.due', digest: false);
+
+    app(DeliversNotifications::class)->handle();
+
+    $mejl = Mail::sent(NotificationMail::class)->first();
+    expect(mejletsÄmne($mejl))->toBe('Byt impeller förfaller 2026-09-20')
+        ->and($mejl->render())
+        ->toContain('Uppgiften ”Byt impeller” på ”Drev” i containern ”Vindil” förfaller 2026-09-20.')
+        ->toContain('Öppna uppgiften');
+});
