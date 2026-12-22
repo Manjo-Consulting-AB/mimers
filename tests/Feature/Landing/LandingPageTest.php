@@ -63,8 +63,8 @@ function landningsSektioner(): array
         'use-cases',
         'reminders',
         'product',
-        'sharing',
         'ownership',
+        'sharing',
         'ai',
         'trust',
         'pricing',
@@ -614,54 +614,81 @@ it('har tagit bort den panorerande skärmbilden och uppgiftskorten', function ()
 });
 
 /*
- * Klart när: `Avsnittet *When it changes hands* visar ägarbyteskortet till
- * vänster`, `Varken kortet eller dess texter nämner historik` och
- * `ownership.webp` och `landing.images.ownership` är borttagna (M166 ·
- * issue #2447 · [[ADR-0119 Startsidan och prissidan]] § Tillägg
- * 2026-12-16 (2) punkt 9).
+ * Klart när: `Avsnittet ritar `OwnershipLog` med de fem raderna i ordning, och
+ * `OwnershipCard.vue` finns inte` (M183 · issue #2658 ·
+ * [[ADR-0132 Startsidans nya uttryck]] § 6).
  */
-it('ritar ägarbytet som ett kort utan historik', function () {
-    expect(file_exists(public_path('images/landing/ownership.webp')))->toBeFalse()
-        ->and(trans()->has('ui.landing.images.ownership', 'en', false))->toBeFalse();
-
+it('ritar ägarbytet som en linje med fem rader i ordning i stället för ett kort', function () {
     preg_match('#data-section="ownership".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
 
-    expect($avsnitt[0] ?? '')->toContain('<OwnershipCard />')
-        ->toContain('<h2');
+    expect($avsnitt[0] ?? '')->toContain('<OwnershipLog')
+        ->toContain("t('landing.ownership.heading')")
+        ->not->toContain('landing.ownership.body');
 
-    expect($avsnitt[0])->not->toContain('<LandingImage');
+    expect(file_exists(resource_path('js/components/landing/OwnershipCard.vue')))->toBeFalse()
+        ->and(file_exists(public_path('images/landing/ownership.webp')))->toBeFalse()
+        ->and(trans()->has('ui.landing.images.ownership', 'en', false))->toBeFalse()
+        ->and(trans()->has('ui.landing.ownership.card', 'en', false))->toBeFalse()
+        ->and(trans()->has('ui.landing.ownership.body', 'en', false))->toBeFalse();
 
-    expect(strpos($avsnitt[0], '<OwnershipCard />'))->toBeLessThan(strpos($avsnitt[0], '<h2'));
+    $kod = landningsKod('components/landing/OwnershipLog.vue');
 
-    $kod = File::get(resource_path('js/components/landing/OwnershipCard.vue'));
+    preg_match_all("#\{ key: '(\w+)', kind: '(\w+)' \}#", $kod, $rader, PREG_SET_ORDER);
 
-    expect(landningsKod('components/landing/OwnershipCard.vue'))
-        ->toContain('aria-hidden="true"')
-        ->toContain("const RECORDS = ['documents', 'schedules', 'fields', 'costs'];")
-        ->toContain("const KEPT = [{ key: 'receipt', icon: 'document' }, { key: 'logbook', icon: 'landing-logbook' }];");
+    $tabell = array_map(function (array $rad) {
+        $text = trans('ui.landing.ownership.log.'.$rad[1], [], 'en');
 
-    $kort = trans('ui.landing.ownership.card', [], 'en');
+        return [$rad[2], $text['when'], $text['title'], $text['detail']];
+    }, $rader);
 
-    expect(stripos($kod, 'history'))->toBeFalse()
-        ->and(stripos((string) json_encode($kort), 'history'))->toBeFalse();
-
-    expect($kort)->toBe([
-        'container' => 'Freya',
-        'from' => 'You',
-        'to' => 'New owner',
-        'goes' => 'Goes with it',
-        'records' => [
-            'documents' => 'Documents',
-            'schedules' => 'Schedules',
-            'fields' => 'Fields',
-            'costs' => 'Costs',
-        ],
-        'keep' => 'You keep',
-        'kept' => [
-            'receipt' => 'Purchase receipt',
-            'logbook' => 'Private logbook',
-        ],
+    expect($tabell)->toBe([
+        ['past', '2022', 'Engine service', 'Receipt and service record'],
+        ['past', '2024', 'New mainsail', '€6,900, with the invoice'],
+        ['transfer', 'March', 'Freya gets a new owner', 'You choose what to keep, such as your private logbook.'],
+        ['next', '18 April', 'Antifouling', 'Already on the new owner’s schedule'],
+        ['next', '12 May', 'Launch', 'Comes back every spring'],
     ]);
+
+    expect($kod)->toContain('<ol>')
+        ->toContain('landing.ownership.log.${entry.key}.when')
+        ->toContain('landing.ownership.log.${entry.key}.title')
+        ->toContain('landing.ownership.log.${entry.key}.detail')
+        ->toContain('v-if="index < ENTRIES.length - 1"');
+
+    // Linjen och prickarna är dolda för skärmläsaren.
+    expect(substr_count($kod, '<span'))->toBe(2)
+        ->and(substr_count($kod, 'aria-hidden="true"'))->toBe(2);
+});
+
+/*
+ * Issue #2658 punkt 2 och 3: fotot till vänster över `lg:` och överst under,
+ * 6:7 respektive 1:1, med läget som visar hela skrovet. Avsnittet är vitt.
+ */
+it('ställer båtens foto före texten på vit yta med hela skrovet kvar', function () {
+    preg_match('#data-section="ownership".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('data-section="ownership" class="bg-surface"')
+        ->toContain('src="/images/landing/use-boat.webp"')
+        ->toContain('aspect-square')
+        ->toContain('lg:aspect-[6/7]')
+        ->toContain('object-cover object-[82%_50%]')
+        ->toContain('max-w-7xl');
+
+    expect(strpos($avsnitt[0], '<img'))->toBeLessThan(strpos($avsnitt[0], '<h2'));
+});
+
+/*
+ * Klart när: `Texterna i `landing.ownership` nämner varken *version* eller
+ * *agent rules*`.
+ */
+it('nämner varken version eller agentregler i ägarbytets texter', function () {
+    $texter = Arr::dot(trans('ui.landing.ownership', [], 'en'));
+
+    expect($texter)->toHaveKey('log.antifouling.detail');
+
+    foreach ($texter as $nyckel => $text) {
+        expect(preg_match('#version|agent rules?#i', $text))->toBe(0, "{$nyckel} nämner det som inte följer med");
+    }
 });
 
 /*
