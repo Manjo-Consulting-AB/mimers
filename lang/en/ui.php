@@ -4575,7 +4575,6 @@ return [
             'created_hidden' => 'The cost was added, but the current period, filter or page hides it.',
 
             'total' => 'Total',
-            'this_year' => 'This year (:year)',
 
             // The donut panel's heading. It names the BREAKDOWN and not the
             // total, because the ring's own caption already says *Total* —
@@ -4646,8 +4645,27 @@ return [
             'breakdown' => 'Expenses per category',
             'other' => 'Other',
 
-            'comparison' => 'Compared with the previous period',
             'comparison_percent' => ':percent%',
+
+            // ADR-0131: one currency and one period at a time. The currency
+            // picker is the browser's own and never asks the server.
+            'period' => 'Period',
+            'period_month' => 'This month',
+            'period_year' => 'This year',
+            'period_12m' => 'Last 12 months',
+            'period_all' => 'All time',
+            'period_custom' => 'Custom dates',
+            'filters' => 'Filters',
+            'filters_count' => 'Filters (:count)',
+            'currency' => 'Currency',
+            'by_currency' => 'By currency',
+            'all_time' => 'All time',
+            'stat_expenses' => 'Expenses',
+            'stat_income' => 'Income',
+            'stat_net' => 'Net',
+            'stat_vs_previous' => 'Expenses vs. previous period',
+            'stat_expenses_this_year' => 'Expenses this year (:year)',
+            'nothing_to_compare' => 'Nothing to compare with',
 
             // A Pro user's table always follows the period, so its empty state
             // is a statement about the filter and never about the container:

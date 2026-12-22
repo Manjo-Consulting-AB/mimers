@@ -31,7 +31,7 @@ it('har ingen details-meny i huvudet och ritar InlineCreate efter brickorna och 
     expect($vy)->not->toContain('?tab=costs')
         ->and($vy)->not->toContain('justify-between gap-4');
 
-    $brickor = strpos($vy, '<UiStat');
+    $brickor = strpos($vy, '<FinanceStats');
     $donut = strpos($vy, '<TransactionDonut');
     $rad = strpos($vy, '<InlineCreate');
     $tabell = strpos($vy, '<TransactionTable');

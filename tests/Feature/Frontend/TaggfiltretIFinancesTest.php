@@ -23,7 +23,7 @@ it('filterraden väljer taggar ur propen och skickar dem som tags', function () 
     expect($filter)->toContain('<div v-if="showTags"')
         ->toContain('const tagChoices = computed(() => props.options.tags ?? []);')
         ->toContain('tagChoices.value.length > 0 && tagsApply.value')
-        ->toContain('params.tags = tags.value;');
+        ->toContain('tags: tagsApply.value ? tags.value : []');
 });
 
 it('en laddad sida visar taggarna ur filtret som valda', function () {
@@ -45,7 +45,7 @@ it('på /finances gäller taggarna bara med högst en och orörd container', fun
 
     expect($filter)->toContain('containers.value.length <= 1')
         ->toContain('props.containerUlid !== null || sameContainers.value')
-        ->toContain('tagsApply.value && tags.value.length > 0');
+        ->toContain('tagsApply.value ? tags.value : []');
     expect(tfiKälla('pages/Finances/Index.vue'))->toContain('tags: props.tagOptions,');
 });
 

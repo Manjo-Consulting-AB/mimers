@@ -876,11 +876,11 @@ it('hämtar kostnadsflikens strängar ur ui.php', function () {
     // Flikens egna ord, och inte bara de ärvda: en nyckel som tappas ur
     // katalogen ska falla här och inte som `container.costs.upgrade_link` i
     // uppgraderingsytan.
-    foreach (['container.nav.costs', 'container.costs.title', 'container.costs.heading', 'container.costs.add', 'container.costs.add_choose_item', 'container.costs.created_hidden', 'container.costs.total', 'container.costs.this_year', 'container.costs.donut', 'container.costs.empty', 'container.costs.empty_filtered', 'container.costs.date', 'container.costs.description', 'container.costs.item', 'container.costs.supplier', 'container.costs.amount', 'container.costs.previous', 'container.costs.next', 'container.costs.page', 'container.costs.upgrade', 'container.costs.upgrade_owner', 'container.costs.upgrade_link', 'container.costs.filter_aria', 'container.costs.filter_from', 'container.costs.filter_to', 'container.costs.filter_category', 'container.costs.filter_all', 'container.costs.filter_submit', 'container.costs.filter_clear', 'container.costs.chart', 'container.costs.breakdown', 'container.costs.other', 'container.costs.comparison', 'container.costs.comparison_percent'] as $nyckel) {
+    foreach (['container.nav.costs', 'container.costs.title', 'container.costs.heading', 'container.costs.add', 'container.costs.add_choose_item', 'container.costs.created_hidden', 'container.costs.total', 'container.costs.donut', 'container.costs.empty', 'container.costs.empty_filtered', 'container.costs.date', 'container.costs.description', 'container.costs.item', 'container.costs.supplier', 'container.costs.amount', 'container.costs.previous', 'container.costs.next', 'container.costs.page', 'container.costs.upgrade', 'container.costs.upgrade_owner', 'container.costs.upgrade_link', 'container.costs.filter_aria', 'container.costs.filter_from', 'container.costs.filter_to', 'container.costs.filter_category', 'container.costs.filter_all', 'container.costs.filter_submit', 'container.costs.filter_clear', 'container.costs.chart', 'container.costs.breakdown', 'container.costs.other', 'container.costs.comparison_percent'] as $nyckel) {
         expect(Lang::get("ui.{$nyckel}", [], 'en'))->not->toBe("ui.{$nyckel}", "{$nyckel} saknas");
     }
 
-    expect(Lang::get('ui.container.costs.this_year', ['year' => 2026], 'en'))->toBe('This year (2026)');
+    expect(Lang::get('ui.container.costs.stat_expenses_this_year', ['year' => 2026], 'en'))->toBe('Expenses this year (2026)');
 
     // Pro-delens procent bär sitt tecken i VÄRDET och inte i vyn: "+12 %" och
     // "−4 %" är samma mening med olika tal, och vyn sätter aldrig ihop ett

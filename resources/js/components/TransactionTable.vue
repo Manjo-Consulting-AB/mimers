@@ -213,6 +213,8 @@ const fileUrl = (attachment) => `/files/${attachment.ulid}`;
                     >
                         {{ row.item.name }}
                     </Link>
+
+                    <span v-if="row.item.category" class="block text-meta text-ink-muted">{{ row.item.category }}</span>
                 </td>
 
                 <td v-if="showContainer" :class="['py-1 pr-4 text-body text-ink-muted', wrap]">

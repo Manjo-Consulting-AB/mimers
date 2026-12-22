@@ -107,6 +107,7 @@ const pending = ref(false);
 watch(
     () => props.filter,
     (filter) => {
+        range.value = RANGES.includes(filter.range) ? filter.range : '12m';
         from.value = filter.from ?? '';
         to.value = filter.to ?? '';
         item.value = filter.item ?? '';
@@ -128,42 +129,74 @@ watch(
  * `preserveScroll` för att tabellen inte ska hoppa till toppen varje gång en
  * väljare ändras, och `preserveState` för att fälten ska stå kvar.
  */
-function apply() {
+/*
+ * Perioden (ADR-0131): en `<select>` med de fyra namngivna spannen och
+ * *Custom dates*. `12m` är förvalet och hålls utanför adressen, ett namngivet
+ * spann skickas som `range` utan datum, och egna datum som `from` och `to`.
+ */
+const RANGES = ['month', 'year', '12m', 'all', 'custom'];
+const range = ref('12m');
+
+const activeCount = computed(() => {
+    const applied = props.filter;
+
+    return [
+        (applied.kind ?? 'all') !== 'all',
+        (applied.container ?? []).length > 0,
+        (applied.category ?? '') !== '',
+        (applied.tags ?? []).length > 0,
+        (applied.item ?? '') !== '',
+        (applied.counterparty ?? applied.supplier ?? '') !== '',
+    ].filter(Boolean).length;
+});
+
+const filtersOpen = ref(activeCount.value > 0);
+
+watch(activeCount, (count) => {
+    filtersOpen.value = count > 0;
+});
+
+function send(values) {
     const params = {};
 
-    if (from.value !== '') {
-        params.from = from.value;
+    if (values.range === 'custom') {
+        if (values.from !== '') {
+            params.from = values.from;
+        }
+
+        if (values.to !== '') {
+            params.to = values.to;
+        }
+    } else if (values.range !== '12m') {
+        params.range = values.range;
     }
 
-    if (to.value !== '') {
-        params.to = to.value;
+    if (values.item !== '') {
+        params.item = values.item;
     }
 
-    if (item.value !== '') {
-        params.item = item.value;
+    if (values.container.length > 0) {
+        params.container = values.container;
     }
 
-    if (containers.value.length > 0) {
-        params.container = containers.value;
+    if (values.category !== '') {
+        params.category = values.category;
     }
 
-    if (showCategory.value && category.value !== '') {
-        params.category = category.value;
+    if (values.supplier !== '') {
+        params.counterparty = values.supplier;
     }
 
-    if (supplier.value !== '') {
-        params.counterparty = supplier.value;
-    }
-
-    if (tagsApply.value && tags.value.length > 0) {
-        params.tags = tags.value;
+    if (values.tags.length > 0) {
+        params.tags = values.tags;
     }
 
     // `all` är förvalet och hålls utanför adressen.
-    if (kind.value !== 'all') {
-        params.kind = kind.value;
+    if (values.kind !== 'all') {
+        params.kind = values.kind;
     }
 
+    // Preserve-state så att fälten och valutaväljaren står kvar.
     router.get(props.containerUlid === null ? '/finances' : `/containers/${props.containerUlid}/costs`, params, {
         preserveState: true,
         preserveScroll: true,
@@ -172,9 +205,45 @@ function apply() {
     });
 }
 
-/* Rensningen tömmer fälten och skickar samma anrop som submit — en GET utan
-   parametrar, alltså den fasta perioden. Servern fyller månadens gränser. */
+/* Fälten som de står i formuläret: det som skickas när användaren trycker *Apply*. */
+function apply() {
+    send({
+        range: range.value,
+        from: from.value,
+        to: to.value,
+        item: item.value,
+        container: containers.value,
+        category: showCategory.value ? category.value : '',
+        supplier: supplier.value,
+        tags: tagsApply.value ? tags.value : [],
+        kind: kind.value,
+    });
+}
+
+/* Ett förval av period skickas direkt och behåller de TILLÄMPADE filtren. */
+function chooseRange() {
+    if (range.value === 'custom') {
+        return;
+    }
+
+    const applied = props.filter;
+
+    send({
+        range: range.value,
+        from: '',
+        to: '',
+        item: applied.item ?? '',
+        container: applied.container ?? [],
+        category: applied.category ?? '',
+        supplier: applied.counterparty ?? applied.supplier ?? '',
+        tags: applied.tags ?? [],
+        kind: applied.kind ?? 'all',
+    });
+}
+
+/* *Clear* rensar allt och återgår till de senaste tolv månaderna. */
 function clear() {
+    range.value = '12m';
     from.value = '';
     to.value = '';
     item.value = '';
@@ -206,183 +275,232 @@ defineExpose({ addTag });
 </script>
 
 <template>
-    <form
-        class="mt-6 flex flex-wrap items-end gap-3"
-        role="search"
-        :aria-label="t('container.costs.filter_aria')"
-        @submit.prevent="apply()"
-    >
-        <label for="cost-filter-from" class="flex flex-col gap-1 text-meta font-medium text-ink">
-            {{ t('container.costs.filter_from') }}
-            <input
-                id="cost-filter-from"
-                v-model="from"
-                type="date"
-                name="from"
-                :disabled="pending"
-                class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
-            >
-        </label>
+    <div class="mt-6">
+        <!-- Verktygsraden (ADR-0131): perioden till vänster, anroparens
+             kontroller (valuta, *Add cost*) till höger. Bryter rad på smal skärm. -->
+        <div class="flex flex-wrap items-end gap-3">
+            <label for="cost-filter-range" class="flex flex-col gap-1 text-meta font-medium text-ink">
+                {{ t('container.costs.period') }}
+                <select
+                    id="cost-filter-range"
+                    v-model="range"
+                    name="range"
+                    :disabled="pending"
+                    class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
+                    @change="chooseRange"
+                >
+                    <option value="month">{{ t('container.costs.period_month') }}</option>
+                    <option value="year">{{ t('container.costs.period_year') }}</option>
+                    <option value="12m">{{ t('container.costs.period_12m') }}</option>
+                    <option value="all">{{ t('container.costs.period_all') }}</option>
+                    <option value="custom">{{ t('container.costs.period_custom') }}</option>
+                </select>
+            </label>
 
-        <label for="cost-filter-to" class="flex flex-col gap-1 text-meta font-medium text-ink">
-            {{ t('container.costs.filter_to') }}
-            <input
-                id="cost-filter-to"
-                v-model="to"
-                type="date"
-                name="to"
-                :disabled="pending"
-                class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
-            >
-        </label>
-
-        <!-- Containrar (issue 1807 · ADR-0103 Riktning 4): flerval som
-             skickar `container[]`. Bara på `/finances`. -->
-        <label
-            v-if="containerChoices.length > 0"
-            for="cost-filter-container"
-            class="flex min-w-0 flex-col gap-1 text-meta font-medium text-ink"
-        >
-            {{ t('finances.filter_container') }}
-            <select
-                id="cost-filter-container"
-                v-model="containers"
-                name="container[]"
-                multiple
-                :disabled="pending"
-                class="min-h-11 max-w-full rounded-control border border-border bg-surface px-3 font-normal text-ink"
-            >
-                <option v-for="choice in containerChoices" :key="choice.ulid" :value="choice.ulid">
-                    {{ choice.name }}
-                </option>
-            </select>
-        </label>
-
-        <!-- Riktningen (issue 1782 · ADR-0102 § Riktning 6): All, Expenses
-             eller Income. Förvalet är All, och valet skickas som `kind`. -->
-        <label for="cost-filter-kind" class="flex flex-col gap-1 text-meta font-medium text-ink">
-            {{ t('container.costs.filter_kind') }}
-            <select
-                id="cost-filter-kind"
-                v-model="kind"
-                name="kind"
-                :disabled="pending"
-                class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
-            >
-                <option value="all">{{ t('container.costs.filter_all') }}</option>
-                <option value="expense">{{ t('container.costs.kind_expenses') }}</option>
-                <option value="income">{{ t('container.costs.kind_income') }}</option>
-            </select>
-        </label>
-
-        <!-- Kategorin: samma trädväljare som itemlistans filterrad, byggd ur
-             samma flata lista. Ingen kategori i containern, inget fält. -->
-        <label
-            v-if="showCategory"
-            for="cost-filter-category"
-            class="flex flex-col gap-1 text-meta font-medium text-ink"
-        >
-            {{ t('container.costs.filter_category') }}
-            <select
-                id="cost-filter-category"
-                v-model="category"
-                name="category"
-                :disabled="pending"
-                class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
-            >
-                <option value="">{{ t('container.costs.filter_all') }}</option>
-                <option v-for="option in categories" :key="option.ulid" :value="option.ulid">
-                    {{ option.name }}
-                </option>
-            </select>
-        </label>
-
-        <!-- Taggarna: samma väljare som itemlistans filterrad, utan Create.
-             Hjälptexten ligger bakom ett i bredvid rubriken, så att rubrikerna
-             i raden ser likadana ut (issue 2397). -->
-        <div v-if="showTags" class="flex w-full min-w-0 flex-col gap-1 sm:w-72">
-            <div class="flex items-center gap-1">
-                <label for="cost-filter-tags" class="text-meta font-medium text-ink">
-                    {{ t('container.costs.filter_tags') }}
+            <template v-if="range === 'custom'">
+                <label for="cost-filter-from" class="flex flex-col gap-1 text-meta font-medium text-ink">
+                    {{ t('container.costs.filter_from') }}
+                    <input
+                        id="cost-filter-from"
+                        v-model="from"
+                        type="date"
+                        name="from"
+                        :disabled="pending"
+                        class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
+                    >
                 </label>
 
-                <InfoHint
-                    id="cost-filter-tags-help"
-                    :label="t('container.costs.filter_tags_help_label')"
-                    :text="t('container.costs.filter_tags_help')"
-                />
-            </div>
+                <label for="cost-filter-to" class="flex flex-col gap-1 text-meta font-medium text-ink">
+                    {{ t('container.costs.filter_to') }}
+                    <input
+                        id="cost-filter-to"
+                        v-model="to"
+                        type="date"
+                        name="to"
+                        :disabled="pending"
+                        class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
+                    >
+                </label>
 
-            <TaxonomyPicker
-                id="cost-filter-tags"
-                v-model="tags"
-                :options="tagChoices"
-                mode="multiple"
-                described-by="cost-filter-tags-help"
-                :disabled="pending"
-            />
+                <button
+                    type="button"
+                    :disabled="pending"
+                    class="inline-flex min-h-11 items-center rounded-control bg-accent px-4 font-medium text-ink-on-accent"
+                    @click="apply()"
+                >
+                    {{ pending ? t('common.pending.default') : t('container.costs.filter_submit') }}
+                </button>
+            </template>
+
+            <div class="flex flex-wrap items-end gap-3 sm:ml-auto">
+                <slot />
+            </div>
         </div>
 
-        <!-- Itemet. Listan är de items användaren når, inte de hon får skapa
-             på: filtret är läsning, och itemväljaren bakom *Lägg till kostnad*
-             är en annan fråga med en annan grind. -->
-        <label
-            v-if="itemChoices.length > 0"
-            for="cost-filter-item"
-            class="flex flex-col gap-1 text-meta font-medium text-ink"
+        <details
+            class="mt-4"
+            :open="filtersOpen"
+            @toggle="filtersOpen = $event.target.open"
         >
-            {{ t('container.costs.item') }}
-            <select
-                id="cost-filter-item"
-                v-model="item"
-                name="item"
-                :disabled="pending"
-                class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
+            <summary class="inline-flex min-h-11 cursor-pointer items-center text-body font-medium text-ink">
+                {{ activeCount > 0 ? t('container.costs.filters_count', { count: activeCount }) : t('container.costs.filters') }}
+            </summary>
+
+            <form
+                class="mt-2 flex flex-wrap items-end gap-3"
+                role="search"
+                :aria-label="t('container.costs.filter_aria')"
+                @submit.prevent="apply()"
             >
-                <option value="">{{ t('container.costs.filter_all') }}</option>
-                <option v-for="choice in itemChoices" :key="choice.ulid" :value="choice.ulid">
-                    {{ choice.name }}
-                </option>
-            </select>
-        </label>
+                <!-- Containrar (issue 1807 · ADR-0103 Riktning 4): flerval som
+                     skickar `container[]`. Bara på `/finances`. -->
+                <label
+                    v-if="containerChoices.length > 0"
+                    for="cost-filter-container"
+                    class="flex min-w-0 flex-col gap-1 text-meta font-medium text-ink"
+                >
+                    {{ t('finances.filter_container') }}
+                    <select
+                        id="cost-filter-container"
+                        v-model="containers"
+                        name="container[]"
+                        multiple
+                        :disabled="pending"
+                        class="min-h-11 max-w-full rounded-control border border-border bg-surface px-3 font-normal text-ink"
+                    >
+                        <option v-for="choice in containerChoices" :key="choice.ulid" :value="choice.ulid">
+                            {{ choice.name }}
+                        </option>
+                    </select>
+                </label>
 
-        <!-- Leverantören: containerns egna värden, ur samma lista som
-             kostnadsformulärets autocomplete. -->
-        <label
-            v-if="supplierChoices.length > 0"
-            for="cost-filter-supplier"
-            class="flex flex-col gap-1 text-meta font-medium text-ink"
-        >
-            {{ t('container.costs.counterparty') }}
-            <select
-                id="cost-filter-supplier"
-                v-model="supplier"
-                name="counterparty"
-                :disabled="pending"
-                class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
-            >
-                <option value="">{{ t('container.costs.filter_all') }}</option>
-                <option v-for="namn in supplierChoices" :key="namn" :value="namn">
-                    {{ namn }}
-                </option>
-            </select>
-        </label>
+                <!-- Riktningen (issue 1782 · ADR-0102 § Riktning 6): All, Expenses
+                     eller Income. Förvalet är All, och valet skickas som `kind`. -->
+                <label for="cost-filter-kind" class="flex flex-col gap-1 text-meta font-medium text-ink">
+                    {{ t('container.costs.filter_kind') }}
+                    <select
+                        id="cost-filter-kind"
+                        v-model="kind"
+                        name="kind"
+                        :disabled="pending"
+                        class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
+                    >
+                        <option value="all">{{ t('container.costs.filter_all') }}</option>
+                        <option value="expense">{{ t('container.costs.kind_expenses') }}</option>
+                        <option value="income">{{ t('container.costs.kind_income') }}</option>
+                    </select>
+                </label>
 
-        <button
-            type="submit"
-            :disabled="pending"
-            class="inline-flex min-h-11 items-center rounded-control bg-accent px-4 font-medium text-ink-on-accent"
-        >
-            {{ pending ? t('common.pending.default') : t('container.costs.filter_submit') }}
-        </button>
+                <!-- Kategorin: samma trädväljare som itemlistans filterrad, byggd ur
+                     samma flata lista. Ingen kategori i containern, inget fält. -->
+                <label
+                    v-if="showCategory"
+                    for="cost-filter-category"
+                    class="flex flex-col gap-1 text-meta font-medium text-ink"
+                >
+                    {{ t('container.costs.filter_category') }}
+                    <select
+                        id="cost-filter-category"
+                        v-model="category"
+                        name="category"
+                        :disabled="pending"
+                        class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
+                    >
+                        <option value="">{{ t('container.costs.filter_all') }}</option>
+                        <option v-for="option in categories" :key="option.ulid" :value="option.ulid">
+                            {{ option.name }}
+                        </option>
+                    </select>
+                </label>
 
-        <button
-            type="button"
-            :disabled="pending"
-            class="inline-flex min-h-11 items-center text-body text-accent underline"
-            @click="clear"
-        >
-            {{ t('container.costs.filter_clear') }}
-        </button>
-    </form>
+                <!-- Taggarna: samma väljare som itemlistans filterrad, utan Create.
+                     Hjälptexten ligger bakom ett i bredvid rubriken, så att rubrikerna
+                     i raden ser likadana ut (issue 2397). -->
+                <div v-if="showTags" class="flex w-full min-w-0 flex-col gap-1 sm:w-72">
+                    <div class="flex items-center gap-1">
+                        <label for="cost-filter-tags" class="text-meta font-medium text-ink">
+                            {{ t('container.costs.filter_tags') }}
+                        </label>
+
+                        <InfoHint
+                            id="cost-filter-tags-help"
+                            :label="t('container.costs.filter_tags_help_label')"
+                            :text="t('container.costs.filter_tags_help')"
+                        />
+                    </div>
+
+                    <TaxonomyPicker
+                        id="cost-filter-tags"
+                        v-model="tags"
+                        :options="tagChoices"
+                        mode="multiple"
+                        described-by="cost-filter-tags-help"
+                        :disabled="pending"
+                    />
+                </div>
+
+                <!-- Itemet. Listan är de items användaren når, inte de hon får skapa
+                     på: filtret är läsning, och itemväljaren bakom *Lägg till kostnad*
+                     är en annan fråga med en annan grind. -->
+                <label
+                    v-if="itemChoices.length > 0"
+                    for="cost-filter-item"
+                    class="flex flex-col gap-1 text-meta font-medium text-ink"
+                >
+                    {{ t('container.costs.item') }}
+                    <select
+                        id="cost-filter-item"
+                        v-model="item"
+                        name="item"
+                        :disabled="pending"
+                        class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
+                    >
+                        <option value="">{{ t('container.costs.filter_all') }}</option>
+                        <option v-for="choice in itemChoices" :key="choice.ulid" :value="choice.ulid">
+                            {{ choice.name }}
+                        </option>
+                    </select>
+                </label>
+
+                <!-- Leverantören: containerns egna värden, ur samma lista som
+                     kostnadsformulärets autocomplete. -->
+                <label
+                    v-if="supplierChoices.length > 0"
+                    for="cost-filter-supplier"
+                    class="flex flex-col gap-1 text-meta font-medium text-ink"
+                >
+                    {{ t('container.costs.counterparty') }}
+                    <select
+                        id="cost-filter-supplier"
+                        v-model="supplier"
+                        name="counterparty"
+                        :disabled="pending"
+                        class="min-h-11 rounded-control border border-border bg-surface px-3 font-normal text-ink"
+                    >
+                        <option value="">{{ t('container.costs.filter_all') }}</option>
+                        <option v-for="namn in supplierChoices" :key="namn" :value="namn">
+                            {{ namn }}
+                        </option>
+                    </select>
+                </label>
+
+                <button
+                    type="submit"
+                    :disabled="pending"
+                    class="inline-flex min-h-11 items-center rounded-control bg-accent px-4 font-medium text-ink-on-accent"
+                >
+                    {{ pending ? t('common.pending.default') : t('container.costs.filter_submit') }}
+                </button>
+
+                <button
+                    type="button"
+                    :disabled="pending"
+                    class="inline-flex min-h-11 items-center text-body text-accent underline"
+                    @click="clear"
+                >
+                    {{ t('container.costs.filter_clear') }}
+                </button>
+            </form>
+        </details>
+    </div>
 </template>
