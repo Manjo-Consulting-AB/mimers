@@ -341,8 +341,8 @@ onBeforeUnmount(() => {
                         class="grid place-items-center overflow-hidden rounded-full bg-landing-moss transition-[width,height,box-shadow] duration-700 motion-reduce:transition-none"
                         :class="[
                             key === current
-                                ? 'h-28 w-28 shadow-[0_0_0_4px_var(--color-landing-deep),0_0_0_7px_var(--color-landing-sun)] sm:h-[148px] sm:w-[148px]'
-                                : 'h-[54px] w-[54px] shadow-[0_0_0_3px_var(--color-landing-deep),0_0_0_4.5px_var(--color-landing-mist)] group-hover:shadow-[0_0_0_3px_var(--color-landing-deep),0_0_0_6px_var(--color-landing-sun)] sm:h-[66px] sm:w-[66px]',
+                                ? 'h-28 w-28 hero-ring-center sm:h-[148px] sm:w-[148px]'
+                                : 'h-[54px] w-[54px] hero-ring sm:h-[66px] sm:w-[66px]',
                             node.drop ? 'bg-surface' : '',
                         ]"
                     >
