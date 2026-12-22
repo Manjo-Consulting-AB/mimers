@@ -49,6 +49,12 @@ return [
             'if', 'in', 'is', 'it', 'my', 'of', 'on', 'or', 'the', 'to',
             'what', 'when', 'where', 'who', 'why', 'with', 'you',
         ],
+        'sv' => [
+            'att', 'av', 'de', 'den', 'det', 'din', 'ditt', 'dina', 'du', 'eller',
+            'en', 'ett', 'för', 'från', 'har', 'hur', 'i', 'jag', 'kan', 'man',
+            'med', 'min', 'mitt', 'mina', 'när', 'och', 'om', 'på', 'ska', 'som',
+            'så', 'till', 'vad', 'var', 'vem', 'varför', 'är',
+        ],
     ],
 
     'max_related' => 6,

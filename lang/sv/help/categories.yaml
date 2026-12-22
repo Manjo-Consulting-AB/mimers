@@ -1,0 +1,29 @@
+- id: getting-started
+  title: Kom igång
+  description: Grunderna i Mimers, containrar och objekt.
+- id: containers-and-items
+  title: Containrar och objekt
+  description: Ordna, hitta, flytta och återställ dina objekt.
+- id: tasks
+  title: Uppgifter och påminnelser
+  description: Återkommande underhåll, påminnelser och din kalender.
+  intro: |
+    Mimers använder metoden GTD (Getting Things Done) för att hjälpa dig att ordna och hålla reda på allt som behöver göras. Du kan hantera uppgifter för hela kontot, för en container och för ett objekt.
+- id: files-and-storage
+  title: Filer och lagring
+  description: Uppladdningar, filstorlekar och lagringsutrymme.
+- id: sharing
+  title: Delning
+  description: Bjud in andra, ställ in åtkomst och lämna över en container.
+- id: plans
+  title: Planer och priser
+  description: Priser, planer och vad som händer när du byter plan.
+- id: account-and-security
+  title: Konto och säkerhet
+  description: Inloggning, tvåfaktorsautentisering och ditt konto.
+- id: agents
+  title: AI-agenter
+  description: Använd Mimers med Claude och andra AI-assistenter.
+- id: privacy-and-data
+  title: Integritet och dina data
+  description: Var dina data finns och vem som kan se dem.

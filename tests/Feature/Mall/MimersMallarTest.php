@@ -46,3 +46,53 @@ it('slår upp en mall på nyckel och faller tillbaka på en för andra språk', 
         ->and($mallar->all('../../etc/passwd'))->toEqual($mallar->all('en'))
         ->and($mallar->keys())->toContain('sailboat', 'other');
 });
+
+/**
+ * Det i en mall som ska vara lika på alla språk: nyckeln, trädets form och
+ * fälttyperna. Namnen och rubrikerna är språkets egna.
+ *
+ * @return array<string, mixed>
+ */
+function mimersmallStruktur(array $rad): array
+{
+    $trad = function (array $kategorier) use (&$trad): array {
+        return array_map(
+            fn (array $kategori): array => [array_keys($kategori), $trad($kategori['children'] ?? [])],
+            $kategorier,
+        );
+    };
+
+    return [
+        'key' => $rad['key'],
+        'delar' => array_keys($rad),
+        'agent_rules' => $rad['agent_rules'] === null,
+        'categories' => $trad($rad['content']['categories']),
+        'fields' => array_column($rad['content']['fields'], 'type'),
+    ];
+}
+
+it('har svenska mallar med samma nycklar och struktur som de engelska, i samma ordning', function () {
+    $en = require resource_path('templates/en.php');
+    $sv = require resource_path('templates/sv.php');
+
+    expect(array_map(mimersmallStruktur(...), $sv))->toBe(array_map(mimersmallStruktur(...), $en));
+});
+
+it('har svenska mallar vars innehåll klarar TemplateContentRules', function () {
+    expect(resource_path('templates/sv.php'))->toBeFile();
+
+    foreach (app(MimersTemplates::class)->all('sv') as $mall) {
+        $validator = Validator::make($mall->content, TemplateContentRules::rules());
+
+        expect($validator->fails())->toBeFalse("{$mall->key}: ".json_encode($validator->errors()->all()));
+    }
+});
+
+it('ger de svenska förslagen när språket är sv', function () {
+    app()->setLocale('sv');
+
+    $mallar = app(MimersTemplates::class);
+
+    expect($mallar->find('sailboat')?->name)->toBe('Båt')
+        ->and(array_column($mallar->find('sailboat')->content['categories'], 'name'))->toContain('Rigg och segel');
+});
