@@ -50,7 +50,6 @@ const props = defineProps({
      * `{code, name, price, founder_price, limits}`.
      */
     plans: { type: Array, required: true },
-    ideaVideos: { type: Array, required: true },
 });
 
 const { t } = useTranslations();
@@ -144,8 +143,8 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
 
             <!-- 02 – Use cases -->
             <section id="use-cases" data-section="use-cases" class="scroll-mt-20">
-                <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-24">
-                    <UseCases :idea-videos="props.ideaVideos" />
+                <div class="mx-auto w-full max-w-7xl px-4 py-16 md:py-24">
+                    <UseCases />
                 </div>
             </section>
 

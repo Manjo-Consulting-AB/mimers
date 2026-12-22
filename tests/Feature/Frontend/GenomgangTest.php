@@ -459,15 +459,13 @@ it('skrollar ingen sida i sidled', function () {
             continue;
         }
 
-        // **Användningsområdena på startsidan är det andra namngivna
-        // undantaget**, och det är ett beslut i issuen och inte ett kryphål:
-        // M131 · issue #2135 § 8 och docs/Design/Landningssida.md § 8 säger
-        // att valen ska vara horisontellt skrollbara chips på mobilen. Samma
-        // halvor som flikraden prövas — skroll under `md:`, radbrytning över.
+        // **Fotobandet på startsidan är det andra namngivna undantaget**
+        // ([[ADR-0132 Startsidans nya uttryck]] § 3): under `md:` sveps fotona
+        // för hand i sidled. Över brytpunkten står alla sex i raden och
+        // ingenting skrollar.
         if ($sokvag === 'components/landing/UseCases.vue') {
-            expect($kod)->toMatch('/overflow-x-auto/', 'användningsområdena skrollar inte i sidled under md:')
-                ->and($kod)->toMatch('/md:overflow-x-visible/', 'användningsområdena slutar inte skrolla över md:')
-                ->and($kod)->toMatch('/md:flex-wrap/', 'användningsområdena bryter inte rader över md:');
+            expect($kod)->toMatch('/overflow-x-auto/', 'fotobandet skrollar inte i sidled under md:')
+                ->and($kod)->toMatch('/md:overflow-x-visible/', 'fotobandet slutar inte skrolla över md:');
 
             continue;
         }

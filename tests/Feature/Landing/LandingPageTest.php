@@ -279,81 +279,29 @@ it('gör användningsområdena till knappar med aria-expanded', function () {
 });
 
 /*
- * Klart när: `Varje område i USE_CASES har sin roll ur tabellen, och knappen
- * ritar den med UiIcon ovanför etiketten` (M133 · issue 645 ·
- * [[ADR-0057 Ikoner och typsnitt]] § 1). Rollerna ligger i `icon` bredvid
- * `key` och `image`; att rollerna själva finns i den slutna listan prövas av
- * tests/Feature/Frontend/IkonerTest.php.
+ * Klart när: fotobandet har sex höga foton där det valda breder ut sig, sveps
+ * under `md:` och städar efter sig (M183 · issue #2655 ·
+ * [[ADR-0132 Startsidans nya uttryck]] § 3). Centreringen skrollar bara bandet,
+ * aldrig sidan.
  */
-it('ger varje användningsområde sin ikonroll och ritar den med UiIcon', function () {
+it('ritar användningsområdena som ett fotoband där det valda breder ut sig', function () {
     $kod = landningsKod('components/landing/UseCases.vue');
 
-    expect($kod)->toContain("import UiIcon from '../UiIcon.vue'")
-        ->toContain('<UiIcon :name="useCase.icon"');
+    expect($kod)->toContain('md:h-[560px]')
+        ->toContain("'md:grow-[5.2]' : 'md:grow'")
+        ->toContain('basis-4/5')
+        ->toContain('snap-mandatory')
+        ->toContain('snap-center')
+        ->toContain('.scrollTo(')
+        ->toContain('motion-reduce:transition-none')
+        ->toContain('md:invisible md:opacity-0')
+        ->toContain('clearTimeout(settle)')
+        ->toContain('size?.disconnect()');
 
-    $roller = [
-        'home' => 'landing-home',
-        'vehicles' => 'landing-vehicles',
-        'boat' => 'landing-boat',
-        'business' => 'landing-business',
-        'projects' => 'landing-projects',
-        'something_else' => 'landing-something-else',
-    ];
+    expect($kod)->not->toContain('scrollIntoView')
+        ->not->toContain('uppercase');
 
-    foreach ($roller as $område => $roll) {
-        expect($kod)->toMatch(
-            "/key:\s*'{$område}'[^}]*icon:\s*'{$roll}'/",
-            "{$område} bär inte rollen {$roll} bredvid key",
-        );
-    }
-});
-
-/*
- * Klart när: `Det valda kortet har border-success och bg-success-soft,
- * texten är text-ink i båda lägena, och pilen ritas bara för det valda
- * kortet, med aria-hidden="true" och utan <svg>` (M133 · issue 645). Bandets
- * skroll- och radbrytningsklasser prövas av GenomgangTest, som inte ändras.
- */
-it('ritar korten med ikonen ovanför etiketten och en pil under det valda', function () {
-    $kod = landningsKod('components/landing/UseCases.vue');
-
-    // Knappen fångas först och läses sedan, som i GenomgangTest: ett mönster
-    // som letar inuti ett attributvärde ser inte förbi citattecknen, och
-    // `:class` bär båda lägenas klasser.
-    preg_match('/<button\b(?:"[^"]*"|\'[^\']*\'|[^>"\'])*?>/s', $kod, $träff);
-
-    $kortet = $träff[0] ?? '';
-
-    expect($kortet)->toMatch('/\brounded-card\b/')
-        ->toMatch('/\bborder-border\b/')
-        ->toMatch('/\bbg-surface\b/')
-        ->toMatch('/\bhover:bg-surface-sunken\b/')
-        ->toMatch('/\btext-ink\b/')
-        ->toMatch('/\bmin-h-11\b/')
-        ->toMatch('/\bmd:grow\b/')
-        ->toMatch('/\bmd:basis-0\b/');
-
-    // Etiketten står halvfet under ikonen, och bandet har luft under sig så
-    // att pilen inte klipps av `overflow-x-auto`.
-    expect($kod)->toContain('font-semibold');
-
-    expect($kod)->toContain('pb-4');
-
-    // Det valda kortet har samma toner som pillret hade, men ingen
-    // text-success: etiketten står kvar i text-ink. Provet mäter kortet och
-    // inte hela filen, sedan panelens lilla rubrik bär text-success.
-    expect($kortet)->toContain('border-success bg-success-soft');
-
-    expect($kortet)->not->toContain('text-success');
-
-    // Pilen ritas bara för det valda kortet, som dekoration, med CSS — en
-    // roterad kvadrat, aldrig en handskriven <svg>.
-    expect($kod)->toMatch(
-        '/<span\s+v-if="open === useCase\.key"\s+aria-hidden="true"[^>]*rotate-45[^>]*>/s',
-        'pilen saknar v-if mot det valda kortet, aria-hidden eller rotate-45',
-    );
-
-    expect($kod)->not->toContain('<svg');
+    expect(trans()->has('ui.landing.use_cases.intro', 'en', false))->toBeFalse();
 });
 
 /*
@@ -797,11 +745,10 @@ it('panorerar bara när rörelse är önskad och ramen syns', function () {
 });
 
 /*
- * Klart när: `Varje kort under *What matters to you?* ritar sin miniatyr
- * `-thumb.webp` överst, dekorativ, med ikon och etikett på en rad under` och
- * `Panelen ritar `use-{område}.webp` till vänster om texten över `md:`, med
- * alt-text ur `landing.images.*` (M148 · issue #2301 ·
- * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11).
+ * Klart när: varje område har sin bild som WebP och en alt-text i
+ * `landing.images.*` (M148 · issue #2301 · [[ADR-0119 Startsidan och
+ * prissidan]] § Tillägg 2026-12-11). Sedan M183 · issue #2655 ligger bilden
+ * dekorativt bakom texten i fotobandet.
  *
  * Filerna finns sedan #2302 och får inte skapas, skalas eller bytas av det här
  * provet; det prövar bara att de ligger där, att varje område har en alt-text
@@ -828,8 +775,7 @@ it('bär användningsområdenas riktiga bilder som WebP', function () {
 
     $kort = File::get(resource_path('js/components/landing/UseCases.vue'));
 
-    expect($kort)->toContain('-thumb.webp')
-        ->toContain('alt=""')
+    expect($kort)->toContain('alt=""')
         ->toContain('aria-hidden="true"')
         ->toContain('extension="webp"');
 
@@ -854,75 +800,55 @@ it('bär användningsområdenas riktiga bilder som WebP', function () {
 });
 
 /*
- * Klart när: `Panelerna för Home, Vehicles, Boat, Business och Projects visar
- * liten rubrik, rubrik och krok ur tabellen; ingen av dem säger *In one
- * place*`, `*Something else* bär liten rubrik, rubrik och krok enligt
- * tabellen`, `panel_body finns inte kvar` och `Panelerna står i samma
- * rutnätscell, de icke valda är invisible` (M151 · issue #2331 och M152 ·
- * issue #2340 · [[ADR-0119 Startsidan och prissidan]]
- * § Tillägg 2026-12-11 (3) och (4)).
+ * Klart när: `Varje område ritar sitt bevis med samma texter som förut, och
+ * paneler som inte är valda är `invisible`` (M183 · issue #2655).
  */
-it('ger varje panel en egen text och en plats för sitt bevis', function () {
+it('ritar varje områdes bevis i samma cell med de icke valda osynliga', function () {
     $kod = landningsKod('components/landing/UseCases.vue');
-    $lang = File::get(lang_path('en/ui.php'));
 
-    foreach (['home', 'vehicles', 'boat', 'business', 'projects'] as $område) {
-        $liten = trans("ui.landing.use_cases.items.{$område}.eyebrow", [], 'en');
-        $rubrik = trans("ui.landing.use_cases.items.{$område}.heading", [], 'en');
-        $krok = trans("ui.landing.use_cases.items.{$område}.hook", [], 'en');
+    foreach (['home', 'vehicles', 'boat', 'business', 'projects', 'something_else'] as $område) {
+        foreach (['eyebrow', 'heading', 'hook'] as $del) {
+            $text = trans("ui.landing.use_cases.items.{$område}.{$del}", [], 'en');
 
-        expect($liten)->not->toBe("ui.landing.use_cases.items.{$område}.eyebrow")
-            ->and($liten)->not->toBe('')
-            ->and($rubrik)->not->toBe("ui.landing.use_cases.items.{$område}.heading")
-            ->and($rubrik)->not->toBe('')
-            ->and($rubrik)->not->toContain('In one place')
-            ->and($krok)->not->toBe("ui.landing.use_cases.items.{$område}.hook")
-            ->and($krok)->not->toBe('');
+            expect($text)->not->toBe("ui.landing.use_cases.items.{$område}.{$del}")
+                ->and($text)->not->toBe('');
+        }
     }
 
-    $liten = trans('ui.landing.use_cases.items.something_else.eyebrow', [], 'en');
-    $rubrik = trans('ui.landing.use_cases.items.something_else.heading', [], 'en');
-    $krok = trans('ui.landing.use_cases.items.something_else.hook', [], 'en');
-
-    expect($liten)->toBe('Your thing, your way')
-        ->and($rubrik)->toBe('If you can name it, Mimers can keep it.')
-        ->and($rubrik)->not->toContain('In one place')
-        ->and($krok)->toBe('A recipe collection, a dog, a home network. Same tools, your structure.');
-
-    // Liten rubrik ritas bara när posten bär `eyebrow: true`.
-    expect($kod)->toMatch("/key:\\s*'something_else'[^}]*eyebrow:\\s*true/");
-
-    expect($lang)->not->toContain('panel_body');
-    expect($kod)->not->toContain('panel_body');
+    foreach (['HomeProof', 'VehiclesProof', 'BoatProof', 'BusinessProof', 'ProjectsProof', 'SomethingElseProof'] as $bevis) {
+        expect($kod)->toContain(": {$bevis},");
+    }
 
     expect($kod)->toContain('col-start-1 row-start-1')
-        ->toContain("'invisible'")
-        ->toContain('<component :is="PROOFS[useCase.key]"')
-        ->toContain('vehicles: VehiclesProof');
+        ->toContain("'invisible opacity-0'")
+        ->toContain('<component :is="PROOFS[useCase.key]" />');
 
-    expect($kod)->not->toContain('open !== null');
+    foreach (['Home', 'Vehicles', 'Boat', 'Business', 'Projects', 'SomethingElse'] as $namn) {
+        $bevis = landningsKod("components/landing/proofs/{$namn}Proof.vue");
+
+        expect($bevis)->toContain('border-t-2')
+            ->and($bevis)->not->toContain('bg-surface-sunken')
+            ->and($bevis)->toContain('grid-cols-2');
+    }
 });
 
 /*
- * Klart när: Home är vald från början, `?use=` väljer ett annat område, ett
- * okänt eller tomt värde ger Home, sidan skrollar inte dit och ett klick på det
- * valda kortet stänger inte panelen (issue 756 · [[ADR-0119 Startsidan och
- * prissidan]] § Tillägg 2026-12-17 punkt 1–2).
+ * Klart när: `Vehicles är vald utan parameter och med ett okänt värde, och
+ * `?use=boat` väljer Boat` (M183 · issue #2655). Sidan skrollar inte dit och ett
+ * klick på det valda fotot stänger inte panelen.
  */
-it('väljer Home om adressen inte väljer ett annat område', function () {
+it('väljer Vehicles om adressen inte väljer ett annat område', function () {
     $kod = landningsKod('components/landing/UseCases.vue');
 
     expect($kod)->toContain("new URLSearchParams(window.location.search).get('use')")
-        ->toContain("useCase.key.replace('_', '-')")
-        ->toContain(": 'home'")
+        ->toContain("useCase.key.replace('_', '-') === value")
+        ->toContain("return match ? match.key : 'vehicles';")
+        ->toContain("key: 'boat'")
         ->toContain('ref(initialUseCase())')
         ->toContain('@click="select(useCase.key)"');
 
-    // Området är aldrig tomt; `idea` (filmen, M172) får vara `null`, så bara `open` prövas.
-    expect($kod)->not->toContain('const open = ref(null)');
-    expect($kod)->not->toContain('function toggle(');
-    expect($kod)->not->toContain('? null :');
-    expect($kod)->not->toContain('scrollIntoView');
+    expect($kod)->not->toContain('const open = ref(null)')
+        ->not->toContain('function toggle(');
 });
 
 /*
@@ -957,7 +883,7 @@ it('ritar Vehicles bevis som ett rutnät med fyra punkter', function () {
 /*
  * Klart när: `Home-panelen visar *Coming up* med tre uppgifter, den sista gjord
  * och genomstruken, och *Dishwasher* med kvitto, garanti och manual`; `Roten
- * bär aria-hidden="true", och komponenten har ingen knapp, länk, <input> eller
+ * läses upp ([[ADR-0132 Startsidans nya uttryck]] § 3), och komponenten har ingen knapp, länk, <input> eller
  * <svg>`; `Ingen text står i komponenten; allt kommer ur lang/en/ui.php`
  * (M151 · issue #2332 · [[ADR-0119 Startsidan och prissidan]]
  * § Tillägg 2026-12-11 (3)). Beviset är dekorativt och ritas bara med
@@ -970,7 +896,7 @@ it('ritar Home bevis som två kort med uppgifter och item', function () {
 
     $kod = landningsKod('components/landing/proofs/HomeProof.vue');
 
-    expect($kod)->toContain('aria-hidden="true"')
+    expect($kod)->not->toContain('aria-hidden="true"')
         ->toContain('line-through')
         ->toContain('rounded-full border-2');
 
@@ -1005,8 +931,8 @@ it('ritar Home bevis som två kort med uppgifter och item', function () {
 
 /*
  * Klart när: `Boat-panelen visar fyra säsonger, vårens tre uppgifter bockade,
- * och *You are here* på sommaren med en grön linje ovanför`; `Roten bär
- * aria-hidden="true", och komponenten har ingen knapp, länk, <input> eller
+ * och *You are here* på sommaren med en grön linje ovanför`; `Roten
+ * läses upp (ADR-0132 § 3), och komponenten har ingen knapp, länk, <input> eller
  * <svg>`; `Ingen text står i komponenten; allt kommer ur lang/en/ui.php`
  * (M151 · issue #2333 · [[ADR-0119 Startsidan och prissidan]]
  * § Tillägg 2026-12-11 (3)). Beviset är dekorativt och ritas bara med
@@ -1019,7 +945,7 @@ it('ritar Boat bevis som fyra säsonger med uppgifter och You are here', functio
 
     $kod = landningsKod('components/landing/proofs/BoatProof.vue');
 
-    expect($kod)->toContain('aria-hidden="true"')
+    expect($kod)->not->toContain('aria-hidden="true"')
         ->toContain('<ol')
         ->toContain('current: true')
         ->toContain('lg:grid-cols-4');
@@ -1055,46 +981,31 @@ it('ritar Boat bevis som fyra säsonger med uppgifter och You are here', functio
 });
 
 /*
- * Klart när: `Business-panelen visar åtkomstlistan för *Rack B3 · Spare
- * pumps* med tre personer, deras roller och åtkomst, och en kalenderikon vid
- * konsultens slutdatum`; `Roten bär aria-hidden="true", och komponenten har
- * ingen knapp, länk, <input> eller <svg>`; `Ingen text står i komponenten utom
- * avatarens initialer; allt annat kommer ur lang/en/ui.php`
- * (M151 · issue #2334 · [[ADR-0119 Startsidan och prissidan]]
- * § Tillägg 2026-12-11 (3)). Beviset är dekorativt och ritas bara med
- * designsystemets klasser och UiIcon; texten hämtas ur språkfilen.
+ * Klart när: `Business säger *Shared with three people*` under *Rack B3 · Spare
+ * pumps*, och de tre personerna står med roll och åtkomst, med en kalenderikon
+ * vid konsultens slutdatum (M183 · issue #2655). Beviset är dekorativt, och
+ * texten hämtas ur språkfilen.
  */
-it('ritar Business bevis som en åtkomstlista med tre personer', function () {
-    $sokvag = resource_path('js/components/landing/proofs/BusinessProof.vue');
-
-    expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/BusinessProof.vue saknas');
-
+it('ritar Business bevis som kolumner för hyllplatsen och tre personer', function () {
     $kod = landningsKod('components/landing/proofs/BusinessProof.vue');
 
-    expect($kod)->toContain('aria-hidden="true"')
-        ->toContain('rounded-full bg-accent-soft')
-        ->toContain('expires: true');
+    expect($kod)->not->toContain('aria-hidden="true"')
+        ->toContain('expires: true')
+        ->toContain("person.expires ? 'calendar' : 'share'")
+        ->toContain("t('landing.use_cases.items.business.proof.shared')");
 
-    expect($kod)->not->toContain('<button');
-    expect($kod)->not->toContain('<a ');
-    expect($kod)->not->toContain('<input');
-    expect($kod)->not->toContain('<svg');
+    foreach (['<button', '<a ', '<input', '<svg', 'proof.share\''] as $forbjuden) {
+        expect($kod)->not->toContain($forbjuden);
+    }
 
-    expect(landningsKod('components/landing/UseCases.vue'))->toContain('business: BusinessProof');
+    expect(trans('ui.landing.use_cases.items.business.proof.shared', [], 'en'))->toBe('Shared with three people')
+        ->and(trans()->has('ui.landing.use_cases.items.business.proof.share', 'en', false))->toBeFalse();
 
-    $nycklar = [
-        'title',
-        'people.colleague.name',
-        'people.colleague.role',
-        'people.colleague.access',
-        'people.supplier.name',
-        'people.supplier.role',
-        'people.supplier.access',
-        'people.consultant.name',
-        'people.consultant.role',
-        'people.consultant.access',
-        'share',
-    ];
+    $nycklar = ['title'];
+
+    foreach (['colleague', 'supplier', 'consultant'] as $person) {
+        $nycklar = [...$nycklar, "people.{$person}.name", "people.{$person}.role", "people.{$person}.access"];
+    }
 
     foreach ($nycklar as $nyckel) {
         $text = trans("ui.landing.use_cases.items.business.proof.{$nyckel}", [], 'en');
@@ -1105,27 +1016,21 @@ it('ritar Business bevis som en åtkomstlista med tre personer', function () {
 });
 
 /*
- * Klart när: `Projects-panelen visar *Bathroom renovation* med summan €5,820
- * och fyra poster som staplar, den längsta för rörmokaren`; `Roten bär
- * aria-hidden="true", och komponenten har ingen knapp, länk, <input> eller
- * <svg>`; `Ingen text står i komponenten; allt kommer ur lang/en/ui.php`
- * (M151 · issue #2335 · [[ADR-0119 Startsidan och prissidan]]
- * § Tillägg 2026-12-11 (3)). Beviset är dekorativt och ritas bara med
- * designsystemets klasser och UiIcon; texten hämtas ur språkfilen, och
- * eftersom Mimers inte räknar någon planerad kostnad nämns ingen sådan.
+ * Klart när: `Varje område ritar sitt bevis med samma texter som förut` (M183 ·
+ * issue #2655). *Bathroom renovation* står med summan och fyra poster i egna
+ * kolumner. Mimers räknar ingen planerad kostnad, så ingen sådan nämns.
  */
-it('ritar Projects bevis som fyra kostnadsposter med summa', function () {
+it('ritar Projects bevis som en kolumn för summan och en per kostnadspost', function () {
     $sokvag = resource_path('js/components/landing/proofs/ProjectsProof.vue');
 
     expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/ProjectsProof.vue saknas');
 
     $kod = landningsKod('components/landing/proofs/ProjectsProof.vue');
 
-    expect($kod)->toContain('aria-hidden="true"')
-        ->toContain('w-full')
-        ->toContain('w-7/12')
-        ->toContain('w-5/12')
-        ->toContain('w-1/12');
+    expect($kod)->not->toContain('aria-hidden="true"')
+        ->toContain("const COSTS = ['plumber', 'tiles', 'electrician', 'drawings'];");
+
+    expect($kod)->not->toContain('w-7/12');
 
     expect($kod)->not->toContain('<button');
     expect($kod)->not->toContain('<a ');
@@ -1159,104 +1064,47 @@ it('ritar Projects bevis som fyra kostnadsposter med summa', function () {
 });
 
 /*
- * Klart när: `Ett kort med film är en <button> med aria-pressed`; `Inget kort
- * länkar till /use-cases`; filmen i panelen och texterna under `video` (M172 ·
- * issue 782 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-18).
- * Korten ritas utan fält och handskriven SVG; texten hämtas ur
- * `lang/en/ui.php`.
+ * Klart när: `IdeaVideo.vue`, `ideaVideos` och `something_else.video.*` finns
+ * inte kvar någonstans` (M183 · issue #2655 ·
+ * [[ADR-0132 Startsidans nya uttryck]] § 3). De sex förslagen är text utan klick.
  */
-it('ritar Something else som sex förslag som visar en film i panelen', function () {
-    $sokvag = resource_path('js/components/landing/proofs/SomethingElseProof.vue');
+it('ritar Something else som sex förslag i text, utan filmer', function () {
+    withoutVite();
 
-    expect(file_exists($sokvag))->toBeTrue('components/landing/proofs/SomethingElseProof.vue saknas');
+    expect(file_exists(resource_path('js/components/landing/IdeaVideo.vue')))->toBeFalse()
+        ->and(trans()->has('ui.landing.use_cases.items.something_else.video', 'en', false))->toBeFalse()
+        ->and(File::get(base_path('routes/web.php')))->not->toContain('ideaVideos');
+
+    foreach (['pages/Welcome.vue', 'components/landing/UseCases.vue'] as $fil) {
+        expect(landningsKod($fil))->not->toContain('IdeaVideo')
+            ->not->toContain('ideaVideos')
+            ->not->toContain('idea-videos');
+    }
+
+    get('/')->assertInertia(fn (AssertableInertia $page) => $page->missing('ideaVideos'));
 
     $kod = landningsKod('components/landing/proofs/SomethingElseProof.vue');
 
-    expect($kod)->toContain('<button')
-        ->toContain('type="button"')
-        ->toContain('aria-pressed')
-        ->toContain('videos.includes(')
-        ->toContain("emit('select'")
-        ->toContain('focus-visible:ring-2')
-        ->toContain('min-h-11');
-
-    foreach (['/use-cases', 'href', '<a ', 'aria-hidden', '<svg', '<input'] as $forbjuden) {
+    foreach (['<button', '@click', 'href', '<a ', 'aria-hidden', '<svg', '<input'] as $forbjuden) {
         expect($kod)->not->toContain($forbjuden);
     }
 
-    $panel = landningsKod('components/landing/UseCases.vue');
+    foreach (['recipes', 'pets', 'network', 'finances', 'travel', 'studies'] as $nyckel) {
+        foreach (['title', 'line'] as $del) {
+            $text = trans("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.{$del}", [], 'en');
 
-    expect($panel)->toContain('<IdeaVideo')
-        ->toContain('<SomethingElseProof')
-        ->toContain(':videos="ideaVideos"')
-        ->toContain('idea.value = null');
-    expect($panel)->not->toContain('something_else: SomethingElseProof');
-
-    $film = landningsKod('components/landing/IdeaVideo.vue');
-
-    foreach ([
-        '/images/landing/idea-', '.webm', 'type="video/webm"', '.mp4', 'type="video/mp4"', '-poster.webp',
-        'muted', 'loop', 'playsinline', 'object-cover', 'prefers-reduced-motion', 'scrollIntoView',
-        "block: 'nearest'", 'aria-haspopup="dialog"', '<dialog', 'closedby="any"', 'showModal()', '@close=',
-        'controls', 'currentTime', '?.focus()', '85dvh', 'media-play', 'media-pause',
-    ] as $krav) {
-        expect($film)->toContain($krav);
-    }
-
-    foreach (['autoplay', 'IntersectionObserver', 'setTimeout', 'setInterval'] as $forbjuden) {
-        expect($film)->not->toContain($forbjuden);
-    }
-
-    foreach (['description', 'enlarge', 'play', 'pause', 'close'] as $nyckel) {
-        $text = trans("ui.landing.use_cases.items.something_else.video.{$nyckel}", [], 'en');
-
-        expect($text)->not->toBe("ui.landing.use_cases.items.something_else.video.{$nyckel}")
-            ->and($text)->not->toBe('');
-
-        if (in_array($nyckel, ['description', 'enlarge'], true)) {
-            expect($text)->toContain(':title');
+            expect($text)->not->toBe("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.{$del}")
+                ->and($text)->not->toBe('');
         }
-    }
-
-    $nycklar = ['recipes', 'pets', 'network', 'finances', 'travel', 'studies'];
-
-    foreach ($nycklar as $nyckel) {
-        $titel = trans("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.title", [], 'en');
-        $rad = trans("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.line", [], 'en');
-
-        expect($titel)->not->toBe("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.title")
-            ->and($titel)->not->toBe('')
-            ->and($rad)->not->toBe("ui.landing.use_cases.items.something_else.ideas.{$nyckel}.line")
-            ->and($rad)->not->toBe('');
-    }
-
-    $ikoner = landningsKod('icons/index.js');
-
-    foreach (['landing-recipes', 'landing-pets', 'landing-network', 'landing-finances', 'landing-travel', 'landing-studies'] as $roll) {
-        expect($ikoner)->toContain("'{$roll}':");
     }
 });
 
-it('skickar bara förslag med alla tre filmfilerna till startsidan', function () {
-    config(['pricing.landing_enabled' => true]);
-    withoutVite();
-
-    $mapp = public_path('images/landing/');
-    $filer = ['idea-pets.webm', 'idea-pets.mp4', 'idea-pets-poster.webp', 'idea-travel.webm'];
-
-    try {
-        get('/')->assertInertia(fn (AssertableInertia $page) => $page->where('ideaVideos', []));
-
-        foreach ($filer as $fil) {
-            File::put($mapp.$fil, '');
-        }
-
-        get('/')->assertInertia(fn (AssertableInertia $page) => $page->where('ideaVideos', ['pets']));
-    } finally {
-        foreach ($filer as $fil) {
-            File::delete($mapp.$fil);
-        }
-    }
+/*
+ * Klart när: `Kroken för *Something else* nämner *a cat*` (M183 · issue #2655).
+ */
+it('nämner en katt i kroken för Something else', function () {
+    expect(trans('ui.landing.use_cases.items.something_else.hook', [], 'en'))
+        ->toBe('A recipe collection, a cat, a home network. Same tools, your structure.');
 });
 
 /*
@@ -1431,28 +1279,6 @@ it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1',
     }
 
     expect(trans('ui.landing.hero.eyebrow', [], 'en'))->toBe('ui.landing.hero.eyebrow');
-});
-
-/*
- * Klart när: `Panelens foto tar 7/12 av bredden från `md:` och går ut till
- * panelens kant`, `Under `md:` står fotot överst i 3:2` och `LandingImage utan
- * fill ritar exakt som förut` (M166 · issue #2443 · [[ADR-0119 Startsidan och
- * prissidan]] § Tillägg 2026-12-16 (2) punkt 5).
- */
-it('låter fotot i användningsområdenas panel gå ut till kanten på 7/12', function () {
-    $bild = landningsKod('components/landing/LandingImage.vue');
-
-    expect($bild)->toContain('fill: { type: Boolean, default: false }')
-        ->toContain("props.fill ? 'h-full w-full object-cover' : 'h-auto w-full rounded-card border border-border bg-surface-muted'");
-
-    preg_match('#:id="`use-case-panel-.*</template>#s', landningsKod('components/landing/UseCases.vue'), $panel);
-
-    expect($panel[0] ?? '')->toContain('grid overflow-hidden rounded-card border border-border bg-surface content-start md:grid-cols-12 md:content-stretch')
-        ->toContain('aspect-[3/2] md:col-span-7 md:aspect-auto md:min-h-96')
-        ->toContain('p-6 md:col-span-5 md:self-center md:p-8')
-        ->toMatch('#<LandingImage\b[^>]*\sfill\s*/>#s');
-
-    expect($panel[0] ?? '')->not->toContain('md:grid-cols-2');
 });
 
 /*

@@ -8,30 +8,21 @@
  * beviset ingen `aria-hidden`: det är en lista med fyra punkter som svarar på
  * kroken ovanför.
  *
- * Rollerna `history`, `schedule`, `document` och `cost` är befintliga roller i
- * `resources/js/icons/index.js`; `UiIcon` slår upp dem där.
+ * Punkterna står som kolumner med en tunn linje överst, utan ikoner
+ * ([[ADR-0132 Startsidans nya uttryck]] § 3).
  */
-import UiIcon from '../../UiIcon.vue';
 import { useTranslations } from '../../../composables/useTranslations.js';
 
 const { t } = useTranslations();
 
-const POINTS = [
-    { key: 'history', icon: 'history' },
-    { key: 'service', icon: 'schedule' },
-    { key: 'papers', icon: 'document' },
-    { key: 'costs', icon: 'cost' },
-];
+const POINTS = ['history', 'service', 'papers', 'costs'];
 </script>
 
 <template>
-    <ul class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <li v-for="point in POINTS" :key="point.key" class="flex gap-3">
-            <span class="mt-0.5 shrink-0 text-success"><UiIcon :name="point.icon" :size="20" /></span>
-            <span>
-                <span class="block font-semibold text-ink">{{ t(`landing.use_cases.items.vehicles.proof.${point.key}.title`) }}</span>
-                <span class="mt-1 block text-ink-muted">{{ t(`landing.use_cases.items.vehicles.proof.${point.key}.body`) }}</span>
-            </span>
+    <ul class="grid content-start grid-cols-2 gap-x-4.5 gap-y-5 md:gap-x-8 md:gap-y-6.5 md:grid-cols-4">
+        <li v-for="point in POINTS" :key="point" class="min-w-0 border-t-2 border-success pt-3 break-words">
+            <h3 class="text-[17px] font-semibold leading-[1.35] text-ink">{{ t(`landing.use_cases.items.vehicles.proof.${point}.title`) }}</h3>
+            <p class="mt-0.5 text-title font-normal text-ink-muted">{{ t(`landing.use_cases.items.vehicles.proof.${point}.body`) }}</p>
         </li>
     </ul>
 </template>
