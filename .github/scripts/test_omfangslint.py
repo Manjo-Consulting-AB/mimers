@@ -522,8 +522,8 @@ def test_las_befintliga_mal_ger_inga_fynd():
 
 def test_las_saknad_fil_pekas_ut():
     # Issue 133 (PR #520) läste ADR-0044 en timme innan den mergades.
-    fynd = l.lasfynd(_las("docs/ADR/ADR-9999 Finns inte.md § Beslut", "lang/sv/ui.php"), ROT)
-    assert len(fynd) == 2 and "ADR-9999" in fynd[0] and "lang/sv/ui.php" in fynd[1], fynd
+    fynd = l.lasfynd(_las("docs/ADR/ADR-9999 Finns inte.md § Beslut", "lang/xx/ui.php"), ROT)
+    assert len(fynd) == 2 and "ADR-9999" in fynd[0] and "lang/xx/ui.php" in fynd[1], fynd
 
 
 def test_las_saknad_wikilank_pekas_ut():

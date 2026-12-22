@@ -378,7 +378,13 @@ class HandleInertiaRequests extends Middleware
             // ut i staging och produktion. `null` utan DSN. DSN:en är offentlig
             // av design. `user` är samma pseudonym som serverns (ScrubSentryEvent).
             'sentry' => fn (): ?array => $this->sentry($request),
-            'translations' => fn (): array => Lang::get('ui'),
+            // Engelskan underst och den aktiva katalogens texter ovanpå, nyckel
+            // för nyckel, så att en text som inte är översatt visas på
+            // engelska ([[ADR-0133 Svenska som andra språk]] § 6).
+            'translations' => fn (): array => array_replace_recursive(
+                Lang::get('ui', [], 'en'),
+                Lang::get('ui'),
+            ),
             'flash' => [
                 'status' => fn (): ?string => $request->session()->get('status'),
                 // Den nya bilagans ULID efter en lyckad uppladdning (issue 572

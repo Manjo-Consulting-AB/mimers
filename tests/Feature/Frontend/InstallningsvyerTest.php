@@ -389,10 +389,13 @@ it('svarar engelska på nästa anrop efter att locale sparats som en_GB', functi
 
     $anvandare = User::factory()->create(['locale' => 'sv_SE']);
 
+    // Bara den på listan får svenska (ADR-0133 § 5), så bytet syns för henne.
+    config(['languages.swedish_testers' => [mb_strtolower($anvandare->email)]]);
+
     actingAs($anvandare)->get('/settings/profile')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('locale', 'en')
+        ->where('locale', 'sv')
         ->where('userLocale', 'sv_SE')
-        ->where('translations.settings.nav.profile', 'Profile')
+        ->where('translations.nav.dashboard', 'Start')
     );
 
     from('/settings/profile')
@@ -403,7 +406,7 @@ it('svarar engelska på nästa anrop efter att locale sparats som en_GB', functi
     actingAs($anvandare->fresh())->get('/settings/profile')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('locale', 'en')
         ->where('userLocale', 'en_GB')
-        ->where('translations.settings.nav.profile', 'Profile')
+        ->where('translations.nav.dashboard', 'Dashboard')
     );
 });
 

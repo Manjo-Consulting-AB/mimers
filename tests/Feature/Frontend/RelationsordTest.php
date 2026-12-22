@@ -61,7 +61,9 @@ it('har inte ordet sibling eller syskon i någon sträng i lang/', function () {
     $traffar = [];
 
     foreach ($filer as $fil) {
-        if ($fil->getExtension() !== 'php') {
+        // Delfilerna under sv/ui/ läses genom samlingsfilen sv/ui.php
+        // ([[ADR-0133 Svenska som andra språk]] § 4).
+        if ($fil->getExtension() !== 'php' || str_contains($fil->getRelativePath(), DIRECTORY_SEPARATOR)) {
             continue;
         }
 
