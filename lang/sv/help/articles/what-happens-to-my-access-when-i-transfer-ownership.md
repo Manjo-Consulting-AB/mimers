@@ -8,6 +8,6 @@ order: 70
 keywords: [ägarbyte, lämna över, ägande, åtkomst, åtkomsten, förlora, behålla, bjuda in igen, varv]
 related: []
 ---
-Du förlorar automatiskt ägandet av och åtkomsten till containern efter ägarbytet.
+Du förlorar ägandet av containern efter ägarbytet, och som standard också åtkomsten.
 
-Om du behöver vara kvar kan den nya ägaren bjuda in dig igen med den åtkomstnivå hen väljer. Ett båtvarv kan till exempel ha kvar nivån **Redigera** efter att ha lämnat över en båt till dess nya ägare.
+När du skickar erbjudandet kan du själv välja att behålla en åtkomstnivå, till exempel **Redigera**, och den behåller du när den nya ägaren har tackat ja. Väljer du ingen åtkomst är du helt ute ur containern. Behöver du vara med senare kan den nya ägaren också bjuda in dig igen med den åtkomstnivå hen väljer. Ett båtvarv kan till exempel ha kvar nivån **Redigera** efter att ha lämnat över en båt till dess nya ägare.

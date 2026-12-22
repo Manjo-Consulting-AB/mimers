@@ -45,7 +45,7 @@ return [
     ],
 
     'transfer_requested' => [
-        'subject' => 'Någon vill ta över containern ”:container”',
+        'subject' => 'Du har blivit erbjuden containern ”:container”',
         'greeting' => 'Hej!',
         'line' => 'En begäran om ägarbyte väntar för containern ”:container”. Logga in så ser du den under Ägarbyten.',
         'action' => 'Visa ägarbytet',
@@ -117,7 +117,7 @@ return [
     'account_downgrade_warning' => [
         'subject' => 'Ditt konto är skrivskyddat',
         'greeting' => 'Hej!',
-        'line' => 'Ditt konto är skrivskyddat. Om ingenting ändras tas allt i dina egna containrar bort för gott den :grace_until: först filerna, sedan posterna. Betala för att behålla din plan, eller exportera det du vill behålla innan dess.',
+        'line' => 'Ditt konto är skrivskyddat. Om ingenting ändras raderas data i dina egna containrar för gott den :grace_until, men bara tills kontot ryms i planen Free: först filer (de i papperskorgen, sedan de nyaste), och bara om det inte räcker objekt. Containrar raderas aldrig. Betala för att behålla din plan, eller exportera det du vill behålla innan dess.',
         'line_no_date' => 'Ditt konto är skrivskyddat. Betala för att behålla din plan, eller exportera det du vill spara.',
         'mcp' => 'Åtkomsten via MCP upphör när planen gör det. Dina anslutna agenter kan inte längre läsa eller ändra något förrän du uppgraderar igen.',
         'action' => 'Visa din plan',
@@ -246,7 +246,7 @@ return [
     ],
 
     'ownership_transfer' => [
-        'subject' => 'Någon vill ta över containern ”:container”',
+        'subject' => 'Du har blivit erbjuden containern ”:container”',
         'line' => 'Någon vill lämna över containern ”:container” till dig.',
         'line_verify' => 'Skapa ett konto med den här e-postadressen och verifiera den – alla som läser något i systemet måste vara identifierade. Logga sedan in och öppna fliken Ägarbyten för att se begäran.',
         'action' => 'Visa ägarbytet',

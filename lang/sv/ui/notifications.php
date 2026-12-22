@@ -196,7 +196,7 @@ return [
                 'ready' => 'Din kontoexport är klar. Filen tas bort efter 24 timmar.',
             ],
             'account' => [
-                'downgrade_warning' => 'Ditt konto är skrivskyddat. Om ingenting ändras tas allt i dina egna containrar bort för gott: först filerna, sedan posterna. Betala för att behålla din plan, eller exportera det du vill spara. Tidsfrist: :date.',
+                'downgrade_warning' => 'Ditt konto är skrivskyddat. Om ingenting ändras raderas data i dina egna containrar för gott, men bara tills kontot ryms i planen Free: först filer (de i papperskorgen, sedan de nyaste), och bara om det inte räcker objekt. Containrar raderas aldrig. Betala för att behålla din plan, eller exportera det du vill spara. Tidsfrist: :date.',
                 'downgrade_no_date' => 'Ditt konto är skrivskyddat. Betala för att behålla din plan, eller exportera det du vill spara.',
                 // Läggs efter någon av de två ovan.
                 'downgrade_mcp' => 'Åtkomsten via MCP upphör när planen gör det. Dina anslutna agenter kan inte längre läsa eller ändra något förrän du uppgraderar igen.',

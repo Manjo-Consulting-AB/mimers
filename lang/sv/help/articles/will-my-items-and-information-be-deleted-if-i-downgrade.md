@@ -8,6 +8,8 @@ order: 80
 keywords: [nedgradera, nedgradering, tas bort, raderas, förlora, objekt, information, bilagor, containrar]
 related: []
 ---
-Nej. Dina objekt och informationen om dem tas inte bort bara för att du nedgraderar.
+Inte bara för att du nedgraderar. Om kontot ryms i den nya planen raderas ingenting.
 
-Det enda som kan tas bort automatiskt för att du ska komma under den nya lagringsgränsen är bilagor. Om du har för många containrar tas även de nyaste containrarna bort, när du väl har kommit under lagringsgränsen.
+Om det inte gör det har du tre månader på dig att själv få ner det under gränserna. Efter det raderar Mimers data för gott, bara i dina egna containrar och bara tills kontot ryms i den nya planen. Bilagor går först (de i papperskorgen, sedan de nyaste). Bara om det inte räcker raderas också objekt (de i papperskorgen, sedan de nyaste).
+
+Containrar raderas aldrig av en nedgradering.

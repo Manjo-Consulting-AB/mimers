@@ -4,7 +4,7 @@ title: "What happens to an account when its owner dies?"
 type: guide
 category: account-and-security
 description: What a trusted contact can do, how to report a death, and which documents we accept from the estate.
-updated: "2026-12-03"
+updated: "2026-12-22"
 order: 60
 keywords: [death, deceased, estate, bereaved, inheritance, probate]
 related: [how-do-i-name-a-trusted-contact]
@@ -21,7 +21,7 @@ Read [How do I name a trusted contact?](help:how-do-i-name-a-trusted-contact) fo
 
 ## Reporting a death
 
-Contact us through the contact form and choose the subject **Death of an account holder**. Tell us the account's email address and your relationship to the person who died. Our staff opens an estate case from that message.
+Contact us through the contact form and choose the category **Death of an Account Holder**. Tell us the account's email address and your relationship to the person who died. Our staff opens an estate case from that message.
 
 **Reporting a death requires no documents.** It pauses the deletion of the account, so nothing is lost while the case is handled. The owner is told that a death has been reported and can cancel the report.
 

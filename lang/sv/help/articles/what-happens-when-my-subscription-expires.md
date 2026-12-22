@@ -12,4 +12,4 @@ När ditt abonnemang går ut går kontot över till planen Free.
 
 Funktionerna i Pro eller Pro+ stängs av direkt. Om ditt konto går över gränserna i planen Free gäller samma övergångstid på tre månader.
 
-Under den tiden kan du ta bort bilagor och exportera dina data. Efter tre månader tar Mimers automatiskt bort de nyaste bilagorna först, och sedan de nyaste containrarna om det behövs, tills kontot ryms inom planen Free.
+Under den tiden kan du ta bort bilagor och exportera dina data. Efter tre månader raderar Mimers automatiskt data för gott i dina egna containrar, men bara tills kontot ryms i planen Free: först bilagor (de i papperskorgen, sedan de nyaste), och bara om det inte räcker objekt (de i papperskorgen, sedan de nyaste). Containrar raderas aldrig.

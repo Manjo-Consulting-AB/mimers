@@ -77,8 +77,8 @@ return [
     // Varje steg visas som rubriken i fetstil följd av brödtexten.
     'downgrade' => [
         'heading' => 'Vad händer om du nedgraderar?',
-        'lead' => 'Dina objekt tas aldrig bort. Bara bilagor kan komma att tas bort.',
-        'intro' => 'Dina objekt och informationen om dem är alltid dina. Bara bilagor kan behöva tas bort när ditt konto går tillbaka till planen Free.',
+        'lead' => 'Efter tre månader raderas data för gott, men bara tills ditt konto ryms i planen Free. Containrar raderas aldrig.',
+        'intro' => 'Bara i dina egna containrar, och bara så mycket som krävs för att rymmas i planen Free: först bilagor, och bara om det inte räcker objekt. En nedgradering raderar aldrig en container.',
 
         'steps' => [
             'freeze' => [
@@ -94,15 +94,15 @@ return [
                 'body' => 'Förnya ditt abonnemang eller exportera dina data. Vi påminner dig en månad och en vecka innan något tas bort.',
             ],
             'purge' => [
-                'title' => 'Annars tas bilagor bort automatiskt,',
-                'body' => 'nyast först, tills ditt konto ryms inom planen Free. De tas bort för gott och hamnar inte i papperskorgen.',
+                'title' => 'Annars raderas data automatiskt,',
+                'body' => 'bara tills ditt konto ryms inom planen Free: först bilagor (de i papperskorgen, sedan de nyaste), och bara om det inte räcker objekt (de i papperskorgen, sedan de nyaste). Bara i dina egna containrar. Det raderas för gott och hamnar inte i papperskorgen.',
             ],
             'restore' => [
                 'title' => 'Ditt konto går tillbaka till Free.',
             ],
         ],
 
-        'kept' => 'Även när en bilaga tas bort finns objektet kvar. Kostnadsposterna finns också kvar, även om deras kvitton försvinner. Bara det utrymme som går utöver gränserna i planen Free tas bort.',
+        'kept' => 'Containrar raderas aldrig av en nedgradering. Bara det som går utöver gränserna i planen Free tas bort, och bara tills kontot ryms.',
 
         'preview' => [
             'over' => 'Kontot överskrider :free med :over.',

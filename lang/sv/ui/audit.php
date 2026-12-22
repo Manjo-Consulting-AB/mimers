@@ -34,6 +34,7 @@ return [
 
     // Val i filtret på typ, och delarna i diagrammet.
     'subject' => [
+        'account' => 'Konto',
         'attachment' => 'Filer',
         'calendar_feed' => 'Kalenderlänkar',
         'category' => 'Kategorier',
@@ -42,6 +43,7 @@ return [
         'cost_entry' => 'Kostnader',
         'field' => 'Fält',
         'invitation' => 'Inbjudningar',
+        'item' => 'Objekt',
         'loan' => 'Utlåningar',
         'ownership_transfer' => 'Ägarbyten',
         'schedule' => 'Uppgifter',
@@ -203,6 +205,7 @@ return [
         'allowed_currencies' => 'valutorna för kostnader',
         'amount' => 'beloppet',
         'anchor_date' => 'startdatumet',
+        'assignee_user_id' => 'den ansvariga',
         'borrower_email' => 'låntagarens e-postadress',
         'borrower_name' => 'låntagaren',
         'category' => 'kategorin',
