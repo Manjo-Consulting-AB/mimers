@@ -105,24 +105,6 @@ function ikonRoller(): array
         // Växeln *Expand all* i strukturpanelen (issue 592 · [[ADR-0068
         // Itemets sida och skapandet]] § Tillägg 2026-12-02).
         'expand-all' => 'chevrons-up-down',
-        // Startsidans användningsområden (issue 645 ·
-        // [[ADR-0057 Ikoner och typsnitt]] § 1, Tony 2026-12-08).
-        'landing-home' => 'house',
-        'landing-vehicles' => 'car',
-        'landing-boat' => 'sailboat',
-        'landing-business' => 'warehouse',
-        'landing-projects' => 'drafting-compass',
-        'landing-something-else' => 'heart',
-        // Something elses förslag på startsidan (M152 · issue #2340 ·
-        // [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (4)).
-        'landing-recipes' => 'chef-hat',
-        'landing-pets' => 'paw-print',
-        'landing-network' => 'network',
-        'landing-finances' => 'wallet',
-        'landing-travel' => 'plane',
-        'landing-studies' => 'graduation-cap',
-        // Ägarbyteskortet på startsidan (M166 · issue 759 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 4).
-        'landing-logbook' => 'notebook-pen',
         // Filmen i AI-avsnittet (M169 · issue 772 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 (2) punkt 5).
         'media-play' => 'play',
         'media-pause' => 'pause',

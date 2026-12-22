@@ -3653,12 +3653,7 @@ return [
         // Alt-texterna till bilderna i public/images/landing/. De beskriver
         // bilden Tony ska leverera; platshållaren ritar samma yta.
         'images' => [
-            'use-home' => 'A red wooden house by a lake',
             'use-vehicles' => 'A yellow classic car on a cobbled street',
-            'use-boat' => 'A sailboat at sunset',
-            'use-business' => 'A warehouse with stocked pallet racks',
-            'use-projects' => 'Rolled-up building plans',
-            'use-something-else' => 'A bowl of spaghetti with meatballs',
         ],
     ],
 

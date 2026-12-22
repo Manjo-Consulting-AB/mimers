@@ -99,6 +99,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 *Ändrat 2026-12-16: tre uppgiftskort, vart och ett med sitt item, överlappar skärmbilden. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
 
+*Ändrat 2026-12-22: avsnittet heter "What matters to you" och visar sex höga foton där det valda breder ut sig, med texter och bevis på en öppen yta under. Vehicles är vald från start, och filmerna under "Something else" är borta så att förslagen är text. Se [[ADR-0132 Startsidans nya uttryck]] § 3.*
+
 ### 04 – Product overview
 
 **H2:** Everything connected.
@@ -117,6 +119,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 
 *Ändrat 2026-12-17: varje utsnitt öppnas i en dialog i högst 150 % av appens storlek. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17.*
 
+*Ändrat 2026-12-22: avsnittet är en linje från januari till december där varje uppgift bär bilden av sin sak. Skärmbilden och uppgiftskorten är borta. Se [[ADR-0132 Startsidans nya uttryck]] § 4.*
+
 ### 05 – Sharing and permissions
 
 **H2:** Share without losing control.
@@ -130,6 +134,8 @@ Varje användningsområde får en egen landningssida senare. På startsidan ska 
 *Ändrat 2026-12-16: bilden är en AI-genererad illustration och ingen skärmbild. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16.*
 
 *Ändrat 2026-12-16: illustrationen är ersatt av ett kort i HTML med appens roller och nivåer. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2).*
+
+*Ändrat 2026-12-22: avsnittet "Everything connected" har bilen i mitten på en gul yta, med sex delar runt den som öppnar skärmbilden större och relaterade saker som hänger runt om. I dialogen går det att byta del. Se [[ADR-0132 Startsidans nya uttryck]] § 5.*
 
 ### 06 – Ownership transfer
 
@@ -157,6 +163,8 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 
 *Ändrat 2026-12-17: kortet visar två behållna item, *Purchase receipt* och *Private logbook*. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17.*
 
+*Ändrat 2026-12-22: ägarbytet är en obruten historia, en linje som fortsätter hos den nya ägaren, och står före delningen. Kroken och fotnoten är oförändrade. Se [[ADR-0132 Startsidans nya uttryck]] § 6.*
+
 ### 07 – AI assistants and agents
 
 **H2:** Make your information work for you.
@@ -181,6 +189,8 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 
 *Ändrat 2026-12-17: agentkortet är ersatt av en film från en riktig session i Claude-appen mot demonstrationskontot. Den visas i halv storlek och öppnas större i en dialog. Texten ovan ändras inte. Se [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 (2).*
 
+*Ändrat 2026-12-22: delning, AI och förtroende är ett avsnitt, och assistenten är ännu ett namn i listan över vem som har åtkomst. Sidan har åtta avsnitt. Se [[ADR-0132 Startsidans nya uttryck]] § 7.*
+
 ### 08 – Trust, privacy and control
 
 **H2:** Your information. Your control.
@@ -199,6 +209,8 @@ Erbjudandet visas från start; sidan byggs som om betalningen är aktiv. Villkor
 **Visuellt:** En ren, saklig sektion med få ikoner eller kort. Undvik obestyrkta certifieringsmärken eller formuleringar som antyder certifiering som inte finns.
 
 **Skriv inte** "encrypted end-to-end", "zero-knowledge", "bank-grade security" eller något som antyder kryptering av innehållet. Innehållet är inte krypterat på applikationsnivå, och `/security` säger det rakt ut ([[ADR-0104 Säkerhetslöften]] § 11). Sektionen lovar bara det som står i § 7 där: ingen AI-träning, ingen reklam, profilering eller försäljning.
+
+*Ändrat 2026-12-22: förtroendet ingår i det gemensamma avsnittet för delning, AI och förtroende. Se [[ADR-0132 Startsidans nya uttryck]] § 7.*
 
 ### 08b – From real life
 
@@ -237,6 +249,8 @@ Pro och Pro+ ska visa relevanta gränser och funktioner, bland annat ägarbyte o
 
 **CTA:** See plans and pricing → (till `/pricing`)
 
+*Ändrat 2026-12-22: samma innehåll i det nya uttrycket, med belopp och gränser ur `plan` som förut. Se [[ADR-0132 Startsidans nya uttryck]] § 8.*
+
 #### Sidan /pricing
 
 Paddle är merchant of record ([[ADR-0014 Prismodell]]) och granskar domänen innan betalningen öppnas. `/pricing` ska därför byggas före startsidan eller samtidigt, och innehålla:
@@ -263,6 +277,8 @@ Paddle är merchant of record ([[ADR-0014 Prismodell]]) och granskar domänen in
 **CTA:** Get started for free
 
 **Visuellt:** Lugn, neutral bild eller ren typografisk avslutning. Ingen särskild bransch ska dominera.
+
+*Ändrat 2026-12-22: samma innehåll i det nya uttrycket. Se [[ADR-0132 Startsidans nya uttryck]] § 8.*
 
 ## 3. Navigering
 
