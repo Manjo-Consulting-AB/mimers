@@ -1381,7 +1381,7 @@ it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1',
 
     foreach ($rubriker as $rubrik) {
         // Avslutets rubrik är större (§ Tillägg 2026-12-16 (2) punkt 12).
-        $skala = str_contains($rubrik, 'landing.final.heading') ? 'md:text-6xl' : 'md:text-5xl';
+        $skala = str_contains($rubrik, 'landing.final.heading') ? 'md:text-8xl' : 'md:text-5xl';
 
         expect($rubrik)->toContain("text-4xl leading-tight tracking-tight text-ink {$skala}");
     }
@@ -1420,17 +1420,18 @@ it('ritar fyra förtroendepunkter och tre länkar utan ett ord om kryptering', f
 });
 
 /*
- * Klart när: Pro-kortet har grön kant och *Recommended* överst, grundarpriset
- * står som en grön pill utan överstruket pris och avslutet har större rubrik
- * och mer luft (M166 · issue #2450 · [[ADR-0119 Startsidan och prissidan]]
- * § Tillägg 2026-12-16 (2) punkt 12).
+ * De tre planerna står i en gemensam vit yta där Pro är mörk och bär
+ * *Recommended*, grundarpriset står som en pill utan överstruket pris och
+ * avslutet är mörkt med större rubrik (M183 · issue #2660,
+ * [[ADR-0132 Startsidans nya uttryck]] § 8 · [[ADR-0119 Startsidan och
+ * prissidan]] § Tillägg 2026-12-16 (2) punkt 12).
  */
-it('framhäver Pro, ritar grundarpriset som pill och ger avslutet mer luft', function () {
+it('gör Pro mörk, ritar grundarpriset som pill och ger avslutet en mörk yta', function () {
     $summering = landningsKod('components/landing/PricingSummary.vue');
 
     expect($summering)->toContain("t('landing.pricing.recommended')")
-        ->toContain('ring-success')
-        ->toContain("'pro'");
+        ->toContain('rounded-[22px] bg-surface')
+        ->toContain("plan.code === 'pro' ? 'landing-dark bg-landing-pine'");
     expect($summering)->not->toContain('line-through');
 
     preg_match('#<p\s+v-if="plan\.founder_price"[^>]*>#', $summering, $rad);
@@ -1441,8 +1442,55 @@ it('framhäver Pro, ritar grundarpriset som pill och ger avslutet mer luft', fun
 
     preg_match('#data-section="final-cta".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
 
-    expect($avsnitt[0] ?? '')->toContain('md:text-6xl')
+    expect($avsnitt[0] ?? '')->toContain('landing-dark bg-landing-pine')
+        ->toContain('md:text-8xl')
         ->toContain('md:py-32');
+
+    expect(trans('ui.landing.final.body', [], 'en'))->toBe('Start with one thing. The rest will follow.');
+});
+
+/*
+ * Klart när: inget belopp står i PricingSummary.vue eller i landing.pricing;
+ * allt kommer ur tabellen plan.
+ */
+// vakt: regeln höll redan före issue #2660 och får inte brytas av det nya uttrycket.
+it('skriver inget belopp i prissammanfattningen eller i dess texter', function () {
+    $belopp = Plan::query()->where('price_amount', '>', 0)->pluck('price_amount')
+        ->flatMap(fn (int $amount) => [$amount, intdiv($amount, 100)])
+        ->implode('|');
+
+    $texter = implode(' ', Arr::flatten(trans('ui.landing.pricing', [], 'en')));
+    $kod = landningsKod('components/landing/PricingSummary.vue');
+
+    foreach ([$texter, $kod] as $innehall) {
+        expect(preg_match('#€|\bEUR\b|(?<![\w\[.-])('.$belopp.')(?![\w\].%-])#u', $innehall))->toBe(0);
+    }
+});
+
+/*
+ * Klart när: gratisplanen visar noll som belopp, i planens valuta och utan
+ * decimaler, och ordet *Free* står bara som planens namn.
+ */
+it('visar gratisplanens nolla som belopp och inte som ordet Free', function () {
+    $summering = landningsKod('components/landing/PricingSummary.vue');
+
+    expect($summering)->not->toContain('pricing.free_price')
+        ->toContain('formatAmount(price.amount, price.currency, { wholeWithoutDecimals: true })');
+
+    $skript = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const m = await import(pathToFileURL('
+            .json_encode(resource_path('js/composables/useFormat.js'), JSON_UNESCAPED_SLASHES).').href);',
+        'const o = { wholeWithoutDecimals: true };',
+        "console.log([m.formatAmount(0, 'EUR', 'en-US', o), m.formatAmount(0, 'SEK', 'en-US', o),"
+            ." m.formatAmount(3900, 'EUR', 'en-US', o), m.formatAmount(3950, 'EUR', 'en-US', o),"
+            ." m.formatAmount(0, 'EUR', 'en-US')].join(';'));",
+    ]);
+
+    exec('node --input-type=module -e '.escapeshellarg($skript).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader));
+    expect(str_replace("\u{00A0}", ' ', implode('', $rader)))->toBe('€0;SEK 0;€39;€39.50;€0.00');
 });
 
 /**
