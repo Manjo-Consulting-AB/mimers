@@ -91,7 +91,7 @@ class AccountPolicy
      */
     public function update(User $user, Account $account): bool
     {
-        if ($this->isFrozen($account)) {
+        if ($account->isFrozen()) {
             return false;
         }
 
@@ -104,25 +104,5 @@ class AccountPolicy
     private function isMember(User $user, Account $account): bool
     {
         return $account->users()->whereKey($user->id)->exists();
-    }
-
-    /**
-     * Regel 4: kontots skrivspärr. `read_only` (nedgraderingen, issue 28),
-     * `closed` (kontolivscykeln, issue 29a) och ett bekräftat dödsfall
-     * ([[ADR-0112 Konto efter dödsfall]] § 9) fryser skrivandet; läsning
-     * påverkas aldrig.
-     *
-     * Identisk med ContainerPolicy::isFrozen() — medvetet en tredje kopia.
-     * Den befintliga går inte att anropa: den är `private`, och
-     * app/Policies/ContainerPolicy.php ligger utanför issue 53c:s omfång. Att
-     * lyfta den till en delad plats hade rört en policy den här issuen inte
-     * får ändra — samma avvägning som ItemPolicy gjorde i issue 70, se dess
-     * isFrozen() och docs/Process/Lärdomar.md. Formuleringen är en `in_array`
-     * och två strängar; glider de isär är det ett fel någon ser.
-     */
-    private function isFrozen(Account $account): bool
-    {
-        return in_array($account->status, ['read_only', 'closed'], true)
-            || $account->isDeceasedConfirmed();
     }
 }
