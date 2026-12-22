@@ -118,7 +118,7 @@ it('raderar en egen, annan session och loggar `auth.session_revoked` utan id', f
 });
 
 it('loggar ut webbläsaren vid nästa begäran när raden raderats', function () {
-    config(['session.driver' => 'database']);
+    config(['session.driver' => 'database', 'session.encrypt' => false]);
 
     $user = User::factory()->create();
     $egen = aktivaSessionerRad($user, 'e');

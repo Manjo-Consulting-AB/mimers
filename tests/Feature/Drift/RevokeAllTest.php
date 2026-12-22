@@ -55,7 +55,7 @@ function glomSessionen(): void
 }
 
 it('gör en webbsession ogiltig: kakan leder till inloggningen', function () {
-    config(['session.driver' => 'database']);
+    config(['session.driver' => 'database', 'session.encrypt' => false]);
     $user = User::factory()->create();
     [$kaka, $sessionsId] = webbsessionFor($user, 's');
 
