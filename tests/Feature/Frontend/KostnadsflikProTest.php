@@ -222,15 +222,6 @@ function kostnadsflikProBelopp(?array $grupp, string $valuta): int
     return 0;
 }
 
-/** Månadens första och sista dag, som förvalet räknar dem. */
-function kostnadsflikProManad(): array
-{
-    return [
-        Carbon::today()->startOfMonth()->toDateString(),
-        Carbon::today()->endOfMonth()->toDateString(),
-    ];
-}
-
 /*
  * Klart när: en Pro-användare kan välja period och får tabellen, grafen och
  * nedbrytningen för perioden.
@@ -257,6 +248,7 @@ it('en Pro-användare kan välja period och får tabellen, grafen och nedbrytnin
 
     // Filtret så som servern tillämpade det. Gränserna är användarens.
     expect($proppar['report']['filter'])->toBe([
+        'range' => 'custom',
         'from' => '2026-01-01',
         'to' => '2026-02-28',
         'item' => null,
@@ -292,21 +284,23 @@ it('en Pro-användare kan välja period och får tabellen, grafen och nedbrytnin
  * fylls och att tabellen följer det: ett förval som bara syntes i `filter`
  * hade varit en etikett utan verkan.
  */
-it('en Pro-användare utan period får innevarande kalendermånad', function () {
+it('en Pro-användare utan period får de senaste tolv månaderna', function () {
     withoutVite();
 
     [, $anvandare, $container, $motorn] = kostnadsflikProKontext();
-    [$forsta, $sista] = kostnadsflikProManad();
+    $forsta = Carbon::today()->startOfMonth()->subMonths(11)->toDateString();
 
     kostnadsflikProRad($motorn, 700, Carbon::today()->toDateString());
-    kostnadsflikProRad($motorn, 900, Carbon::today()->subMonthNoOverflow()->toDateString());
+    kostnadsflikProRad($motorn, 900, Carbon::today()->startOfMonth()->subMonths(11)->toDateString());
+    kostnadsflikProRad($motorn, 5000, Carbon::today()->startOfMonth()->subMonths(12)->toDateString());
 
     $proppar = kostnadsflikProProps(actingAs($anvandare)->get(kostnadsflikProUrl($container))->assertOk());
 
-    expect($proppar['report']['filter']['from'])->toBe($forsta)
-        ->and($proppar['report']['filter']['to'])->toBe($sista)
-        ->and($proppar['rows']['total'])->toBe(1)
-        ->and($proppar['report']['period']['totals'])->toBe([['currency' => 'SEK', 'amount' => 700, 'count' => 1, 'expense' => 700, 'income' => 0, 'net' => -700, 'income_count' => 0]]);
+    expect($proppar['report']['filter']['range'])->toBe('12m')
+        ->and($proppar['report']['filter']['from'])->toBe($forsta)
+        ->and($proppar['report']['filter']['to'])->toBe(Carbon::today()->toDateString())
+        ->and($proppar['rows']['total'])->toBe(2)
+        ->and($proppar['report']['period']['totals'])->toBe([['currency' => 'SEK', 'amount' => 1600, 'count' => 2, 'expense' => 1600, 'income' => 0, 'net' => -1600, 'income_count' => 0]]);
 });
 
 /*
@@ -833,7 +827,7 @@ it('brickorna Totalt och I år påverkas inte av filtret', function () {
         'to' => '2026-01-31',
     ]))->assertOk());
 
-    $denna = kostnadsflikProProps(actingAs($anvandare)->get(kostnadsflikProUrl($container))->assertOk());
+    $denna = kostnadsflikProProps(actingAs($anvandare)->get(kostnadsflikProUrl($container, ['range' => 'month']))->assertOk());
 
     // Brickorna är desamma i båda lägena — hela containern och hela året —
     // medan tabellen och rapporten svarar på var sin fråga.

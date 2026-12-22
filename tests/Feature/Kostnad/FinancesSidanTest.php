@@ -123,7 +123,7 @@ it('räknar excluded och släpper aldrig in gratiscontainern när ett filter är
         ->has('rows.data', 0));
 });
 
-it('grupperar nedbrytningen per container med två valda och per kategori med en', function () {
+it('grupperar nedbrytningen per container med två valda och per kategori med en, och förvalet är tolv månader', function () {
     [$user, $konto] = finsidaAnvandare(true);
     $a = Container::factory()->for($konto, 'account')->create();
     $b = Container::factory()->for($konto, 'account')->create();
@@ -138,8 +138,9 @@ it('grupperar nedbrytningen per container med två valda och per kategori med en
 
     actingAs($user)->get('/finances')
         ->assertInertia(fn (Assert $p) => $p
-            ->where('report.filter.from', '2026-06-01')
-            ->where('report.filter.to', '2026-06-30'));
+            ->where('report.filter.range', '12m')
+            ->where('report.filter.from', '2025-07-01')
+            ->where('report.filter.to', '2026-06-15'));
 });
 
 it('låter sida 2 utan filter ha samma summor och hela all, utan from i länken', function () {

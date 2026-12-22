@@ -143,6 +143,9 @@ final class ListContainerCosts
             $query->where('item_transaction.kind', $filters['kind']);
         }
 
+        // Itemets levande kategori i samma fråga, ingen fråga per rad.
+        $query->leftJoin('category', fn ($join) => $join->on('category.id', '=', 'item.category_id')->whereNull('category.deleted_at'));
+
         $sidor = $query
             ->select([
                 'item_transaction.id as transaction_id',
@@ -156,6 +159,7 @@ final class ListContainerCosts
                 'item_transaction.currency',
                 'item.ulid as item_ulid',
                 'item.name as item_name',
+                'category.name as category_name',
             ])
             ->orderByDesc('item_transaction.incurred_on')
             ->orderByDesc('item_transaction.id')
@@ -197,7 +201,7 @@ final class ListContainerCosts
             'quantity' => $rad->quantity === null ? null : (string) $rad->quantity,
             'amount' => (int) $rad->amount,
             'currency' => (string) $rad->currency,
-            'item' => ['ulid' => (string) $rad->item_ulid, 'name' => (string) $rad->item_name],
+            'item' => ['ulid' => (string) $rad->item_ulid, 'name' => (string) $rad->item_name, 'category' => $rad->category_name === null ? null : (string) $rad->category_name],
             'attachments' => $attachments[(int) $rad->transaction_id] ?? [],
             'tags' => $tags[(int) $rad->transaction_id] ?? [],
         ]);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Transaction;
 
+use App\Support\Transaction\ReportRange;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -42,6 +43,7 @@ class FinanceFilterRequest extends FormRequest
         return [
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => $to,
+            'range' => ['nullable', 'string', Rule::in(ReportRange::VALUES)],
             'supplier' => ['nullable', 'string', 'max:255'],
             'category' => ['nullable', 'string'],
             'item' => ['nullable', 'string'],
@@ -69,6 +71,10 @@ class FinanceFilterRequest extends FormRequest
         foreach (['from', 'to'] as $key) {
             $clean[$key] = $this->validDate($this->input($key));
         }
+
+        // Perioden: ett okänt värde är inget filter (ADR-0131).
+        $range = $this->input('range');
+        $clean['range'] = is_string($range) && in_array($range, ReportRange::VALUES, true) ? $range : null;
 
         foreach (['category', 'item'] as $key) {
             $value = $this->input($key);
