@@ -138,6 +138,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0130 Sidopanelen fälls ihop]] | Sidopanelen fälls ihop till en ikonrad på 64 px över md:, valet sparas per webbläsare och förvalet är utfällt; i ihopfällt läge öppnas containrarna och favoriterna i en flytande lista med ett klick | Frontend |
 | [[ADR-0131 Finances en valuta och en period]] | Finances visar en valuta i taget utan omräkning och en period för hela sidan, förvalt de senaste tolv månaderna för Pro; Free behåller den fasta summeringen; staplar ersätter ringen; hjälten rörs inte | Frontend |
 | [[ADR-0132 Startsidans nya uttryck]] | Startsidan får Newsreader, skogsgrönt, varmvitt och gult, en klickbar karta i hjälten, fotoband, ett år av påminnelser, bilen i mitten, båtens historia genom ägarbytet och delning, AI och förtroende i ett avsnitt; filmerna under Something else tas bort | Frontend |
+| [[ADR-0133 Svenska som andra språk]] | Svenska i appen, mejlen, exporten, mallarna och hjälpen; ordlistan (container, objekt, över, under, relaterat); en lista i .env avgör vem som får svenska tills den släpps; saknade texter visas på engelska; mejl går på mottagarens språk | Frontend |
 
 ## Om att ändra ett beslut
 

@@ -1,6 +1,6 @@
 # ADR-0034 Engelska vid lansering
 
-**Status:** Antagen 2026-09-17 · Ersätter språkuppsättningen i [[ADR-0013 Språk och i18n]] · [[ADR-index]]
+**Status:** Antagen 2026-09-17 · Ersätter språkuppsättningen i [[ADR-0013 Språk och i18n]] · Kompletterad av [[ADR-0133 Svenska som andra språk]] · [[ADR-index]]
 
 Ersätter **ett** av ADR-0013:s beslut: vilka språk som levereras. Allt det beslutet sade om i18n-*maskineriet* — `locale` på konto och användare, serverrenderat innehåll som väljer språk från mottagaren, felkoder i stället för meningar — gäller oförändrat och upprepas inte här.
 

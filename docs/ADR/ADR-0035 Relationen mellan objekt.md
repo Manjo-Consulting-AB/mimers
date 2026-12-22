@@ -1,6 +1,6 @@
 # ADR-0035 Relationen mellan objekt
 
-**Status:** Antagen 2026-09-17 · Kompletterar [[ADR-0032 Produktens ord]] · Uppföljning 2026-09-27 om mobilmockupen · [[ADR-index]]
+**Status:** Antagen 2026-09-17 · Kompletterar [[ADR-0032 Produktens ord]] · Kompletterad av [[ADR-0133 Svenska som andra språk]] · Uppföljning 2026-09-27 om mobilmockupen · [[ADR-index]]
 
 Fattat vid genomgången av den första omgången mockuper. [[ADR-0032 Produktens ord]] satte produktens ordförråd men kom aldrig ned på relationsnivå — den slog fast att *relationer* heter så, inte vad de enskilda relationerna heter.
 

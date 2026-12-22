@@ -1,6 +1,6 @@
 # ADR-0032 Produktens ord
 
-**Status:** Antagen 2026-09-17 · [[ADR-index]]
+**Status:** Antagen 2026-09-17 · Kompletterad av [[ADR-0133 Svenska som andra språk]] · [[ADR-index]]
 
 Fattat efter M10, när hela webbfrontenden var byggd och orden gick att läsa på riktigt. Kompletterar [[ADR-0013 Språk och i18n]], som beslutade *vilka språk* användaren möter men inte *vilka ord*.
 
