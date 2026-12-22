@@ -1,7 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
-import LandingImage from '../components/landing/LandingImage.vue';
+import HeroMap from '../components/landing/HeroMap.vue';
 import AgentVideo from '../components/landing/AgentVideo.vue';
 import ItemParts from '../components/landing/ItemParts.vue';
 import OwnershipCard from '../components/landing/OwnershipCard.vue';
@@ -31,8 +31,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * `App\Support\Plan\PlanSummary` (§ 7). Grundarpriset följer
  * `config('pricing.show_founder_price')` i samma klass (§ 8).
  *
- * **Bilderna är platshållare i samma format** tills Tony levererat dem (§ 7).
- * Se `LandingImage.vue` och public/images/landing/. Sektion 03 har sin riktiga
+ * **Hjälten är en karta** (`HeroMap.vue`, M183 · issue #2654 ·
+ * [[ADR-0132 Startsidans nya uttryck]] § 2). Sektion 03 har sin
  * skärmbild och ritar den med `PanningImage.vue` (§ Tillägg 2026-12-13), och
  * sektion 04 ritar utsnitt ur skärmbilderna på mörk yta med `ItemParts.vue`
  * (§ Tillägg 2026-12-16 (2)).
@@ -62,40 +62,45 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
 <template>
     <Head :title="t('landing.meta.title')" />
 
-    <div class="landing-page min-h-full bg-surface-muted text-ink">
+    <div class="landing-page relative min-h-full bg-surface-muted text-ink">
         <!--
             Menyn, briefen § 3: Use cases, Product, Security, Pricing, Log in
             och Get started. De två första rullar till sina sektioner; de
-            övriga är riktiga sidor.
+            övriga är riktiga sidor. Under `md:` ryms bara logotypen, Log in och
+            Get started.
+
+            Menyn ligger ovanpå hjälten och delar dess mörka yta
+            ([[ADR-0132 Startsidans nya uttryck]] § 2), så hjältens toppmarginal
+            är menyns höjd.
         -->
-        <header class="border-b border-border bg-surface">
-            <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                <Link href="/" class="inline-flex min-h-11 items-center text-lg font-semibold text-ink">
-                    <BrandMark />
+        <header class="landing-dark absolute inset-x-0 top-0 z-30 text-ink">
+            <div class="mx-auto flex min-h-19 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 md:gap-x-6">
+                <Link href="/" class="inline-flex min-h-11 items-center text-lg font-semibold text-ink md:text-xl">
+                    <BrandMark tone="light" />
                 </Link>
 
-                <nav :aria-label="t('landing.nav.label')" class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <a href="#use-cases" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                <nav :aria-label="t('landing.nav.label')" class="hidden items-center gap-x-6 md:flex">
+                    <a href="#use-cases" class="inline-flex min-h-11 items-center text-title text-ink hover:underline">
                         {{ t('landing.nav.use_cases') }}
                     </a>
-                    <a href="#product" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                    <a href="#product" class="inline-flex min-h-11 items-center text-title text-ink hover:underline">
                         {{ t('landing.nav.product') }}
                     </a>
-                    <Link href="/security" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                    <Link href="/security" class="inline-flex min-h-11 items-center text-title text-ink hover:underline">
                         {{ t('landing.nav.security') }}
                     </Link>
-                    <Link href="/pricing" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                    <Link href="/pricing" class="inline-flex min-h-11 items-center text-title text-ink hover:underline">
                         {{ t('landing.nav.pricing') }}
                     </Link>
                 </nav>
 
-                <div class="ml-auto flex flex-wrap items-center gap-x-4">
-                    <Link href="/login" class="inline-flex min-h-11 items-center text-body text-ink-muted hover:text-ink">
+                <div class="ml-auto flex items-center gap-x-3 md:gap-x-6">
+                    <Link href="/login" class="inline-flex min-h-11 items-center whitespace-nowrap text-title text-ink hover:underline">
                         {{ t('landing.nav.login') }}
                     </Link>
                     <Link
                         href="/register"
-                        class="inline-flex min-h-11 items-center justify-center rounded-control bg-success px-4 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-pill bg-landing-sun px-4 font-semibold text-landing-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-landing-deep"
                     >
                         {{ t('landing.nav.get_started') }}
                     </Link>
@@ -105,44 +110,35 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
 
         <main>
             <!-- 01 – Hero -->
-            <section data-section="hero" class="border-b border-border bg-surface">
-                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
-                    <div>
-                        <h1 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl font-medium text-balance">
+            <section data-section="hero" class="landing-dark landing-hero overflow-hidden pt-19 text-ink">
+                <div class="mx-auto grid w-full max-w-7xl items-center gap-x-4 gap-y-8 px-4 pb-10 pt-7 lg:min-h-[min(760px,calc(100vh_-_76px))] lg:grid-cols-12 lg:pt-0">
+                    <div class="lg:col-span-5">
+                        <h1 class="font-serif text-[clamp(42px,5.3vw,76px)] font-medium leading-[1.05] tracking-tight text-balance text-ink">
                             {{ t('landing.hero.heading') }}
                         </h1>
 
-                        <!-- H2:an bär nästan lika mycket tyngd som H1 (§ 1). -->
-                        <h2 class="mt-5 font-serif text-2xl leading-snug text-ink md:text-3xl font-medium tracking-tight text-balance">
+                        <h2 class="font-serif mt-6 text-[clamp(22px,2.1vw,30px)] font-medium leading-tight tracking-tight text-balance text-landing-sun">
                             {{ t('landing.hero.subheading') }}
                         </h2>
 
-                        <p class="mt-5 max-w-xl text-ink-muted">{{ t('landing.hero.body') }}</p>
-
-                        <div class="mt-8 flex flex-wrap items-center gap-4">
+                        <div class="mt-8 flex flex-wrap items-center gap-3">
                             <Link
                                 href="/register"
-                                class="inline-flex min-h-11 items-center justify-center rounded-control bg-success px-5 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                                class="inline-flex min-h-12 items-center justify-center rounded-pill bg-landing-sun px-6 font-semibold text-landing-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-landing-deep"
                             >
                                 {{ t('landing.hero.primary_cta') }}
                             </Link>
 
                             <a
                                 href="#product"
-                                class="inline-flex min-h-11 items-center justify-center rounded-control border border-border bg-surface px-5 font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                                class="inline-flex min-h-12 items-center justify-center rounded-pill border border-landing-mist px-6 font-semibold text-ink hover:bg-landing-moss focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             >
                                 {{ t('landing.hero.secondary_cta') }}
                             </a>
                         </div>
                     </div>
 
-                    <LandingImage
-                        name="hero"
-                        :alt="t('landing.images.hero')"
-                        :width="1600"
-                        :height="900"
-                        eager
-                    />
+                    <HeroMap class="lg:col-span-7 lg:-mr-6" />
                 </div>
             </section>
 

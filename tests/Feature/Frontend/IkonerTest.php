@@ -435,6 +435,9 @@ it('fäller en ny handskriven svg utanför undantagen', function () {
         // Issue 620 · [[ADR-0115 Seriefält]] § 11: seriens linjediagram.
         // Det ritar data, som grannarna ovan, och ingen ikon.
         'components/FieldSeriesChart.vue',
+        // Issue #2654 · [[ADR-0132 Startsidans nya uttryck]] § 2: hjältens
+        // karta ritar linjer mellan noderna och droppen ur symbolen.
+        'components/landing/HeroMap.vue',
     ];
 
     $vueFiler = array_values(array_filter(

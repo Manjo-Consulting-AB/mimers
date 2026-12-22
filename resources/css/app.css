@@ -226,6 +226,14 @@
 }
 
 /*
+ * Hjältens yta: ett ljusare parti bakom kartan som går ut i det mörka
+ * ([[ADR-0132 Startsidans nya uttryck]] § 2).
+ */
+.landing-hero {
+    background: radial-gradient(circle at 72% 48%, #1f5546, var(--color-landing-pine) 38%, var(--color-landing-deep) 80%);
+}
+
+/*
  * Typografin för itemets anteckning — M42 · issue 325 ·
  * [[ADR-0066 Itemets anteckning]] § 3.
  *
