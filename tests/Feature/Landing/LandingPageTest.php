@@ -51,7 +51,7 @@ function landningsKod(string $sokvag): string
 }
 
 /**
- * Sektionerna i briefens ordning (§ 2). `data-section` i Welcome.vue är
+ * Sidans avsnitt i ordning ([[ADR-0132 Startsidans nya uttryck]] § 7). `data-section` i Welcome.vue är
  * kontraktet provet läser.
  *
  * @return list<string>
@@ -65,8 +65,6 @@ function landningsSektioner(): array
         'product',
         'ownership',
         'sharing',
-        'ai',
-        'trust',
         'pricing',
         'final-cta',
     ];
@@ -183,9 +181,10 @@ it('visar grundarpriset bredvid listpriset och stänger av det med config', func
 });
 
 /*
- * Klart när: `Sidan har briefens tio sektioner i ordning` (§ 2).
+ * Klart när: `Sidan har de åtta avsnitten i ordning` (M183 · issue #2659,
+ * [[ADR-0132 Startsidans nya uttryck]] § 7).
  */
-it('har briefens tio sektioner i ordning', function () {
+it('har de åtta avsnitten i ordning', function () {
     $kod = landningsKod('pages/Welcome.vue');
     $sektioner = landningsSektioner();
 
@@ -691,75 +690,91 @@ it('nämner varken version eller agentregler i ägarbytets texter', function () 
     }
 });
 
-/*
- * Klart när: `Avsnittet *Share without losing control* visar delningskortet`,
- * `Varje persons roll och nivå kommer ur appens nycklar` och `sharing.webp`
- * och `landing.images.sharing` är borttagna (M166 · issue #2446 ·
- * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 8).
+/**
+ * Delningsavsnittet i Welcome.vue, utan kommentarer.
  */
-it('ritar delningen som ett kort med appens roller och nivåer', function () {
-    expect(file_exists(public_path('images/landing/sharing.webp')))->toBeFalse()
-        ->and(trans()->has('ui.landing.images.sharing', 'en', false))->toBeFalse();
-
+function landningsDelning(): string
+{
     preg_match('#data-section="sharing".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
 
-    expect($avsnitt[0] ?? '')->toContain('<SharingCard');
+    return $avsnitt[0] ?? '';
+}
 
-    $kod = File::get(resource_path('js/components/landing/SharingCard.vue'));
+/*
+ * Klart när: listan har de fyra raderna, och roller och nivåer kommer ur appens
+ * egna nycklar (M183 · issue #2659, [[ADR-0132 Startsidans nya uttryck]] § 7).
+ */
+it('ritar åtkomsten som en lista med fyra rader och appens roller och nivåer', function () {
+    expect(file_exists(resource_path('js/components/landing/SharingCard.vue')))->toBeFalse()
+        ->and(landningsDelning())->toContain('<AccessList');
 
-    expect(landningsKod('components/landing/SharingCard.vue'))
-        ->toContain('aria-hidden="true"')
-        ->toContain('sharing.role.')
-        ->toContain('sharing.level.')
-        ->toContain('agents.level.read');
+    $kod = landningsKod('components/landing/AccessList.vue');
+
+    expect($kod)
+        ->toContain('<ul role="list"')
+        ->toContain('<li')
+        ->toContain('t(`sharing.role.${row.role}`)')
+        ->toContain('t(`sharing.level.${row.level}.label`)')
+        ->toContain('t(`agents.level.${row.level}`)')
+        ->toContain('bg-landing-sun/20')
+        ->not->toContain('aria-hidden');
 
     // Hela listan jämförs, så att ordning, antal, roll, nivå och extra rad är låsta.
-    preg_match('#const PEOPLE = \[(.*?)\];#s', $kod, $lista);
-    preg_match_all("#\{ key: '(\w+)', role: '(\w+)', level: '(\w+)', extra: (?:'(\w+)'|null) \}#", $lista[1] ?? '', $rader, PREG_SET_ORDER);
+    preg_match('#const ROWS = \[(.*?)\];#s', $kod, $lista);
+    preg_match_all("#\{ key: '(\w+)', role: (?:'(\w+)'|null), level: '(\w+)', note: (?:'(\w+)'|null) \}#", $lista[1] ?? '', $rader, PREG_SET_ORDER);
 
-    expect(array_map(fn (array $rad) => [$rad[1], $rad[2], $rad[3], $rad[4] ?? null], $rader))->toBe([
-        ['partner', 'member', 'write', 'assistant'],
+    expect(array_map(fn (array $rad) => [$rad[1], $rad[2] ?: null, $rad[3], ($rad[4] ?? '') ?: null], $rader))->toBe([
+        ['partner', 'member', 'write', null],
         ['service_yard', 'managed', 'create', null],
         ['insurer', 'guest', 'read', 'until'],
+        ['claude', null, 'read', 'assistant'],
     ]);
 
-    foreach (['Add only', 'Read only', 'Read & write'] as $påhittad) {
-        expect($kod)->not->toContain($påhittad);
-    }
-
-    expect(trans('ui.landing.sharing.card', [], 'en'))->toBe([
-        'container' => 'Freya',
-        'heading' => 'People with access',
+    expect(trans('ui.landing.sharing', [], 'en'))->toBe([
+        'heading' => 'Share without losing control.',
+        'body' => 'You decide what each person can see and do. An AI assistant is just one more name on the list.',
         'people' => [
-            'partner' => ['name' => 'Partner'],
-            'service_yard' => ['name' => 'Service yard'],
-            'insurer' => ['name' => 'Insurer'],
+            'partner' => 'Partner',
+            'service_yard' => 'Service yard',
+            'insurer' => 'Insurer',
+            'claude' => 'Claude',
         ],
-        'assistant' => 'Their assistant: :level',
+        'assistant' => 'Your AI assistant',
         'until' => 'Until 31 Mar 2027',
     ]);
 });
 
 /*
- * Klart när: avsnitt 07 visar `AgentVideo` i stället för agentkortet, filmen är
- * tystad och startar via en `IntersectionObserver`, och ett klick öppnar den
- * större i en `<dialog>` (M169 · issue 772 · [[ADR-0119 Startsidan och
- * prissidan]] § Tillägg 2026-12-17 (2)).
+ * Klart när: *Included in Pro and Pro+.* står ordagrant, och texten säger att
+ * åtkomsten är avstängd från början och gäller per container (M183 ·
+ * issue #2659).
  */
-it('visar AI-avsnittet som en film som öppnas större', function () {
+it('säger att assistentens åtkomst är avstängd från början och gäller per container', function () {
+    expect(trans('ui.landing.ai.body', [], 'en'))
+        ->toBe('Assistant access is off by default, is enabled per container and never goes beyond your own.')
+        ->and(trans('ui.landing.ai.included', [], 'en'))->toBe('Included in Pro and Pro+.')
+        ->and(trans()->has('ui.landing.ai.supporting', 'en', false))->toBeFalse()
+        ->and(landningsDelning())
+        ->toContain("t('landing.ai.heading')")
+        ->toContain("{{ t('landing.ai.body') }} {{ t('landing.ai.included') }}");
+});
+
+/*
+ * Klart när: filmen står i delningsavsnittet, i högst 300 px bredd med en mörk
+ * ram (M183 · issue #2659), och har kvar pausknapp, dialog och
+ * `prefers-reduced-motion`. Den är tystad, startar via en
+ * `IntersectionObserver` och ett klick öppnar den större i en `<dialog>` (M169 ·
+ * issue 772 · [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 (2)).
+ */
+it('visar filmen i delningsavsnittet med mörk ram och öppnar den större', function () {
     expect(file_exists(public_path('images/landing/ai.svg')))->toBeFalse()
         ->and(trans()->has('ui.landing.images.ai', 'en', false))->toBeFalse()
         ->and(file_exists(resource_path('js/components/landing/AgentCard.vue')))->toBeFalse()
         ->and(trans()->has('ui.landing.ai.card', 'en', false))->toBeFalse();
 
-    preg_match('#data-section="ai".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
-
-    $avsnittskod = (string) ($avsnitt[0] ?? '');
-
-    expect($avsnittskod)->toContain('<div class="justify-self-center md:justify-self-end">')
-        ->toContain('<AgentVideo />')
-        ->and(str_contains($avsnittskod, 'AgentCard'))->toBeFalse()
-        ->and(str_contains($avsnittskod, '<LandingImage'))->toBeFalse();
+    expect(landningsDelning())
+        ->toContain('<AgentVideo class="justify-self-center lg:justify-self-end" />')
+        ->not->toContain('<LandingImage');
 
     foreach (['agent-demo.webm', 'agent-demo.mp4', 'agent-demo-poster.webp'] as $fil) {
         expect(file_exists(public_path('images/landing/'.$fil)))->toBeTrue();
@@ -769,7 +784,7 @@ it('visar AI-avsnittet som en film som öppnas större', function () {
 
     foreach ([
         'muted', 'loop', 'playsinline', 'preload="none"', 'agent-demo.webm', 'type="video/webm"',
-        'agent-demo.mp4', 'type="video/mp4"', 'agent-demo-poster.webp', 'w-[270px]', 'aspect-[540/1018]',
+        'agent-demo.mp4', 'type="video/mp4"', 'agent-demo-poster.webp', 'w-[300px]', 'border-ink', 'aspect-[540/1018]',
         'IntersectionObserver', 'disconnect()', 'prefers-reduced-motion', 'aria-haspopup="dialog"',
         '<dialog', 'closedby="any"', 'showModal()', '@close=', 'controls', 'currentTime', '?.focus()',
         '85dvh', 'media-play', 'media-pause',
@@ -1362,7 +1377,7 @@ it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1',
         }
     }
 
-    expect($rubriker)->toHaveCount(9);
+    expect($rubriker)->toHaveCount(7);
 
     foreach ($rubriker as $rubrik) {
         // Avslutets rubrik är större (§ Tillägg 2026-12-16 (2) punkt 12).
@@ -1375,22 +1390,33 @@ it('ritar startsidan med större rubriker, mer luft och utan raden ovanför H1',
 });
 
 /*
- * Klart när: `De fem förtroendepunkterna står i två kolumner från md:, i serif
- * text-2xl med en tunn linje ovanför varje, utan bockikoner` och `Texterna och
- * de tre länkarna är oförändrade` (M166 · issue #2449 · [[ADR-0119 Startsidan
- * och prissidan]] § Tillägg 2026-12-16 (2) punkt 11).
+ * Klart när: de fyra förtroendepunkterna och de tre länkarna finns, och inget i
+ * avsnittet nämner kryptering (M183 · issue #2659,
+ * [[ADR-0104 Säkerhetslöften]] § 7).
  */
-it('ritar förtroendepunkterna som stor typografi i två kolumner utan bockar', function () {
-    preg_match('#data-section="trust".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+it('ritar fyra förtroendepunkter och tre länkar utan ett ord om kryptering', function () {
+    $avsnitt = landningsDelning();
 
-    expect($avsnitt[0] ?? '')->toContain('md:grid-cols-2')
-        ->toContain('font-serif text-2xl')
-        ->toContain('border-t')
+    expect($avsnitt)->toContain("t('landing.trust.heading')")
+        ->toContain('sm:columns-2')
         ->toContain('href="/security"')
         ->toContain('href="/privacy"')
         ->toContain('href="/subprocessors"');
 
-    expect($avsnitt[0])->not->toContain('name="check"');
+    expect(landningsKod('pages/Welcome.vue'))
+        ->toContain("const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];");
+
+    expect(array_keys(trans('ui.landing.trust.points', [], 'en')))
+        ->toBe(['storage', 'export', 'training', 'advertising'])
+        ->and(trans()->has('ui.landing.trust.body', 'en', false))->toBeFalse();
+
+    $texter = implode(' ', Arr::flatten([
+        trans('ui.landing.sharing', [], 'en'),
+        trans('ui.landing.ai', [], 'en'),
+        trans('ui.landing.trust', [], 'en'),
+    ]));
+
+    expect(preg_match('#encrypt#i', $texter.$avsnitt))->toBe(0);
 });
 
 /*
@@ -1481,8 +1507,8 @@ it('sätter font-medium, tracking-tight och text-balance på startsidans H1 och 
         $rubriker = [...$rubriker, ...$traffar[1]];
     }
 
-    // H1, hjältens H2 och de nio avsnittsrubrikerna.
-    expect($rubriker)->toHaveCount(11);
+    // H1, hjältens H2 och de sju avsnittsrubrikerna.
+    expect($rubriker)->toHaveCount(9);
 
     foreach ($rubriker as $klasser) {
         expect(explode(' ', $klasser))->toContain('font-serif', 'font-medium', 'tracking-tight', 'text-balance');

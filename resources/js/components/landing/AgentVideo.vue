@@ -4,7 +4,7 @@ import { useTranslations } from '../../composables/useTranslations.js';
 import UiIcon from '../UiIcon.vue';
 
 /*
- * Filmen i avsnitt 07, se [[ADR-0119 Startsidan och prissidan]] § Tillägg
+ * Filmen i delningsavsnittet, se [[ADR-0119 Startsidan och prissidan]] § Tillägg
  * 2026-12-17 (2).
  *
  * **Filmen ersätter agentkortet och bär innehåll.** Därför är den inte
@@ -100,12 +100,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="root" class="relative w-[270px] max-w-full">
+    <div ref="root" class="relative w-[300px] max-w-full">
         <button
             type="button"
             aria-haspopup="dialog"
             :aria-label="t('landing.ai.video.enlarge')"
-            class="block w-full cursor-zoom-in overflow-hidden rounded-card border border-border shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            class="block w-full cursor-zoom-in overflow-hidden rounded-[30px] border-[9px] border-ink shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             @click="enlarge"
         >
             <video
@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
         <button
             type="button"
             :aria-label="userPaused ? t('landing.ai.video.play') : t('landing.ai.video.pause')"
-            class="absolute right-2 bottom-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill bg-surface text-ink shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            class="absolute right-4 bottom-4 inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill bg-surface text-ink shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             @click="toggle"
         >
             <UiIcon :name="userPaused ? 'media-play' : 'media-pause'" :size="16" />

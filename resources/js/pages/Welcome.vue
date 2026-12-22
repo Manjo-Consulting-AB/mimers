@@ -1,12 +1,12 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
+import AccessList from '../components/landing/AccessList.vue';
 import HeroMap from '../components/landing/HeroMap.vue';
 import AgentVideo from '../components/landing/AgentVideo.vue';
 import ItemMap from '../components/landing/ItemMap.vue';
 import OwnershipLog from '../components/landing/OwnershipLog.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
-import SharingCard from '../components/landing/SharingCard.vue';
 import UseCases from '../components/landing/UseCases.vue';
 import YearLine from '../components/landing/YearLine.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -20,11 +20,12 @@ import { useTranslations } from '../composables/useTranslations.js';
  * egen meny och sidfot enligt briefen § 3 — och `Welcome`-namnet och `/` står
  * kvar för alla som länkar hit.
  *
- * **Sektionerna är briefens tio**, i briefens ordning utom att ägarbytet står
- * före delningen ([[ADR-0132 Startsidans nya uttryck]] § 7). `data-section`
- * märker dem så att ordningen går att pröva utan en webbläsare
- * (tests/Feature/Landing/LandingPageTest.php). Sektion 01–08 och 10 ligger
- * här; 02 och 09 är egna komponenter under components/landing/.
+ * **Sidan har åtta avsnitt.** Briefens ordning gäller, utom att ägarbytet står
+ * före delningen och att delning, AI och förtroende är ett avsnitt
+ * ([[ADR-0132 Startsidans nya uttryck]] § 7). `data-section` märker dem så att
+ * ordningen går att pröva utan en webbläsare
+ * (tests/Feature/Landing/LandingPageTest.php). Numren i mallens kommentarer är
+ * briefens sektioner; 02 och 09 är egna komponenter under components/landing/.
  *
  * **Ingen text och inget belopp bor i filen.** All copy kommer ur
  * `landing.*` i lang/en/ui.php, och planerna kommer som prop från
@@ -35,7 +36,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  * [[ADR-0132 Startsidans nya uttryck]] § 2). Sektion 03 ritar ett år med
  * `YearLine.vue` (§ 4), och sektion 04 har bilen i mitten på gul yta med
  * `ItemMap.vue` (§ 5). Sektion 05 ritar båtens historia med `OwnershipLog.vue`
- * (§ 6).
+ * (§ 6). Sektion 06–08 ritar vem som har åtkomst med `AccessList.vue`, med
+ * filmen i `AgentVideo.vue` bredvid (§ 7).
  *
  * **CTA:erna** (§ 6): *Get started for free* går till registreringen, *See how
  * it works* rullar till produktsektionen via ankaret `#product`.
@@ -54,8 +56,8 @@ const props = defineProps({
 
 const { t } = useTranslations();
 
-/* Förtroendepunkterna i briefens ordning (§ 2, sektion 08). */
-const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissions'];
+/* Förtroendepunkterna i briefens ordning (§ 2, 08). */
+const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
 </script>
 
 <template>
@@ -209,66 +211,55 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                 </div>
             </section>
 
-            <!-- 06 – Sharing and permissions: text till vänster. -->
-            <section data-section="sharing" class="border-y border-border bg-surface">
-                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
-                    <div>
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.sharing.heading') }}</h2>
-                        <p class="mt-3 text-ink-muted">{{ t('landing.sharing.body') }}</p>
+            <!--
+                06–08 – Sharing, AI and trust: ett avsnitt. Listan och AI:n till
+                vänster och filmen till höger över `lg:`, i en kolumn under.
+                Förtroendet står under en linje.
+            -->
+            <section data-section="sharing">
+                <div class="mx-auto w-full max-w-7xl px-4 py-16 md:py-24">
+                    <div class="grid grid-cols-1 items-center gap-[clamp(32px,6vw,96px)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+                        <div>
+                            <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.sharing.heading') }}</h2>
+                            <p class="mt-[18px] max-w-[62ch] text-lg text-ink-muted">{{ t('landing.sharing.body') }}</p>
+
+                            <AccessList class="mt-[34px]" />
+
+                            <h3 class="font-serif mt-8 text-[clamp(26px,2.4vw,34px)] font-medium leading-tight tracking-tight text-balance text-ink">
+                                {{ t('landing.ai.heading') }}
+                            </h3>
+                            <!-- Mikrotexten: bara Pro och Pro+, aldrig Free (§ 3). -->
+                            <p class="mt-2.5 max-w-[62ch] text-ink-muted">{{ t('landing.ai.body') }} {{ t('landing.ai.included') }}</p>
+                        </div>
+
+                        <AgentVideo class="justify-self-center lg:justify-self-end" />
                     </div>
 
-                    <SharingCard />
-                </div>
-            </section>
+                    <div class="mt-[clamp(56px,7vw,96px)] grid grid-cols-1 gap-8 border-t-2 border-landing-pine pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                        <h3 class="font-serif text-[clamp(26px,2.4vw,34px)] font-medium leading-tight tracking-tight text-balance text-ink">
+                            {{ t('landing.trust.heading') }}
+                        </h3>
 
-            <!-- 07 – AI assistants and agents -->
-            <section data-section="ai" class="border-y border-border bg-surface">
-                <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
-                    <div>
-                        <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.ai.heading') }}</h2>
-                        <p class="mt-3 text-ink-muted">{{ t('landing.ai.body') }}</p>
-                        <p class="mt-3 text-sm text-ink-muted">{{ t('landing.ai.supporting') }}</p>
+                        <div>
+                            <ul class="gap-x-8 text-ink sm:columns-2">
+                                <li v-for="point in TRUST_POINTS" :key="point" class="break-inside-avoid pb-3.5">
+                                    {{ t(`landing.trust.points.${point}`) }}
+                                </li>
+                            </ul>
 
-                        <!-- Mikrotexten: bara Pro och Pro+, aldrig Free (§ 3). -->
-                        <p class="mt-4 inline-flex rounded-pill bg-accent-soft px-3 py-1 text-meta font-medium text-accent">
-                            {{ t('landing.ai.included') }}
-                        </p>
+                            <p class="flex flex-wrap gap-x-[18px]">
+                                <Link href="/security" class="inline-flex min-h-11 items-center text-success hover:underline">
+                                    {{ t('landing.trust.links.security') }}
+                                </Link>
+                                <Link href="/privacy" class="inline-flex min-h-11 items-center text-success hover:underline">
+                                    {{ t('landing.trust.links.privacy') }}
+                                </Link>
+                                <Link href="/subprocessors" class="inline-flex min-h-11 items-center text-success hover:underline">
+                                    {{ t('landing.trust.links.subprocessors') }}
+                                </Link>
+                            </p>
+                        </div>
                     </div>
-
-                    <!-- Filmen i halv storlek, mindre än skärmbilderna i 04 ([[Landningssida]] § 4, ADR-0119 § Tillägg 2026-12-17 (2) punkt 3). -->
-                    <div class="justify-self-center md:justify-self-end">
-                        <AgentVideo />
-                    </div>
-                </div>
-            </section>
-
-            <!-- 08 – Trust, privacy and control -->
-            <section data-section="trust">
-                <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-24">
-                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.trust.heading') }}</h2>
-                    <p class="mt-3 max-w-3xl text-ink-muted">{{ t('landing.trust.body') }}</p>
-
-                    <ul class="mt-10 grid gap-x-10 gap-y-6 md:grid-cols-2">
-                        <li
-                            v-for="point in TRUST_POINTS"
-                            :key="point"
-                            class="border-t border-border pt-4 font-serif text-2xl leading-snug text-ink"
-                        >
-                            {{ t(`landing.trust.points.${point}`) }}
-                        </li>
-                    </ul>
-
-                    <p class="mt-10 flex flex-wrap gap-x-4 text-body">
-                        <Link href="/security" class="inline-flex min-h-11 items-center text-success hover:underline">
-                            {{ t('landing.trust.links.security') }}
-                        </Link>
-                        <Link href="/privacy" class="inline-flex min-h-11 items-center text-success hover:underline">
-                            {{ t('landing.trust.links.privacy') }}
-                        </Link>
-                        <Link href="/subprocessors" class="inline-flex min-h-11 items-center text-success hover:underline">
-                            {{ t('landing.trust.links.subprocessors') }}
-                        </Link>
-                    </p>
                 </div>
             </section>
 
