@@ -248,15 +248,48 @@ it('visar felet från en misslyckad radering i panelen', function () {
         ->toContain('v-if="error"');
 });
 
-it('ritar diagrammet som en egen SVG med en punkt per värde och tid och värde i tooltipen', function () {
+it('ritar diagrammet som en SVG i full bredd med punkterna som span ovanpå', function () {
     $diagram = serieVyKalla('components/FieldSeriesChart.vue');
 
-    expect($diagram)->toContain('<svg viewBox="0 0 100 40"')
-        ->toContain('<circle')
-        ->toContain('<title>{{ point.atText }}: {{ point.valueText }}</title>')
+    expect($diagram)->toContain('viewBox="0 0 100 40" preserveAspectRatio="none"')
+        ->toContain('vector-effect="non-scaling-stroke"')
         ->toContain('plotted.length > 1')
-        ->toContain('stroke-width="0.6"')
-        ->toContain('class="h-40 w-full shrink-0"');
+        ->toContain('stroke-width="2"')
+        ->toContain('class="relative h-40 shrink-0"')
+        ->toContain('aria-hidden="true"')
+        ->toContain('touch-action: pan-y')
+        ->toContain('@pointerdown="pick"')
+        ->toContain('@pointermove="pick"')
+        ->toContain('@pointerleave="leave"')
+        ->toContain("event.pointerType === 'mouse'")
+        ->toContain('selectedId.value = null')
+        ->toContain('rounded-full bg-accent')
+        ->toContain('pointer-events-none')
+        ->toContain('scale.highText')
+        ->toContain('scale.lastText')
+        ->not->toContain('<circle')
+        ->not->toContain('<title>');
+
+    $panel = serieVyKalla('components/FieldSeriesPanel.vue');
+
+    expect($panel)->toContain(':scale="scale"')
+        ->toContain('formatLocaleDate(')
+        ->toContain("lowText: high.value === low.value ? ''");
+});
+
+it('ger närmaste punkt i tid, den tidigare vid lika avstånd och null för tom lista', function () {
+    $svar = json_decode(serieDiagramNode(<<<'JS'
+const p = [{ id: 1, time: 0 }, { id: 2, time: 10 }, { id: 3, time: 30 }];
+process.stdout.write(JSON.stringify({
+    a: m.nearestByTime(p, 4).id,
+    b: m.nearestByTime(p, 5).id,
+    c: m.nearestByTime(p, 6).id,
+    d: m.nearestByTime(p, 100).id,
+    e: m.nearestByTime([], 1),
+}));
+JS), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($svar)->toBe(['a' => 1, 'b' => 1, 'c' => 2, 'd' => 3, 'e' => null]);
 });
 
 it('låter listan rulla själv på höga skärmar och nå tangentbordet', function () {
@@ -415,6 +448,8 @@ it('ritar bara sista cirkeln utan markers och listar 50 rader med Show more', fu
     expect($diagram)->toContain('markers: { type: Boolean, default: true }')
         ->toContain('plotted.value.slice(-1)')
         ->toContain('v-for="point in circles"')
+        ->toContain('const circles = computed(() => (props.markers ? plotted.value : plotted.value.slice(-1)));')
+        ->not->toContain('<circle')
         ->and($panel)->toContain(':markers="showsMarkers(points.length)"')
         ->toContain('const FIRST_ROWS = 50;')
         ->toContain('const MORE_ROWS = 100;')
@@ -430,4 +465,49 @@ it('ritar bara sista cirkeln utan markers och listar 50 rader med Show more', fu
 
     expect($oppna)->toContain('visibleRows.value = FIRST_ROWS')
         ->and($ny)->not->toContain('visibleRows');
+});
+
+it('ritar punkterna som span utanför SVG:n och den markerade utöver den sista', function () {
+    $diagram = serieVyKalla('components/FieldSeriesChart.vue');
+    $mall = substr($diagram, (int) strpos($diagram, '<template>'));
+    $svgSlut = (int) strpos($mall, '</svg>');
+    $cirklar = (int) strpos($mall, 'v-for="point in circles"');
+    $vald = (int) strpos($mall, '<template v-if="selected">');
+
+    expect($svgSlut)->toBeGreaterThan(0)
+        ->and($cirklar)->toBeGreaterThan($svgSlut)
+        ->and($vald)->toBeGreaterThan($cirklar)
+        ->and(substr($mall, $cirklar - 40, 40))->toContain('<span')
+        ->and(substr($mall, $vald))->toContain('selected.x')
+        ->and(substr($mall, $vald))->toContain('h-2.5 w-2.5');
+});
+
+it('bygger skalans texter: klockslag samma dag, en text för ett värde, tom lowText för lika värden', function () {
+    $panel = serieVyKalla('components/FieldSeriesPanel.vue');
+    $scale = substr($panel, (int) strpos($panel, 'const scale = computed'));
+    $scale = substr($scale, 0, (int) strpos($scale, '});'));
+
+    expect($scale)->toContain('const single = first.time === last.time;')
+        ->toContain('const sameDay = day(first) === day(last);')
+        ->toContain('formatLocaleDate(new Date(point.time), formatLocale.value, props.timezone)')
+        ->toContain("lowText: high.value === low.value ? '' : low.valueText")
+        ->toContain('firstText: single || !sameDay ? day(first) : first.atText')
+        ->toContain("lastText: single ? '' : (sameDay ? last.atText : day(last))")
+        ->toContain('highText: high.valueText');
+});
+
+it('läser av närmaste värde: senaste från början, nollställs, och pekaren räknas om med LEFT och RIGHT', function () {
+    $diagram = serieVyKalla('components/FieldSeriesChart.vue');
+    $watch = substr($diagram, (int) strpos($diagram, 'watch(() => props.points'));
+    $watch = substr($watch, 0, (int) strpos($watch, '});'));
+    $leave = serieVyFunktion($diagram, 'leave');
+    $pick = serieVyFunktion($diagram, 'pick');
+
+    expect($diagram)->toContain('const shown = computed(() => selected.value ?? plotted.value[plotted.value.length - 1] ?? null);')
+        ->and($watch)->toContain('selectedId.value = null')
+        ->and($leave)->toContain("event.pointerType === 'mouse'")
+        ->toContain('selectedId.value = null')
+        ->and($pick)->toContain('Math.min(RIGHT, Math.max(LEFT, x))')
+        ->toContain('(clamped - LEFT) / (RIGHT - LEFT)')
+        ->toContain('nearestByTime(plotted.value, time)');
 });
