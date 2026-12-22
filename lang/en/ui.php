@@ -3198,6 +3198,8 @@ return [
     'landing' => [
         'meta' => [
             'title' => 'A place for everything that matters',
+            'description' => 'Keep track of what you own, what it needs and everything that goes with it. Documents, costs, service records and reminders in one place.',
+            'image_alt' => 'A map in Mimers that connects a home, a car, a boat, a cat and more.',
         ],
 
         'nav' => [

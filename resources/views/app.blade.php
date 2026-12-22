@@ -20,6 +20,19 @@
         @if (! empty($meta['canonical']))
             <link rel="canonical" href="{{ $meta['canonical'] }}">
         @endif
+        {{-- Delningskort: bara när sidan skickar `meta.image` (startsidan). --}}
+        @if (! empty($meta['image']))
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="{{ config('app.name') }}">
+            <meta property="og:title" content="{{ $title }}">
+            <meta property="og:description" content="{{ $meta['description'] ?? '' }}">
+            <meta property="og:url" content="{{ $meta['canonical'] ?? url()->current() }}">
+            <meta property="og:image" content="{{ $meta['image'] }}">
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+            <meta property="og:image:alt" content="{{ $meta['image_alt'] ?? '' }}">
+            <meta name="twitter:card" content="summary_large_image">
+        @endif
         {{-- En sida som inte ska indexeras — hjälpens träfflista, `/help?q=…`
              (issue 467, ADR-0094 § 10). Utan `robots` skrivs raden inte. --}}
         @if (! empty($meta['robots']))

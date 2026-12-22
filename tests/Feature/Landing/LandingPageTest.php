@@ -1488,3 +1488,42 @@ it('sätter font-medium, tracking-tight och text-balance på startsidans H1 och 
         expect(explode(' ', $klasser))->toContain('font-serif', 'font-medium', 'tracking-tight', 'text-balance');
     }
 });
+
+test('startsidan skriver beskrivning, kanonisk adress och delningstaggar', function () {
+    $html = get('/')->assertOk()->getContent();
+    $url = route('welcome');
+    $image = asset('images/landing/share.png');
+
+    foreach ([
+        '<meta name="description" content="'.e(__('ui.landing.meta.description')).'">',
+        '<link rel="canonical" href="'.$url.'">',
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="'.e(config('app.name')).'">',
+        '<meta property="og:title" content="',
+        '<meta property="og:description" content="'.e(__('ui.landing.meta.description')).'">',
+        '<meta property="og:url" content="'.$url.'">',
+        '<meta property="og:image" content="'.$image.'">',
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        '<meta property="og:image:alt" content="'.e(__('ui.landing.meta.image_alt')).'">',
+        '<meta name="twitter:card" content="summary_large_image">',
+    ] as $tag) {
+        expect($html)->toContain($tag);
+    }
+});
+
+test('/?use=boat har startsidan som kanonisk adress', function () {
+    get('/?use=boat')->assertOk()
+        ->assertSee('<link rel="canonical" href="'.route('welcome').'">', false);
+});
+
+// vakt: sidor utan meta.image ska aldrig få delningstaggar.
+test('en sida utan meta.image har inga og:-taggar', function () {
+    expect(get('/changelog')->assertOk()->getContent())->not->toContain('property="og:');
+});
+
+test('share.png är 1200 × 630', function () {
+    $size = getimagesize(public_path('images/landing/share.png'));
+
+    expect([$size[0], $size[1]])->toBe([1200, 630]);
+});
