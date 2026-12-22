@@ -3543,25 +3543,21 @@ return [
             ],
         ],
 
-        // 05 – Sharing and permissions.
+        // 06–08 – Delning, AI och förtroende är ett avsnitt
+        // ([[ADR-0132 Startsidans nya uttryck]] § 7).
         'sharing' => [
             'heading' => 'Share without losing control.',
-            'body' => 'Give family members, service professionals or other people access to the information they need. You decide what each person can see and do.',
-
-            // Delningskortet, [[ADR-0119 Startsidan och prissidan]]
-            // § Tillägg 2026-12-16 (2) punkt 8. Roller och nivåer står inte
+            'body' => 'You decide what each person can see and do. An AI assistant is just one more name on the list.',
+            // Listan över vem som har åtkomst. Roller och nivåer står inte
             // här: de läses ur `sharing.*` och `agents.*`.
-            'card' => [
-                'container' => 'Freya',
-                'heading' => 'People with access',
-                'people' => [
-                    'partner' => ['name' => 'Partner'],
-                    'service_yard' => ['name' => 'Service yard'],
-                    'insurer' => ['name' => 'Insurer'],
-                ],
-                'assistant' => 'Their assistant: :level',
-                'until' => 'Until 31 Mar 2027',
+            'people' => [
+                'partner' => 'Partner',
+                'service_yard' => 'Service yard',
+                'insurer' => 'Insurer',
+                'claude' => 'Claude',
             ],
+            'assistant' => 'Your AI assistant',
+            'until' => 'Until 31 Mar 2027',
         ],
 
         // 06 – Ownership transfer. Kroken och fotnoten är beslutade
@@ -3590,8 +3586,7 @@ return [
         // vilket är vad [[ADR-0087 MCP-server för agenter]] redan gäller.
         'ai' => [
             'heading' => 'Make your information work for you.',
-            'body' => 'Connect AI assistants such as Claude to the Mimers information you choose to share. Access is off by default, is enabled per container and stays within the permissions you grant.',
-            'supporting' => 'Agents can never have more access than you do. Everything an assistant does is logged as its own action, and anything it deletes can be restored. Assistants cannot export your data or transfer ownership.',
+            'body' => 'Assistant access is off by default, is enabled per container and never goes beyond your own.',
             'included' => 'Included in Pro and Pro+.',
 
             // Filmen i högra kolumnen ([[ADR-0119 Startsidan och prissidan]] § Tillägg
@@ -3610,13 +3605,11 @@ return [
         // utlovas (briefen § 2, *Skriv inte*).
         'trust' => [
             'heading' => 'Your information. Your control.',
-            'body' => 'Your data is stored in the EU, and you can export your information. Your content is not used to train AI models or analysed for advertising or profiling.',
             'points' => [
                 'storage' => 'Stored in Sweden and France.',
                 'export' => 'Export your information, including on the Free plan.',
                 'training' => 'Your content is not used for AI training.',
                 'advertising' => 'No advertising or profiling based on your content.',
-                'permissions' => 'Access is controlled through permissions.',
             ],
             'links' => [
                 'security' => 'Security',
