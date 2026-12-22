@@ -511,7 +511,7 @@ it('en token som skapas efter bekräftelsen nekas av middlewaret', function () {
 });
 
 it('loggar ut en webbsession som skapats efter bekräftelsen med formulärfelet', function () {
-    config(['session.driver' => 'database']);
+    config(['session.driver' => 'database', 'session.encrypt' => false]);
 
     [$konto, $person] = dodsfallKonto();
     $arende = dodsfallArende($konto, $person);
