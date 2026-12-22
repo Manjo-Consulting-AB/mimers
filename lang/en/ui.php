@@ -3493,43 +3493,53 @@ return [
         // 04 – Product overview.
         'product' => [
             'heading' => 'Everything connected.',
-            'body' => 'Organise the things you own with documents, structured details, costs, tasks and records in one place. Mimers gives each item its own context, so information is useful when you need it.',
+            'body' => 'Documents, costs, tasks and details gather around the thing they belong to. Open any of them to see it in Mimers.',
 
-            // Itemets huvud och sex utsnitt ur skärmbilderna, se [[ADR-0119
-            // Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 6 och
-            // Tillägg 2026-12-16 (3), och Tillägg 2026-12-17 punkt 3 för
-            // knappen som öppnar utsnittet större.
+            // Kartan i components/landing/ItemMap.vue ([[ADR-0132 Startsidans
+            // nya uttryck]] § 5): bilen i mitten, sex delar och fem saker.
+            // Namnet är medvetet en annan bil än den på bilden.
+            'car' => 'Volvo V60',
+            'wink' => 'Yes, we know that isn’t a Volvo. Your things, your pictures.',
             'parts' => [
-                'region' => 'The parts of an item',
-                'enlarge' => 'Show larger: :part',
+                'switch' => 'Choose a part',
                 'close' => 'Close',
-                'item' => [
-                    'alt' => "The car's name, category and tabs",
-                ],
                 'details' => [
                     'label' => 'Details',
+                    'line' => 'Registration, warranty, odometer',
                     'alt' => 'The structured details of a car',
                 ],
                 'documents' => [
                     'label' => 'Documents',
+                    'line' => '7 files, from manual to receipts',
                     'alt' => 'The documents attached to the car, some with the cost they belong to',
                 ],
                 'costs' => [
                     'label' => 'Costs',
+                    'line' => '9 entries, with date and supplier',
                     'alt' => 'The costs recorded for the car',
                 ],
                 'tasks' => [
                     'label' => 'Tasks',
+                    'line' => 'Front brake pads, in 2 days',
                     'alt' => "The car's tasks, grouped as overdue, this week and upcoming",
                 ],
                 'history' => [
                     'label' => 'History',
+                    'line' => 'Who changed what, and when',
                     'alt' => 'The history of changes to the car',
                 ],
                 'relations' => [
                     'label' => 'Relations',
+                    'line' => '3 child items, 5 related',
                     'alt' => 'The car with its container, its related items and its child items',
                 ],
+            ],
+            'things' => [
+                'roof_box' => 'Roof box',
+                'winter_tyres' => 'Winter tyres',
+                'garage' => 'Garage',
+                'ev_charger' => 'EV charger',
+                'boat_trailer' => 'Boat trailer',
             ],
         ],
 

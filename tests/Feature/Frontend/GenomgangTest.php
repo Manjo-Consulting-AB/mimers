@@ -470,13 +470,11 @@ it('skrollar ingen sida i sidled', function () {
             continue;
         }
 
-        // **Delarna i *Everything connected* är en karusell på mobilen**
-        // ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (3)
-        // punkt 4): de sveps för hand under `md:`. Över brytpunkten är raden
-        // ett rutnät och inte en radbrytande rad.
-        if ($sokvag === 'components/landing/ItemParts.vue') {
-            expect($kod)->toMatch('/overflow-x-auto/', 'delarna skrollar inte i sidled under md:')
-                ->and($kod)->toMatch('/md:overflow-x-visible/', 'delarna slutar inte skrolla över md:');
+        // **Raden med delar i dialogen på startsidan** ([[ADR-0132 Startsidans
+        // nya uttryck]] § 5): sex knappar på 44 px får inte plats på en smal
+        // skärm, så raden skrollar i sidled inuti dialogen. Sidan gör det inte.
+        if ($sokvag === 'components/landing/ItemMap.vue') {
+            expect($kod)->toMatch('/overflow-x-auto/', 'dialogens rad skrollar inte i sidled');
 
             continue;
         }

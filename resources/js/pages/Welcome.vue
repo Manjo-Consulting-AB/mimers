@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import BrandMark from '../components/BrandMark.vue';
 import HeroMap from '../components/landing/HeroMap.vue';
 import AgentVideo from '../components/landing/AgentVideo.vue';
-import ItemParts from '../components/landing/ItemParts.vue';
+import ItemMap from '../components/landing/ItemMap.vue';
 import OwnershipCard from '../components/landing/OwnershipCard.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
 import SharingCard from '../components/landing/SharingCard.vue';
@@ -32,8 +32,8 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * **Hjälten är en karta** (`HeroMap.vue`, M183 · issue #2654 ·
  * [[ADR-0132 Startsidans nya uttryck]] § 2). Sektion 03 ritar ett år med
- * `YearLine.vue` (§ 4), och sektion 04 ritar utsnitt ur skärmbilderna på mörk yta med `ItemParts.vue`
- * (§ Tillägg 2026-12-16 (2)).
+ * `YearLine.vue` (§ 4), och sektion 04 har bilen i mitten på gul yta med
+ * `ItemMap.vue` (§ 5).
  *
  * **CTA:erna** (§ 6): *Get started for free* går till registreringen, *See how
  * it works* rullar till produktsektionen via ankaret `#product`.
@@ -161,16 +161,14 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
             </section>
 
             <!-- 04 – Product overview -->
-            <section id="product" data-section="product" class="shell-tone scroll-mt-20 bg-shell">
-                <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-24">
-                    <div class="max-w-3xl">
+            <section id="product" data-section="product" class="scroll-mt-20 bg-landing-sun">
+                <div class="mx-auto w-full max-w-7xl px-4 py-16 md:py-24">
+                    <div class="text-center">
                         <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.product.heading') }}</h2>
-                        <p class="mt-3 text-ink-muted">{{ t('landing.product.body') }}</p>
+                        <p class="mx-auto mt-[18px] max-w-[62ch] text-lg text-ink">{{ t('landing.product.body') }}</p>
                     </div>
 
-                    <div class="mt-10">
-                        <ItemParts />
-                    </div>
+                    <ItemMap class="mt-5 lg:mt-7" />
                 </div>
             </section>
 
@@ -222,7 +220,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising', 'permissio
                         </p>
                     </div>
 
-                    <!-- Filmen i halv storlek, mindre än delarna i 04 ([[Landningssida]] § 4, ADR-0119 § Tillägg 2026-12-17 (2) punkt 3). -->
+                    <!-- Filmen i halv storlek, mindre än skärmbilderna i 04 ([[Landningssida]] § 4, ADR-0119 § Tillägg 2026-12-17 (2) punkt 3). -->
                     <div class="justify-self-center md:justify-self-end">
                         <AgentVideo />
                     </div>
