@@ -192,7 +192,7 @@ it('visar en text på engelska när den bara finns på engelska', function () {
 
     actingAs($anvandare)->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('locale', 'sv')
-        ->where('translations.settings.nav.profile', $en['settings']['nav']['profile'])
+        ->where('translations.pricing.title', $en['pricing']['title'])
     );
 });
 
