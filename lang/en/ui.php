@@ -3282,7 +3282,6 @@ return [
         // inte, eftersom de sidorna inte finns än (issuen § 2).
         'use_cases' => [
             'heading' => 'What matters to you?',
-            'intro' => 'Explore how Mimers can fit into your world.',
             'items' => [
                 'home' => [
                     'label' => 'Home',
@@ -3389,7 +3388,7 @@ return [
                                 'access' => 'Until 31 January',
                             ],
                         ],
-                        'share' => 'Share',
+                        'shared' => 'Shared with three people',
                     ],
                 ],
                 'projects' => [
@@ -3424,7 +3423,7 @@ return [
                     'label' => 'Something else',
                     'eyebrow' => 'Your thing, your way',
                     'heading' => 'If you can name it, Mimers can keep it.',
-                    'hook' => 'A recipe collection, a dog, a home network. Same tools, your structure.',
+                    'hook' => 'A recipe collection, a cat, a home network. Same tools, your structure.',
                     'ideas' => [
                         'recipes' => [
                             'title' => 'Recipes',
@@ -3450,15 +3449,6 @@ return [
                             'title' => 'Studies',
                             'line' => 'Notes and sources, subject by subject.',
                         ],
-                    ],
-
-                    // Filmen i panelen ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-18 punkt 8). :title är förslagets titel.
-                    'video' => [
-                        'description' => 'A short video of :title in Mimers.',
-                        'enlarge' => 'Show the :title video larger',
-                        'play' => 'Play the video',
-                        'pause' => 'Pause the video',
-                        'close' => 'Close',
                     ],
                 ],
             ],

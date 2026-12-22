@@ -391,13 +391,6 @@ Route::delete('/settings/overview-layout', [OverviewLayoutController::class, 'de
  * sig `/` som före M131. En gäst skickas med 302 till `/login` och en inloggad
  * till dashboarden. Kontrollen ligger i rutten och inte vid registreringen, så
  * att den följer konfigurationen även när rutterna är cachade.
- *
- * **Förslagen som har en film** (M172 · issue 782, [[ADR-0119 Startsidan och
- * prissidan]] § Tillägg 2026-12-18 punkt 3): `ideaVideos` listar nycklarna
- * vars tre filer — WebM, MP4 och stillbild — alla finns under
- * `public/images/landing/`. Ett förslag räknas bara när alla tre finns, så att
- * ett kort aldrig blir en knapp till en film som saknar en källa. Ordningen är
- * kortens.
  */
 Route::get('/', function (PlanSummary $summary) {
     if (auth()->check()) {
@@ -410,11 +403,6 @@ Route::get('/', function (PlanSummary $summary) {
 
     return Inertia::render('Welcome', [
         'plans' => $summary->plans(),
-        'ideaVideos' => array_values(array_filter(
-            ['recipes', 'pets', 'network', 'finances', 'travel', 'studies'],
-            fn (string $idea) => collect(["idea-{$idea}.webm", "idea-{$idea}.mp4", "idea-{$idea}-poster.webp"])
-                ->every(fn (string $file) => is_file(public_path('images/landing/'.$file))),
-        )),
     ])->withViewData(['meta' => [
         'title' => (string) __('ui.landing.meta.title'),
         'description' => (string) __('ui.landing.meta.description'),

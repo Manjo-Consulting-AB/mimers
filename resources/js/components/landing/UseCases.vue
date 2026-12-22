@@ -1,7 +1,5 @@
 <script setup>
-import { ref } from 'vue';
-import UiIcon from '../UiIcon.vue';
-import IdeaVideo from './IdeaVideo.vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import LandingImage from './LandingImage.vue';
 import BoatProof from './proofs/BoatProof.vue';
 import BusinessProof from './proofs/BusinessProof.vue';
@@ -12,67 +10,47 @@ import VehiclesProof from './proofs/VehiclesProof.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 /*
- * Användningsområdena, se docs/Design/Landningssida.md § 2 och
- * [[ADR-0119 Startsidan och prissidan]] § 2 och § 8 samt
- * § Tillägg 2026-12-11.
+ * *What matters to you?* som fotoband, se [[ADR-0132 Startsidans nya uttryck]]
+ * § 3 och förlagan `docs/Design/startsida-skiss.html`.
  *
- * **Home är förvald, och ett område är alltid valt.** Ett klick på det valda
- * kortet gör ingenting. `?use=` i adressen väljer ett annat område, med
- * bindestreck i stället för understreck (`?use=something-else`); ett okänt
- * eller tomt värde ger Home. Sidan skrollar inte dit, och ett klick ändrar
- * inte adressen ([[ADR-0119 Startsidan och prissidan]]
- * § Tillägg 2026-12-17 punkt 1–2). Knapparna är riktiga `<button>`-element med
- * `aria-expanded` och `aria-controls`, så tangentbordet (Enter och blanksteg)
- * och skärmläsaren når dem utan en egen hanterare.
+ * **Vehicles är förvalt, och ett område är alltid valt.** `?use=` i adressen
+ * väljer ett annat, med bindestreck i stället för understreck
+ * (`?use=something-else`); ett okänt eller tomt värde ger Vehicles. Sidan
+ * skrollar inte dit, och ett klick ändrar inte adressen. Knapparna är riktiga
+ * `<button>`-element med `aria-expanded` och `aria-controls`, så
+ * tangentbordet och skärmläsaren når dem utan en egen hanterare.
  *
- * **Korten bär en dekorativ miniatyr ovanför ikon och etikett**, efter förlagan
- * `docs/Design/what-matters.png` och [[ADR-0057 Ikoner och typsnitt]] § 1.
- * Miniatyren är `use-{område}-thumb.webp` och är dekorativ med `alt=""` och
- * `aria-hidden="true"`, eftersom etiketten står bredvid och knappen redan har
- * sitt namn. Under bilden står ikonen och etiketten på en rad; varje kort bär
- * sin roll i `icon`, och `UiIcon` ritar den högst tillåtna storleken, 24 px,
- * eftersom komponenten bara har 16, 20 och 24. Det valda kortet har samma
- * `border-success` och `bg-success-soft` som pillret hade förut, men texten
- * står kvar i `text-ink`. Pilen under det valda kortet är en roterad kvadrat
- * med kortets fyllning och kant, `aria-hidden` och bara dekoration — den ritas
- * i CSS och inte som `<svg>`, som `IkonerTest` fäller. Kortet har ingen
- * `overflow-hidden`: pilen sticker ut under det och skulle klippas.
+ * **Över `md:` står fotona i en rad** och det valda är 5,2 gånger så brett.
+ * Det valda visar liten rubrik, rubrik och krok, de andra bara etiketten.
+ * Texten har en fast bredd, så att den inte bryts om medan fotot breder ut sig.
  *
- * **Mobilen visar dem som ett band som skrollar i sidled.** Bandet är samma
- * mönster som flikraden i `UiTabs` (issue 151): under `md:` skrollar det i
- * sidled, över `md:` bryter det rader. Undantaget från GenomgangTest är
- * namngivet där, med den här filen och det här skälet.
+ * **Under `md:` sveps bandet i sidled** och varje foto visar sin text. Det foto
+ * som stannar i mitten blir valt, och ett tryck väljer och centrerar.
+ * Centreringen skrollar bara bandet (`scrollTo` på det, aldrig
+ * `scrollIntoView`), så sidan flyttar sig inte i höjdled. Undantaget från
+ * GenomgangTest är namngivet där, med den här filen och det här skälet.
  *
- * **Panelen bär liten rubrik, rubrik, krok och ett bevis ur `PROOFS`.** Bevisen
- * ritas av komponenterna under `components/landing/proofs/` och varierar per
- * område. Panelerna står i samma rutnätscell, och de som inte är valda är
- * `invisible`: ytan blir den högsta panelens, och sidan nedanför hoppar inte
- * vid flikbyte. `invisible` tar dem ur tillgänglighetsträdet och fokusordningen
- * men lämnar målet för `aria-controls` kvar. *Something else* bär sex förslag
- * vars kort visar en film i bildrutan, och bilden kommer tillbaka när ett annat
- * område väljs (ADR-0119 § Tillägg 2026-12-18).
+ * **Texten ligger på en egen toning**, som når full täckning före första
+ * raden. Fotots höjd och textens längd kan då inte flytta texten upp på en
+ * ljus yta: vit text har minst 4,5:1 också på ritningsfotot.
  *
- * **Business ersätter Summer house** och står på samma plats, fjärde.
- * *Something else* har en egen bild sedan M152: en skål spaghetti med
- * köttbullar ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-11 (4)
- * punkt 6).
+ * **Bevisen står under bandet, i samma rutnätscell.** De som inte är valda är
+ * `invisible`: ytan blir den högsta panelens, och sidan nedanför hoppar inte.
+ * `invisible` tar dem ur tillgänglighetsträdet och fokusordningen men lämnar
+ * målet för `aria-controls` kvar.
  *
  * **Länken *Discover Mimers for your …* ritas inte.** Sidorna den pekar på
- * finns inte än (issuen § 2), och en länk till en 404 är sämre än ingen länk.
+ * finns inte än, och en länk till en 404 är sämre än ingen länk.
  */
-defineProps({
-    ideaVideos: { type: Array, default: () => [] },
-});
-
 const { t } = useTranslations();
 
 const USE_CASES = [
-    { key: 'home', icon: 'landing-home', image: 'use-home', eyebrow: true },
-    { key: 'vehicles', icon: 'landing-vehicles', image: 'use-vehicles', eyebrow: true },
-    { key: 'boat', icon: 'landing-boat', image: 'use-boat', eyebrow: true },
-    { key: 'business', icon: 'landing-business', image: 'use-business', eyebrow: true },
-    { key: 'projects', icon: 'landing-projects', image: 'use-projects', eyebrow: true },
-    { key: 'something_else', icon: 'landing-something-else', image: 'use-something-else', eyebrow: true },
+    { key: 'home', image: 'use-home' },
+    { key: 'vehicles', image: 'use-vehicles' },
+    { key: 'boat', image: 'use-boat' },
+    { key: 'business', image: 'use-business' },
+    { key: 'projects', image: 'use-projects' },
+    { key: 'something_else', image: 'use-something-else' },
 ];
 
 const PROOFS = {
@@ -81,127 +59,160 @@ const PROOFS = {
     boat: BoatProof,
     business: BusinessProof,
     projects: ProjectsProof,
+    something_else: SomethingElseProof,
 };
+
+/* Hur länge bandet ska ha stått stilla innan det mittersta fotot väljs. */
+const SETTLE_MS = 120;
 
 /* `?use=something-else` för nyckeln `something_else`. */
 function initialUseCase() {
     const value = new URLSearchParams(window.location.search).get('use');
     const match = USE_CASES.find((useCase) => useCase.key.replace('_', '-') === value);
 
-    return match ? match.key : 'home';
+    return match ? match.key : 'vehicles';
 }
 
 const open = ref(initialUseCase());
-const idea = ref(null);
+const fan = ref(null);
+
+let settle = null;
+let size = null;
+
+/* Bandet sveps bara när det är bredare än sin ruta, alltså under `md:`. */
+function slides() {
+    return fan.value.scrollWidth > fan.value.clientWidth + 2;
+}
+
+function centre(key) {
+    const button = fan.value.querySelector(`[data-use="${key}"]`);
+
+    fan.value.scrollTo({ left: button.offsetLeft - (fan.value.clientWidth - button.offsetWidth) / 2, behavior: 'auto' });
+}
 
 function select(key) {
-    if (key !== open.value) {
-        idea.value = null;
+    open.value = key;
+
+    if (slides()) {
+        centre(key);
+    }
+}
+
+function pickCentred() {
+    if (!slides()) {
+        return;
     }
 
-    open.value = key;
+    const middle = fan.value.getBoundingClientRect().left + fan.value.clientWidth / 2;
+    const distance = (button) => {
+        const box = button.getBoundingClientRect();
+
+        return Math.abs(box.left + box.width / 2 - middle);
+    };
+    const nearest = [...fan.value.querySelectorAll('[data-use]')].reduce((best, button) => (distance(button) < distance(best) ? button : best));
+
+    open.value = nearest.dataset.use;
 }
+
+function onScroll() {
+    clearTimeout(settle);
+    settle = setTimeout(pickCentred, SETTLE_MS);
+}
+
+/*
+ * Observern anropas också en första gång, så det valda fotot centreras vid
+ * start och igen när bredden ändras (vriden telefon).
+ */
+onMounted(() => {
+    size = new ResizeObserver(() => {
+        if (slides()) {
+            centre(open.value);
+        }
+    });
+    size.observe(fan.value);
+});
+
+onBeforeUnmount(() => {
+    clearTimeout(settle);
+    size?.disconnect();
+});
 </script>
 
 <template>
     <div>
         <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.use_cases.heading') }}</h2>
-        <p class="mt-3 text-ink-muted">{{ t('landing.use_cases.intro') }}</p>
 
         <!--
-            Bandet: horisontellt under `md:` och radbrytande över det. Klassen
-            `overflow-x-auto` är undantagen i GenomgangTest med den här filen
-            och det här skälet — se provet *skrollar ingen sida i sidled*.
-            `pb-4` ger pilen under det valda kortet luft nog att inte klippas
-            av bandets `overflow-x-auto`.
+            Bandet: en svepbar rad under `md:` och en rad utan skroll över det.
+            Klassen `overflow-x-auto` är undantagen i GenomgangTest med den här
+            filen och det här skälet.
         -->
-        <div class="mt-6 flex gap-2 overflow-x-auto px-1 pt-1 pb-4 md:flex-wrap md:overflow-x-visible">
+        <div
+            ref="fan"
+            class="relative -mx-4 mt-11 flex h-[460px] snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 md:mx-0 md:h-[560px] md:snap-none md:overflow-x-visible md:px-0"
+            @scroll.passive="onScroll"
+        >
             <button
                 v-for="useCase in USE_CASES"
                 :key="useCase.key"
                 type="button"
+                :data-use="useCase.key"
                 :aria-expanded="open === useCase.key"
                 :aria-controls="`use-case-panel-${useCase.key}`"
-                class="relative flex min-h-11 w-40 shrink-0 flex-col items-stretch gap-2 rounded-card border p-2 text-body text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-reduce:transition-none md:grow md:basis-0"
-                :class="open === useCase.key ? 'border-success bg-success-soft' : 'border-border bg-surface hover:bg-surface-sunken'"
+                class="group relative min-w-0 shrink-0 basis-4/5 snap-center overflow-hidden rounded-[18px] bg-landing-pine text-left text-white transition-[flex-grow] duration-[600ms] ease-[cubic-bezier(.3,.8,.3,1)] focus-visible:outline-none motion-reduce:transition-none md:shrink md:basis-0"
+                :class="open === useCase.key ? 'md:grow-[5.2]' : 'md:grow'"
                 @click="select(useCase.key)"
             >
-                <img
-                    :src="`/images/landing/${useCase.image}-thumb.webp`"
-                    alt=""
-                    aria-hidden="true"
-                    width="480"
-                    height="300"
-                    loading="lazy"
-                    decoding="async"
-                    class="aspect-[16/10] w-full rounded-control object-cover"
-                />
-                <span class="flex items-center gap-2 py-1">
-                    <UiIcon :name="useCase.icon" :size="24" />
-                    <span class="font-semibold">{{ t(`landing.use_cases.items.${useCase.key}.label`) }}</span>
+                <span aria-hidden="true" class="absolute inset-0">
+                    <LandingImage :name="useCase.image" alt="" extension="webp" :width="1500" :height="1000" fill />
                 </span>
+                <span aria-hidden="true" class="absolute inset-0 bg-[linear-gradient(transparent_20%,rgb(8_28_23/0.72)_62%,rgb(8_28_23/0.95))]"></span>
 
                 <!--
-                    Pilen: en roterad kvadrat vars mitt ligger på kortets
-                    underkant. De två nedre kanterna bär kantfärgen och
-                    fyllningen är kortets, så den ser ut som en del av det.
-                    Bara det valda kortet ritar den.
+                    Etiketten på ett smalt foto. Mellan `md:` och `lg:` står den
+                    på höjden, eftersom fotot då är smalare än ordet.
                 -->
                 <span
-                    v-if="open === useCase.key"
+                    class="absolute bottom-5 left-3 text-[17px] font-semibold opacity-0 md:max-lg:left-1/2 md:max-lg:-translate-x-1/2 md:max-lg:rotate-180 md:max-lg:whitespace-nowrap md:max-lg:[writing-mode:vertical-rl] lg:left-[clamp(12px,1.4vw,20px)] lg:text-[clamp(13px,1.25vw,17px)]"
+                    :class="open === useCase.key ? '' : 'md:opacity-100'"
+                >
+                    {{ t(`landing.use_cases.items.${useCase.key}.label`) }}
+                </span>
+
+                <span
+                    class="absolute inset-x-0 bottom-0 block bg-[linear-gradient(transparent,rgb(8_28_23/0.7)_6rem)] pt-24 pr-6 pb-7 pl-[22px] md:pl-7"
+                    :class="
+                        open === useCase.key
+                            ? 'md:motion-safe:transition-opacity md:motion-safe:delay-300 md:motion-safe:duration-[400ms]'
+                            : 'md:invisible md:opacity-0'
+                    "
+                >
+                    <span class="block text-base md:w-[min(500px,40vw)]">
+                        <span class="block">{{ t(`landing.use_cases.items.${useCase.key}.eyebrow`) }}</span>
+                        <span class="mt-1 mb-3 block font-serif text-[clamp(28px,3vw,42px)] font-medium leading-[1.08] tracking-[-0.02em] text-balance">
+                            {{ t(`landing.use_cases.items.${useCase.key}.heading`) }}
+                        </span>
+                        <span class="block">{{ t(`landing.use_cases.items.${useCase.key}.hook`) }}</span>
+                    </span>
+                </span>
+
+                <!-- Fokusringen ligger överst och inuti, så att bandet inte klipper den. -->
+                <span
                     aria-hidden="true"
-                    class="pointer-events-none absolute top-full left-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-r border-b border-success bg-success-soft"
+                    class="pointer-events-none absolute inset-0 rounded-[18px] group-focus-visible:ring-4 group-focus-visible:ring-inset group-focus-visible:ring-landing-sun"
                 ></span>
             </button>
         </div>
 
-        <!--
-            Panelerna ligger direkt under bandet, staplade i samma rutnätscell.
-            De som inte är valda är `invisible` i stället för `v-show`, så att
-            ytan blir den högsta panelens: målet i `aria-controls` finns kvar
-            också när panelen inte syns.
-        -->
-        <div class="mt-6 grid">
+        <div class="mt-7 grid grid-cols-1">
             <div
                 v-for="useCase in USE_CASES"
                 :id="`use-case-panel-${useCase.key}`"
                 :key="useCase.key"
-                class="col-start-1 row-start-1 grid overflow-hidden rounded-card border border-border bg-surface content-start md:grid-cols-12 md:content-stretch"
-                :class="open === useCase.key ? '' : 'invisible'"
+                class="col-start-1 row-start-1 min-w-0"
+                :class="open === useCase.key ? 'transition-opacity duration-[400ms] motion-reduce:transition-none' : 'invisible opacity-0'"
             >
-                <!--
-                    Fotot går ut till panelens kant; panelens hörn klipper det.
-                    `content-start` under `md:`: utsträckta rader skulle annars
-                    låta `aspect-[3/2]` räkna bredden ur höjden.
-                -->
-                <div class="aspect-[3/2] md:col-span-7 md:aspect-auto md:min-h-96">
-                    <IdeaVideo v-if="useCase.key === 'something_else' && idea" :key="idea" :idea="idea" />
-                    <LandingImage
-                        v-else
-                        :name="useCase.image"
-                        :alt="t(`landing.images.${useCase.alt ?? useCase.image}`)"
-                        extension="webp"
-                        :width="1500"
-                        :height="1000"
-                        fill
-                    />
-                </div>
-
-                <div class="p-6 md:col-span-5 md:self-center md:p-8">
-                    <p v-if="useCase.eyebrow" class="text-meta font-semibold uppercase tracking-widest text-success">
-                        {{ t(`landing.use_cases.items.${useCase.key}.eyebrow`) }}
-                    </p>
-                    <h3 class="mt-2 font-serif text-2xl text-ink">{{ t(`landing.use_cases.items.${useCase.key}.heading`) }}</h3>
-                    <p class="mt-3 text-ink-muted">{{ t(`landing.use_cases.items.${useCase.key}.hook`) }}</p>
-                    <SomethingElseProof
-                        v-if="useCase.key === 'something_else'"
-                        :videos="ideaVideos"
-                        :selected="idea"
-                        class="mt-6"
-                        @select="idea = $event"
-                    />
-                    <component :is="PROOFS[useCase.key]" v-else-if="PROOFS[useCase.key]" class="mt-6" />
-                </div>
+                <component :is="PROOFS[useCase.key]" />
             </div>
         </div>
     </div>
