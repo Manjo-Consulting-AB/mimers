@@ -415,7 +415,13 @@ Route::get('/', function (PlanSummary $summary) {
             fn (string $idea) => collect(["idea-{$idea}.webm", "idea-{$idea}.mp4", "idea-{$idea}-poster.webp"])
                 ->every(fn (string $file) => is_file(public_path('images/landing/'.$file))),
         )),
-    ]);
+    ])->withViewData(['meta' => [
+        'title' => (string) __('ui.landing.meta.title'),
+        'description' => (string) __('ui.landing.meta.description'),
+        'canonical' => route('welcome'),
+        'image' => asset('images/landing/share.png'),
+        'image_alt' => (string) __('ui.landing.meta.image_alt'),
+    ]]);
 })->name('welcome');
 
 /*
