@@ -263,22 +263,25 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
                 </div>
             </section>
 
-            <!-- 09 – Pricing -->
-            <section data-section="pricing" class="border-y border-border bg-surface">
-                <div class="mx-auto w-full max-w-6xl px-4 py-16 md:py-24">
+            <!--
+                09 – Pricing, på sidans papper utan egen toppmarginal, så att det
+                hänger ihop med avsnittet ovanför som i förlagan.
+            -->
+            <section data-section="pricing">
+                <div class="mx-auto w-full max-w-7xl px-4 pb-16 md:pb-24">
                     <PricingSummary :plans="props.plans" />
                 </div>
             </section>
 
             <!-- 10 – Final CTA -->
-            <section data-section="final-cta" class="bg-success-soft">
-                <div class="mx-auto w-full max-w-4xl px-4 py-16 text-center md:py-32">
-                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-6xl font-medium text-balance">{{ t('landing.final.heading') }}</h2>
-                    <p class="mx-auto mt-3 max-w-2xl text-ink-muted">{{ t('landing.final.body') }}</p>
+            <section data-section="final-cta" class="landing-dark bg-landing-pine text-ink">
+                <div class="mx-auto w-full max-w-7xl px-4 py-16 text-center md:py-32">
+                    <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-8xl font-medium text-balance">{{ t('landing.final.heading') }}</h2>
+                    <p class="mx-auto mt-[18px] max-w-[62ch] text-lg text-ink-muted">{{ t('landing.final.body') }}</p>
 
                     <Link
                         href="/register"
-                        class="mt-8 inline-flex min-h-11 items-center justify-center rounded-control bg-success px-5 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        class="mt-8 inline-flex min-h-12 items-center justify-center rounded-pill bg-landing-sun px-6 font-semibold text-landing-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-landing-pine"
                     >
                         {{ t('landing.final.cta') }}
                     </Link>
@@ -290,33 +293,33 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
             Sidfoten, briefen § 2 och § 4: de juridiska sidorna, integriteten,
             underbiträdena, kontakten och prissidan.
         -->
-        <footer class="border-t border-border bg-surface">
+        <footer class="landing-dark bg-landing-deep text-ink">
             <nav
                 :aria-label="t('landing.footer.label')"
-                class="mx-auto flex w-full max-w-6xl flex-wrap justify-center items-center gap-x-4 px-4 py-4 text-body"
+                class="mx-auto flex w-full max-w-7xl flex-wrap justify-center items-center gap-x-[22px] gap-y-1 px-4 py-[22px] text-[15px]"
             >
-                <Link href="/about" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                <Link href="/about" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {{ t('landing.footer.about') }}
                 </Link>
-                <Link href="/security" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                <Link href="/security" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {{ t('landing.footer.security') }}
                 </Link>
-                <Link href="/privacy" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                <Link href="/privacy" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {{ t('landing.footer.privacy') }}
                 </Link>
-                <Link href="/terms" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                <Link href="/terms" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {{ t('landing.footer.terms') }}
                 </Link>
-                <Link href="/refund-policy" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                <Link href="/refund-policy" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {{ t('landing.footer.refund') }}
                 </Link>
-                <Link href="/subprocessors" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                <Link href="/subprocessors" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {{ t('landing.footer.subprocessors') }}
                 </Link>
-                <Link href="/contact" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                <Link href="/contact" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {{ t('landing.footer.contact') }}
                 </Link>
-                <Link href="/pricing" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink">
+                <Link href="/pricing" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
                     {{ t('landing.footer.pricing') }}
                 </Link>
             </nav>

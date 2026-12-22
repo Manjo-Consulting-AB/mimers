@@ -150,8 +150,11 @@ export function formatExampleAmount(amount, locale) {
  * kod är möjlig i databasen. Då visas talet med två decimaler i stället för
  * att kasta: en felaktig decimal är ett mindre fel än en startsida som inte
  * ritas alls.
+ *
+ * `wholeWithoutDecimals` skriver ett jämnt belopp utan decimaler (`€39`, inte
+ * `€39.00`), för startsidans priser. Ett belopp med ören behåller dem.
  */
-export function formatAmount(amount, currency, locale = currentFormatLocale()) {
+export function formatAmount(amount, currency, locale = currentFormatLocale(), { wholeWithoutDecimals = false } = {}) {
     let formatter;
 
     try {
@@ -161,8 +164,15 @@ export function formatAmount(amount, currency, locale = currentFormatLocale()) {
     }
 
     const digits = formatter.resolvedOptions().maximumFractionDigits;
+    const value = amount / 10 ** digits;
 
-    return formatter.format(amount / 10 ** digits);
+    if (wholeWithoutDecimals && Number.isInteger(value)) {
+        const { style, currency: code } = formatter.resolvedOptions();
+
+        formatter = new Intl.NumberFormat(locale, { style, currency: code, minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    return formatter.format(value);
 }
 
 /*
@@ -388,7 +398,7 @@ export function useFormat(fallbackLanguage = null) {
 
     return {
         formatLocale,
-        formatAmount: (amount, currency) => formatAmount(amount, currency, formatLocale.value),
+        formatAmount: (amount, currency, options) => formatAmount(amount, currency, formatLocale.value, options),
         formatSignedAmount: (amount, currency, kind) => formatSignedAmount(amount, currency, kind, formatLocale.value),
         unitPriceParts: (amount, quantity, currency) => unitPriceParts(amount, quantity, currency, formatLocale.value),
         currencyDecimals: (currency) => currencyDecimals(currency, formatLocale.value),

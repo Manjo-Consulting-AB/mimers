@@ -3631,7 +3631,7 @@ return [
         // 10 – Final CTA.
         'final' => [
             'heading' => 'Keep what matters.',
-            'body' => 'Bring your important information together and make it easier to keep track of what needs attention.',
+            'body' => 'Start with one thing. The rest will follow.',
             'cta' => 'Get started for free',
         ],
 

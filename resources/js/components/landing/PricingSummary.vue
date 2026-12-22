@@ -13,12 +13,15 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * `App\Support\Plan\PlanSummary`, samma klass som `/pricing` använder, och
  * priserna formateras med `formatAmount` ([[ADR-0114 Format för tal och
  * datum]]) och bytena med `formatByteSize`, samma funktion som prissidan.
+ * Jämna belopp skrivs utan decimaler, också gratisplanens nolla, i planens
+ * valuta.
  *
  * **Startsidan informerar, `/pricing` säljer** (§ 2). Korten har ingen
  * köpknapp; den enda vägen vidare är *See plans and pricing* till `/pricing`.
  *
- * **Pro framhävs** med grön kant och etiketten *Recommended* (§ Tillägg
- * 2026-12-16 (2) punkt 12).
+ * **Planerna delar en vit yta** och Pro har en mörk, `.landing-dark`
+ * ([[ADR-0132 Startsidans nya uttryck]] § 8). Pro bär etiketten *Recommended*
+ * ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 12).
  *
  * **Grundarpriset står bredvid listpriset**, aldrig i stället för det, och
  * bara när `config('pricing.show_founder_price')` gett proppen ett belopp
@@ -38,9 +41,9 @@ const { formatAmount } = useFormat();
 
 const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
 
-/* Gratisplanen säger Free, inte 0. */
+/* Gratisplanen visar noll; ordet Free står redan som planens namn. */
 function priceLabel(price) {
-    return price.amount === 0 ? t('pricing.free_price') : formatAmount(price.amount, price.currency);
+    return formatAmount(price.amount, price.currency, { wholeWithoutDecimals: true });
 }
 
 /* Utrymmet, och de övriga talen, med `null` som obegränsat. */
@@ -72,69 +75,68 @@ function familyLabel(plan) {
 <template>
     <div>
         <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.pricing.heading') }}</h2>
-        <p class="mt-3 text-ink-muted">{{ t('landing.pricing.body') }}</p>
+        <p class="mt-[18px] max-w-[62ch] text-lg text-ink-muted">{{ t('landing.pricing.body') }}</p>
 
-        <div class="mt-8 grid gap-6 md:grid-cols-3">
+        <div class="mt-11 grid grid-cols-1 overflow-hidden rounded-[22px] bg-surface lg:grid-cols-3">
             <article
                 v-for="plan in props.plans"
                 :key="plan.code"
-                class="flex flex-col rounded-card border bg-surface p-6"
-                :class="plan.code === 'pro' ? 'border-success ring-1 ring-success' : 'border-border'"
+                class="flex flex-col p-[30px] text-ink"
+                :class="plan.code === 'pro' ? 'landing-dark bg-landing-pine' : ''"
             >
-                <p
-                    v-if="plan.code === 'pro'"
-                    class="self-start rounded-pill bg-success-soft px-3 py-0.5 text-meta font-semibold text-success"
-                >
-                    {{ t('landing.pricing.recommended') }}
-                </p>
+                <div class="flex min-h-7 flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-serif text-[clamp(26px,2.4vw,34px)] font-medium leading-tight tracking-tight text-ink">{{ plan.name }}</h3>
 
-                <h3 class="text-xl font-semibold text-ink">{{ plan.name }}</h3>
+                    <p
+                        v-if="plan.code === 'pro'"
+                        class="rounded-pill bg-landing-sun px-3 py-0.5 text-meta font-semibold text-landing-deep"
+                    >
+                        {{ t('landing.pricing.recommended') }}
+                    </p>
+                </div>
 
-                <p class="mt-2">
-                    <span class="text-3xl font-semibold text-ink">{{ priceLabel(plan.price) }}</span>
-                    <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
-                </p>
+                <p class="mt-3.5 font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.price) }}</p>
 
-                <p
-                    v-if="plan.founder_price"
-                    class="mt-2 inline-flex self-start rounded-pill bg-success-soft px-3 py-0.5 text-meta font-medium text-success"
-                >
-                    {{ t('pricing.rows.founder_price') }}: {{ priceLabel(plan.founder_price) }}
-                </p>
+                <!-- Raden håller sin höjd också på gratisplanen, så att listorna linjerar. -->
+                <div class="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink-muted">
+                    <span v-if="plan.price.amount > 0">{{ t('pricing.per_year') }}</span>
 
-                <dl class="mt-4 flex flex-col gap-2 text-body">
-                    <div class="flex justify-between gap-4">
+                    <p
+                        v-if="plan.founder_price"
+                        class="rounded-pill px-3 py-0.5 text-meta font-medium"
+                        :class="plan.code === 'pro' ? 'bg-landing-moss text-ink' : 'bg-success-soft text-success'"
+                    >
+                        {{ t('pricing.rows.founder_price') }}: {{ priceLabel(plan.founder_price) }}
+                    </p>
+                </div>
+
+                <dl class="mt-5 text-body">
+                    <div class="flex justify-between gap-4 border-t border-[#8aa197]/35 py-2.5">
                         <dt class="text-ink-muted">{{ t('pricing.rows.storage_bytes') }}</dt>
-                        <dd class="text-ink">{{ storageLabel(plan) }}</dd>
+                        <dd class="text-right text-ink">{{ storageLabel(plan) }}</dd>
                     </div>
-
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-t border-[#8aa197]/35 py-2.5">
                         <dt class="text-ink-muted">{{ t('pricing.rows.containers') }}</dt>
-                        <dd class="text-ink">{{ containersLabel(plan) }}</dd>
+                        <dd class="text-right text-ink">{{ containersLabel(plan) }}</dd>
                     </div>
-
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-t border-[#8aa197]/35 py-2.5">
                         <dt class="text-ink-muted">{{ t('pricing.rows.versioning_max_versions') }}</dt>
-                        <dd class="text-ink">{{ versioningLabel(plan) }}</dd>
+                        <dd class="text-right text-ink">{{ versioningLabel(plan) }}</dd>
                     </div>
-
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-t border-[#8aa197]/35 py-2.5">
                         <dt class="text-ink-muted">{{ t('pricing.rows.ai_assistants') }}</dt>
-                        <dd class="text-ink">
-                            {{ plan.limits.ai_assistants ? t('pricing.included') : t('pricing.not_included') }}
-                        </dd>
+                        <dd class="text-right text-ink">{{ plan.limits.ai_assistants ? t('pricing.included') : t('pricing.not_included') }}</dd>
                     </div>
-
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-t border-[#8aa197]/35 py-2.5">
                         <dt class="text-ink-muted">{{ t('pricing.rows.family_members') }}</dt>
-                        <dd class="text-ink">{{ familyLabel(plan) }}</dd>
+                        <dd class="text-right text-ink">{{ familyLabel(plan) }}</dd>
                     </div>
                 </dl>
             </article>
         </div>
 
-        <p v-if="hasFounderPrice" class="mt-4 text-sm text-ink-muted">{{ t('pricing.founder_explanation') }}</p>
-        <p class="mt-2 text-sm text-ink-muted">{{ t('pricing.vat') }}</p>
+        <p v-if="hasFounderPrice" class="mt-[18px] max-w-[62ch] text-[15px] text-ink-muted">{{ t('pricing.founder_explanation') }}</p>
+        <p class="mt-2 text-[15px] text-ink-muted">{{ t('pricing.vat') }}</p>
 
         <p class="mt-6">
             <Link
