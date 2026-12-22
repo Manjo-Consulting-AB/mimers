@@ -19,8 +19,9 @@
  * täthet; fyllde dialogen en stor extern skärm hade bilden blivit grynig.
  * Bredden räknas ur fönstret och inte ur föräldern: en dialog krymper till sitt
  * innehåll, och en procentbredd har där inget att räknas mot. `3.5rem` är
- * dialogens marginal (2 × 1 rem) och dess `p-3` (2 × 0,75 rem), och `85dvh`
- * håller höjden under 85 % av fönstret.
+ * dialogens marginal (2 × 1 rem) och dess `p-3` (2 × 0,75 rem). Höjden hålls
+ * under 85 % av fönstret (`85dvh`) och lämnar `11rem` åt dialogens marginal,
+ * rubrik och rad med delar, så att utsnittet syns utan att skrolla.
  */
 defineProps({
     /* Filnamnet under public/images/landing/, utan ändelse. */
@@ -40,7 +41,7 @@ defineProps({
         class="relative mx-auto w-full overflow-hidden"
         :style="
             enlarged
-                ? `aspect-ratio: ${w} / ${h}; width: min(calc(100vw - 3.5rem), ${w * 0.75}px, calc(85dvh * ${w} / ${h}))`
+                ? `aspect-ratio: ${w} / ${h}; width: min(calc(100vw - 3.5rem), ${w * 0.75}px, calc(min(85dvh, 100dvh - 11rem) * ${w} / ${h}))`
                 : `aspect-ratio: ${w} / ${h}; max-width: ${w / 2}px`
         "
     >

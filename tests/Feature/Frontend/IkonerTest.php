@@ -438,6 +438,9 @@ it('fäller en ny handskriven svg utanför undantagen', function () {
         // Issue #2654 · [[ADR-0132 Startsidans nya uttryck]] § 2: hjältens
         // karta ritar linjer mellan noderna och droppen ur symbolen.
         'components/landing/HeroMap.vue',
+        // Issue #2657 · [[ADR-0132 Startsidans nya uttryck]] § 5: linjerna
+        // mellan bilen, delarna och sakerna. Ingen ikon.
+        'components/landing/ItemMap.vue',
     ];
 
     $vueFiler = array_values(array_filter(

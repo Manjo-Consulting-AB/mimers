@@ -1125,97 +1125,146 @@ it('nämner en katt i kroken för Something else', function () {
 });
 
 /*
- * Klart när: avsnittet har den mörka ytan, och `ProductTour.vue`, kartbilderna
- * och `landing.product.tour` är borta (M166 · issue #2445 · [[ADR-0119
- * Startsidan och prissidan]] § Tillägg 2026-12-16 (2) punkt 4 och 6).
+ * Klart när: `Avsnittet ritar `ItemMap` på `bg-landing-sun`, och `ItemParts.vue`
+ * finns inte` (M183 · issue #2657 · [[ADR-0132 Startsidans nya uttryck]] § 5).
  */
-it('ritar Everything connected mörk med delarna i stället för rundturen', function () {
-    expect(file_exists(resource_path('js/components/landing/ProductTour.vue')))->toBeFalse();
+it('ritar Everything connected gul med bilen i mitten', function () {
+    expect(file_exists(resource_path('js/components/landing/ItemParts.vue')))->toBeFalse()
+        ->and(file_exists(resource_path('js/components/landing/ProductTour.vue')))->toBeFalse();
 
-    foreach (['neighbourhood', 'whole'] as $bild) {
-        expect(file_exists(public_path("images/landing/product-relations-{$bild}.webp")))->toBeFalse();
-    }
+    preg_match('#<section\b[^>]*data-section="product".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
+
+    expect($avsnitt[0] ?? '')->toContain('bg-landing-sun')
+        ->toContain('max-w-7xl')
+        ->toContain('id="product"')
+        ->toContain('<ItemMap');
+
+    expect(landningsKod('pages/Welcome.vue'))->not->toContain('shell-tone')
+        ->not->toContain('bg-shell');
+
+    expect(landningsKod('components/landing/ItemMap.vue'))->toContain('/images/landing/use-vehicles.webp')
+        ->toContain("t('landing.product.car')");
 
     foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations-focus'] as $bild) {
         expect(file_exists(public_path("images/landing/product-{$bild}.webp")))->toBeTrue("product-{$bild}.webp saknas");
     }
 
-    preg_match('#<section\b[^>]*data-section="product".*?</section>#s', landningsKod('pages/Welcome.vue'), $avsnitt);
-
-    expect($avsnitt[0] ?? '')->toContain('bg-shell')
-        ->toContain('shell-tone')
-        ->toContain('id="product"')
-        ->toContain('<ItemParts');
-
-    expect(trans('ui.landing.product.tour', [], 'en'))->toBe('ui.landing.product.tour');
-
-    $nycklar = ['region', 'item.alt'];
-
-    foreach (['details', 'documents', 'costs', 'tasks', 'history', 'relations'] as $del) {
-        $nycklar = [...$nycklar, "{$del}.label", "{$del}.alt"];
-    }
-
-    foreach ($nycklar as $nyckel) {
-        $text = trans("ui.landing.product.parts.{$nyckel}", [], 'en');
-
-        expect($text)->not->toBe("ui.landing.product.parts.{$nyckel}")
-            ->and($text)->not->toBe('');
-    }
+    expect(trans('ui.landing.product.car', [], 'en'))->toBe('Volvo V60')
+        ->and(trans('ui.landing.product.body', [], 'en'))
+        ->toBe('Documents, costs, tasks and details gather around the thing they belong to. Open any of them to see it in Mimers.')
+        ->and(trans('ui.landing.product.things', [], 'en'))->toBe([
+            'roof_box' => 'Roof box',
+            'winter_tyres' => 'Winter tyres',
+            'garage' => 'Garage',
+            'ev_charger' => 'EV charger',
+            'boat_trailer' => 'Boat trailer',
+        ]);
 });
 
 /*
- * Klart när: delarna står i två kolumner från `md:` och i en karusell som sveps
- * för hand under `md:`, i tabellens ordning och med tabellens utsnitt, och
- * raden är en namngiven region som nås med tangentbordet (M166 · issue #2468,
- * [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-16 (3)).
+ * Klart när: `De sex delarna är knappar som öppnar en dialog med samma källbild
+ * och utsnitt som förut`. Sakerna runt dem går inte att klicka på.
  */
-it('ritar huvudet och delarna i två kolumner på dator och i en karusell på mobil', function () {
-    $kod = landningsKod('components/landing/ItemParts.vue');
+it('gör de sex delarna till knappar med samma källbild och utsnitt som förut', function () {
+    $kod = landningsKod('components/landing/ItemMap.vue');
 
-    preg_match_all("#\{ key: '(\w+)', name: '([\w-]+)', x: (\d+), y: (\d+), w: (\d+), h: (\d+)(?:, column: '(\w+)', order: '(order-\d)')? \}#", $kod, $traffar, PREG_SET_ORDER);
+    preg_match_all("#\{ key: '(\w+)', name: '([\w-]+)', x: (\d+), y: (\d+), w: (\d+), h: (\d+), at: #", $kod, $traffar, PREG_SET_ORDER);
 
     expect(array_map(fn (array $traff) => implode(' ', array_slice($traff, 1)), $traffar))->toBe([
-        'item product-details 100 80 940 200',
-        'details product-details 100 300 940 360 left order-1',
-        'documents product-documents 100 5 940 810 right order-2',
-        'costs product-costs 100 620 940 330 left order-3',
-        'tasks product-tasks 100 5 940 965 right order-4',
-        'history product-history 100 510 940 490 left order-5',
-        'relations product-relations-focus 180 150 1240 700 left order-6',
+        'details product-details 100 300 940 360',
+        'documents product-documents 100 5 940 810',
+        'costs product-costs 100 620 940 330',
+        'tasks product-tasks 100 5 940 965',
+        'history product-history 100 510 940 490',
+        'relations product-relations-focus 180 150 1240 700',
     ]);
 
-    expect($kod)->toContain('md:grid-cols-2')
-        ->toContain('snap-x')
-        ->toContain('snap-mandatory')
-        ->toContain('overflow-x-auto')
-        ->toContain('md:overflow-x-visible')
-        ->toContain('w-[85%]')
-        ->toContain('snap-start')
-        ->toContain('md:flex-col')
-        ->toContain('role="region"')
-        ->toContain('tabindex="0"')
-        ->toContain('landing.product.parts.region')
-        ->toContain('<figcaption')
+    expect($kod)->toMatch('#<button\s+v-for="part in PARTS"\s+:key="part.key"\s+type="button"\s+aria-haspopup="dialog"#')
+        ->toContain('@click="enlarge(part, $event)"')
+        ->toMatch('#<span\s+v-for="thing in THINGS"#')
         ->toContain('<ScreenCrop')
-        ->toContain('landing.product.parts.${part.key}.alt');
+        ->toContain('landing.product.parts.${part.key}.line')
+        ->toContain('landing.product.parts.${shown.key}.alt');
 
-    expect($kod)->not->toContain('setTimeout');
-    expect($kod)->not->toContain('setInterval');
-    expect($kod)->toContain('<button')
-        ->toContain('type="button"')
-        ->toContain('aria-haspopup="dialog"')
-        ->toContain('cursor-zoom-in')
-        ->toContain('landing.product.parts.enlarge');
-    expect($kod)->not->toContain('md:col-span-2');
+    $texter = [
+        'details' => ['Details', 'Registration, warranty, odometer'],
+        'documents' => ['Documents', '7 files, from manual to receipts'],
+        'costs' => ['Costs', '9 entries, with date and supplier'],
+        'tasks' => ['Tasks', 'Front brake pads, in 2 days'],
+        'history' => ['History', 'Who changed what, and when'],
+        'relations' => ['Relations', '3 child items, 5 related'],
+    ];
+
+    foreach ($texter as $del => [$namn, $rad]) {
+        expect(trans("ui.landing.product.parts.{$del}.label", [], 'en'))->toBe($namn)
+            ->and(trans("ui.landing.product.parts.{$del}.line", [], 'en'))->toBe($rad)
+            ->and(trans()->has("ui.landing.product.parts.{$del}.alt", 'en', false))->toBeTrue();
+    }
 });
 
 /*
- * Klart när: varje utsnitt, huvudet inräknat, öppnas större i en dialog, i högst
- * 150 % av appens storlek och aldrig högre än 85 % av fönstret (M166 · issue
- * #2474, [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 3).
+ * Klart när: `Dialogen kan byta del utan att stängas, och den valda delen är
+ * märkt med `aria-pressed``.
+ */
+it('byter del i dialogen utan att stänga den och märker den valda', function () {
+    preg_match('#<dialog\b.*?</dialog>#s', landningsKod('components/landing/ItemMap.vue'), $dialog);
+
+    expect($dialog[0] ?? '')->toContain('v-for="part in PARTS"')
+        ->toContain(':aria-pressed="part.key === shown.key ? \'true\' : \'false\'"')
+        ->toContain('@click="show(part)"')
+        ->toContain("t('landing.product.parts.switch')");
+
+    preg_match('#async function show\(part\) \{.*?\n\}#s', landningsKod('components/landing/ItemMap.vue'), $byte);
+
+    expect($byte[0] ?? '')->toContain('shown.value = part')
+        ->not->toContain('close()');
+});
+
+/*
+ * Klart när: `Raden om Volvon står ordagrant på sidan`.
+ */
+it('säger ordagrant att bilen på bilden inte är en Volvo', function () {
+    expect(trans('ui.landing.product.wink', [], 'en'))
+        ->toBe('Yes, we know that isn’t a Volvo. Your things, your pictures.')
+        ->and(landningsKod('components/landing/ItemMap.vue'))->toContain("t('landing.product.wink')");
+});
+
+/*
+ * Issue #2657 punkt 5 och 7: linjerna ligger bakom allt och städas, och under
+ * `lg:` är det samma karta med tabellens lägen, aldrig en lista.
+ */
+it('håller kartan som karta under lg med linjer bakom som städas', function () {
+    $kod = landningsKod('components/landing/ItemMap.vue');
+
+    preg_match_all("#key: '(\w+)',[^\n]*small: \[(\d+), (\d+)\]#", $kod, $traffar, PREG_SET_ORDER);
+
+    expect(array_map(fn (array $traff) => implode(' ', array_slice($traff, 1)), $traffar))->toBe([
+        'details 17 23',
+        'documents 82 23',
+        'costs 11 50',
+        'tasks 89 50',
+        'history 17 77',
+        'relations 82 77',
+        'roof_box 29 5',
+        'winter_tyres 71 5',
+        'garage 20 96',
+        'ev_charger 50 87',
+        'boat_trailer 79 96',
+    ]);
+
+    expect($kod)->toContain('h-[540px] max-w-[520px]')
+        ->toContain('<svg aria-hidden="true"')
+        ->toContain('new ResizeObserver(draw)')
+        ->and((string) strstr($kod, 'onBeforeUnmount(() => {'))->toContain('size?.disconnect()')
+        ->and(strpos($kod, '<svg'))->toBeLessThan(strpos($kod, ':data-node'));
+});
+
+/*
+ * Klart när: varje utsnitt öppnas större i en dialog, i högst 150 % av appens
+ * storlek och aldrig högre än 85 % av fönstret (M166 · issue #2474, [[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-17 punkt 3).
  */
 it('öppnar varje del större i en dialog med ett tak', function () {
-    $delar = landningsKod('components/landing/ItemParts.vue');
+    $delar = landningsKod('components/landing/ItemMap.vue');
 
     expect($delar)->toContain('<dialog')
         ->toContain('closedby="any"')
@@ -1231,7 +1280,7 @@ it('öppnar varje del större i en dialog med ett tak', function () {
     expect($utsnitt)->toContain('${w * 0.75}px')
         ->toContain('85dvh');
 
-    foreach (['enlarge', 'close'] as $nyckel) {
+    foreach (['switch', 'close'] as $nyckel) {
         $text = __("ui.landing.product.parts.{$nyckel}", [], 'en');
 
         expect($text)->not->toBe("ui.landing.product.parts.{$nyckel}");
