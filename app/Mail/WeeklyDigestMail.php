@@ -2,6 +2,9 @@
 
 namespace App\Mail;
 
+use App\Models\User;
+use App\Support\Notification\LocaleResolver;
+use App\Support\Notification\OtherLanguageLink;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -50,6 +53,8 @@ class WeeklyDigestMail extends Mailable
         public readonly array $items,
         public readonly int $moreCount,
         public readonly int $totalCount,
+        private readonly ?User $recipient = null,
+        private readonly ?string $anchorUlid = null,
     ) {}
 
     public function envelope(): Envelope
@@ -61,11 +66,21 @@ class WeeklyDigestMail extends Mailable
 
     public function content(): Content
     {
+        $locales = app(LocaleResolver::class);
+        $other = $locales->other(app()->getLocale());
+        // Länken får bara den som får svenska ([[ADR-0133 Svenska som andra
+        // språk]] § 7). Webbsidan byggs utan mottagare och får ingen.
+        $link = $this->anchorUlid !== null && $locales->allowsSwedish($this->recipient)
+            ? app(OtherLanguageLink::class)->for($this->anchorUlid, $other, $this->items, $this->moreCount, $this->totalCount)
+            : null;
+
         return new Content(
             markdown: 'mail.digest',
             with: [
                 'items' => $this->items,
                 'moreCount' => $this->moreCount,
+                'otherLocale' => $other,
+                'otherLanguageUrl' => $link,
             ],
         );
     }

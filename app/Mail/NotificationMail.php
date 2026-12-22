@@ -3,12 +3,15 @@
 namespace App\Mail;
 
 use App\Models\User;
+use App\Support\Notification\LocaleResolver;
 use App\Support\Notification\NotificationPreferences;
+use App\Support\Notification\OtherLanguageLink;
 use App\Support\Notification\UnsubscribeLink;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Mejlet App\Support\Notification\EmailChannel skickar för en notis, se issue
@@ -36,6 +39,15 @@ class NotificationMail extends Mailable
 {
     private ?string $unsubscribeUrl = null;
 
+    private ?string $actionUrl = null;
+
+    private ?string $disconnectUrl = null;
+
+    private ?string $otherLanguageUrl = null;
+
+    /** Sant när mejlet ritas som webbsida på det andra språket. */
+    private bool $webPage = false;
+
     /**
      * @param  array<string, mixed>  $payload
      */
@@ -43,6 +55,7 @@ class NotificationMail extends Mailable
         private readonly User $user,
         public readonly string $type,
         public readonly array $payload,
+        private readonly ?string $notificationUlid = null,
     ) {}
 
     public function envelope(): Envelope
@@ -54,14 +67,46 @@ class NotificationMail extends Mailable
         );
     }
 
+    /**
+     * Bär mejlet en länk som handlar utan inloggning? Då får det båda språken
+     * i samma mejl för den som får svenska, och ingen webbsida
+     * ([[ADR-0133 Svenska som andra språk]] § 7).
+     */
+    public static function hasOneTimeLink(string $type, array $payload): bool
+    {
+        return ($type === 'trusted_contact.requested' && isset($payload['request']))
+            || ($type === 'agent.connected' && isset($payload['agent_ulid']));
+    }
+
+    /**
+     * Mejlet som webbsida: utan avregistrering och utan språklänk, eftersom
+     * båda hade skapat en ny signerad länk med ny livstid.
+     */
+    public function asWebPage(): self
+    {
+        $this->webPage = true;
+
+        return $this;
+    }
+
     public function content(): Content
     {
+        $locale = app()->getLocale();
+        $locales = app(LocaleResolver::class);
+        $swedish = ! $this->webPage && $locales->allowsSwedish($this->user);
+        $oneTime = self::hasOneTimeLink($this->type, $this->payload);
+
         return new Content(
             markdown: 'mail.notification',
             with: [
                 'type' => $this->type,
                 'payload' => $this->payload,
                 'unsubscribeUrl' => $this->unsubscribeUrl(),
+                'actionUrl' => $this->actionUrl(),
+                'disconnectUrl' => $this->disconnectUrl(),
+                'secondLocale' => $swedish && $oneTime ? $locales->other($locale) : null,
+                'otherLocale' => $locales->other($locale),
+                'otherLanguageUrl' => $swedish && ! $oneTime ? $this->otherLanguageUrl($locales->other($locale)) : null,
             ],
         );
     }
@@ -84,8 +129,67 @@ class NotificationMail extends Mailable
         ]);
     }
 
+    /**
+     * Knappens adress. Går till papperskorgen när det som raderats kan
+     * återställas där (issue 406 § 4); de andra typerna behåller appens
+     * startsida.
+     */
+    private function actionUrl(): string
+    {
+        return $this->actionUrl ??= match ($this->type) {
+            'agent.connected', 'agent.access_lost' => url('/settings/agents'),
+            'agent.deleted' => url('/trash'),
+            'account.downgrade_warning' => url('/settings/plan'),
+            // Issue 794 · ADR-0128 Pro+ Familj: familjesidan (issue 796).
+            'family.membership_ended' => url('/settings/family'),
+            // Issue 589: mejlet bär den signerade beslutsidan, så användaren
+            // kan godkänna eller neka utan att först logga in. Saknas
+            // begärans ULID (en handskriven rad) faller knappen tillbaka på
+            // säkerhetssidan.
+            'trusted_contact.requested' => isset($this->payload['request'])
+                ? URL::temporarySignedRoute(
+                    'trusted-contact-requests.decide',
+                    now()->addDays(30),
+                    ['trustedContactRequest' => $this->payload['request']],
+                )
+                : url('/settings/security'),
+            default => (string) config('app.url'),
+        };
+    }
+
+    /** Issue 400 · den signerade bortkopplingen av en ny agent. */
+    private function disconnectUrl(): ?string
+    {
+        if ($this->type !== 'agent.connected' || ! isset($this->payload['agent_ulid'])) {
+            return null;
+        }
+
+        return $this->disconnectUrl ??= URL::temporarySignedRoute(
+            'mcp.agents.disconnect',
+            now()->addDays(7),
+            ['agent' => $this->payload['agent_ulid']],
+        );
+    }
+
+    private function otherLanguageUrl(string $locale): ?string
+    {
+        if ($this->notificationUlid === null) {
+            return null;
+        }
+
+        return $this->otherLanguageUrl ??= app(OtherLanguageLink::class)->for(
+            $this->notificationUlid,
+            $locale,
+            [['type' => $this->type, 'payload' => $this->payload]],
+        );
+    }
+
     private function unsubscribeUrl(): ?string
     {
+        if ($this->webPage) {
+            return null;
+        }
+
         if (app(NotificationPreferences::class)->isMandatoryEmail($this->type)) {
             return null;
         }

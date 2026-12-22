@@ -152,6 +152,25 @@ return [
         ],
     ],
 
+    'language' => [
+        'link' => 'Läs mejlet på svenska',
+        'unavailable_title' => 'Mejlet går inte att visa',
+        'unavailable' => 'Det här mejlet går inte längre att visa.',
+    ],
+
+    'mail' => [
+        'greeting' => 'Hej!',
+        'salutation' => 'Hälsningar,',
+        'subcopy' => "Om det inte går att klicka på knappen ”:actionText”, kopiera adressen nedan och klistra in den\ni webbläsaren:",
+    ],
+
+    'verify_email' => [
+        'subject' => 'Verifiera din e-postadress',
+        'line' => 'Klicka på knappen nedan för att verifiera din e-postadress.',
+        'action' => 'Verifiera e-postadressen',
+        'not_you' => 'Om du inte har skapat något konto behöver du inte göra något.',
+    ],
+
     'magic_link' => [
         'subject' => 'Din inloggningslänk',
         'line' => 'Klicka på länken nedan för att logga in.',

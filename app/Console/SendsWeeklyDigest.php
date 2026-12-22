@@ -144,7 +144,7 @@ final class SendsWeeklyDigest
 
         try {
             Mail::to($user)->locale($locale)->send(
-                new WeeklyDigestMail($items, $fler, $total)
+                new WeeklyDigestMail($items, $fler, $total, $user, $kanda->first()->notification->ulid)
             );
         } catch (Throwable $e) {
             // Utskicket misslyckades: raderna står kvar som `pending` med

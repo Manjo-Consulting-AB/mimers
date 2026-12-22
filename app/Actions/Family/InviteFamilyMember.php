@@ -113,6 +113,7 @@ class InviteFamilyMember
                 $url,
                 $invitedBy->name,
                 $payer->name,
+                $invitedBy,
             ))->locale($this->locales->forAddress($normalizedEmail)));
 
         return $invitation;

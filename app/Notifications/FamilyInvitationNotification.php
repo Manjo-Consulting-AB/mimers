@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Models\User;
+use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -39,6 +41,7 @@ class FamilyInvitationNotification extends Notification
         public readonly string $url,
         public readonly string $inviter,
         public readonly string $account,
+        public readonly ?User $sender = null,
     ) {}
 
     /**
@@ -51,7 +54,7 @@ class FamilyInvitationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return app(BilingualMail::class)->compose($notifiable, $this->sender, fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.family_invitation.subject', ['inviter' => $this->inviter]))
             ->line(trans('notiser.family_invitation.line', [
                 'inviter' => $this->inviter,
@@ -63,6 +66,6 @@ class FamilyInvitationNotification extends Notification
             ->line(trans('notiser.family_invitation.line_subscription'))
             ->line(trans('notiser.family_invitation.line_verify'))
             ->action(trans('notiser.family_invitation.action'), $this->url)
-            ->line(trans('notiser.family_invitation.not_you'));
+            ->line(trans('notiser.family_invitation.not_you')));
     }
 }

@@ -208,6 +208,36 @@ return [
         ],
     ],
     /*
+     * Det andra språket, se [[ADR-0133 Svenska som andra språk]] § 7. `link`
+     * skrivs alltid på språket den leder till: ett svenskt mejl bär den
+     * engelska raden och tvärtom.
+     */
+    'language' => [
+        'link' => 'Read this email in English',
+        'unavailable_title' => 'Email not available',
+        'unavailable' => 'This email can no longer be shown.',
+    ],
+
+    /*
+     * Ramverkets fasta ord i ett mejl med båda språken. Ramverket har ingen
+     * svensk översättning av dem; de engelska är ramverkets egna.
+     */
+    'mail' => [
+        'greeting' => 'Hello!',
+        'salutation' => 'Regards,',
+        'subcopy' => "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:",
+    ],
+
+    // Verifieringsmejlet, se App\Support\Notification\VerificationMail.
+    // Orden är ramverkets.
+    'verify_email' => [
+        'subject' => 'Verify your email address',
+        'line' => 'Please click the button below to verify your email address.',
+        'action' => 'Verify Email Address',
+        'not_you' => 'If you did not create an account, no further action is required.',
+    ],
+
+    /*
      * Mejlen som skickas av en Notification-klass direkt och inte genom
      * leveransloopen (app/Notifications/). De står här och inte i en egen fil
      * därför att de är samma slags text som resten: serverrenderat innehåll på

@@ -12,6 +12,7 @@ use App\Listeners\RecordsScheduleHeartbeat;
 use App\Support\Api\ApiError;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Monitoring\QueryTracker;
+use App\Support\Notification\VerificationMail;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledTaskFinished;
@@ -64,6 +65,10 @@ class AppServiceProvider extends ServiceProvider
         $this->configureContactRateLimiting();
         $this->configureAccountExportRateLimiting();
         $this->configureScheduleHeartbeat();
+
+        // ADR-0133 § 7: verifieringsmejlet bär båda språken för den som får
+        // svenska.
+        VerificationMail::register();
 
         // Issue 588 · [[ADR-0112 Konto efter dödsfall]] § 2: sessionen
         // stämplas när en webbinloggning genomförs, se

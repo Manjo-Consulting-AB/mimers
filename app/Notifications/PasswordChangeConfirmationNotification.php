@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Actions\Account\RequestPasswordChange;
+use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -56,11 +57,11 @@ class PasswordChangeConfirmationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.password_change.confirm.subject'))
             ->line(trans('notiser.password_change.confirm.line'))
             ->action(trans('notiser.password_change.confirm.action'), $this->url)
             ->line(trans('notiser.password_change.confirm.expires', ['minutes' => RequestPasswordChange::TTL_MINUTES]))
-            ->line(trans('notiser.password_change.confirm.not_you'));
+            ->line(trans('notiser.password_change.confirm.not_you')));
     }
 }

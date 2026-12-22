@@ -81,7 +81,7 @@ final class EmailChannel
         // Språket sätts på PendingMail, som lägger det på mailet innan det
         // skickas (Beslut 3).
         Mail::to($user)->locale($locale)->send(
-            new NotificationMail($user, $notification->type, $notification->payload)
+            new NotificationMail($user, $notification->type, $notification->payload, $notification->ulid)
         );
     }
 }
