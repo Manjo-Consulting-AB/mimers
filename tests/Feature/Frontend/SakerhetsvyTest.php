@@ -432,7 +432,7 @@ it('renderar personraderingen på säkerhetssidan', function () {
 it('renderar inställningsnavigationen ur en lista', function () {
     $layout = File::get(resource_path('js/layouts/SettingsLayout.vue'));
 
-    expect($layout)->toContain('v-for="section in settingsSections"');
+    expect($layout)->toContain('v-for="section in group.sections"');
     expect($layout)->not->toContain('href="/settings');
 
     $sektioner = File::get(resource_path('js/layouts/settingsSections.js'));

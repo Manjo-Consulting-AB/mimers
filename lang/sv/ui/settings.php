@@ -4,6 +4,12 @@
 return [
     'title' => 'Inställningar',
 
+    'nav_groups' => [
+        'you' => 'Du',
+        'account' => 'Konto',
+        'connections' => 'Kopplingar',
+    ],
+
     'nav' => [
         'profile' => 'Profil',
         'plan' => 'Plan',

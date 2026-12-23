@@ -521,7 +521,7 @@ it('renderar sektionslistorna ur samma moduler som förut', function () {
     $ytor = [
         'layouts/ContainerLayout.vue' => ['containerTabs', 'containerTabs.map('],
         'layouts/ContainerSettingsLayout.vue' => ['containerSettingsSections', 'v-for="section in containerSettingsSections"'],
-        'layouts/SettingsLayout.vue' => ['settingsSections', 'v-for="section in settingsSections"'],
+        'layouts/SettingsLayout.vue' => ['settingsSections', 'v-for="section in group.sections"'],
     ];
 
     foreach ($ytor as $yta => [$modul, $rendering]) {

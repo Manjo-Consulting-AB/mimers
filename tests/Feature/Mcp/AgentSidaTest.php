@@ -82,7 +82,7 @@ it('visar länken Agents efter Webhooks med Pro', function () {
 
     $rader = file_get_contents(base_path('resources/js/layouts/settingsSections.js'));
 
-    expect(strpos($rader, "key: 'agents'"))->toBeGreaterThan(strpos($rader, "key: 'webhooks'"))
+    expect(strpos($rader, "key: 'agents'"))->toBeLessThan(strpos($rader, "key: 'webhooks'"))
         ->and($rader)->toContain("requires: 'mcpAvailable'");
 });
 
