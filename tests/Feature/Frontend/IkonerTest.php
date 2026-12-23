@@ -82,6 +82,8 @@ function ikonRoller(): array
         'chevron-right' => 'chevron-right',
         'chevron-down' => 'chevron-down',
         'arrow-right' => 'arrow-right',
+        'logout' => 'log-out',
+        'login' => 'log-in',
         'warning' => 'triangle-alert',
         'overdue' => 'clock-alert',
         'camera' => 'camera',

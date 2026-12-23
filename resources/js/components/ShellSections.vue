@@ -260,7 +260,7 @@ function isCurrent(section) {
                 class="inline-flex min-h-11 w-full items-center gap-2 rounded-control outline-none hover:bg-shell-active/50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                 :class="props.compact ? 'min-w-11 justify-center' : ''"
             >
-                <UiIcon name="arrow-right" class="shrink-0" />
+                <UiIcon name="logout" class="shrink-0" />
 
                 <span v-if="props.compact" class="sr-only">{{ t('auth.logout') }}</span>
                 <template v-else>{{ t('auth.logout') }}</template>
@@ -274,7 +274,7 @@ function isCurrent(section) {
                 class="inline-flex min-h-11 w-full items-center gap-2 rounded-control outline-none hover:bg-shell-active/50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                 :class="props.compact ? 'min-w-11 justify-center' : ''"
             >
-                <UiIcon name="arrow-right" class="shrink-0" />
+                <UiIcon name="login" class="shrink-0" />
 
                 <span v-if="props.compact" class="sr-only">{{ t('nav.login') }}</span>
                 <template v-else>{{ t('nav.login') }}</template>

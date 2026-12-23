@@ -31,6 +31,7 @@ Startlistan är rollerna som containerns översikt, flikraden, hjälten och sido
 | Handling | `add`, `edit`, `more`, `trash`, `share`, `export`, `download`, `upload`, `close`, `check` |
 | Riktning | `chevron-right`, `chevron-down`, `arrow-right` |
 | Tillstånd | `warning`, `overdue` |
+| Konto | `logout`, `login` |
 
 **Containerns art får ingen ikon.** `kind` är fritt ([[ADR-0036 Containerns art]]). Bildens båt, husvagn och hus förutsätter en uppräkning som inte finns, och en ikon gissad ur fritext ger fel bild åt den som skrev något eget. Varje container ritas med `container`.
 
