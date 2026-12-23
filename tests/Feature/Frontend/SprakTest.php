@@ -1856,15 +1856,15 @@ it('har familjens felkoder och inbjudningssida i ui.php', function () {
 /*
  * Issue 796 · ADR-0128 Pro+ Familj: familjesidans ord. Provet läser nycklarna
  * ur vyn i stället för att räkna upp dem, så en ny nyckel som glöms i
- * katalogen faller här. Sidans rad i inställningsmenyn har sin egen nyckel
- * (`settings.nav.family`), som layouten bygger ur radens `key`.
+ * katalogen faller här. Avsnittet bor sedan issue 862 på plansidan och har ingen
+ * menyrad.
  */
 it('har familjesidans texter i ui.php', function () {
-    $kod = File::get(resource_path('js/pages/Settings/Family.vue'));
+    $kod = File::get(resource_path('js/components/Settings/FamilySection.vue'));
 
     preg_match_all("/(?<![\\w$.])t\\('([a-z0-9_.]+)'/", $kod, $träffar);
 
-    expect($träffar[1])->not->toBeEmpty('Family.vue slår inte upp några nycklar');
+    expect($träffar[1])->not->toBeEmpty('FamilySection.vue slår inte upp några nycklar');
 
     foreach (array_unique($träffar[1]) as $nyckel) {
         $mening = Lang::get("ui.{$nyckel}", [], 'en');
@@ -1873,5 +1873,5 @@ it('har familjesidans texter i ui.php', function () {
             ->and(trim((string) $mening))->not->toBe('', "ui.{$nyckel} är tom");
     }
 
-    expect(Lang::get('ui.settings.nav.family', [], 'en'))->not->toBe('ui.settings.nav.family');
+    expect(Lang::get('ui.family.none.explanation', [], 'en'))->not->toBe('ui.family.none.explanation');
 });

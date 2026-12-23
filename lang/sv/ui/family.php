@@ -44,7 +44,6 @@ return [
 
     'none' => [
         'explanation' => 'Pro+ kan delas med familjemedlemmar. Alla behåller sina egna konton, och familjen delar på lagringen.',
-        'link' => 'Se planerna',
     ],
 
     'invitation' => [

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Family\AcceptFamilyInvitation;
+use App\Actions\Family\ResolveFamilyAccount;
 use App\Actions\Family\RevokeFamilyInvitation;
 use App\Exceptions\Api\ApiException;
 use App\Models\FamilyInvitation;
@@ -33,7 +34,7 @@ use Inertia\Response;
  *
  * Accepten kör App\Actions\Family\AcceptFamilyInvitation; avvisandet sätter
  * `revoked_at` genom App\Actions\Family\RevokeFamilyInvitation. Båda
- * omdirigerar till `settings.family` (issue 796) med ett flash-kvitto.
+ * omdirigerar till `settings.plan` (issue 862) med ett flash-kvitto.
  */
 class FamilyInvitationController extends Controller
 {
@@ -79,6 +80,7 @@ class FamilyInvitationController extends Controller
     public function acceptInvitation(
         Request $request,
         AcceptFamilyInvitation $acceptFamilyInvitation,
+        ResolveFamilyAccount $resolveAccount,
         ApiErrorTranslator $translator,
     ): RedirectResponse {
         /** @var User $user */
@@ -100,8 +102,10 @@ class FamilyInvitationController extends Controller
 
         $request->session()->forget(self::SESSION_KEY);
 
+        // Direkt till plansidan: en omdirigering via `settings.family`
+        // förbrukar den flashade statusen.
         return redirect()
-            ->route('settings.family')
+            ->route('settings.plan', ['account' => $resolveAccount->handle($user)->ulid])
             ->with('status', 'family-invitation-accepted');
     }
 
@@ -134,7 +138,7 @@ class FamilyInvitationController extends Controller
         $request->session()->forget(self::SESSION_KEY);
 
         return redirect()
-            ->route('settings.family')
+            ->route('settings.plan')
             ->with('status', 'family-invitation-declined');
     }
 

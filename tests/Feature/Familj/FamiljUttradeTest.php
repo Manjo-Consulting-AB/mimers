@@ -85,7 +85,7 @@ it('låter medlemmen lämna med skälet left, säkerhetsloggen och notisen', fun
 
     actingAs($medlemUser)
         ->delete('/settings/family/membership')
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHas('status', 'family-membership-left');
 
     expect(FamilyMember::query()->whereKey($rad->id)->exists())->toBeFalse();
@@ -116,7 +116,7 @@ it('låter betalaren ta bort medlemmen med skälet removed', function () {
 
     actingAs($betalarUser)
         ->delete("/settings/family/members/{$rad->ulid}")
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHas('status', 'family-member-removed');
 
     expect(FamilyMember::query()->whereKey($rad->id)->exists())->toBeFalse();
@@ -145,7 +145,7 @@ it('startar nedgraderingen med over_quota bara när medlemmen ligger över sin e
 
     actingAs($medlemUser)
         ->delete('/settings/family/membership')
-        ->assertRedirect(route('settings.family'));
+        ->assertRedirectContains('/settings/plan?account=');
 
     $medlemsKonto->refresh();
 
@@ -161,7 +161,7 @@ it('nedgraderar inte när medlemmen ligger under sin egen plan', function () {
 
     actingAs($medlemUser)
         ->delete('/settings/family/membership')
-        ->assertRedirect(route('settings.family'));
+        ->assertRedirectContains('/settings/plan?account=');
 
     $medlemsKonto->refresh();
 

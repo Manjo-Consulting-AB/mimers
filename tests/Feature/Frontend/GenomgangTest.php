@@ -743,7 +743,6 @@ it('ger varje sida exakt en h1', function () {
         'pages/Settings/Profile.vue' => 'components/AppHero.vue',
         'pages/Settings/Security.vue' => 'components/AppHero.vue',
         'pages/Settings/Plan.vue' => 'components/AppHero.vue',
-        'pages/Settings/Family.vue' => 'components/AppHero.vue',
         'pages/Settings/Storage.vue' => 'components/AppHero.vue',
         'pages/Settings/Notifications.vue' => 'components/AppHero.vue',
         'pages/Settings/Agents.vue' => 'components/AppHero.vue',

@@ -18,8 +18,8 @@ use function Pest\Laravel\withoutVite;
 
 /*
  * M177 · Pro+ Familj · issue 796 (familjesidan i inställningarna). Se
- * [[ADR-0128 Pro+ Familj]] § Beslut, resources/js/pages/Settings/Family.vue
- * och App\Http\Controllers\Settings\FamilyController.
+ * [[ADR-0128 Pro+ Familj]] § Beslut, resources/js/components/Settings/FamilySection.vue
+ * (issue 862: familjen bor på plansidan) och App\Http\Controllers\Settings\FamilyController.
  *
  * Filen prövar sidan ovanpå backendflödena: vilket läge servern väljer,
  * vilka tal och rader varje läge får, och att vyn läsar dem ur propsen i
@@ -93,16 +93,16 @@ function familjvyRaknare(Account $konto, int $storage, int $metadata = 0): void
 }
 
 /**
- * Sidans props.
+ * Plansidans `family`-prop.
  *
  * @return array<string, mixed>
  */
 function familjvyProps(User $anvandare): array
 {
     /** @var array{props: array<string, mixed>} $sida */
-    $sida = actingAs($anvandare)->get('/settings/family')->assertOk()->viewData('page');
+    $sida = actingAs($anvandare)->get('/settings/plan')->assertOk()->viewData('page');
 
-    return $sida['props'];
+    return $sida['props']['family'];
 }
 
 /**
@@ -117,6 +117,62 @@ it('skickar en utloggad besökare till inloggningen', function () {
     withoutVite();
 
     get('/settings/family')->assertRedirect('/login');
+});
+
+it('leder /settings/family vidare till familjeavsnittet på plansidan', function () {
+    [$konto, $anvandare] = familjvyKonto('Mitt konto', 'pro_plus');
+
+    actingAs($anvandare)
+        ->get('/settings/family')
+        ->assertRedirect(route('settings.plan', ['account' => $konto->ulid]).'#family');
+
+    expect(route('settings.family', [], false))->toBe('/settings/family');
+});
+
+it('skickar family som null när ett annat konto än personkontot är valt', function () {
+    [$betalare, $betalarUser] = familjvyKonto('Familjen', 'pro_plus');
+    familjvyMedlem($betalare, 'Medlemmen', 'medlem@example.com');
+
+    $annat = Account::factory()->create(['name' => 'Firman']);
+    $annat->users()->attach($betalarUser, ['role' => 'owner']);
+
+    $sida = actingAs($betalarUser)
+        ->get('/settings/plan?account='.$annat->ulid)
+        ->assertOk()
+        ->viewData('page');
+
+    expect($sida['props']['family'])->toBeNull();
+});
+
+it('visar en medlem aldrig andra medlemmars namn, e-post eller förbrukning', function () {
+    [$betalare] = familjvyKonto('Familjen Svensson', 'pro_plus');
+    [, $medlemUser] = familjvyMedlem($betalare, 'Medlem Ett', 'ett@example.com');
+    [$annanKonto] = familjvyMedlem($betalare, 'Medlem Två', 'tva@example.com');
+    familjvyRaknare($annanKonto, familjvyGb(3));
+
+    $sida = actingAs($medlemUser)->get('/settings/plan')->assertOk()->viewData('page');
+
+    $json = json_encode($sida['props'], JSON_THROW_ON_ERROR);
+
+    expect($json)->not->toContain('Medlem Två')
+        ->not->toContain('tva@example.com');
+});
+
+it('leder notisen och mejlet till familjeavsnittet', function () {
+    expect(File::get(app_path('Support/Notification/NotificationTarget.php')))
+        ->toContain("route('settings.plan', [], false).'#family'");
+    expect(File::get(app_path('Mail/NotificationMail.php')))
+        ->toContain("url('/settings/plan').'#family'");
+});
+
+it('lägger nedgraderingen i en details som är öppen bara när det finns skäl', function () {
+    $vy = File::get(resource_path('js/pages/Settings/Plan.vue'));
+
+    expect($vy)->toContain('<details')
+        ->toContain(':open="Boolean(props.status.reason) || props.downgrade !== null"')
+        ->toContain("<summary class=\"cursor-pointer text-lg font-semibold\">{{ t('plan.downgrade.heading') }}</summary>")
+        ->toContain("t('family.member.payer_label')")
+        ->toContain('<FamilySection');
 });
 
 /*
@@ -229,11 +285,13 @@ it('visar förklaringen och länken till planvyn för Free och Pro', function ()
             ->and($props)->not->toHaveKey('capOptions');
     }
 
-    $vy = File::get(resource_path('js/pages/Settings/Family.vue'));
+    $vy = File::get(resource_path('js/components/Settings/FamilySection.vue'));
 
     expect($vy)->toContain("t('family.none.explanation')")
-        ->toContain('href="/settings/plan"')
-        ->toContain("t('family.none.link')");
+        ->not->toContain('href="/settings/plan"')
+        ->not->toContain("t('family.none.link')");
+
+    expect(Lang::get('ui.family.none.link', [], 'en'))->toBe('ui.family.none.link');
 });
 
 it('visar förklaringen för en medlem vars betalare inte längre har Pro+', function () {
@@ -261,7 +319,7 @@ it('låter betalaren bjuda in, ändra tak, dra tillbaka och ta bort från sidan'
             'email' => 'ny@example.com',
             'storage_cap_bytes' => familjvyGb(5),
         ])
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHas('status', 'family-invitation-sent');
 
     $props = familjvyProps($betalarUser);
@@ -271,7 +329,7 @@ it('låter betalaren bjuda in, ändra tak, dra tillbaka och ta bort från sidan'
 
     actingAs($betalarUser)
         ->patch("/settings/family/members/{$rad->ulid}", ['storage_cap_bytes' => familjvyGb(1)])
-        ->assertRedirect(route('settings.family'));
+        ->assertRedirectContains('/settings/plan?account=');
 
     expect(familjvyProps($betalarUser)['members'][0]['capBytes'])->toBe(familjvyGb(1));
 
@@ -279,17 +337,17 @@ it('låter betalaren bjuda in, ändra tak, dra tillbaka och ta bort från sidan'
 
     actingAs($betalarUser)
         ->delete("/settings/family/invitations/{$inbjudan->ulid}")
-        ->assertRedirect(route('settings.family'));
+        ->assertRedirectContains('/settings/plan?account=');
 
     expect(familjvyProps($betalarUser)['invitations'])->toHaveCount(0);
 
     actingAs($betalarUser)
         ->delete("/settings/family/members/{$rad->ulid}")
-        ->assertRedirect(route('settings.family'));
+        ->assertRedirectContains('/settings/plan?account=');
 
     expect(familjvyProps($betalarUser)['members'])->toHaveCount(0);
 
-    $vy = File::get(resource_path('js/pages/Settings/Family.vue'));
+    $vy = File::get(resource_path('js/components/Settings/FamilySection.vue'));
 
     expect($vy)->toContain("inviteForm.post('/settings/family/invitations'")
         ->toContain('router.patch(`/settings/family/members/${member.ulid}`')
@@ -309,7 +367,7 @@ it('låter medlemmen lämna från sidan efter en bekräftelse', function () {
     [$betalare] = familjvyKonto('Familjen', 'pro_plus');
     [, $medlemUser] = familjvyMedlem($betalare, 'Medlemmen', 'medlem@example.com');
 
-    $vy = File::get(resource_path('js/pages/Settings/Family.vue'));
+    $vy = File::get(resource_path('js/components/Settings/FamilySection.vue'));
 
     expect($vy)->toContain("router.delete('/settings/family/membership'")
         ->toContain("t('family.member.leave_heading')")
@@ -318,7 +376,7 @@ it('låter medlemmen lämna från sidan efter en bekräftelse', function () {
 
     actingAs($medlemUser)
         ->delete('/settings/family/membership')
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHas('status', 'family-membership-left');
 
     expect(familjvyProps($medlemUser)['view'])->toBe('none');
@@ -341,9 +399,9 @@ it('döljer inbjudningsformuläret när taket är nått och läser taket ur plan
         ->and(count($props['members']) + count($props['invitations']))
         ->toBe($props['limits']['family_members']);
 
-    $vy = File::get(resource_path('js/pages/Settings/Family.vue'));
+    $vy = File::get(resource_path('js/components/Settings/FamilySection.vue'));
 
-    expect($vy)->toContain('props.limits.family_members')
+    expect($vy)->toContain('limits.value.family_members')
         ->toContain('const canInvite = computed(')
         ->toContain('v-if="canInvite"');
 
@@ -360,20 +418,15 @@ it('döljer inbjudningsformuläret när taket är nått och läser taket ur plan
 /*
  * Klart när: länken finns bland inställningarna efter planvyn.
  */
-it('har länken efter planvyn i inställningslistan', function () {
+it('har ingen rad för familjen i inställningslistan', function () {
     $lista = File::get(resource_path('js/layouts/settingsSections.js'));
 
     preg_match_all("/\{ key: '([a-z0-9_]+)', href: '([^']+)'/", $lista, $rader, PREG_SET_ORDER);
 
-    $nycklar = array_column($rader, 1);
-    $planIndex = array_search('plan', $nycklar, true);
+    expect(array_column($rader, 1))->not->toContain('family')
+        ->and(array_column($rader, 2))->not->toContain('/settings/family');
 
-    expect($planIndex)->not->toBeFalse()
-        ->and($nycklar[$planIndex + 1])->toBe('family')
-        ->and($rader[$planIndex + 1][2])->toBe('/settings/family');
-
-    expect(Lang::get('ui.settings.nav.family', [], 'en'))->not->toBe('ui.settings.nav.family')
-        ->and(Lang::get('ui.settings.nav.family', [], 'en'))->not->toBe('');
+    expect(Lang::get('ui.settings.nav.family', [], 'en'))->toBe('ui.settings.nav.family');
 });
 
 /*
@@ -383,23 +436,23 @@ it('har länken efter planvyn i inställningslistan', function () {
  * egna tal och dess textbrytning.
  */
 it('skriver inga tal i vyn och är byggd för mobilbredden', function () {
-    $vy = File::get(resource_path('js/pages/Settings/Family.vue'));
+    $vy = File::get(resource_path('js/components/Settings/FamilySection.vue'));
 
     $kod = (string) preg_replace('#/\*.*?\*/#s', '', $vy);
     $kod = (string) preg_replace('#<!--.*?-->#s', '', $kod);
     $kod = (string) preg_replace('#^[ \t]*//.*$#m', '', $kod);
 
     // Gränserna och takvalen kommer ur servern.
-    expect($kod)->toContain('props.limits.family_members')
-        ->toContain('props.limits.storage_bytes')
-        ->toContain('props.capOptions');
+    expect($kod)->toContain('limits.value.family_members')
+        ->toContain('limits.storage_bytes')
+        ->toContain('capOptions');
 
     expect($kod)->not->toContain('50 GB');
     expect($kod)->not->toContain('5368709120');
     expect($kod)->not->toMatch('/\b4\s*(\*|\+|-)?\s*1024/');
 
     // Pottens procent och varje persons andel räknas på servern.
-    expect($kod)->toContain('props.pool.percent')
+    expect($kod)->toContain('pool.percent')
         ->toContain('person.sharePercent');
 
     // 375 px: inget skroll i sidled, och text som kan bli lång bryts.

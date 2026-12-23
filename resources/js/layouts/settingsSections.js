@@ -7,7 +7,7 @@
  * ingen ändring i layouten. Grupperna, i den ordning menyn ritar dem:
  *
  * - `you`: det som gäller personen — `profile`, `security`, `notifications`.
- * - `account`: det som gäller kontot — `plan`, `family`, `storage`,
+ * - `account`: det som gäller kontot — `plan`, `storage`,
  *   `templates`, `transfers`.
  * - `connections`: kontots utgångar till andra system — `agents`, `webhooks`.
  *
@@ -37,7 +37,6 @@ export const settingsSections = [
     { key: 'security', href: '/settings/security', group: 'you' },
     { key: 'notifications', href: '/settings/notifications', group: 'you' },
     { key: 'plan', href: '/settings/plan', group: 'account' },
-    { key: 'family', href: '/settings/family', group: 'account' },
     { key: 'storage', href: '/settings/storage', group: 'account' },
     { key: 'templates', href: '/settings/templates', group: 'account' },
     { key: 'transfers', href: '/transfers', group: 'account', label: 'nav.transfers' },

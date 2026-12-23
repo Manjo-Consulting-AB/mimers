@@ -905,9 +905,9 @@ Route::middleware('auth')->group(function () {
      * App\Http\Controllers\FamilyInvitationController samt [[ADR-0128 Pro+
      * Familj]] § Utformat av Claude.
      *
-     * `GET /settings/family` renderar `Settings/Family.vue` med betalarens,
-     * medlemmens eller förklaringens vy. Betalarens och medlemmens handlingar
-     * omdirigerar till samma rutt. Mejlets länk ligger i samma `auth`-grupp
+     * `GET /settings/family` leder vidare till familjeavsnittet på
+     * `/settings/plan` (issue 862). Betalarens och medlemmens handlingar
+     * omdirigerar direkt till plansidan. Mejlets länk ligger i samma `auth`-grupp
      * eftersom accepten kräver inloggad, bekräftad e-post — en utloggad
      * mottagare skickas till inloggningen och tillbaka till länken.
      */

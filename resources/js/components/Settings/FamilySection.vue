@@ -1,65 +1,47 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
-import AppLayout from '../../layouts/AppLayout.vue';
-import SettingsLayout from '../../layouts/SettingsLayout.vue';
-import SentNotice from '../../components/SentNotice.vue';
-import UiButton from '../../components/UiButton.vue';
-import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
+import { router, useForm } from '@inertiajs/vue3';
+import SentNotice from '../SentNotice.vue';
+import UiButton from '../UiButton.vue';
+import UiConfirmDialog from '../UiConfirmDialog.vue';
 import { useRelativeDate } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
-defineOptions({ layout: [AppLayout, SettingsLayout] });
-
 /*
- * Familjesidan, se M177 · issue 796 och [[ADR-0128 Pro+ Familj]] § Beslut.
+ * Familjeavsnittet på plansidan, se issue 862, [[ADR-0135 Inställningarnas
+ * indelning]] § 2 och [[ADR-0128 Pro+ Familj]]. Innehållet bodde förut på
+ * sidan Settings/Family.vue (M177 · issue 796).
  *
- * **Tre lägen, valda av servern.** `payer` visar betalarens medlemmar,
- * inbjudningar och den gemensamma potten; `member` visar vem som betalar,
- * potten och medlemmens eget tak; `none` visar vad familjen är och länkar till
- * planvyn, precis som andra Pro-funktioner som visas som en teaser.
+ * **Tre lägen, valda av servern** (App\Actions\Family\ReadFamilyView).
+ * `payer` visar betalarens medlemmar, inbjudningar och den gemensamma
+ * potten; `member` visar medlemmens eget tak och *Leave the family* — den
+ * delade lagringen står redan under *Usage and limits*; `none` visar bara
+ * vad familjen är.
  *
  * **Inga tal står i den här filen.** Taket (`limits.family_members`), pottens
- * gräns (`limits.storage_bytes`), takvalen (`capOptions`) och de
- * färdigformaterade bytena kommer från servern (Beslut 5). Vyn ritar bara vad
- * den får, och räknar ingenting själv.
+ * gräns, takvalen (`capOptions`) och de färdigformaterade bytena kommer från
+ * servern. Vyn ritar bara vad den får, och räknar ingenting själv.
  *
  * **Val sparas direkt, text med en knapp** (Tonys regel 2026-11-14, #1245).
  * Taket är ett val som skickar PATCH direkt; inbjudan är ett formulär med
  * *Send invitation*. Radera och lämna frågar först i `UiConfirmDialog`.
  */
 const props = defineProps({
-    /* `payer`, `member` eller `none`. */
-    view: { type: String, required: true },
-
     /*
-     * Gränserna ur kontots gällande plan: `{family_members, storage_bytes}`.
-     * `storage_bytes` är `null` för ett tak som inte finns.
+     * Underlaget: `{view, limits, pool, members, invitations, capOptions,
+     * payer, cap}`. `view` är `payer`, `member` eller `none`; resten finns
+     * bara i de lägen där de behövs.
      */
-    limits: { type: Object, required: true },
-
-    /*
-     * Pottens förbrukning: `{usedBytes, limitBytes, usedLabel, limitLabel,
-     * percent, people}`. `people` finns bara för betalaren och är personerna i
-     * potten, med sin andel av det använda utrymmet.
-     */
-    pool: { type: Object, default: null },
-
-    /* Betalarens vyn: `{ulid, name, email, usedBytes, usedLabel, capBytes, capLabel}`. */
-    members: { type: Array, default: () => [] },
-
-    /* Obesvarade inbjudningar: `{ulid, email, expiresAt, capBytes, capLabel}`. */
-    invitations: { type: Array, default: () => [] },
-
-    /* Takvalen, `{value, label}`, med `null` för *No limit*. */
-    capOptions: { type: Array, default: () => [] },
-
-    /* Medlemmens vyn: betalaren `{name}`. */
-    payer: { type: Object, default: null },
-
-    /* Medlemmens tak: `{bytes, label, usedLabel}`, eller `null`. */
-    cap: { type: Object, default: null },
+    family: { type: Object, required: true },
 });
+
+const view = computed(() => props.family.view);
+const limits = computed(() => props.family.limits);
+const pool = computed(() => props.family.pool ?? null);
+const members = computed(() => props.family.members ?? []);
+const invitations = computed(() => props.family.invitations ?? []);
+const capOptions = computed(() => props.family.capOptions ?? []);
+const cap = computed(() => props.family.cap ?? null);
 
 const { t } = useTranslations();
 const { absoluteDateTime } = useRelativeDate();
@@ -83,7 +65,7 @@ function segmentClass(index) {
  * `limits.family_members`, inte en egen fyra.
  */
 const canInvite = computed(
-    () => props.members.length + props.invitations.length < props.limits.family_members,
+    () => members.value.length + invitations.value.length < limits.value.family_members,
 );
 
 const inviteForm = useForm({
@@ -242,37 +224,38 @@ function expiryLabel(invitation) {
 </script>
 
 <template>
-    <Head :title="t('family.title')" />
+    <section id="family" class="mt-8">
+        <h3 class="text-lg font-semibold">{{ t('family.heading') }}</h3>
 
-    <h2 class="text-2xl font-semibold">{{ t('family.heading') }}</h2>
-    <p class="mt-2 text-sm text-slate-700">{{ t('family.intro') }}</p>
+        <p v-if="view === 'none'" class="mt-2 text-sm text-slate-700">{{ t('family.none.explanation') }}</p>
+        <p v-else-if="view === 'payer'" class="mt-2 text-sm text-slate-700">{{ t('family.intro') }}</p>
 
     <!-- Betalarens vy -->
-    <template v-if="props.view === 'payer'">
-        <section class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6">
-            <h3 class="text-lg font-semibold">{{ t('family.pool.heading') }}</h3>
+    <template v-if="view === 'payer'">
+        <div class="mt-6 rounded border border-slate-200 bg-white p-4 md:p-6">
+            <h4 class="text-base font-semibold">{{ t('family.pool.heading') }}</h4>
 
             <p class="mt-2 text-sm">
-                {{ props.pool.limitBytes === null
-                    ? t('plan.of_unlimited', { used: props.pool.usedLabel })
-                    : t('plan.of', { used: props.pool.usedLabel, limit: props.pool.limitLabel }) }}
+                {{ pool.limitBytes === null
+                    ? t('plan.of_unlimited', { used: pool.usedLabel })
+                    : t('plan.of', { used: pool.usedLabel, limit: pool.limitLabel }) }}
             </p>
 
             <!-- Stapeln ritas bara mot ett tak som finns. Den yttre delen är
                  pottens fyllda andel, och inuti delar varje persons andel på
                  det använda utrymmet. -->
             <div
-                v-if="props.limits.storage_bytes !== null && props.pool.percent !== null"
+                v-if="limits.storage_bytes !== null && pool.percent !== null"
                 class="mt-2 max-w-sm"
             >
                 <div
                     class="h-2 w-full overflow-hidden rounded bg-slate-200"
                     role="img"
-                    :aria-label="t('plan.storage_bar', { percent: props.pool.percent })"
+                    :aria-label="t('plan.storage_bar', { percent: pool.percent })"
                 >
-                    <div class="flex h-full" :style="{ width: `${props.pool.percent}%` }">
+                    <div class="flex h-full" :style="{ width: `${pool.percent}%` }">
                         <div
-                            v-for="(person, index) in props.pool.people"
+                            v-for="(person, index) in pool.people"
                             :key="person.key"
                             :class="segmentClass(index)"
                             :style="{ width: `${person.sharePercent}%` }"
@@ -282,7 +265,7 @@ function expiryLabel(invitation) {
 
                 <ul class="mt-3 flex flex-col gap-1 text-sm">
                     <li
-                        v-for="(person, index) in props.pool.people"
+                        v-for="(person, index) in pool.people"
                         :key="person.key"
                         class="flex flex-wrap items-center gap-2"
                     >
@@ -296,18 +279,18 @@ function expiryLabel(invitation) {
                     </li>
                 </ul>
             </div>
-        </section>
+        </div>
 
-        <section class="mt-8">
-            <h3 class="text-lg font-semibold">{{ t('family.payer.members_heading') }}</h3>
+        <div class="mt-6">
+            <h4 class="text-base font-semibold">{{ t('family.payer.members_heading') }}</h4>
 
-            <p v-if="props.members.length === 0" class="mt-2 text-sm text-slate-700">
+            <p v-if="members.length === 0" class="mt-2 text-sm text-slate-700">
                 {{ t('family.payer.members_empty') }}
             </p>
 
             <ul v-else class="mt-4 flex flex-col gap-3">
                 <li
-                    v-for="member in props.members"
+                    v-for="member in members"
                     :key="member.ulid"
                     class="rounded border border-slate-200 bg-white p-4"
                 >
@@ -343,7 +326,7 @@ function expiryLabel(invitation) {
                             @change="updateCap(member, $event)"
                         >
                             <option
-                                v-for="option in props.capOptions"
+                                v-for="option in capOptions"
                                 :key="option.value === null ? 'none' : option.value"
                                 :value="option.value === null ? '' : String(option.value)"
                             >
@@ -355,18 +338,18 @@ function expiryLabel(invitation) {
             </ul>
 
             <p v-if="actionError" role="alert" class="mt-2 text-sm text-danger">{{ actionError }}</p>
-        </section>
+        </div>
 
-        <section class="mt-8">
-            <h3 class="text-lg font-semibold">{{ t('family.payer.invitations_heading') }}</h3>
+        <div class="mt-6">
+            <h4 class="text-base font-semibold">{{ t('family.payer.invitations_heading') }}</h4>
 
-            <p v-if="props.invitations.length === 0" class="mt-2 text-sm text-slate-700">
+            <p v-if="invitations.length === 0" class="mt-2 text-sm text-slate-700">
                 {{ t('family.payer.invitations_empty') }}
             </p>
 
             <ul v-else class="mt-4 flex flex-col gap-3">
                 <li
-                    v-for="invitation in props.invitations"
+                    v-for="invitation in invitations"
                     :key="invitation.ulid"
                     class="flex flex-col gap-2 rounded border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
@@ -390,10 +373,10 @@ function expiryLabel(invitation) {
                     </UiButton>
                 </li>
             </ul>
-        </section>
+        </div>
 
-        <section v-if="canInvite" class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6">
-            <h3 class="text-lg font-semibold">{{ t('family.payer.invite_heading') }}</h3>
+        <div v-if="canInvite" class="mt-6 rounded border border-slate-200 bg-white p-4 md:p-6">
+            <h4 class="text-base font-semibold">{{ t('family.payer.invite_heading') }}</h4>
 
             <form class="mt-4 flex flex-col gap-3" @submit.prevent="sendInvitation">
                 <div class="flex flex-col gap-1">
@@ -423,7 +406,7 @@ function expiryLabel(invitation) {
                         class="self-start rounded border border-slate-300 bg-white px-3 py-2"
                     >
                         <option
-                            v-for="option in props.capOptions"
+                            v-for="option in capOptions"
                             :key="option.value === null ? 'none' : option.value"
                             :value="option.value === null ? '' : String(option.value)"
                         >
@@ -449,7 +432,7 @@ function expiryLabel(invitation) {
                     <p class="break-all text-sm text-slate-700">{{ sentTo }}</p>
                 </SentNotice>
             </form>
-        </section>
+        </div>
 
         <p v-else class="mt-8 text-sm text-slate-700">{{ t('family.payer.limit_reached') }}</p>
 
@@ -466,47 +449,21 @@ function expiryLabel(invitation) {
         />
     </template>
 
-    <!-- Medlemmens vy -->
-    <template v-else-if="props.view === 'member'">
-        <section class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6">
-            <dl class="flex flex-col gap-4 text-sm">
-                <div class="flex flex-col gap-1 md:flex-row md:gap-2">
-                    <dt class="shrink-0 text-slate-600 md:w-40">{{ t('family.member.payer_label') }}</dt>
-                    <dd class="break-words">{{ props.payer.name }}</dd>
-                </div>
+    <!-- Medlemmens vy: den delade lagringen står redan under Usage and
+         limits och upprepas inte. -->
+    <template v-else-if="view === 'member'">
+        <div class="mt-4 rounded border border-slate-200 bg-white p-4 md:p-6">
+            <p v-if="cap" class="text-sm">
+                <span class="text-slate-600">{{ t('family.member.cap_label') }}</span>
+                {{ t('plan.of', { used: cap.usedLabel, limit: cap.label }) }}
+            </p>
 
-                <div>
-                    <dt class="text-slate-600">{{ t('family.pool.heading') }}</dt>
-                    <dd class="mt-1">
-                        {{ props.pool.limitBytes === null
-                            ? t('plan.of_unlimited', { used: props.pool.usedLabel })
-                            : t('plan.of', { used: props.pool.usedLabel, limit: props.pool.limitLabel }) }}
-                    </dd>
-
-                    <div
-                        v-if="props.limits.storage_bytes !== null && props.pool.percent !== null"
-                        class="mt-2 h-2 w-full max-w-sm overflow-hidden rounded bg-slate-200"
-                        role="img"
-                        :aria-label="t('plan.storage_bar', { percent: props.pool.percent })"
-                    >
-                        <div class="h-full bg-slate-700" :style="{ width: `${props.pool.percent}%` }"></div>
-                    </div>
-                </div>
-
-                <div v-if="props.cap" class="flex flex-col gap-1 md:flex-row md:gap-2">
-                    <dt class="shrink-0 text-slate-600 md:w-40">{{ t('family.member.cap_label') }}</dt>
-                    <dd>
-                        {{ t('plan.of', { used: props.cap.usedLabel, limit: props.cap.label }) }}
-                    </dd>
-                </div>
-            </dl>
-
-            <div class="mt-6">
+            <div :class="cap ? 'mt-6' : ''">
                 <UiButton variant="danger" @click="askLeave($event)">
                     {{ t('family.member.leave') }}
                 </UiButton>
             </div>
-        </section>
+        </div>
 
         <UiConfirmDialog
             :open="leaveOpen"
@@ -520,13 +477,5 @@ function expiryLabel(invitation) {
             @cancel="leaveOpen = false"
         />
     </template>
-
-    <!-- Free och Pro: vad familjen är och länken till planvyn -->
-    <section v-else class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6">
-        <p class="text-sm text-slate-700">{{ t('family.none.explanation') }}</p>
-
-        <UiButton href="/settings/plan" class="mt-4">
-            {{ t('family.none.link') }}
-        </UiButton>
     </section>
 </template>
