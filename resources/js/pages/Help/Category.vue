@@ -1,11 +1,11 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import AppLayout from '../../layouts/AppLayout.vue';
+import { publicLayout } from '../../layouts/publicLayout.js';
 import HelpSearchBox from '../../components/HelpSearchBox.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
 
 /*
  * Kategorisidan, /help/{kategori} — M80 · issue 462, se

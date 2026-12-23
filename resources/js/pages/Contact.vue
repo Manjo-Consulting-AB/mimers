@@ -1,11 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
-import AppLayout from '../layouts/AppLayout.vue';
+import { publicLayout } from '../layouts/publicLayout.js';
 import FormField from '../components/FormField.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
 
 /*
  * Kontaktformuläret — /contact, M89 · [[ADR-0096 Kontaktformuläret]] § 1–6.

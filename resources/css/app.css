@@ -85,6 +85,7 @@
      * textroll den inte — se [[ADR-0042 Designsystemet]] § Beslut.
      */
     --color-ink-on-accent: #ffffff;
+    --color-ink-on-cta: var(--color-ink-on-accent);
     --color-ink-on-danger: #ffffff;
 
     /*
@@ -98,6 +99,7 @@
     /* Handling och tillstånd */
     --color-accent: #2563eb;
     --color-accent-soft: #eff6ff;
+    --color-cta: var(--color-accent);
     --color-danger: #dc2626;
     --color-warning: #d97706;
     --color-success: #15803d;
@@ -213,6 +215,25 @@
     --color-border: #d9dcd3;
     --color-success: var(--color-landing-pine);
     --color-success-soft: #e3ebe5;
+}
+
+/*
+ * De öppna sidorna för en gäst — [[ADR-0136 De öppna sidornas uttryck]] § 2.
+ * Accenten blir skogsgrön och gult är bara för den viktigaste knappen
+ * (`bg-cta`). Används tillsammans med `.landing-page`.
+ */
+.public-page {
+    --color-accent: var(--color-landing-pine);
+    --color-focus: var(--color-landing-pine);
+    --color-accent-soft: #e3ebe5;
+    --color-cta: var(--color-landing-sun);
+    --color-ink-on-cta: var(--color-landing-deep);
+}
+
+.public-page main h1,
+.public-page main h2 {
+    font-family: var(--font-serif);
+    font-weight: 500;
 }
 
 /*

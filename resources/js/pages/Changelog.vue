@@ -1,11 +1,11 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
-import AppLayout from '../layouts/AppLayout.vue';
+import { publicLayout } from '../layouts/publicLayout.js';
 import { formatDateOnly } from '../components/itemPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
 
 /*
  * Ändringsloggen, /changelog — M105, [[ADR-0106 Ändringsloggen]].

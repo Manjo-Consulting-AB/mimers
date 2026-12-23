@@ -1,14 +1,14 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import AppLayout from '../../layouts/AppLayout.vue';
+import { publicLayout } from '../../layouts/publicLayout.js';
 import HelpFeedback from '../../components/HelpFeedback.vue';
 import HelpSearchBox from '../../components/HelpSearchBox.vue';
 import { useFormat } from '../../composables/useFormat.js';
 import { formatLocaleDate } from '../../composables/useRelativeDate.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
 
 /*
  * Artikelsidan, /help/articles/{id} — M80 · issue 464, se

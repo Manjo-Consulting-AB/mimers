@@ -343,3 +343,13 @@ it('skriver taggen till VERSION i paketeringen', function () {
     expect($workflow)->toContain('> VERSION');
     expect($workflow)->toContain('GITHUB_REF_NAME');
 });
+
+it('delar landingEnabled enligt konfigurationen', function () {
+    withoutVite();
+
+    foreach ([true, false] as $på) {
+        config(['pricing.landing_enabled' => $på]);
+
+        get('/login')->assertInertia(fn (AssertableInertia $page) => $page->where('landingEnabled', $på));
+    }
+});

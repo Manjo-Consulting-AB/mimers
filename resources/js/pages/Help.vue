@@ -1,12 +1,15 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
-import { onMounted } from 'vue';
-import AppLayout from '../layouts/AppLayout.vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed, onMounted } from 'vue';
+import { publicLayout } from '../layouts/publicLayout.js';
 import HelpSearchBox from '../components/HelpSearchBox.vue';
 import UiIcon from '../components/UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
+
+/* Kom igång-centret kräver inloggning, så kortet ritas inte för en gäst. */
+const isSignedIn = computed(() => Boolean(usePage().props.auth?.user));
 
 /*
  * Hjälpcentrets startsida, /help — M78 · issue 458, M80 · issue 461, 462
@@ -123,6 +126,7 @@ function questionsLabel(count) {
             inte har någon post i huvudnavigeringen.
         -->
         <Link
+            v-if="isSignedIn"
             href="/getting-started"
             class="mb-8 flex min-h-11 flex-col rounded-card border border-border bg-surface p-4 outline-none hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
         >
