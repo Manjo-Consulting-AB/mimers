@@ -1,6 +1,6 @@
 # ADR-0122 Relevans i sökningen
 
-**Status:** Antagen 2026-12-09 · Bygger på [[ADR-0012 Sök]] · Ändrar ordningen i [[ADR-0117 Länkar mellan items i anteckningen]] § 7 och [[ADR-0121 Sökningens omfång och filter]] § 4 · [[ADR-index]]
+**Status:** Antagen 2026-12-09 · Bygger på [[ADR-0012 Sök]] · Ändrar ordningen i [[ADR-0117 Länkar mellan items i anteckningen]] § 7 och [[ADR-0121 Sökningens omfång och filter]] § 4 · Kompletterad av [[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] · [[ADR-index]]
 
 ## Kontext
 

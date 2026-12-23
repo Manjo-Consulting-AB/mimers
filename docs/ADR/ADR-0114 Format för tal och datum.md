@@ -1,6 +1,6 @@
 # ADR-0114 Format för tal och datum
 
-**Status:** Antagen 2026-12-02 · Byggs i [[M122 Format för tal och datum]] · Ändrar en mening i [[ADR-0034 Engelska vid lansering]] och en rad i [[ADR-0016 Kostnadsregistrering]] · Rör [[ADR-0085 Profilen bär personkontot]], [[ADR-0087 MCP-server för agenter]] och [[ADR-0102 Transaktioner på items]] · [[ADR-index]]
+**Status:** Antagen 2026-12-02 · Byggs i [[M122 Format för tal och datum]] · Ändrar en mening i [[ADR-0034 Engelska vid lansering]] och en rad i [[ADR-0016 Kostnadsregistrering]] · Rör [[ADR-0085 Profilen bär personkontot]], [[ADR-0087 MCP-server för agenter]] och [[ADR-0102 Transaktioner på items]] · Kompletterad av [[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] · [[ADR-index]]
 
 Tonys fynd 2026-12-02: *"Under 'Finances' visas summor som 'SEK 33,100.00' men de måste anges som 33100.00 eller 33100,00. Antingen följer vi browserns inställningar … eller så låter vi användaren välja hur kostnad ska registreras under sin profil precis som 'metric/imperial'. Detsamma gäller datum."* Samma dag: *"vi ska inte tvinga användaren att ange ett datum, anges inget sätter vi dagens per automatik. Vi ska inte heller tvinga en description."*
 
