@@ -10,6 +10,7 @@
     "license": "proprietary",
     "require": {
         "php": "^8.4",
+        "ext-intl": "*",
         "dompdf/dompdf": "^3.1",
         "inertiajs/inertia-laravel": "^3.3",
         "laravel/framework": "^13.17",

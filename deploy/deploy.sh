@@ -25,6 +25,14 @@ lyft_underhall() {
 }
 trap lyft_underhall ERR
 
+# PHP-tillägget intl (App\Support\Sort\NameOrder använder Collator). Kontrollen
+# ligger först: saknas tillägget har inget ändrats, den gamla releasen ligger
+# orörd och underhållsläget har aldrig slagits på. Den prövar kommandoradens PHP.
+if ! php -r 'exit(extension_loaded("intl") ? 0 : 1);'; then
+  echo "FEL: PHP-tillägget intl saknas. Slå på det i panelens PHP Selector för rätt PHP-version och kör utrullningen igen." >&2
+  exit 1
+fi
+
 mkdir -p "$DIR"
 tar -xzf "$APP/incoming/$RELEASE.tar.gz" -C "$DIR"
 rm "$APP/incoming/$RELEASE.tar.gz"
