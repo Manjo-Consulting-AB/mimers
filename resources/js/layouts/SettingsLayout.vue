@@ -47,7 +47,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  *
  * **Sidlistan fälls ihop på en telefon** (issue 68a § Beslut 2), på samma
  * sätt och av samma skäl som ContainerLayouts sektionslista: tio rader
- * ovanför innehållet är sju rader man skrollar förbi varje gång. Över `md:`
+ * ovanför innehållet är tio rader man skrollar förbi varje gång. Över `md:`
  * står listan framme som förut och knappen försvinner.
  *
  * **Menyn stängs vid navigering** (issue 274 § Beslut 3). Skalet står kvar

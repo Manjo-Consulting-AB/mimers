@@ -46,3 +46,18 @@ it('har grupprubrikerna på båda språken', function () {
             ->and(Lang::get('ui.settings.nav_groups.connections', [], $sprak))->toBe($kopplingar);
     }
 });
+
+it('filtrerar bort dolda rader före grupperingen så att tomma grupper inte ritas', function () {
+    $layout = File::get(resource_path('js/layouts/SettingsLayout.vue'));
+
+    expect($layout)->toContain('page.props[section.requires] === true');
+
+    $groups = strpos($layout, 'const groups = computed(');
+    $filter = strpos($layout, 'if (!isVisible(section))', $groups);
+    $gruppera = strpos($layout, 'bySlug[section.group] === undefined', $groups);
+
+    expect($groups)->not->toBeFalse()
+        ->and($filter)->not->toBeFalse()
+        ->and($gruppera)->not->toBeFalse()
+        ->and($filter)->toBeLessThan($gruppera);
+});
