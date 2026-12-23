@@ -621,6 +621,8 @@ ls -1dt */ | tail -n +$((KEEP + 1)) | xargs -r rm -rf
 echo "Utrullad: $RELEASE"
 ```
 
+**Kontroll av `intl`.** Allra först, före uppackningen, Passport-nycklarna, `artisan down`, migreringarna och länkbytet, kör skriptet `php -r 'exit(extension_loaded("intl") ? 0 : 1);'`. `App\Support\Sort\NameOrder` använder `Collator`, och `composer.json` kräver `ext-intl`. Saknas tillägget skrivs ett fel till stderr som nämner `intl` och att det slås på i panelens PHP Selector för rätt PHP-version, och skriptet avslutas med koden 1. Den gamla releasen ligger då kvar orörd och underhållsläget har aldrig slagits på. Kontrollen prövar kommandoradens PHP; webbens PHP använder panelens inställning för samma version. Att tillägget finns på servern är inte verifierat — det vet vi först efter en utrullning.
+
 Ordningen är medveten:
 
 - **Cacherna byggs före underhållsläget.** Det tunga arbetet sker medan siten fortfarande svarar.
