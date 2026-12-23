@@ -144,10 +144,10 @@ it('visar grundarpriset bredvid listpriset som förval', function () {
             ->where('plans.0.founder_price', null)
             ->where('plans.1.code', 'pro')
             ->where('plans.1.price.amount', 3900)
-            ->where('plans.1.founder_price.amount', 1900)
+            ->where('plans.1.founder_price.amount', 2900)
             ->where('plans.2.code', 'pro_plus')
             ->where('plans.2.price.amount', 6900)
-            ->where('plans.2.founder_price.amount', 3900)
+            ->where('plans.2.founder_price.amount', 4900)
         );
 });
 
@@ -197,7 +197,7 @@ it('har sidans ord i ui.php och inget belopp eller någon gräns', function () {
     expect(trans('ui.pricing.rows.founder_price', [], 'en'))->toBe('Founder price');
     expect(trans('ui.pricing.most_popular', [], 'en'))->toBe('Most popular');
     expect(trans('ui.pricing.founder_explanation', [], 'en'))
-        ->toBe('For subscriptions started in the first 12 months after launch. Keeps its price while the subscription runs.');
+        ->toBe('A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won\'t raise it.');
 
     $katalog = File::get(lang_path('en/ui.php'));
     $start = strpos($katalog, "'pricing' => [");
@@ -213,6 +213,26 @@ it('har sidans ord i ui.php och inget belopp eller någon gräns', function () {
     expect($block)->not->toMatch('/\d+\s*(?:€|EUR|GB|MB)/');
     expect($block)->not->toContain('39 €');
     expect($block)->not->toContain('69 €');
+});
+
+it('har grundarpriset på korten, utan decimaler och utan överstrykning', function () {
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect(trans('ui.pricing.founder_keep', [], 'en'))->toBe('Yours for as long as you stay subscribed.');
+    expect(trans('ui.pricing.regular_price', [], 'en'))->toBe('Regular price: :price');
+
+    preg_match('/function priceLabel\(.*?\n\}/s', $kod, $etikett);
+    expect($etikett[0] ?? '')->toContain('wholeWithoutDecimals: true');
+
+    $start = strpos($kod, '<template v-if="plan.founder_price">');
+    $slut = strpos($kod, '</template>', (int) $start);
+    $founder = substr($kod, (int) $start, (int) $slut - (int) $start);
+    expect($start)->not->toBeFalse();
+    expect($founder)->toContain('pricing.founder_keep')->toContain('pricing.regular_price');
+
+    $annars = substr($kod, (int) $slut, (int) strpos($kod, '</article>', (int) $slut) - (int) $slut);
+    expect($annars)->not->toContain('founder_keep')->not->toContain('regular_price');
+    expect($kod)->not->toContain('line-through');
 });
 
 it('har de tre nya raderna i jämförelsens ordning', function () {

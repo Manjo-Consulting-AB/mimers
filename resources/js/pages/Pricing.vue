@@ -84,7 +84,7 @@ const comparisonRows = computed(() => (
 
 /* Ett belopp i användarens format; gratisplanen säger Free, inte 0. */
 function priceLabel(price) {
-    return price.amount === 0 ? t('pricing.free_price') : formatAmount(price.amount, price.currency);
+    return price.amount === 0 ? t('pricing.free_price') : formatAmount(price.amount, price.currency, { wholeWithoutDecimals: true });
 }
 
 /* En cell i jämförelsen. `null` är obegränsat och skrivs som ett ord. */
@@ -154,18 +154,25 @@ function cell(plan, row) {
 
                 <h2 class="text-xl font-semibold text-ink">{{ plan.name }}</h2>
 
-                <p class="mt-2">
-                    <span class="text-3xl font-semibold text-ink">{{ priceLabel(plan.price) }}</span>
-                    <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
-                </p>
-
-                <p v-if="plan.founder_price" class="mt-1 text-body text-ink-muted">
-                    {{ t('pricing.rows.founder_price') }}: {{ priceLabel(plan.founder_price) }}
-                </p>
+                <div class="mt-2 md:mb-6 md:min-h-40">
+                    <template v-if="plan.founder_price">
+                        <p class="text-body text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
+                        <p>
+                            <span class="text-3xl font-semibold text-ink">{{ priceLabel(plan.founder_price) }}</span>
+                            <span class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
+                        </p>
+                        <p class="mt-1 text-sm text-ink-muted">{{ t('pricing.founder_keep') }}</p>
+                        <p class="text-sm text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(plan.price) }) }}</p>
+                    </template>
+                    <p v-else>
+                        <span class="text-3xl font-semibold text-ink">{{ priceLabel(plan.price) }}</span>
+                        <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
+                    </p>
+                </div>
 
                 <Link
                     :href="plan.register_url"
-                    class="mt-6 inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-4 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    class="mt-6 inline-flex md:mt-auto min-h-11 items-center justify-center rounded-control bg-accent px-4 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                 >
                     {{ t(`pricing.cta.${plan.code}`) }}
                 </Link>

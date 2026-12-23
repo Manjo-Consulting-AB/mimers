@@ -3,7 +3,7 @@ id: what-does-mimers-cost
 title: "What does Mimers cost?"
 type: faq
 category: plans
-updated: "2026-12-19"
+updated: "2026-12-23"
 order: 10
 featured: true
 context: [account.plan]
@@ -15,7 +15,7 @@ Mimers offers three plans. Pro+ gives you more room and more headroom than Pro. 
 | | Free | Pro | Pro+ |
 |---|---:|---:|---:|
 | **Price per year** | €0 | €39 | €69 |
-| **Founder price per year** | — | €19 | €39 |
+| **Founder price per year** | — | €29 | €49 |
 | Containers | 1 | Unlimited | Unlimited |
 | Storage | 500 MB | 5 GB | 50 GB |
 | Maximum file size | 10 MB | 64 MB | 64 MB |

@@ -3,14 +3,14 @@ id: whats-the-founder-price
 title: "Vad är Founder-priset?"
 type: faq
 category: plans
-updated: "2026-12-22"
+updated: "2026-12-23"
 order: 40
 keywords: [founder, founderpris, grundarpris, rabatt, erbjudande, lanseringspris, pris, Pro]
 related: []
 ---
 Alla som tecknar ett abonnemang under de första tolv månaderna efter att betalningarna har öppnat får vårt särskilda Founder-pris:
 
-- **Pro:** 19 € per år.
-- **Pro+:** 39 € per år.
+- **Pro:** 29 € per år.
+- **Pro+:** 49 € per år.
 
-Ditt Founder-pris är detsamma så länge abonnemanget är aktivt. Om abonnemanget upphör förlorar du Founder-priset och får betala det ordinarie pris som gäller då, om du tecknar ett abonnemang igen.
+Founder-priset är vårt tack till er som trodde på oss tidigt. Det är detsamma så länge abonnemanget är aktivt. Om abonnemanget upphör behåller du Founder-priset om du tecknar ett nytt inom tre månader. Därefter betalar du ordinarie pris.

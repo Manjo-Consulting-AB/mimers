@@ -13,3 +13,14 @@ use App\Support\Help\HelpValidator;
 it('har giltigt hjälpinnehåll', function () {
     expect((new HelpValidator)->validate(lang_path()))->toBe([]);
 });
+
+it('har grundarpriset 29 och 49 och de tre månaderna i hjälpartiklarna', function () {
+    foreach (['en' => 'three months', 'sv' => 'tre månader'] as $sprak => $manader) {
+        $pris = file_get_contents(lang_path("{$sprak}/help/articles/whats-the-founder-price.md"));
+        $kostnad = file_get_contents(lang_path("{$sprak}/help/articles/what-does-mimers-cost.md"));
+
+        expect($pris)->toContain('updated: "2026-12-23"')->toContain($manader)->toMatch('/29/')->toMatch('/49/');
+        expect($pris)->not->toMatch('/\b(19|39)\b/');
+        expect($kostnad)->toContain('updated: "2026-12-23"')->toMatch('/Founder[^\n]*29[^\n]*49/');
+    }
+});
