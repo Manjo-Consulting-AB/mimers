@@ -130,9 +130,9 @@ it('sänker Pro till 5 GB utan att röra övriga gränser eller priser, och back
         ->and($efter['pro_plus_founder']['limits']['storage_bytes'])->toBe(50 * $gb)
         ->and(array_map(fn (array $plan) => $plan['price'], $efter))->toEqual([
             'pro' => 3900,
-            'pro_founder' => 1900,
+            'pro_founder' => 2900,
             'pro_plus' => 6900,
-            'pro_plus_founder' => 3900,
+            'pro_plus_founder' => 4900,
         ]);
 });
 
@@ -235,7 +235,7 @@ it('sänker Free till 500 MB och lägger till de tre gränserna, och backar till
             ->and($efter[$kod]['price'])->toBe($fore[$kod]['price']);
     }
 
-    expect($efter['pro_plus_founder']['price'])->toBe(3900)
+    expect($efter['pro_plus_founder']['price'])->toBe(4900)
         ->and($efter['pro_plus']['price'])->toBe(6900)
         ->and($b2b->fresh()->limits)->toEqual([
             'containers' => 5,
@@ -485,8 +485,8 @@ it('subscription bär en ulid och aldrig ett löpnummer utåt', function () {
 
 const PRO_PLUS_KODER = [
     'pro_plus' => ['Pro+', 50, 6900, true],
-    'pro_founder' => ['Pro', 5, 1900, false],
-    'pro_plus_founder' => ['Pro+', 50, 3900, false],
+    'pro_founder' => ['Pro', 5, 2900, false],
+    'pro_plus_founder' => ['Pro+', 50, 4900, false],
 ];
 
 it('de tre nya planraderna har lagring, pris och synlighet enligt ADR-0086', function () {
@@ -540,6 +540,32 @@ it('down återställer pro och tar bort de tre raderna, och up ger samma resulta
     (require database_path('migrations/2026_12_06_000000_lower_pro_storage_to_5_gb.php'))->up();
     (require database_path('migrations/2026_12_17_000000_lower_free_storage_and_add_plan_gates.php'))->up();
     (require database_path('migrations/2026_12_19_000001_add_family_members_to_plans.php'))->up();
+    // M187:s migration sätter grundarpriserna, som den gamla migrationen lägger på 19 och 39.
+    (require database_path('migrations/2026_12_23_000000_set_founder_prices_to_29_and_49.php'))->up();
 
     expect(DB::table('plan')->orderBy('code')->get(['code', 'price_amount', 'limits'])->toArray())->toEqual($fore);
+});
+
+it('sätter grundarpriserna till 29 och 49 euro och återställer dem', function () {
+    $migration = require database_path('migrations/2026_12_23_000000_set_founder_prices_to_29_and_49.php');
+    $priser = fn () => DB::table('plan')->pluck('price_amount', 'code')->all();
+    $fore = $priser();
+
+    $migration->up();
+    $efter = $priser();
+
+    expect($efter['pro_founder'])->toBe(2900)
+        ->and($efter['pro_plus_founder'])->toBe(4900)
+        ->and($efter['pro'])->toBe($fore['pro'])
+        ->and($efter['pro_plus'])->toBe($fore['pro_plus'])
+        ->and($efter['free'])->toBe($fore['free']);
+
+    $migration->down();
+
+    expect($priser()['pro_founder'])->toBe(1900)
+        ->and($priser()['pro_plus_founder'])->toBe(3900);
+
+    DB::table('plan')->whereIn('code', ['pro_founder', 'pro_plus_founder'])->delete();
+    $migration->up();
+    $migration->down();
 });

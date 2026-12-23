@@ -95,19 +95,19 @@ function familyLabel(plan) {
                     </p>
                 </div>
 
-                <p class="mt-3.5 font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.price) }}</p>
-
-                <!-- Raden håller sin höjd också på gratisplanen, så att listorna linjerar. -->
-                <div class="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink-muted">
-                    <span v-if="plan.price.amount > 0">{{ t('pricing.per_year') }}</span>
-
-                    <p
-                        v-if="plan.founder_price"
-                        class="rounded-pill px-3 py-0.5 text-meta font-medium"
-                        :class="plan.code === 'pro' ? 'bg-landing-moss text-ink' : 'bg-success-soft text-success'"
-                    >
-                        {{ t('pricing.rows.founder_price') }}: {{ priceLabel(plan.founder_price) }}
-                    </p>
+                <!-- Prisblocket har en gemensam minsta höjd från lg:, så att listorna börjar på samma rad. -->
+                <div class="mt-3.5 flex flex-col lg:min-h-44">
+                    <template v-if="plan.founder_price">
+                        <p class="text-[15px] font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
+                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.founder_price) }}</p>
+                        <p class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
+                        <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
+                        <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(plan.price) }) }}</p>
+                    </template>
+                    <template v-else>
+                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.price) }}</p>
+                        <p v-if="plan.price.amount > 0" class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
+                    </template>
                 </div>
 
                 <dl class="mt-5 text-body">

@@ -3687,11 +3687,12 @@ return [
         'most_popular' => 'Most popular',
         'vat' => 'Prices include VAT.',
 
-        // Förklaringen ur [[ADR-0086 Pro, Pro+ och grundarpris]] § 2, ordagrant
-        // i sak: priset gäller den som startar en prenumeration under de
-        // första tolv månaderna efter att betalningen öppnat, så länge
-        // prenumerationen löper.
-        'founder_explanation' => 'For subscriptions started in the first 12 months after launch. Keeps its price while the subscription runs.',
+        // Förklaringen ur [[ADR-0086 Pro, Pro+ och grundarpris]] § 2: priset
+        // gäller den som startar en prenumeration under de första tolv
+        // månaderna, så länge prenumerationen löper.
+        'founder_explanation' => 'A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won\'t raise it.',
+        'founder_keep' => 'Yours for as long as you stay subscribed.',
+        'regular_price' => 'Regular price: :price',
 
         // `null` är obegränsat och skrivs som ett ord, aldrig som noll (§ 3).
         'unlimited' => 'Unlimited',

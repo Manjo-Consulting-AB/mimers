@@ -144,10 +144,10 @@ it('visar grundarpriset bredvid listpriset som förval', function () {
             ->where('plans.0.founder_price', null)
             ->where('plans.1.code', 'pro')
             ->where('plans.1.price.amount', 3900)
-            ->where('plans.1.founder_price.amount', 1900)
+            ->where('plans.1.founder_price.amount', 2900)
             ->where('plans.2.code', 'pro_plus')
             ->where('plans.2.price.amount', 6900)
-            ->where('plans.2.founder_price.amount', 3900)
+            ->where('plans.2.founder_price.amount', 4900)
         );
 });
 
@@ -197,7 +197,7 @@ it('har sidans ord i ui.php och inget belopp eller någon gräns', function () {
     expect(trans('ui.pricing.rows.founder_price', [], 'en'))->toBe('Founder price');
     expect(trans('ui.pricing.most_popular', [], 'en'))->toBe('Most popular');
     expect(trans('ui.pricing.founder_explanation', [], 'en'))
-        ->toBe('For subscriptions started in the first 12 months after launch. Keeps its price while the subscription runs.');
+        ->toBe('A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won\'t raise it.');
 
     $katalog = File::get(lang_path('en/ui.php'));
     $start = strpos($katalog, "'pricing' => [");

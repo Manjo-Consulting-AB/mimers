@@ -84,8 +84,8 @@ function planSammanfattningRader(): array
         'free' => planSammanfattningRad('free', 'Free', 0, planSammanfattningGranser('free')),
         'pro' => planSammanfattningRad('pro', 'Pro', 3900, planSammanfattningGranser('pro')),
         'pro_plus' => planSammanfattningRad('pro_plus', 'Pro+', 6900, planSammanfattningGranser('pro_plus')),
-        'pro_founder' => planSammanfattningRad('pro_founder', 'Pro', 1900, planSammanfattningGranser('pro')),
-        'pro_plus_founder' => planSammanfattningRad('pro_plus_founder', 'Pro+', 3900, planSammanfattningGranser('pro_plus')),
+        'pro_founder' => planSammanfattningRad('pro_founder', 'Pro', 2900, planSammanfattningGranser('pro')),
+        'pro_plus_founder' => planSammanfattningRad('pro_plus_founder', 'Pro+', 4900, planSammanfattningGranser('pro_plus')),
     ];
 }
 
@@ -112,9 +112,9 @@ it('lägger grundarpriset bredvid listpriset, aldrig i stället för det', funct
 
     // Listpriset står kvar, grundarpriset står bredvid.
     expect($planer[1]['price']['amount'])->toBe(3900);
-    expect($planer[1]['founder_price'])->toBe(['amount' => 1900, 'currency' => 'EUR']);
+    expect($planer[1]['founder_price'])->toBe(['amount' => 2900, 'currency' => 'EUR']);
     expect($planer[2]['price']['amount'])->toBe(6900);
-    expect($planer[2]['founder_price'])->toBe(['amount' => 3900, 'currency' => 'EUR']);
+    expect($planer[2]['founder_price'])->toBe(['amount' => 4900, 'currency' => 'EUR']);
 });
 
 it('visar inget grundarpris när inställningen är av', function () {
@@ -134,7 +134,7 @@ it('visar inget grundarpris för en plan som saknar grundarrad', function () {
     expect($planer[1]['founder_price'])->toBeNull();
 
     // Den andra planens grundarrad finns kvar.
-    expect($planer[2]['founder_price'])->toBe(['amount' => 3900, 'currency' => 'EUR']);
+    expect($planer[2]['founder_price'])->toBe(['amount' => 4900, 'currency' => 'EUR']);
 });
 
 it('läser gränserna ur limits och låter null vara obegränsat', function () {

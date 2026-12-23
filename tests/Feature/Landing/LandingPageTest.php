@@ -166,8 +166,8 @@ it('visar grundarpriset bredvid listpriset och stänger av det med config', func
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('plans.1.price.amount', 3900)
-            ->where('plans.1.founder_price.amount', 1900)
-            ->where('plans.2.founder_price.amount', 3900)
+            ->where('plans.1.founder_price.amount', 2900)
+            ->where('plans.2.founder_price.amount', 4900)
         );
 
     config(['pricing.show_founder_price' => false]);
@@ -1431,9 +1431,10 @@ it('gör Pro mörk, ritar grundarpriset som pill och ger avslutet en mörk yta',
         ->toContain("plan.code === 'pro' ? 'landing-dark bg-landing-pine'");
     expect($summering)->not->toContain('line-through');
 
-    preg_match('#<p\s+v-if="plan\.founder_price"[^>]*>#', $summering, $rad);
-
-    expect($rad[0] ?? '')->toContain('rounded-pill');
+    // M187: grundarpriset är det stora priset, inte en pill; det ordinarie står under.
+    expect($summering)->toContain('v-if="plan.founder_price"')
+        ->toContain("t('pricing.founder_keep')")
+        ->toContain("t('pricing.regular_price'");
 
     expect(trans('ui.landing.pricing.recommended', [], 'en'))->toBe('Recommended');
 
