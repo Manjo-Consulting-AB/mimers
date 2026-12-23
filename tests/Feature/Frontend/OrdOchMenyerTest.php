@@ -90,8 +90,8 @@ it('har ingen rad för ägarbyten i sidopanelen', function () {
 });
 
 /*
- * Klart när: inställningsmenyn har ägarbyten sist — `settingsSections.js` har
- * `/transfers` som sista rad.
+ * Klart när: ägarbytena är sista raden i gruppen Konto — `settingsSections.js`
+ * har `/transfers` direkt före `agents`.
  *
  * Raden bär skalets gamla nyckel `nav.transfers` i `label` (Beslut 3): ordet är
  * redan formulerat där, och en kopia under `settings.nav.transfers` hade varit
@@ -99,15 +99,18 @@ it('har ingen rad för ägarbyten i sidopanelen', function () {
  * egen nyckel — utan det hade raden ritat `settings.nav.transfers`, alltså sin
  * egen nyckel, på skärmen.
  */
-it('har ägarbyten sist i inställningsmenyn', function () {
+it('har ägarbyten sist i gruppen Konto', function () {
     $lista = ordOchMenyerKod('layouts/settingsSections.js');
 
     preg_match_all("/\{ key: '([a-z0-9_]+)', href: '([^']+)'/", $lista, $rader, PREG_SET_ORDER);
 
     expect($rader)->not->toBeEmpty('settingsSections.js har inga rader');
 
-    $sista = $rader[array_key_last($rader)];
+    // Ägarbytena är sista raden i gruppen `account`; `connections` följer.
+    $nycklar = array_column($rader, 1);
+    $sista = $rader[array_search('transfers', $nycklar, true)];
 
+    expect($nycklar[array_search('transfers', $nycklar, true) + 1])->toBe('agents');
     expect($sista[1])->toBe('transfers')
         ->and($sista[2])->toBe('/transfers');
 

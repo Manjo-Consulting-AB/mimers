@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import AppHero from '../components/AppHero.vue';
 import { settingsSections } from './settingsSections.js';
@@ -32,10 +32,12 @@ import { useTranslations } from '../composables/useTranslations.js';
  * inställningssidorna deklarerar kedjan som förut. `InstallningshjalteTest`
  * fäller en sida som ritar en egen `AppHero` utan att stänga av den.
  *
- * Navigationen renderas ur settingsSections med v-for, inte som hårdkodade
- * <Link> — en post till kräver ingen ändring här, bara en rad i listan.
- * Den här issuen har en post (Säkerhet); issue 53c lägger till Profil och
- * Konto, issue 65 Notiser, issue 66 Plan.
+ * Navigationen byggs ur settingsSections: raderna grupperas på `group` i
+ * listans ordning och varje grupp ritas med en rubrik och en egen lista
+ * (issue 861 · [[ADR-0135 Inställningarnas indelning]] § 1). Ingen länk
+ * skrivs för hand här. Rubriken är en `<p>` som listans `aria-labelledby`
+ * pekar på, inte en `<h…>`, eftersom menyn står före sidans `<h2>`. En grupp
+ * utan synliga rader ritas inte.
  *
  * Texten kommer ur t() med nyckeln `settings.nav.<key>`, aldrig ur en
  * sträng i den här filen — utom för en rad som bär sin EGEN nyckel i `label`,
@@ -44,13 +46,15 @@ import { useTranslations } from '../composables/useTranslations.js';
  * gånger ([[ADR-0013 Språk och i18n]]).
  *
  * **Sidlistan fälls ihop på en telefon** (issue 68a § Beslut 2), på samma
- * sätt och av samma skäl som ContainerLayouts sektionslista: sju rader
- * ovanför innehållet är sju rader man skrollar förbi varje gång. Över `md:`
+ * sätt och av samma skäl som ContainerLayouts sektionslista: tio rader
+ * ovanför innehållet är tio rader man skrollar förbi varje gång. Över `md:`
  * står listan framme som förut och knappen försvinner.
  *
  * **Menyn stängs vid navigering** (issue 274 § Beslut 3). Skalet står kvar
  * mellan två sidor, så dess tillstånd gör det också: utan vakten nedan står
  * den hopfällda sektionsmenyn öppen på mobilen efter ett klick i den.
+ *
+ * På mobilen fälls hela menyn ut, rubrikerna med.
  *
  * Länkarna bär `min-h-11` (44 px, issue 68a § Beslut 3).
  */
@@ -78,6 +82,26 @@ function isActive(section) {
  * Rader med `requires` ritas bara när den delade propen är sann (issue 407).
  */
 const isVisible = (section) => section.requires === undefined || page.props[section.requires] === true;
+
+const groups = computed(() => {
+    const order = [];
+    const bySlug = {};
+
+    for (const section of settingsSections) {
+        if (!isVisible(section)) {
+            continue;
+        }
+
+        if (bySlug[section.group] === undefined) {
+            bySlug[section.group] = { slug: section.group, sections: [] };
+            order.push(bySlug[section.group]);
+        }
+
+        bySlug[section.group].sections.push(section);
+    }
+
+    return order;
+});
 
 /*
  * Radens ord: dess egen nyckel när den bär en (`label`), annars
@@ -114,24 +138,32 @@ const sectionLabel = (section) => t(section.label ?? `settings.nav.${section.key
                     {{ sectionsOpen ? t('nav.menu_close') : t('nav.menu') }}
                 </button>
 
-                <ul
+                <div
                     id="installningarnas-sidor"
-                    class="flex-col gap-1 text-sm"
+                    class="flex-col gap-4 text-sm"
                     :class="sectionsOpen ? 'flex' : 'hidden md:flex'"
                 >
-                    <template v-for="section in settingsSections" :key="section.key">
-                        <li v-if="isVisible(section)">
-                            <Link
-                                :href="section.href"
-                                :aria-current="isActive(section) ? 'page' : undefined"
-                                class="flex min-h-11 items-center rounded px-3"
-                                :class="isActive(section) ? 'bg-slate-200 font-medium' : 'hover:bg-slate-100'"
-                            >
-                                {{ sectionLabel(section) }}
-                            </Link>
-                        </li>
-                    </template>
-                </ul>
+                    <div v-for="group in groups" :key="group.slug">
+                        <p
+                            :id="`installningar-grupp-${group.slug}`"
+                            class="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-slate-500"
+                        >
+                            {{ t(`settings.nav_groups.${group.slug}`) }}
+                        </p>
+                        <ul :aria-labelledby="`installningar-grupp-${group.slug}`" class="flex flex-col gap-1">
+                            <li v-for="section in group.sections" :key="section.key">
+                                <Link
+                                    :href="section.href"
+                                    :aria-current="isActive(section) ? 'page' : undefined"
+                                    class="flex min-h-11 items-center rounded px-3"
+                                    :class="isActive(section) ? 'bg-slate-200 font-medium' : 'hover:bg-slate-100'"
+                                >
+                                    {{ sectionLabel(section) }}
+                                </Link>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
             </nav>
 
             <div class="min-w-0 flex-1">

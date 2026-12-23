@@ -1828,6 +1828,14 @@ return [
     'settings' => [
         'title' => 'Settings',
 
+        // The group headings of the settings menu, see issue 861 ·
+        // [[ADR-0135 Inställningarnas indelning]] § 1.
+        'nav_groups' => [
+            'you' => 'You',
+            'account' => 'Account',
+            'connections' => 'Connections',
+        ],
+
         'nav' => [
             'profile' => 'Profile',
             // Issue 66a decision 1: the plan page sits after the profile,

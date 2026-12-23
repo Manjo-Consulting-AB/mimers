@@ -164,13 +164,13 @@ it('flyttar ner sidornas egna avsnittsrubriker ett steg', function () {
  * Klart när: "Sidomenyn och innehållet fungerar som förut."
  *
  * Hjälten ligger ovanför en rad som fortfarande är menyn plus innehållsytan:
- * sektionerna ritas ur `settingsSections` med `v-for`, och sloten ligger i den
+ * sektionerna byggs ur `settingsSections` och ritas per grupp med `v-for`, och sloten ligger i den
  * flexibla kolumnen.
  */
 it('behåller sidomenyn och innehållet under hjälten', function () {
     $layout = insthjalteLayout();
 
-    expect($layout)->toContain('v-for="section in settingsSections"')
+    expect($layout)->toContain('v-for="section in group.sections"')
         ->toContain('<slot />')
         ->toContain('md:flex-row')
         ->toContain('min-w-0 flex-1');
