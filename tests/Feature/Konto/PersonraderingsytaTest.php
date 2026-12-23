@@ -54,10 +54,10 @@ it('visar vilka konton som raderas och vilka som lämnas', function () {
     $delat = raderingsytaDelatKonto($person);
 
     actingAs($person)
-        ->get('/settings/security')
+        ->get('/settings/profile')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Settings/Security')
+            ->component('Settings/Profile')
             ->where('deletion.accountsToDelete', [
                 ['ulid' => $eget->ulid, 'name' => $eget->name],
             ])
@@ -85,7 +85,7 @@ it('visar upplysningen med kontot, containrarna och medlemmarna', function () {
     beviljaAccess($container, $medlem, 'read', 'managed');
 
     actingAs($person)
-        ->get('/settings/security')
+        ->get('/settings/profile')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             // Ingen spärr: raderingen GÅR att göra, den ska bara bekräftas.
@@ -114,7 +114,7 @@ it('visar en upplysning utan medlemsnamn när containern bara har en inbjudan', 
     bjudInRad($container, 'blivande@exempel.se', 'pending', now()->addDays(7));
 
     actingAs($person)
-        ->get('/settings/security')
+        ->get('/settings/profile')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('deletion.blockers', [])
@@ -146,7 +146,7 @@ it('avslöjar ingenting om vilket konto en rättslig spärr gäller', function (
     LegalHold::factory()->create(['account_id' => $konto->id]);
 
     actingAs($person)
-        ->get('/settings/security')
+        ->get('/settings/profile')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('deletion.blockers.0.code', DeletionBlocker::CODE_LEGAL_HOLD)
@@ -265,9 +265,9 @@ it('vägrar begäran utan giltig kod när tvåfaktorn är på', function () {
 
     actingAs($person);
 
-    from('/settings/security')
+    from('/settings/profile')
         ->post('/settings/delete-user', [])
-        ->assertRedirect('/settings/security')
+        ->assertRedirect('/settings/profile')
         ->assertSessionHasErrors('code');
 
     expect(UserDeletion::query()->where('user_id', $person->id)->count())->toBe(0)
@@ -276,9 +276,9 @@ it('vägrar begäran utan giltig kod när tvåfaktorn är på', function () {
     Notification::assertNothingSent();
 
     // Och med en giltig kod går samma begäran igenom.
-    from('/settings/security')
+    from('/settings/profile')
         ->post('/settings/delete-user', ['code' => totpKodFör($secret)])
-        ->assertRedirect('/settings/security')
+        ->assertRedirect('/settings/profile')
         ->assertSessionHas('status', 'user-deletion-requested');
 
     expect(UserDeletion::query()->where('user_id', $person->id)->count())->toBe(1);
@@ -305,9 +305,9 @@ it('förbrukar inte en återställningskod när confirm_warnings saknas', functi
 
     actingAs($person);
 
-    from('/settings/security')
+    from('/settings/profile')
         ->post('/settings/delete-user', ['code' => $återställningskod])
-        ->assertRedirect('/settings/security')
+        ->assertRedirect('/settings/profile')
         ->assertSessionHasErrors('confirm_warnings')
         ->assertSessionDoesntHaveErrors(['code']);
 
@@ -317,12 +317,12 @@ it('förbrukar inte en återställningskod när confirm_warnings saknas', functi
     Notification::assertNothingSent();
 
     // SAMMA kod, nu med rutan: den var aldrig förbrukad.
-    from('/settings/security')
+    from('/settings/profile')
         ->post('/settings/delete-user', [
             'code' => $återställningskod,
             'confirm_warnings' => true,
         ])
-        ->assertRedirect('/settings/security')
+        ->assertRedirect('/settings/profile')
         ->assertSessionHasNoErrors()
         ->assertSessionHas('status', 'user-deletion-requested');
 
@@ -345,9 +345,9 @@ it('kräver confirm_warnings när det finns upplysningar, och skickar inget mejl
 
     actingAs($person);
 
-    from('/settings/security')
+    from('/settings/profile')
         ->post('/settings/delete-user', [])
-        ->assertRedirect('/settings/security')
+        ->assertRedirect('/settings/profile')
         ->assertSessionHasErrors('confirm_warnings');
 
     // Ingen begäran skriven och inget mejl skickat: rutan är ett samtycke,
@@ -503,4 +503,39 @@ it('har en rad för user_deletion i registerförteckningen', function () {
     $text = File::get(base_path('docs/Registerförteckning.md'));
 
     expect($text)->toMatch('/^\| Begärd personradering \| `user_deletion` \|/m');
+});
+
+// Issue 864 (M188): raderingen bor på Profil, inte på Säkerhet.
+it('skickar inte personraderingens underlag till säkerhetssidan', function () {
+    withoutVite();
+
+    $person = User::factory()->create();
+    raderingsytaEgetKonto($person);
+
+    actingAs($person)
+        ->get('/settings/security')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Settings/Security')
+            ->missing('deletion'));
+});
+
+it('ritar profilsidans avsnitt i ordningen avatar, formulär, e-post, dashboardbild, dina data', function () {
+    $vy = File::get(resource_path('js/pages/Settings/Profile.vue'));
+    $mall = substr($vy, (int) strpos($vy, '<template>'));
+
+    $positioner = array_map(fn (string $nal) => strpos($mall, $nal), [
+        "t('settings.profile.avatar.heading')",
+        '@submit.prevent="submit"',
+        "t('settings.profile.region_heading')",
+        "t('settings.profile.email')",
+        '<EmailChangeForm',
+        '<ProfileHeroSection',
+        "t('settings.profile.data_heading')",
+        '<AccountExportSection',
+        '<UserDeletionForm',
+    ]);
+
+    expect($positioner)->each->not->toBeFalse()
+        ->and($positioner)->toBe(collect($positioner)->sort()->values()->all());
 });

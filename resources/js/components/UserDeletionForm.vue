@@ -102,8 +102,8 @@ function submit() {
 </script>
 
 <template>
-    <section class="mt-8 flex max-w-lg flex-col gap-4">
-        <h2 class="text-lg font-semibold">{{ t('settings.security.deletion.heading') }}</h2>
+    <section class="flex flex-col gap-4">
+        <h4 class="font-semibold">{{ t('settings.security.deletion.heading') }}</h4>
 
         <p class="text-sm text-slate-700">{{ t('settings.security.deletion.intro') }}</p>
 
@@ -118,9 +118,10 @@ function submit() {
             :accounts-to-leave="props.accountsToLeave"
             :blockers="props.blockers"
             :warnings="props.warnings"
+            :title-level="5"
         >
             <template #blocked>
-                <h3 class="font-medium text-amber-900">{{ t('settings.security.deletion.blocked_heading') }}</h3>
+                <h5 class="font-medium text-amber-900">{{ t('settings.security.deletion.blocked_heading') }}</h5>
                 <p class="text-sm text-amber-900">{{ t('settings.security.deletion.blocked') }}</p>
             </template>
         </UserDeletionSummary>

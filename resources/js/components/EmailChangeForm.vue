@@ -51,6 +51,10 @@ import { useErrorFocus } from '../pages/Auth/useErrorFocus.js';
  * inte sparad och fylls inte i av lösenordshanteraren vid laddning.
  */
 const props = defineProps({
+    // Adressen och om den är verifierad visas av sidans avsnitt (issue 864).
+    // Formuläret tar emot dem för att veta vilken adress ett byte gäller.
+    email: { type: String, default: null },
+    verified: { type: Boolean, default: false },
     hasPassword: { type: Boolean, required: true },
     totpEnabled: { type: Boolean, required: true },
 });
@@ -125,8 +129,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <section class="mt-8 flex max-w-lg flex-col gap-4">
-        <h2 class="text-lg font-semibold">{{ t('settings.profile.email_change.heading') }}</h2>
+    <section class="flex flex-col gap-4">
+        <h4 class="font-semibold">{{ t('settings.profile.email_change.heading') }}</h4>
 
         <p class="text-sm text-slate-700">{{ t('settings.profile.email_change.intro') }}</p>
 

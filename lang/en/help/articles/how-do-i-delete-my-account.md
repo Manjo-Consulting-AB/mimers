@@ -3,12 +3,12 @@ id: how-do-i-delete-my-account
 title: "How do I delete my account?"
 type: faq
 category: account-and-security
-updated: "2026-11-22"
+updated: "2026-12-23"
 order: 40
 keywords: []
 related: []
 ---
-Go to **Settings → Security** and request account deletion. We'll send you a confirmation link by email.
+Go to **Settings → Profile** and request account deletion. We'll send you a confirmation link by email.
 
 Nothing is deleted until you open that link and confirm. Once confirmed, the deletion is permanent and all your data is removed.
 

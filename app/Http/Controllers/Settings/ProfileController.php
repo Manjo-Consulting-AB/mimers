@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\User\DeleteUser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateProfileRequest;
 use App\Http\Resources\ExportResource;
@@ -68,7 +69,7 @@ class ProfileController extends Controller
      * App\Support\Notification\LocaleResolver varnar för ("katalognamnen är
      * inte locale-strängarna"). Prefixet `user` håller de två isär.
      */
-    public function edit(Request $request, LocaleResolver $locales): Response
+    public function edit(Request $request, LocaleResolver $locales, DeleteUser $deleteUser): Response
     {
         $user = $request->user();
         $account = $this->personalAccount($user);
@@ -128,6 +129,11 @@ class ProfileController extends Controller
             'totpEnabled' => $user->totp_confirmed_at !== null,
 
             'timezones' => DateTimeZone::listIdentifiers(),
+
+            // Personraderingens underlag, flyttat hit från säkerhetssidan: raderingen
+            // ligger på Profil, direkt efter exporten. Räknas fortfarande av
+            // SecurityController::deletionSummary(), som bekräftelsesidan också använder.
+            'deletion' => SecurityController::deletionSummary($user, $deleteUser),
 
             // Issue 1702: personens egna kontoexporter, nyast först. Samma
             // form som containerns exportlista (ExportResource).

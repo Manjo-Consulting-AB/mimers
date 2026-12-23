@@ -18,8 +18,11 @@ it('ordnar säkerhetssidans avsnitt som ADR-0135 § 3 säger', function () {
         "t('settings.security.logins.heading')",
         "t('settings.security.sessions.heading')",
         'id="trusted-contacts"',
-        '<UserDeletionForm',
     ]);
+
+    // Raderingen bor på Profil sedan issue 864.
+    expect($mall)->not->toContain('<UserDeletionForm')
+        ->and($vy)->not->toContain('deletion:');
 
     expect($positioner)->each->not->toBeFalse()
         ->and($positioner)->toBe(collect($positioner)->sort()->values()->all());

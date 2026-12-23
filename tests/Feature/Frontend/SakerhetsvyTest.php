@@ -391,8 +391,8 @@ it('bär båda varningarna som text', function () {
  * Själva flödet prövas i tests/Feature/Konto/PersonraderingsytaTest.php; här
  * prövas att sektionen alls renderas på säkerhetssidan.
  */
-it('renderar personraderingen på säkerhetssidan', function () {
-    $vy = File::get(resource_path('js/pages/Settings/Security.vue'));
+it('renderar personraderingen på profilsidan', function () {
+    $vy = File::get(resource_path('js/pages/Settings/Profile.vue'));
 
     expect($vy)->toContain("import UserDeletionForm from '../../components/UserDeletionForm.vue'")
         ->and($vy)->toContain(':accounts-to-delete="props.deletion.accountsToDelete"')

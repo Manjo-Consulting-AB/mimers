@@ -81,8 +81,10 @@ use Inertia\Response;
  * återställningskoder är kontohändelser och inte inloggningar, och de hör
  * till resten.
  *
- * **Personraderingens underlag, issue 145.** `deletion` bär vilka konton som
- * raderas med personen, vilka som lämnas, och vad som i så fall spärrar —
+ * **Personraderingens underlag, issue 145.** `deletion` skickas sedan issue
+ * 864 av App\Http\Controllers\Settings\ProfileController, där formuläret
+ * ritas; `deletionSummary()` nedan står kvar här eftersom bekräftelsesidan
+ * också använder den. Underlaget bär vilka konton som raderas med personen, vilka som lämnas, och vad som i så fall spärrar —
  * räknat av App\Actions\User\DeleteUser, som äger frågan. Vyn visar det och
  * formulerar ingenting själv: spärrarnas koder blir meningar i
  * `lang/en/ui.php`, och kontonas och containrarnas namn slås upp i
@@ -118,7 +120,6 @@ class SecurityController extends Controller
 
     public function __invoke(
         Request $request,
-        DeleteUser $deleteUser,
         ListTrustedContacts $listTrustedContacts,
     ): Response {
         $user = $request->user();
@@ -174,8 +175,6 @@ class SecurityController extends Controller
             'logins' => $this->logins($user),
 
             'sessions' => $this->sessions($request, $user),
-
-            'deletion' => self::deletionSummary($user, $deleteUser),
 
             // Betrodda kontakter, se [[ADR-0112 Konto efter dödsfall]] § 2
             // (issue 588). `trustedContacts` är null för den som inte äger

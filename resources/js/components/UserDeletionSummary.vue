@@ -55,6 +55,10 @@ const props = defineProps({
     accountsToLeave: { type: Array, required: true },
     blockers: { type: Array, required: true },
     warnings: { type: Array, required: true },
+
+    // Upplysningens rubriknivå: 3 på bekräftelsesidan, 5 inuti Profils
+    // avsnitt Your data (issue 864).
+    titleLevel: { type: Number, default: 3 },
 });
 
 const { t } = useTranslations();
@@ -98,7 +102,7 @@ function warningSentence(warning) {
          raderingen är stoppad, bara vad den får för konsekvenser. Rutan läses
          av skärmläsaren innan kryssrutan och knappen. -->
     <div v-if="props.warnings.length > 0" class="flex flex-col gap-2 rounded border border-amber-300 bg-amber-50 p-4">
-        <h3 class="font-medium text-amber-900">{{ t('settings.security.deletion.warnings_heading') }}</h3>
+        <component :is="`h${props.titleLevel}`" class="font-medium text-amber-900">{{ t('settings.security.deletion.warnings_heading') }}</component>
 
         <ul class="flex flex-col gap-1 text-sm text-amber-900">
             <li v-for="(warning, index) in props.warnings" :key="`${warning.code}-${index}`">
