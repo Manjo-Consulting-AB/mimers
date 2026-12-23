@@ -539,3 +539,23 @@ it('ritar profilsidans avsnitt i ordningen avatar, formulär, e-post, dashboardb
     expect($positioner)->each->not->toBeFalse()
         ->and($positioner)->toBe(collect($positioner)->sort()->values()->all());
 });
+
+it('visar e-postadressen och verifieringen bara i e-postavsnittet, efter profilformuläret', function () {
+    $vy = File::get(resource_path('js/pages/Settings/Profile.vue'));
+    $mall = substr($vy, (int) strpos($vy, '<template>'));
+
+    $start = strpos($mall, '@submit.prevent="submit"');
+    $slut = strpos($mall, '</form>', (int) $start);
+    expect($start)->not->toBeFalse()->and($slut)->not->toBeFalse();
+
+    foreach (['{{ props.email }}', "'settings.profile.email_verified'", "'settings.profile.email_unverified'"] as $nal) {
+        expect(substr_count($mall, $nal))->toBe(1, "{$nal} ska stå exakt en gång")
+            ->and(strpos($mall, $nal))->toBeGreaterThan($slut, "{$nal} ska stå efter profilformuläret");
+    }
+
+    $byte = File::get(resource_path('js/components/EmailChangeForm.vue'));
+    $byteMall = substr($byte, (int) strpos($byte, '<template>'));
+    expect($byteMall)->not->toContain('props.email')
+        ->and($byteMall)->not->toContain('email_verified')
+        ->and($byteMall)->not->toContain('email_unverified');
+});
