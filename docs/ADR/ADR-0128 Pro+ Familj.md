@@ -1,6 +1,6 @@
 # ADR-0128 Pro+ Familj
 
-**Status:** Antagen 2026-12-19 · Bygger på [[ADR-0086 Pro, Pro+ och grundarpris]] och [[ADR-0009 Kvoter och livscykel]] · Ändrar inte regeln om en användare per konto i [[Konton och åtkomst]] § account · [[ADR-index]]
+**Status:** Antagen 2026-12-19 · Bygger på [[ADR-0086 Pro, Pro+ och grundarpris]] och [[ADR-0009 Kvoter och livscykel]] · Ändrar inte regeln om en användare per konto i [[Konton och åtkomst]] § account · § 9 avgjord 2026-12-23 · [[ADR-index]]
 
 Tonys beslut 2026-12-19. Det som står som *utformat av Claude* har Tony inte godkänt punkt för punkt.
 
@@ -28,7 +28,7 @@ Tony vill ge Pro+ något som märks: att den som betalar kan låta familjen anv�
 
 **8. Går potten eller medlemmens tak över gränsen när någon går med gäller den vanliga kvotregeln.** Ingenting raderas, men uppladdningar och skrivningar som växer nekas med `quota.storage_exceeded`.
 
-**9. Priset är inte bestämt.** Tony räknar på det. Tills vidare kostar Pro+ detsamma med och utan familj, se [[Tankar]] § Vad ska Pro+ Familj kosta?.
+**9. Pro+ och Familj är samma plan** (Tony 2026-12-23). Det finns inget eget familjepris. Den som har Pro+ kan bjuda in upp till fyra personer som delar på kvoten, och priset är detsamma med och utan familj, också grundarpriset ([[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-23).
 
 ## Utformat av Claude
 
@@ -57,7 +57,7 @@ Tony vill ge Pro+ något som märks: att den som betalar kan låta familjen anv�
 - Pro+ får ett funktionsskäl utöver utrymmet.
 - `plan.limits` får nyckeln `family_members`, och två nya tabeller tillkommer.
 - Kvotprövningen blir en fråga om familjen, inte bara om kontot. Det gäller `Entitlements::assertStorageWithinLimit()` och `assertMetadataWithinLimit()`, kvotvarningarna och lagringsvyn.
-- Prissidan och hjälpen beskriver familjen. Priset står kvar tills Tony bestämt sig.
+- Prissidan och hjälpen beskriver familjen. Priset är Pro+-priset, se § 9.
 - Betalflödet finns inte än. "Säger upp" betyder i dag att prenumerationen slutar bära sin plan, se [[Planer och kvoter]] § subscription.
 
 ## Alternativ

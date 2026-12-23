@@ -243,7 +243,7 @@ Visa Free, Pro och Pro+ med aktuella priser och tydliga skillnader. Använd pris
 - ICS
 - Data export
 
-Pro och Pro+ ska visa relevanta gränser och funktioner, bland annat ägarbyte och AI-assistenter (bara Pro och Pro+). Visa grundarpriset enligt gällande kommersiella villkor och märk det tydligt så att det inte kan förväxlas med ordinarie pris.
+Pro och Pro+ ska visa relevanta gränser och funktioner, bland annat ägarbyte och AI-assistenter (bara Pro och Pro+). Visa grundarpriset enligt gällande kommersiella villkor och märk det tydligt så att det inte kan förväxlas med ordinarie pris. Grundarpriset står störst på kortet och det ordinarie priset på en egen rad under, utan överstrykning ([[ADR-0119 Startsidan och prissidan]] § Tillägg 2026-12-23).
 
 **Startsidan informerar, `/pricing` säljer (Tony 2026-12-06).** Sektionen visar en sammanfattning av planerna men har inga köpknappar per plan. Kunden väljer Free, Pro eller Pro+ på `/pricing`.
 

@@ -1,6 +1,6 @@
 # ADR-0086 Pro, Pro+ och grundarpris
 
-**Status:** Antagen 2026-11-18 · Ersätter konsumentnivåerna och ägarbytets bonus i [[ADR-0014 Prismodell]]; B2B-delen där gäller oförändrad · § 7 ersatt av [[ADR-0093 Ägarbytets bonus till nya kunder]] 2026-11-22 · § 6 upphävd 2026-11-25 · [[ADR-index]]
+**Status:** Antagen 2026-11-18 · Ersätter konsumentnivåerna och ägarbytets bonus i [[ADR-0014 Prismodell]]; B2B-delen där gäller oförändrad · § 7 ersatt av [[ADR-0093 Ägarbytets bonus till nya kunder]] 2026-11-22 · § 6 upphävd 2026-11-25 · Grundarpriserna ändrade 2026-12-23 · [[ADR-index]]
 
 Tonys beslut 2026-11-18.
 
@@ -120,3 +120,32 @@ Se [[M171 Planerna får nya gränser]].
 ## Tillägg 2026-12-19: Pro+ kan delas av en familj
 
 Tonys beslut 2026-12-19. Den som betalar för Pro+ kan bjuda in upp till fyra personer. Var och en behåller sitt eget konto, och familjen delar på de 50 GB. Det är en skillnad mellan Pro och Pro+ till, utöver dem i § Tillägg 2026-12-17. Priset i § 1 gäller tills vidare, både med och utan familj. Beslutet och hur det byggs står i [[ADR-0128 Pro+ Familj]].
+
+## Tillägg 2026-12-23: Grundarpriset blir 29 € och 49 €
+
+Tonys beslut 2026-12-23. Det som står som *utformat av Claude* har Tony inte godkänt punkt för punkt.
+
+| | Pro | Pro+ |
+|---|---|---|
+| Ordinarie pris | 39 €/år | 69 €/år |
+| Grundarpris | 29 €/år | 49 €/år |
+
+Beloppen ersätter raden *Grundarpris* i § 1. Reglerna i § 2 och löftet i § 5 gäller oförändrade.
+
+**Grundarpriset är ett tack till dem som trodde på oss när vi var små** (Tony). Därför behåller kunden det så länge prenumerationen löper, och det höjs inte. Just för att det är varaktigt var 19 € för lågt.
+
+**Räkningen i § Alternativ var för hög.** Den gav 17,50 € netto på 19 € och 36,50 € på 39 €, men gjordes innan priserna blev inklusive moms ([[ADR-0119 Startsidan och prissidan]] § 4). Med 25 % moms och Paddles standardavgift, 5 % plus 0,50 dollar, blir det ungefär 13,80 € på 19 €, 21,30 € på 29 € och 28,80 € på 39 €. Momssatsen följer kundens land och avgiften ska stämmas av mot avtalet.
+
+**En kampanjrabatt gäller bara det första året** (Tony). Den som registrerar sig genom en kampanj kan få Pro för 19 € första året. Därefter betalar kunden sitt grundarpris, 29 €. Kunden har alltså grundarpriset från början, och rabatten är tillfällig. Förnyelsen till 29 € är ingen prisökning enligt § 5.
+
+**Kampanjrabatten gäller bara Pro** (Tony). Pro+ kostar 49 € för alla som startar under Mimers första tolv månader, och de behåller det priset (§ 2). Därefter betalar nya kunder 69 €. Pro+ och Familj är samma plan och har samma pris, se [[ADR-0128 Pro+ Familj]] § 9.
+
+*Utformat av Claude:*
+
+- **Grundarraderna ändras på plats.** § 4 säger att ett pris byts genom en ny planrad, för att en löpande prenumeration ska behålla sitt pris. Betalningen är inte öppen, så ingen har köpt till det gamla priset. När betalningen öppnat gäller § 4 utan undantag.
+- **Kampanjrabatten är en rabatt i Paddle, inte en planrad och inte en voucher.** En egen planrad för 19 € hade behållit priset för alltid. En voucher ger en hel plan under en viss tid ([[ADR-0055 Inbjudningskoder och stängd registrering]]). Kunden får planen `pro_founder`, och rabatten gäller en betalning. Det går före sista meningen i § 3 när det gäller kampanjer.
+- **Rabatten följer med en länk.** Kassan visar inget tomt kodfält, eftersom det får kunder att lämna köpet för att leta efter en kod. Varje kanal får en egen, tidsbegränsad rabatt så att det syns vilken som fungerar.
+- **Priset efter första året står bredvid rabatten**, i annonsen, på kampanjsidan och i kassan: *€19 for your first year. Then €29 per year, your founder price for as long as you stay subscribed.* De vanliga prissidorna visar inte kampanjpriset.
+- **Byggs i Paddle-milstolpen.** Den kräver en fungerande kassa. Att avgöra då: vad som händer med rabatten när kunden byter plan under det första året.
+
+Se [[M187 Grundarpriset 29 och 49 euro]].
