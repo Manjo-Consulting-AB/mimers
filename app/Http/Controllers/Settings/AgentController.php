@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Support\Access\AccessLevel;
 use App\Support\Agent\AgentGroup;
 use App\Support\Agent\AgentLevels;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -155,7 +156,7 @@ class AgentController extends Controller
         $containers = Container::query()
             ->whereIn('id', $agent->containerGrants()->select('container_id'))
             ->whereNull('inbox_user_id')
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))
             ->get();
 
         $events = AuditLog::query()

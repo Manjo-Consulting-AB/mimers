@@ -9,6 +9,7 @@ use App\Http\Requests\Item\MoveItemRequest;
 use App\Models\Container;
 use App\Models\Item;
 use App\Support\Frontend\ApiErrorTranslator;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -81,14 +82,14 @@ class ItemMoveController extends Controller
     ): JsonResponse {
         [$fromParent, $toParent] = $this->authorizeMove($request, $container, $item, $moveItem);
 
-        $gainers = $resolveMoveAudience->gainers($item, $fromParent, $toParent);
+        $gainers = $resolveMoveAudience->gainers($item, $fromParent, $toParent, $request->user());
 
         $svar = ['widens' => $gainers->isNotEmpty()];
 
         // Namnen är ägarkontots — samma grind som containerns åtkomstlista.
         // En mottagare får veta ATT fler får åtkomst, aldrig hur många.
         if ($svar['widens'] && Gate::allows('viewAccesses', $container)) {
-            $svar['names'] = $gainers->pluck('name')->sort()->values()->all();
+            $svar['names'] = NameOrder::sortBy($gainers->pluck('name'), $request->user(), fn (string $name): string => $name)->values()->all();
         }
 
         return response()->json($svar);

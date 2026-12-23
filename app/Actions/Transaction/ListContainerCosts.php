@@ -8,6 +8,7 @@ use App\Actions\Item\ResolveItemLinks;
 use App\Models\Container;
 use App\Models\ItemTransaction;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use App\Support\Transaction\CostReport;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -170,10 +171,10 @@ final class ListContainerCosts
         // aldrig svaret — samma regel som `id` i ordningen ovan.
         $transactionIds = $sidor->getCollection()->pluck('transaction_id')->map(static fn (mixed $id): int => (int) $id)->all();
 
-        $attachments = $this->attachmentsFor($transactionIds);
+        $attachments = $this->attachmentsFor($transactionIds, $user);
 
         // Taggarna likaså, en fråga för hela sidan (ADR-0124 § 8).
-        $tags = $this->tagsFor($transactionIds);
+        $tags = $this->tagsFor($transactionIds, $user);
 
         // Länkkartan för HELA sidan i en fråga (M134 · issue 651 ·
         // [[ADR-0120 Länkar mellan items i fler fält]] § 4): `preload()` prövar
@@ -224,17 +225,20 @@ final class ListContainerCosts
      * @param  list<int>  $transactionIds
      * @return array<int, list<array{ulid: string, filename: string, kind: string}>>
      */
-    private function attachmentsFor(array $transactionIds): array
+    private function attachmentsFor(array $transactionIds, User $user): array
     {
         if ($transactionIds === []) {
             return [];
         }
 
-        $rader = DB::table('item_transaction_attachment')
-            ->join('attachment', 'attachment.id', '=', 'item_transaction_attachment.attachment_id')
-            ->whereIn('item_transaction_attachment.item_transaction_id', $transactionIds)
-            ->whereNull('attachment.deleted_at')
-            ->orderBy('attachment.filename')
+        $rader = NameOrder::orderBy(
+            DB::table('item_transaction_attachment')
+                ->join('attachment', 'attachment.id', '=', 'item_transaction_attachment.attachment_id')
+                ->whereIn('item_transaction_attachment.item_transaction_id', $transactionIds)
+                ->whereNull('attachment.deleted_at'),
+            $user,
+            'attachment.filename',
+        )
             ->orderBy('attachment.id')
             ->get([
                 'item_transaction_attachment.item_transaction_id as transaction_id',
@@ -266,17 +270,20 @@ final class ListContainerCosts
      * @param  list<int>  $transactionIds
      * @return array<int, list<array{ulid: string, name: string, color: string|null}>>
      */
-    private function tagsFor(array $transactionIds): array
+    private function tagsFor(array $transactionIds, User $user): array
     {
         if ($transactionIds === []) {
             return [];
         }
 
-        $rows = DB::table('item_transaction_tag')
-            ->join('tag', 'tag.id', '=', 'item_transaction_tag.tag_id')
-            ->whereIn('item_transaction_tag.item_transaction_id', $transactionIds)
-            ->whereNull('tag.deleted_at')
-            ->orderBy('tag.name')
+        $rows = NameOrder::orderBy(
+            DB::table('item_transaction_tag')
+                ->join('tag', 'tag.id', '=', 'item_transaction_tag.tag_id')
+                ->whereIn('item_transaction_tag.item_transaction_id', $transactionIds)
+                ->whereNull('tag.deleted_at'),
+            $user,
+            'tag.name',
+        )
             ->orderBy('tag.id')
             ->get([
                 'item_transaction_tag.item_transaction_id as transaction_id',

@@ -4,6 +4,7 @@ namespace App\Actions\Item;
 
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -38,14 +39,14 @@ class FindItemBacklinks
         }
 
         $rows = $this->search
-            ->query($reader, '', refine: function (Builder $query) use ($target, $needles): void {
+            ->query($reader, '', refine: function (Builder $query) use ($target, $needles, $reader): void {
                 $query->where('item.id', '<>', $target->id)
                     ->where(function (Builder $query) use ($needles): void {
                         foreach ($needles as [$column, $like]) {
                             $query->orWhereRaw($column." LIKE ? ESCAPE '!'", [$like]);
                         }
                     })
-                    ->orderBy('item.name')
+                    ->tap(fn (Builder $query) => NameOrder::orderBy($query, $reader, 'item.name'))
                     ->orderBy('item.id')
                     ->limit(self::LIMIT + 1);
             })

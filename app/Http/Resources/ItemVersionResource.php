@@ -9,6 +9,7 @@ use App\Models\ItemField;
 use App\Models\ItemVersion;
 use App\Models\Tag;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -119,8 +120,8 @@ class ItemVersionResource extends JsonResource
             'icon_color' => $this->icon_color,
             'category' => $this->categoryUlid(),
             'cover' => $this->coverUlid(),
-            'tags' => $this->tagList(),
-            'fields' => $this->fieldList(),
+            'tags' => $this->tagList($request->user()),
+            'fields' => $this->fieldList($request->user()),
             'replaced_at' => $this->replaced_at->toIso8601String(),
             'replaced_by' => $this->replacedBy(),
         ];
@@ -160,15 +161,14 @@ class ItemVersionResource extends JsonResource
      *
      * @return list<array{ulid: string, name: string, color: string|null}>
      */
-    private function tagList(): array
+    private function tagList(?User $viewer): array
     {
         /** @var EloquentCollection<int, Tag> $tags */
         $tags = $this->relationLoaded('tags')
             ? $this->getRelation('tags')
             : Tag::withTrashed()->whereIn('id', array_map('intval', $this->tag_ids ?? []))->get();
 
-        return $tags
-            ->sortBy('name')
+        return NameOrder::sortBy($tags, $viewer, 'name')
             ->values()
             ->map(fn (Tag $tag): array => [
                 'ulid' => $tag->ulid,
@@ -183,7 +183,7 @@ class ItemVersionResource extends JsonResource
      *
      * @return list<array{id: string, label: string, type: string, value: string|null}>
      */
-    private function fieldList(): array
+    private function fieldList(?User $viewer): array
     {
         $values = $this->field_values ?? [];
 
@@ -192,8 +192,7 @@ class ItemVersionResource extends JsonResource
             ? $this->getRelation('fields')
             : ItemField::withTrashed()->whereIn('id', array_keys($values))->get();
 
-        return $fields
-            ->sortBy('label')
+        return NameOrder::sortBy($fields, $viewer, 'label')
             ->values()
             ->map(fn (ItemField $field): array => [
                 'id' => $field->ulid,

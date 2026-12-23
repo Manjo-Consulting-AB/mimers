@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Plan\ReadPlanUsage;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -61,7 +62,7 @@ class PlanController extends Controller
     {
         $user = $request->user();
 
-        $accounts = $user->accounts()->orderBy('name')->get();
+        $accounts = $user->accounts()->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))->get();
 
         abort_if($accounts->isEmpty(), 404);
 

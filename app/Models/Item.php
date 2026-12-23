@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasUlid;
 use App\Models\Concerns\RecordsAgentDeletion;
 use App\Support\Access\ItemScope;
+use App\Support\Sort\NameOrder;
 use Carbon\Carbon;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -259,7 +260,7 @@ class Item extends Model
      * @param  Builder<Item>  $query
      * @return Builder<Item>
      */
-    public function scopeOrderByRelevance(Builder $query, string $term, ?int $preferContainerId = null): Builder
+    public function scopeOrderByRelevance(Builder $query, string $term, ?int $preferContainerId = null, ?User $viewer = null): Builder
     {
         [$sql, $bindings] = self::relevanceSql($term);
 
@@ -280,8 +281,10 @@ class Item extends Model
             );
         }
 
-        return $query
-            ->orderBy('item.name')
+        // Namnet i betraktarens ordning ([[ADR-0134 Ordningen i listor och
+        // bokstäverna i sökningen]] § 1); markören i SearchController jämför
+        // med samma ordning.
+        return NameOrder::orderBy($query, $viewer, 'item.name')
             ->orderBy('item.id');
     }
 

@@ -539,7 +539,7 @@ class InboxController extends Controller
             return [];
         }
 
-        return $assignableUsers->handle($item)
+        return $assignableUsers->handle($item, $request->user())
             ->map(fn (User $person): array => ['ulid' => $person->ulid, 'name' => $person->name])
             ->values()
             ->all();

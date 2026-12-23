@@ -7,6 +7,7 @@ use App\Models\Container;
 use App\Models\TrustedContact;
 use App\Models\TrustedContactRequest;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Carbon\Carbon;
 
 /**
@@ -89,10 +90,13 @@ class ListTrustedContacts
             ->values()
             ->all();
 
-        $containers = Container::query()
-            ->where('account_id', $account->getKey())
-            ->whereNull('inbox_user_id')
-            ->orderBy('name')
+        $containers = NameOrder::orderBy(
+            Container::query()
+                ->where('account_id', $account->getKey())
+                ->whereNull('inbox_user_id'),
+            $user,
+            'name',
+        )
             ->get(['ulid', 'name'])
             ->map(fn (Container $container): array => [
                 'ulid' => $container->ulid,

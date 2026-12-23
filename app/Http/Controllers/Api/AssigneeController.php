@@ -8,6 +8,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -30,11 +31,11 @@ class AssigneeController extends Controller
     /**
      * GET /api/containers/{container}/items/{item}/assignees — 200.
      */
-    public function index(Container $container, Item $item, ListAssignableUsers $assignableUsers): JsonResponse
+    public function index(Request $request, Container $container, Item $item, ListAssignableUsers $assignableUsers): JsonResponse
     {
         Gate::authorize('update', $item);
 
-        $rows = $assignableUsers->handle($item)
+        $rows = $assignableUsers->handle($item, $request->user())
             ->map(fn (User $user): array => [
                 'ulid' => $user->ulid,
                 'name' => $user->name,

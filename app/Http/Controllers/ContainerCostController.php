@@ -17,6 +17,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Frontend\CreateTarget;
+use App\Support\Sort\NameOrder;
 use App\Support\Transaction\CostReport;
 use App\Support\Transaction\ReportRange;
 use Illuminate\Http\Request;
@@ -414,7 +415,7 @@ class ContainerCostController extends Controller
     ): array {
         $items = $container->items()
             ->inScope($scope)
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'name'))
             ->get(['ulid', 'name']);
 
         $suppliers = array_map(
@@ -496,7 +497,7 @@ class ContainerCostController extends Controller
             // Regel 4 i ItemPolicy läser ägarkontots status per item; utan
             // den här raden blir varje rad ett uppslag.
             ->with('container.account')
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'name'))
             ->get();
 
         $gate = Gate::forUser($user);

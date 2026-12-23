@@ -5,6 +5,7 @@ namespace App\Actions\Transaction;
 use App\Actions\Access\ResolveItemScope;
 use App\Models\Container;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -85,7 +86,7 @@ class ListCostSuppliers
             ->selectRaw('item_transaction.counterparty AS supplier, COUNT(*) AS antal')
             ->groupBy('item_transaction.counterparty')
             ->orderByDesc('antal')
-            ->orderBy('item_transaction.counterparty')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'item_transaction.counterparty'))
             ->limit(self::SUPPLIER_SUGGESTION_LIMIT)
             ->get();
 

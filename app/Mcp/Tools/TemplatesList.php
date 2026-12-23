@@ -9,6 +9,7 @@ use App\Support\Access\AccessLevel;
 use App\Support\Agent\AgentGroup;
 use App\Support\Mcp\McpToolException;
 use App\Support\Mcp\ToolKind;
+use App\Support\Sort\NameOrder;
 use App\Support\Template\MimersTemplates;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -61,7 +62,7 @@ class TemplatesList extends McpTool
         $templates = ContainerTemplate::query()
             ->memberOf($agent->user)
             ->with('account')
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $agent->user, 'name'))
             ->orderBy('id')
             ->get();
 

@@ -19,6 +19,7 @@ use App\Support\Auth\TwoFactorRequirement;
 use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Security\DeviceName;
 use App\Support\Security\IpGroup;
+use App\Support\Sort\NameOrder;
 use App\Support\User\DeletionBlocker;
 use App\Support\User\DeletionWarning;
 use Illuminate\Http\RedirectResponse;
@@ -130,7 +131,7 @@ class SecurityController extends Controller
             'sharing' => $owned === null ? null : [
                 'account' => $owned->ulid,
                 'require' => (bool) $owned->require_two_factor,
-                'lacking' => TwoFactorRequirement::lackingInAccount($owned)
+                'lacking' => TwoFactorRequirement::lackingInAccount($owned, $user)
                     ->map(fn (User $lacking): array => ['ulid' => $lacking->ulid, 'name' => $lacking->name])
                     ->values()
                     ->all(),
@@ -315,7 +316,7 @@ class SecurityController extends Controller
                     // den enda sorten, men uppslagen tål att fältet saknas.
                     'account' => self::accountName($warning->data['account'] ?? null),
                     'containers' => self::containerNames($warning->data['containers'] ?? []),
-                    'members' => self::userNames($warning->data['members'] ?? []),
+                    'members' => self::userNames($warning->data['members'] ?? [], $user),
                 ],
                 $deleteUser->warnings($user),
             ),
@@ -379,7 +380,7 @@ class SecurityController extends Controller
      *
      * @return list<string>
      */
-    private static function userNames(mixed $ulids): array
+    private static function userNames(mixed $ulids, User $viewer): array
     {
         if (! is_array($ulids)) {
             return [];
@@ -392,9 +393,7 @@ class SecurityController extends Controller
         }
 
         /** @var list<string> $names */
-        $names = User::query()
-            ->whereIn('ulid', $ulids)
-            ->orderBy('name')
+        $names = NameOrder::orderBy(User::query()->whereIn('ulid', $ulids), $viewer, 'name')
             ->orderBy('id')
             ->pluck('name')
             ->values()

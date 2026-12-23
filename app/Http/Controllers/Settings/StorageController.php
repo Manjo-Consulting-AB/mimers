@@ -17,6 +17,7 @@ use App\Models\Attachment;
 use App\Models\LegalHold;
 use App\Models\SecurityLog;
 use App\Support\Frontend\ApiErrorTranslator;
+use App\Support\Sort\NameOrder;
 use App\Support\Versioning\VersionLimit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -113,7 +114,7 @@ class StorageController extends Controller
     {
         $user = $request->user();
 
-        $accounts = $user->accounts()->orderBy('name')->get();
+        $accounts = $user->accounts()->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))->get();
 
         abort_if($accounts->isEmpty(), 404);
 

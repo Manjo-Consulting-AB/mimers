@@ -7,6 +7,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
 use App\Support\Item\ItemStatus;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -64,10 +65,13 @@ class ResolveContainerGraph
 
         $items = [];
 
-        foreach (Item::query()
-            ->where('container_id', $container->id)
-            ->inScope($scope)
-            ->orderBy('name')
+        foreach (NameOrder::orderBy(
+            Item::query()
+                ->where('container_id', $container->id)
+                ->inScope($scope),
+            $user,
+            'name',
+        )
             ->orderBy('id')
             ->limit(self::MAX_NODES)
             ->get(['id', 'ulid', 'name', 'icon', 'icon_color']) as $item) {

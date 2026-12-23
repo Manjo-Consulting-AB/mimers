@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Collection;
 
 /**
@@ -62,12 +63,15 @@ class ListTags
     {
         $scope = $this->scope($user, $container);
 
-        return $container->tags()
-            ->when(
-                ! $scope->isUnrestricted(),
-                fn ($query) => $query->whereIn('tag.id', $this->visibleTagIds($container, $scope)),
-            )
-            ->orderBy('name')
+        return NameOrder::orderBy(
+            $container->tags()
+                ->when(
+                    ! $scope->isUnrestricted(),
+                    fn ($query) => $query->whereIn('tag.id', $this->visibleTagIds($container, $scope)),
+                ),
+            $user,
+            'name',
+        )
             ->get();
     }
 

@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\ItemLink;
 use App\Models\User;
 use App\Support\Access\ItemScope;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Collection;
 
 /**
@@ -93,7 +94,7 @@ class ListItemLinks
             $link->setAttribute('relation_to_item', $link->relationSeenFromItem($item->id));
         });
 
-        return $visible->sortBy('counterpart_name')->values();
+        return NameOrder::sortBy($visible, $user, 'counterpart_name')->values();
     }
 
     /**

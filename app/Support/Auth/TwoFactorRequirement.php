@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -91,7 +92,7 @@ final class TwoFactorRequirement
      * @param  Collection<int, Container>  $containers
      * @return Collection<int, User>
      */
-    public static function lacking(Collection $containers): Collection
+    public static function lacking(Collection $containers, ?User $viewer = null): Collection
     {
         if ($containers->isEmpty()) {
             return collect();
@@ -138,11 +139,13 @@ final class TwoFactorRequirement
             return collect();
         }
 
-        return User::query()
-            ->whereIn('id', array_values($userIds))
-            ->whereNull('totp_confirmed_at')
-            ->orderBy('name')
-            ->get();
+        return NameOrder::orderBy(
+            User::query()
+                ->whereIn('id', array_values($userIds))
+                ->whereNull('totp_confirmed_at'),
+            $viewer,
+            'name',
+        )->get();
     }
 
     /**
@@ -194,9 +197,9 @@ final class TwoFactorRequirement
      *
      * @return Collection<int, User>
      */
-    public static function lackingIn(Container $container): Collection
+    public static function lackingIn(Container $container, ?User $viewer = null): Collection
     {
-        return self::lacking(collect([$container]));
+        return self::lacking(collect([$container]), $viewer);
     }
 
     /**
@@ -204,9 +207,9 @@ final class TwoFactorRequirement
      *
      * @return Collection<int, User>
      */
-    public static function lackingInAccount(Account $account): Collection
+    public static function lackingInAccount(Account $account, ?User $viewer = null): Collection
     {
-        return self::lacking(Container::query()->where('account_id', $account->id)->get());
+        return self::lacking(Container::query()->where('account_id', $account->id)->get(), $viewer);
     }
 
     /**

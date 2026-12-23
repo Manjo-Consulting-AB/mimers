@@ -16,6 +16,7 @@ use App\Http\Resources\ScheduleResource;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\Schedule;
+use App\Support\Sort\NameOrder;
 use App\Support\Usage\Features;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,13 +65,11 @@ class ScheduleController extends Controller
      *
      * Grinden är itemets `view` (issue 71 § Beslut 1).
      */
-    public function index(Container $container, Item $item): JsonResponse
+    public function index(Request $request, Container $container, Item $item): JsonResponse
     {
         Gate::authorize('view', $item);
 
-        $schedules = $item->schedules()
-            ->with('assignee')
-            ->orderBy('title')
+        $schedules = NameOrder::orderBy($item->schedules()->with('assignee'), $request->user(), 'title')
             ->get();
 
         return ScheduleResource::collection($schedules)->response();

@@ -18,6 +18,7 @@ use App\Support\Access\ItemScope;
 use App\Support\Field\DecimalText;
 use App\Support\ItemLinkText;
 use App\Support\Notification\LocaleResolver;
+use App\Support\Sort\NameOrder;
 use App\Support\Transaction\MinorUnits;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -309,13 +310,16 @@ class BinderBuilder
 
         // Trädet byggs av itemraderna utan relationer — de laddas ett item i
         // taget i renderingen nedan.
-        $items = $container->items()->inScope($scope)
-            ->when($export->item_id !== null, fn ($q) => $q->whereKey($export->item_id))
-            ->orderBy('name')->orderBy('id')->get()->keyBy('id');
+        $items = NameOrder::orderBy(
+            $container->items()->inScope($scope)
+                ->when($export->item_id !== null, fn ($q) => $q->whereKey($export->item_id)),
+            $requester,
+            'name',
+        )->orderBy('id')->get()->keyBy('id');
 
         $single = $export->item_id !== null ? $items->first() : null;
 
-        [$ordered, $relatedLinks] = $this->order($items);
+        [$ordered, $relatedLinks] = $this->order($items, $requester);
 
         // Rubrikerna behöver bara id, namn och djup — resten hör till delen.
         $parts = [];
@@ -336,7 +340,7 @@ class BinderBuilder
                 /** @var Item $item */
                 $item = $itemsById[$id];
 
-                $plan = $this->planAttachments($item, $options, $disk, $tmp, $n, $budget);
+                $plan = $this->planAttachments($item, $options, $disk, $tmp, $n, $budget, $requester);
 
                 $path = $this->renderItem($item, $depth, $container, $sections, $relatedLinks, $itemsById, $requester, $disk, $tmp, $n, $format, $plan['links']);
 
@@ -398,7 +402,7 @@ class BinderBuilder
      * @param  Collection<int, Item>  $items  nycklade på id, redan sorterade på namn
      * @return array{0: list<array{0: int, 1: int}>, 1: array<int, list<array{relation: string, item_id: int}>>}
      */
-    private function order($items): array
+    private function order($items, ?User $requester = null): array
     {
         $ids = $items->keys()->all();
 
@@ -433,7 +437,9 @@ class BinderBuilder
         $ordered = [];
         $visited = [];
 
-        $walk = function (int $id, int $depth) use (&$walk, &$ordered, &$visited, $children, $items): void {
+        $byName = NameOrder::comparator($requester);
+
+        $walk = function (int $id, int $depth) use (&$walk, &$ordered, &$visited, $children, $items, $byName): void {
             if (isset($visited[$id])) {
                 return;
             }
@@ -443,7 +449,7 @@ class BinderBuilder
 
             $kids = $children[$id] ?? [];
 
-            usort($kids, fn (int $a, int $b): int => [$items[$a]->name, $a] <=> [$items[$b]->name, $b]);
+            usort($kids, fn (int $a, int $b): int => $byName($items[$a]->name, $items[$b]->name) ?: $a <=> $b);
 
             foreach ($kids as $kid) {
                 $walk($kid, $depth + 1);
@@ -537,7 +543,7 @@ class BinderBuilder
             $with['transactions'] = fn ($q) => $q->orderBy('incurred_on')->orderBy('id');
             // Bilagorna som står under respektive transaktion (issue 571 ·
             // ADR-0109 § Riktning 11), i samma fråga.
-            $with['transactions.attachments'] = fn ($q) => $q->orderBy('filename');
+            $with['transactions.attachments'] = fn ($q) => NameOrder::orderBy($q, $requester, 'filename');
         }
 
         $item->load($with);
@@ -608,7 +614,7 @@ class BinderBuilder
                     'amount' => $format['amount']((int) $c->amount, $c->currency),
                     // Bilagornas filnamn skrivs under raden, som text — inte
                     // som länkar (ADR-0109 § Riktning 11).
-                    'attachments' => $c->attachments->pluck('filename')->sort()->values()->all(),
+                    'attachments' => NameOrder::sortBy($c->attachments->pluck('filename'), $requester, fn (string $name): string => $name)->values()->all(),
                 ])->all(),
                 'totals' => $totals,
                 'has_income' => $hasIncome,
@@ -665,7 +671,7 @@ class BinderBuilder
      * @param  array{sections: list<string>, costs: bool, attachments: list<string>, mode: string}  $options
      * @return array{links: list<array{filename: string, type: ?string, size: ?string, url: string, note: ?string}>, merged: list<array{name: string, paths: list<string>}>}
      */
-    private function planAttachments(Item $item, array $options, FilesystemAdapter $disk, string $tmp, int $n, int &$budget): array
+    private function planAttachments(Item $item, array $options, FilesystemAdapter $disk, string $tmp, int $n, int &$budget, ?User $requester = null): array
     {
         $plan = ['links' => [], 'merged' => []];
 
@@ -673,10 +679,13 @@ class BinderBuilder
             return $plan;
         }
 
-        $attachments = $item->attachments()
-            ->whereIn('ulid', $options['attachments'])
-            ->with('storedFile')
-            ->orderBy('filename')
+        $attachments = NameOrder::orderBy(
+            $item->attachments()
+                ->whereIn('ulid', $options['attachments'])
+                ->with('storedFile'),
+            $requester,
+            'filename',
+        )
             ->orderBy('id')
             ->get();
 

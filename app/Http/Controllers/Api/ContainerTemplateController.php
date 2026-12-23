@@ -11,6 +11,7 @@ use App\Http\Requests\Template\UpdateTemplateRequest;
 use App\Http\Resources\ContainerTemplateResource;
 use App\Models\Container;
 use App\Models\ContainerTemplate;
+use App\Support\Sort\NameOrder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,7 @@ class ContainerTemplateController extends Controller
         $templates = ContainerTemplate::query()
             ->memberOf($request->user())
             ->with('account')
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))
             ->orderBy('id')
             ->get();
 

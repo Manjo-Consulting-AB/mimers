@@ -17,6 +17,7 @@ use App\Support\Access\ItemScope;
 use App\Support\Files\FileOrigin;
 use App\Support\Frontend\CreateTarget;
 use App\Support\Plan\FamilyPool;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -235,6 +236,7 @@ class ContainerDocumentController extends Controller
             // alternativ ritas inte av vyn — en väljare med bara *Alla* är
             // brus (samma regel som ContainerCostController).
             'filterOptions' => $this->filterOptions(
+                $user,
                 $container,
                 $scope,
                 $listAttachments->uploaders($user, $container),
@@ -462,11 +464,11 @@ class ContainerDocumentController extends Controller
      *
      * @return list<array{ulid: string, name: string}>
      */
-    private function visibleItems(Container $container, ItemScope $scope): array
+    private function visibleItems(User $user, Container $container, ItemScope $scope): array
     {
         return $container->items()
             ->inScope($scope)
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'name'))
             ->get(['ulid', 'name'])
             ->map(static fn (Item $item): array => [
                 'ulid' => (string) $item->ulid,
@@ -494,7 +496,7 @@ class ContainerDocumentController extends Controller
      * @param  array{total: int, kind: array<string, int>, item: array<string, int>, uploader: array<string, int>}  $counts
      * @return array{items: list<array{ulid: string, name: string, count: int}>, uploaders: list<array{ulid: string, name: string, count: int}>, kinds: array<string, int>, total: int}
      */
-    private function filterOptions(Container $container, ItemScope $scope, array $uploaders, array $counts): array
+    private function filterOptions(User $user, Container $container, ItemScope $scope, array $uploaders, array $counts): array
     {
         return [
             'items' => array_map(
@@ -502,7 +504,7 @@ class ContainerDocumentController extends Controller
                     ...$item,
                     'count' => $counts['item'][$item['ulid']] ?? 0,
                 ],
-                $this->visibleItems($container, $scope),
+                $this->visibleItems($user, $container, $scope),
             ),
             'uploaders' => array_map(
                 static fn (array $uploader): array => [
@@ -533,7 +535,7 @@ class ContainerDocumentController extends Controller
         $items = $container->items()
             ->inScope($scope)
             ->with('container.account')
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'name'))
             ->get();
 
         $gate = Gate::forUser($user);

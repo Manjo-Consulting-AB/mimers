@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Support\Access\AccessLevel;
 use App\Support\Auth\TwoFactorRequirement;
 use App\Support\Frontend\ApiErrorTranslator;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -147,7 +148,7 @@ class ContainerSharingController extends Controller
         // Issue 450: mottagarna utan tvåfaktor. Bara för den som får se
         // åtkomsterna — namnen är lika känsliga som listan.
         $lacking = $mayViewAccesses
-            ? TwoFactorRequirement::lackingIn($container)
+            ? TwoFactorRequirement::lackingIn($container, $user)
                 ->map(fn (User $lacker): array => ['ulid' => $lacker->ulid, 'name' => $lacker->name])
                 ->values()
                 ->all()
@@ -176,7 +177,7 @@ class ContainerSharingController extends Controller
             'granteeNames' => (object) ($names['grantee'] ?? []),
             'grantedByNames' => (object) ($names['grantedBy'] ?? []),
             'invitedByNames' => (object) ($invitations === null ? [] : $this->invitedByNames($invitations)),
-            'items' => $mayViewAccesses ? $this->items($container) : [],
+            'items' => $mayViewAccesses ? $this->items($container, $user) : [],
             // Fältet *Agent access* (issue 408): bara med Pro hos båda och
             // `mcp.enabled`, och bara för den som får förvalta åtkomsterna.
             'agentAccess' => $mayViewAccesses && ContainerAgentController::available($user, $container),
@@ -319,10 +320,10 @@ class ContainerSharingController extends Controller
      *
      * @return list<array{ulid: string, name: string}>
      */
-    private function items(Container $container): array
+    private function items(Container $container, User $user): array
     {
         return $container->items()
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'name'))
             ->get(['ulid', 'name'])
             ->map(fn (Item $item): array => ['ulid' => $item->ulid, 'name' => $item->name])
             ->values()

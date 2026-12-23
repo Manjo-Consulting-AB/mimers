@@ -5,6 +5,7 @@ namespace App\Actions\Access;
 use App\Models\Item;
 use App\Models\User;
 use App\Support\Agent\ItemAudience;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -50,7 +51,7 @@ class ResolveMoveAudience
      * @param  ?Item  $toParent  den nya placeringen, eller null för toppnivån
      * @return Collection<int, User>
      */
-    public function gainers(Item $item, ?Item $fromParent, ?Item $toParent): Collection
+    public function gainers(Item $item, ?Item $fromParent, ?Item $toParent, ?User $viewer = null): Collection
     {
         $container = $item->container;
 
@@ -63,9 +64,7 @@ class ResolveMoveAudience
             return new Collection;
         }
 
-        return User::query()
-            ->whereIn('id', $ids)
-            ->orderBy('name')
+        return NameOrder::orderBy(User::query()->whereIn('id', $ids), $viewer, 'name')
             ->get();
     }
 }

@@ -25,6 +25,7 @@ use App\Models\ScheduleDependency;
 use App\Models\ScheduleOccurrence;
 use App\Models\User;
 use App\Support\Frontend\ApiErrorTranslator;
+use App\Support\Sort\NameOrder;
 use App\Support\Usage\Features;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -154,7 +155,7 @@ class ScheduleController extends Controller
             // uppgift]] § 4). Sidan har itemet, så listan behöver ingen
             // partiell omladdning — till skillnad från `/tasks/create`, där
             // itemet kan bytas i formuläret.
-            'assignableUsers' => $assignableUsers->handle($item)
+            'assignableUsers' => $assignableUsers->handle($item, $request->user())
                 ->map(fn (User $person): array => ['ulid' => $person->ulid, 'name' => $person->name])
                 ->values()
                 ->all(),
@@ -300,7 +301,7 @@ class ScheduleController extends Controller
             'item' => ['ulid' => $item->ulid, 'name' => $item->name],
             'schedule' => (new ScheduleResource($schedule))->resolve($request),
             // Sidan har itemet; se create() ovan.
-            'assignableUsers' => $assignableUsers->handle($item)
+            'assignableUsers' => $assignableUsers->handle($item, $request->user())
                 ->map(fn (User $person): array => ['ulid' => $person->ulid, 'name' => $person->name])
                 ->values()
                 ->all(),
@@ -620,7 +621,7 @@ class ScheduleController extends Controller
             $row->setAttribute('counterpart_item_name', $counterpartItem->name);
         });
 
-        return ScheduleDependencyResource::collection($visible->sortBy('counterpart_title')->values())->resolve($request);
+        return ScheduleDependencyResource::collection(NameOrder::sortBy($visible, $request->user(), 'counterpart_title')->values())->resolve($request);
     }
 
     /**
@@ -741,6 +742,8 @@ class ScheduleController extends Controller
         $dependedOn = array_column(array_column($scheduleDependencies, 'depends_on'), 'ulid');
         $dependedOnOccurrences = array_column(array_column($occurrenceDependencies, 'depends_on'), 'ulid');
 
+        $byName = NameOrder::comparator($user);
+
         $writable = Schedule::query()
             ->whereKeyNot($schedule->id)
             ->whereHas('item', fn ($query) => $query->where('container_id', $container->id))
@@ -748,7 +751,7 @@ class ScheduleController extends Controller
             ->get()
             ->each(fn (Schedule $candidate) => $candidate->item->setRelation('container', $container))
             ->filter(fn (Schedule $candidate): bool => Gate::forUser($user)->allows('update', $candidate->item))
-            ->sortBy(fn (Schedule $candidate): array => [$candidate->item->name, $candidate->title])
+            ->sort(fn (Schedule $a, Schedule $b): int => $byName($a->item->name, $b->item->name) ?: $byName($a->title, $b->title))
             ->values();
 
         $openByScheduleId = ScheduleOccurrence::query()
