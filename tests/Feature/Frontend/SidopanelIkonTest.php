@@ -101,8 +101,8 @@ it('ger varje sektionsrad en ikon ur samma lista som raden', function () {
  * raderna som inte kommer ur `allSections`.
  *
  * Favoriterna ritas i `UiListRow`s `icon`-slot och är genvägar till items, så
- * de bär `favorite` ur navigeringens roller. Vägen ut och gästens väg in bär
- * riktningsrollen `arrow-right`.
+ * de bär `favorite` ur navigeringens roller. Vägen ut bär `logout` och gästens
+ * väg in `login`.
  */
 it('ger favorit- och kontoraden ikoner', function () {
     $sektioner = sidopanelIkonKod('components/ShellSections.vue');
@@ -112,10 +112,15 @@ it('ger favorit- och kontoraden ikoner', function () {
         'favoritraderna ritar ingen ikon i UiListRows icon-slot',
     );
 
-    expect(preg_match_all('~<UiIcon name="arrow-right"~', $sektioner))->toBe(
-        2,
-        'utloggningen och inloggningen bär inte riktningsikonen',
+    expect(preg_match_all('~<UiIcon name="logout"~', $sektioner))->toBe(
+        1,
+        'utloggningen bär inte rollen logout',
     );
+    expect(preg_match_all('~<UiIcon name="login"~', $sektioner))->toBe(
+        1,
+        'inloggningen bär inte rollen login',
+    );
+    expect($sektioner)->not->toContain('name="arrow-right"');
 });
 
 /*

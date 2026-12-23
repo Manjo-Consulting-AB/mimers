@@ -231,6 +231,18 @@ export const icons = {
         ['path', { d: 'M5 12h14' }],
         ['path', { d: 'm12 5 7 7-7 7' }],
     ],
+    // log-out · lucide-static 1.59.0
+    logout: [
+        ['path', { d: 'm16 17 5-5-5-5' }],
+        ['path', { d: 'M21 12H9' }],
+        ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }],
+    ],
+    // log-in · lucide-static 1.59.0
+    login: [
+        ['path', { d: 'm10 17 5-5-5-5' }],
+        ['path', { d: 'M15 12H3' }],
+        ['path', { d: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4' }],
+    ],
     // triangle-alert · lucide-static 1.59.0
     warning: [
         ['path', { d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' }],

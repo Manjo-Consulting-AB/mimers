@@ -49,3 +49,15 @@ GitHub #2603. I ihopfällt läge ersätts raden *Containers* av en knapp som öp
 **Användartext:** `improved` With the side menu collapsed, click the containers icon to pick a container.
 
 **Beror på:** 805
+
+### 865. Utloggningen får sin ikon
+
+GitHub #2760. Raden *Log out* i sidopanelen byter den vanliga högerpilen mot Lucides `log-out`, och gästens *Log in* får `log-in`, så att raden går att förstå i den ihopfällda panelen. Nya roller `logout` och `login`; `arrow-right` finns kvar för hjälten.
+
+**Läs:** [[ADR-0057 Ikoner och typsnitt]] § 1 och 2
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** `improved` The log out button has a clearer icon.
+
+**Beror på:** 860
