@@ -232,7 +232,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
                             <p class="mt-2.5 max-w-[62ch] text-ink-muted">{{ t('landing.ai.body') }} {{ t('landing.ai.included') }}</p>
                         </div>
 
-                        <AgentVideo class="justify-self-center lg:justify-self-end" />
+                        <AgentVideo class="justify-self-center" />
                     </div>
 
                     <div class="mt-[clamp(56px,7vw,96px)] grid grid-cols-1 gap-8 border-t-2 border-landing-pine pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

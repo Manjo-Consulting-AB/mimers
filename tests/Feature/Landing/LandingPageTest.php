@@ -773,7 +773,7 @@ it('visar filmen i delningsavsnittet med mörk ram och öppnar den större', fun
         ->and(trans()->has('ui.landing.ai.card', 'en', false))->toBeFalse();
 
     expect(landningsDelning())
-        ->toContain('<AgentVideo class="justify-self-center lg:justify-self-end" />')
+        ->toContain('<AgentVideo class="justify-self-center" />')
         ->not->toContain('<LandingImage');
 
     foreach (['agent-demo.webm', 'agent-demo.mp4', 'agent-demo-poster.webp'] as $fil) {
