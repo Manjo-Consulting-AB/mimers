@@ -76,7 +76,7 @@ class AssigneesList extends McpTool
         // att få sätta en ansvarig.
         $this->requireLevel($agent, AccessLevel::WRITE, $container, $item);
 
-        $rows = app(ListAssignableUsers::class)->handle($item)
+        $rows = app(ListAssignableUsers::class)->handle($item, $agent->user)
             ->map(fn (User $user): array => [
                 'ulid' => $user->ulid,
                 'name' => $user->name,
