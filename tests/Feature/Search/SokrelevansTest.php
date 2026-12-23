@@ -513,12 +513,26 @@ it('ger varje träff en gång när Visa fler går över rang 5', function () {
     [$konto, $anvandare] = sokrelevansKonto();
     $container = sokrelevansParm($konto);
 
-    // Exakta (rang 1) och inexakta (rang 7), namn som blandar ordningen.
-    foreach (range(1, 40) as $n) {
-        sokrelevansItem($container, sprintf('Får %02d', $n), $anvandare);
-        sokrelevansItem($container, sprintf('Far %02d får', $n), $anvandare);
+    // 30 exakta (rang 0-5) och 40 inexakta (rang 6-11, bara på MariaDB). Sidan
+    // är 50, så brytpunkten hamnar mitt bland de inexakta.
+    $exakta = [];
+    $inexakta = [];
+    $mariadb = DB::connection()->getDriverName() === 'mysql';
+
+    foreach (range(1, 30) as $n) {
+        $exakta[] = sokrelevansItem($container, sprintf('Får %02d', $n), $anvandare);
     }
 
+    if ($mariadb) {
+        foreach (range(1, 40) as $n) {
+            $inexakta[] = sokrelevansItem($container, sprintf('Far %02d', $n), $anvandare);
+        }
+
+        expect(min(sokrelevansRang('får', $inexakta)))->toBeGreaterThanOrEqual(6);
+        expect(max(sokrelevansRang('får', $exakta)))->toBeLessThanOrEqual(5);
+    }
+
+    $forvantat = count($exakta) + count($inexakta);
     $sedda = [];
     $cursor = null;
 
@@ -533,5 +547,5 @@ it('ger varje träff en gång när Visa fler går över rang 5', function () {
         }
     }
 
-    expect($sedda)->toHaveCount(80)->and(array_unique($sedda))->toHaveCount(80);
+    expect($sedda)->toHaveCount($forvantat)->and(array_unique($sedda))->toHaveCount($forvantat);
 });
