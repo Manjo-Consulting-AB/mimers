@@ -9,6 +9,7 @@ use App\Models\ItemTransaction;
 use App\Support\Agent\AgentGroup;
 use App\Support\Mcp\Cursor;
 use App\Support\Mcp\ToolKind;
+use App\Support\Sort\NameOrder;
 use App\Support\Transaction\MinorUnits;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -74,8 +75,7 @@ class TransactionsList extends ReadsItems
                 'counterparty' => $row->counterparty,
                 // Bilagorna (ADR-0109 § Riktning 10), samma form som
                 // ItemTransactionResource: ulid, filename och kind.
-                'attachments' => $row->attachments
-                    ->sortBy('filename')
+                'attachments' => NameOrder::sortBy($row->attachments, $agent->user, 'filename')
                     ->map(fn (Attachment $attachment): array => [
                         'ulid' => $attachment->ulid,
                         'filename' => $attachment->filename,
@@ -84,7 +84,7 @@ class TransactionsList extends ReadsItems
                     ->values()
                     ->all(),
                 // Taggarna (ADR-0124 § 8), i resursens form.
-                'tags' => ItemTransactionResource::tagList($row->tags),
+                'tags' => ItemTransactionResource::tagList($row->tags, $agent->user),
                 'content' => ['description' => $row->description],
             ])->values()->all(),
             'next_cursor' => $more ? Cursor::encode([(int) $rows->last()->id]) : null,

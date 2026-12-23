@@ -345,7 +345,7 @@ it('anropar SearchAccessibleItems i stället för att skriva ett eget åtkomstfi
 
     expect($kod)->toContain('SearchAccessibleItems $searchAccessibleItems')
         ->and($kod)->toContain('->query($request->user(), $q, refine:')
-        ->and($kod)->toContain('->orderByRelevance($q, $preferContainerId)')
+        ->and($kod)->toContain('->orderByRelevance($q, $preferContainerId, $request->user())')
         ->and($kod)->toContain('->limit(8)')
         ->and($kod)->toContain('ListRecentVisits $listRecentVisits')
         ->and($kod)->toContain("Item::query()->where('ulid', \$itemUlid)->value('id')")

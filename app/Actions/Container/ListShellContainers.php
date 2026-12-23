@@ -5,6 +5,7 @@ namespace App\Actions\Container;
 use App\Http\Resources\ContainerResource;
 use App\Models\Container;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 
 /**
  * Skalets containerlista, se issue 169 · [[ADR-0050 Desktopdesignen]] § 1 och
@@ -60,10 +61,13 @@ final class ListShellContainers
     {
         $accountIds = $user->accounts->pluck('id')->values()->all();
 
-        $containers = Container::query()
-            ->accessibleBy($user, $accountIds, includeLocked: true)
-            ->listable()
-            ->orderBy('name')
+        $containers = NameOrder::orderBy(
+            Container::query()
+                ->accessibleBy($user, $accountIds, includeLocked: true)
+                ->listable(),
+            $user,
+            'name',
+        )
             ->with('account:id,require_two_factor')
             ->get(['ulid', 'name', 'kind', 'icon', 'icon_color', 'account_id', 'require_two_factor']);
 

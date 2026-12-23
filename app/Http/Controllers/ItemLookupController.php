@@ -128,7 +128,7 @@ class ItemLookupController extends Controller
                         $query->where('item.id', '!=', $excludeId);
                     }
                 })
-                ->orderByRelevance($q, $preferContainerId)
+                ->orderByRelevance($q, $preferContainerId, $request->user())
                 ->limit(8)
                 ->get();
         }

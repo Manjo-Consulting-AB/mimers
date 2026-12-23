@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Support\Frontend\ActiveContainer;
 use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Plan\Entitlements;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -152,7 +153,7 @@ class OwnershipTransferController extends Controller
                 // alltid på en rad med `to_account_id`.
                 'recipient_name' => $transfer->toAccount?->name,
             ])->all(),
-            'items' => $this->items($container),
+            'items' => $this->items($container, $request->user()),
             'retainLevels' => self::RETAIN_LEVELS,
             'planNotice' => $this->featureNotice($entitlements, $container->account, $translator),
             'can' => [
@@ -526,10 +527,10 @@ class OwnershipTransferController extends Controller
      *
      * @return list<array{ulid: string, name: string}>
      */
-    private function items(Container $container): array
+    private function items(Container $container, ?User $user): array
     {
         return $container->items()
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'name'))
             ->get(['ulid', 'name'])
             ->map(fn (Item $item): array => ['ulid' => $item->ulid, 'name' => $item->name])
             ->values()

@@ -6,6 +6,8 @@ use App\Actions\Category\ResolveCategoryDescendants;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Tag;
+use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -113,15 +115,15 @@ class ResolveTaxonomyByName
      * @param  list<int>  $containerIds
      * @return array{tags: list<string>, categories: list<string>}
      */
-    public function options(array $containerIds): array
+    public function options(array $containerIds, ?User $viewer = null): array
     {
         if ($containerIds === []) {
             return ['tags' => [], 'categories' => []];
         }
 
         return [
-            'tags' => $this->names(Tag::query(), $containerIds),
-            'categories' => $this->names(Category::query(), $containerIds),
+            'tags' => $this->names(Tag::query(), $containerIds, $viewer),
+            'categories' => $this->names(Category::query(), $containerIds, $viewer),
         ];
     }
 
@@ -158,12 +160,9 @@ class ResolveTaxonomyByName
      * @param  list<int>  $containerIds
      * @return list<string>
      */
-    private function names(Builder $query, array $containerIds): array
+    private function names(Builder $query, array $containerIds, ?User $viewer): array
     {
-        $names = $query
-            ->whereIn('container_id', $containerIds)
-            ->distinct()
-            ->orderBy('name')
+        $names = NameOrder::orderBy($query->whereIn('container_id', $containerIds)->distinct(), $viewer, 'name')
             ->pluck('name')
             ->all();
 

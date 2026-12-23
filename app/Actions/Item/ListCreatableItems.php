@@ -6,6 +6,7 @@ use App\Actions\Access\ResolveItemScope;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -57,11 +58,14 @@ final class ListCreatableItems
         // `account` läses i förväg: ItemPolicy::allows() frågar efter
         // ägarkontots status (regel 4), och utan raden hade varje item kostat
         // ett uppslag i stället för noll.
-        $containers = Container::query()
-            ->accessibleBy($user, $accountIds)
-            ->listable()
-            ->with('account')
-            ->orderBy('name')
+        $containers = NameOrder::orderBy(
+            Container::query()
+                ->accessibleBy($user, $accountIds)
+                ->listable()
+                ->with('account'),
+            $user,
+            'name',
+        )
             ->get(['id', 'ulid', 'name', 'account_id']);
 
         if ($containers->isEmpty()) {
@@ -76,9 +80,11 @@ final class ListCreatableItems
         // Alla items i EN fråga, namnordnade — Mjukraderade faller på
         // SoftDeletes' globala scope, och containerns items läses ur samma
         // mängd som containrarna ovan gav.
-        $items = Item::query()
-            ->whereIn('container_id', $containers->pluck('id'))
-            ->orderBy('name')
+        $items = NameOrder::orderBy(
+            Item::query()->whereIn('container_id', $containers->pluck('id')),
+            $user,
+            'name',
+        )
             ->get(['id', 'ulid', 'name', 'container_id']);
 
         /** @var array<int, list<Item>> $perContainer */

@@ -15,6 +15,7 @@ use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Notification\UnsafeUrlException;
 use App\Support\Notification\UrlSafetyValidator;
 use App\Support\Plan\Entitlements;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -135,7 +136,7 @@ class WebhookEndpointController extends Controller
     {
         $user = $request->user();
 
-        $accounts = $user->accounts()->orderBy('name')->get();
+        $accounts = $user->accounts()->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))->get();
 
         abort_if($accounts->isEmpty(), 404);
 

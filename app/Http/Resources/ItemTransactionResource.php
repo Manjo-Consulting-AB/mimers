@@ -7,6 +7,7 @@ use App\Models\Attachment;
 use App\Models\ItemTransaction;
 use App\Models\Tag;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -119,8 +120,7 @@ class ItemTransactionResource extends JsonResource
             // (ADR-0102; tas bort efter 90 dagar, ADR-0087 § Riktning 15).
             'supplier' => $this->counterparty,
             'created_by_account' => $this->createdByAccount?->ulid,
-            'attachments' => $this->whenLoaded('attachments', fn (): array => $this->attachments
-                ->sortBy('filename')
+            'attachments' => $this->whenLoaded('attachments', fn (): array => NameOrder::sortBy($this->attachments, $request->user(), 'filename')
                 ->map(fn (Attachment $attachment): array => [
                     'ulid' => $attachment->ulid,
                     'filename' => $attachment->filename,
@@ -128,7 +128,7 @@ class ItemTransactionResource extends JsonResource
                 ])
                 ->values()
                 ->all()),
-            'tags' => $this->whenLoaded('tags', fn (): array => self::tagList($this->tags)),
+            'tags' => $this->whenLoaded('tags', fn (): array => self::tagList($this->tags, $request->user())),
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];
@@ -141,10 +141,9 @@ class ItemTransactionResource extends JsonResource
      *                                      papperskorgen.
      * @return list<array{ulid: string, name: string, color: string|null}>
      */
-    public static function tagList(Collection $tags): array
+    public static function tagList(Collection $tags, ?User $viewer = null): array
     {
-        return $tags
-            ->sortBy('name')
+        return NameOrder::sortBy($tags, $viewer, 'name')
             ->values()
             ->map(static fn (Tag $tag): array => [
                 'ulid' => $tag->ulid,

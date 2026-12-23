@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Template\UpdateTemplateRequest;
 use App\Http\Resources\ContainerTemplateResource;
 use App\Models\ContainerTemplate;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,7 +42,7 @@ class TemplateController extends Controller
         $templates = ContainerTemplate::query()
             ->memberOf($request->user())
             ->with('account')
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))
             ->orderBy('id')
             ->get();
 

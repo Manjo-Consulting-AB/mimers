@@ -25,6 +25,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Notification\LocaleResolver;
+use App\Support\Sort\NameOrder;
 use App\Support\Versioning\VersionLimit;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -187,7 +188,7 @@ class ContainerExportBuilder
             // Transaktionernas bilagor (issue 571 · ADR-0109 § Riktning 11):
             // `attachment_ulids` pekar på bilagorna i samma items
             // `attachments`, så de laddas i samma fråga per item.
-            'transactions.attachments' => fn ($query) => $query->orderBy('filename'),
+            'transactions.attachments' => fn ($query) => NameOrder::orderBy($query, $requester, 'filename'),
             // `tag_ulids` (ADR-0124 § 8).
             'transactions.tags'];
 

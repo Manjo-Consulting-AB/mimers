@@ -14,6 +14,7 @@ use App\Models\Account;
 use App\Models\Container;
 use App\Models\ContainerTemplate;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use App\Support\Template\MimersTemplates;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,7 +79,7 @@ class ContainerController extends Controller
             // Containrar utan bild kostar ingenting — en nullbar främmande
             // nyckel slår inte upp något.
             ->with(['account', 'coverAttachment.storedFile.derivatives', 'allowedCurrencies'])
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))
             ->get();
 
         return ContainerResource::collection($containers)->response();

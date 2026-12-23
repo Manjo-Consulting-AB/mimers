@@ -87,7 +87,7 @@ class TransactionsCreate extends WritesItems
             'ulid' => $cost->ulid,
             'kind' => $cost->kind,
             'item' => $item->ulid,
-            'tags' => ItemTransactionResource::tagList($cost->load('tags')->tags),
+            'tags' => ItemTransactionResource::tagList($cost->load('tags')->tags, $agent->user),
         ]);
     }
 }

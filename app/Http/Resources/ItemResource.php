@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\Field\ItemFieldValues;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -168,8 +169,7 @@ class ItemResource extends JsonResource
             'created_by_account' => $this->createdByAccount?->ulid,
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
-            'tags' => $this->tags
-                ->sortBy('name')
+            'tags' => NameOrder::sortBy($this->tags, $request->user(), 'name')
                 ->values()
                 ->map(fn (Tag $tag): array => [
                     'ulid' => $tag->ulid,

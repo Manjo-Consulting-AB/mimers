@@ -11,6 +11,7 @@ use App\Models\Agent;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -192,7 +193,7 @@ class ContainerHistoryController extends Controller
 
         return $container->items()
             ->inScope($scope)
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'name'))
             ->get(['ulid', 'name'])
             ->map(static fn (Item $item): array => ['ulid' => (string) $item->ulid, 'name' => (string) $item->name])
             ->values()

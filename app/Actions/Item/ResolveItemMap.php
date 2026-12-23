@@ -8,6 +8,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
 use App\Support\Access\ItemScope;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -141,7 +142,7 @@ class ResolveItemMap
     {
         $scope = $this->resolveItemScope->handle($user, $container);
 
-        $items = $this->itemsInScope($container, $scope);
+        $items = $this->itemsInScope($container, $scope, $user);
         [$parentsByChild, $relatedByItem] = $this->edges($container, $items);
         $childrenByParent = $this->childrenByParent($items, $parentsByChild);
 
@@ -288,12 +289,15 @@ class ResolveItemMap
      *
      * @return array<int, Item> item_id → itemet, namnet stigande
      */
-    private function itemsInScope(Container $container, ItemScope $scope): array
+    private function itemsInScope(Container $container, ItemScope $scope, User $user): array
     {
-        $items = Item::query()
-            ->where('container_id', $container->id)
-            ->inScope($scope)
-            ->orderBy('name')
+        $items = NameOrder::orderBy(
+            Item::query()
+                ->where('container_id', $container->id)
+                ->inScope($scope),
+            $user,
+            'name',
+        )
             ->orderBy('id')
             ->get(['id', 'ulid', 'name', 'icon', 'icon_color']);
 

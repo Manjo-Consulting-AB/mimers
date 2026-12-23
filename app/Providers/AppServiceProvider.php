@@ -13,9 +13,11 @@ use App\Support\Api\ApiError;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Monitoring\QueryTracker;
 use App\Support\Notification\VerificationMail;
+use App\Support\Sort\NameOrder;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -69,6 +71,20 @@ class AppServiceProvider extends ServiceProvider
         // ADR-0133 § 7: verifieringsmejlet bär båda språken för den som får
         // svenska.
         VerificationMail::register();
+
+        // ADR-0134 § 2: sqlite saknar kollationerna som MariaDB har. De
+        // registreras på varje sqlite-anslutning, så att samma SQL fungerar i
+        // proven. Anslutningar som redan finns får dem direkt.
+        Event::listen(ConnectionEstablished::class, fn (ConnectionEstablished $event) => NameOrder::registerSqliteCollations($event->connection));
+        foreach (DB::getConnections() as $connection) {
+            // Under `composer install` (package:discover) finns varken .env
+            // eller sqlite-fil; då får anslutningen sina ordningar via
+            // händelsen när den väl öppnas.
+            try {
+                NameOrder::registerSqliteCollations($connection);
+            } catch (\Throwable) {
+            }
+        }
 
         // Issue 588 · [[ADR-0112 Konto efter dödsfall]] § 2: sessionen
         // stämplas när en webbinloggning genomförs, se

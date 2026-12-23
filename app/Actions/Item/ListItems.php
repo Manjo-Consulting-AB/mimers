@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\Access\ItemScope;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Collection;
 
 /**
@@ -118,17 +119,17 @@ class ListItems
             }
 
             $this->resolveFieldFilters->apply($query, $fieldFilters);
-            $this->resolveFieldFilters->order($query, $sort);
+            $this->resolveFieldFilters->order($query, $sort, $user);
 
             // Med ett sökord och utan vald sortering följer listan rangen
             // ([[ADR-0122 Relevans i sökningen]] § 3–4). Har användaren valt
             // ett fält går den sorteringen före, och då är namnordningen som
             // förut.
             if ($sort === null) {
-                return $query->orderByRelevance($q)->get();
+                return $query->orderByRelevance($q, null, $user)->get();
             }
 
-            return $query->orderBy('name')->get();
+            return NameOrder::orderBy($query, $user, 'name')->get();
         }
 
         $query = $container->items()->inScope($scope)->with(['category', 'createdByAccount', 'tags']);
@@ -142,9 +143,9 @@ class ListItems
         }
 
         $this->resolveFieldFilters->apply($query, $fieldFilters);
-        $this->resolveFieldFilters->order($query, $sort);
+        $this->resolveFieldFilters->order($query, $sort, $user);
 
-        return $query->orderBy('name')->get();
+        return NameOrder::orderBy($query, $user, 'name')->get();
     }
 
     /**

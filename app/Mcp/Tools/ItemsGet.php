@@ -8,6 +8,7 @@ use App\Support\Agent\AgentGroup;
 use App\Support\Item\ItemStatus;
 use App\Support\Mcp\ItemPaths;
 use App\Support\Mcp\ToolKind;
+use App\Support\Sort\NameOrder;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -80,7 +81,7 @@ class ItemsGet extends ReadsItems
             'category' => $item->category === null ? null : ['ulid' => $item->category->ulid, 'name' => $item->category->name],
             'status' => app(ItemStatus::class)->forItems($container, $agent->user, [$item])[$item->ulid] ?? ItemStatus::OK,
             'fields' => ItemResource::make($item)->resolve()['fields'],
-            'tags' => $item->tags->sortBy('name')->values()->map(fn ($tag): array => ['ulid' => $tag->ulid, 'name' => $tag->name, 'color' => $tag->color])->all(),
+            'tags' => NameOrder::sortBy($item->tags, $agent->user, 'name')->values()->map(fn ($tag): array => ['ulid' => $tag->ulid, 'name' => $tag->name, 'color' => $tag->color])->all(),
             'path' => $paths->path($item),
             'parents' => $paths->parents($item),
             'children' => $paths->children($item),

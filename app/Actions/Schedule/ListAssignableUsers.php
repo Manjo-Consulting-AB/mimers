@@ -8,6 +8,7 @@ use App\Models\ContainerAccess;
 use App\Models\Item;
 use App\Models\User;
 use App\Support\Access\AccessLevel;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -52,7 +53,7 @@ class ListAssignableUsers
      *
      * @return Collection<int, User>
      */
-    public function handle(Item $item): Collection
+    public function handle(Item $item, ?User $viewer = null): Collection
     {
         $container = $item->container;
 
@@ -63,7 +64,7 @@ class ListAssignableUsers
         try {
             $this->scopes->flush();
 
-            return $this->candidates($container)
+            return $this->candidates($container, $viewer)
                 ->filter(fn (User $user): bool => $this->scopes
                     ->forContainers($user, [$container->id])[$container->id]
                     ->allows($item->id, AccessLevel::WRITE))
@@ -104,7 +105,7 @@ class ListAssignableUsers
      *
      * @return Collection<int, User>
      */
-    private function candidates(Container $container): Collection
+    private function candidates(Container $container, ?User $viewer = null): Collection
     {
         $accesses = ContainerAccess::query()
             ->where('container_id', $container->id)
@@ -133,9 +134,7 @@ class ListAssignableUsers
             $userIds[] = (int) $id;
         }
 
-        return User::query()
-            ->whereIn('id', array_values(array_unique($userIds)))
-            ->orderBy('name')
+        return NameOrder::orderBy(User::query()->whereIn('id', array_values(array_unique($userIds))), $viewer, 'name')
             ->orderBy('id')
             ->get();
     }

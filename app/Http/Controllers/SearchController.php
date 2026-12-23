@@ -9,6 +9,7 @@ use App\Http\Resources\ItemResource;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -211,7 +212,7 @@ class SearchController extends Controller
         // filterkolumnen bara namnen i den. Antalet per container nedan är
         // det motsatta fallet — det räknas över hela omfånget — och de två
         // mängderna skiljer sig därför med flit.
-        $taxonomy = $resolveTaxonomyByName->options($effectiveContainerIds);
+        $taxonomy = $resolveTaxonomyByName->options($effectiveContainerIds, $user);
 
         if ($q === null) {
             return Inertia::render('Search', [
@@ -265,8 +266,8 @@ class SearchController extends Controller
         $items = $query
             ->select('item.*')
             ->selectRaw("($relevanceSql) as relevance", $relevanceBindings)
-            ->orderByRelevance($q)
-            ->when($cursor !== null, fn (Builder $query) => $this->afterCursor($query, $cursor, $q))
+            ->orderByRelevance($q, null, $user)
+            ->when($cursor !== null, fn (Builder $query) => $this->afterCursor($query, $cursor, $q, $user))
             ->limit(self::PER_PAGE + 1)
             ->get();
 
@@ -583,19 +584,24 @@ class SearchController extends Controller
      * @param  Builder<Item>  $query
      * @param  array{rank: int, name: string, id: int}  $cursor
      */
-    private function afterCursor(Builder $query, array $cursor, string $q): void
+    private function afterCursor(Builder $query, array $cursor, string $q, User $user): void
     {
         [$relevanceSql, $relevanceBindings] = Item::relevanceSql($q);
 
-        $query->where(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings): void {
+        // Namnet jämförs i listans ordning (ADR-0134 § 3): med databasens egen
+        // jämförelse skulle `Ö` hamna före `Z` i markören men efter i listan.
+        [$afterSql, $afterBindings] = NameOrder::compareSql($query, $user, 'item.name', '>', $cursor['name']);
+        [$sameSql, $sameBindings] = NameOrder::compareSql($query, $user, 'item.name', '=', $cursor['name']);
+
+        $query->where(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings, $afterSql, $afterBindings, $sameSql, $sameBindings): void {
             $query->whereRaw("($relevanceSql) > ?", [...$relevanceBindings, $cursor['rank']])
-                ->orWhere(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings): void {
+                ->orWhere(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings, $afterSql, $afterBindings): void {
                     $query->whereRaw("($relevanceSql) = ?", [...$relevanceBindings, $cursor['rank']])
-                        ->where('item.name', '>', $cursor['name']);
+                        ->whereRaw($afterSql, $afterBindings);
                 })
-                ->orWhere(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings): void {
+                ->orWhere(function (Builder $query) use ($cursor, $relevanceSql, $relevanceBindings, $sameSql, $sameBindings): void {
                     $query->whereRaw("($relevanceSql) = ?", [...$relevanceBindings, $cursor['rank']])
-                        ->where('item.name', '=', $cursor['name'])
+                        ->whereRaw($sameSql, $sameBindings)
                         ->where('item.id', '>', $cursor['id']);
                 });
         });

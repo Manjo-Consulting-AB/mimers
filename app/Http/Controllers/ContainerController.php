@@ -34,6 +34,7 @@ use App\Support\Frontend\ActiveContainer;
 use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Frontend\CreateTarget;
 use App\Support\Plan\FamilyPool;
+use App\Support\Sort\NameOrder;
 use App\Support\Template\MimersTemplate;
 use App\Support\Template\MimersTemplates;
 use App\Support\Transaction\CostReport;
@@ -176,7 +177,7 @@ class ContainerController extends Controller
             // N+1, samma resonemang som API-kontrollerns index(). Bilden
             // kostar två led: bilagan och dess derivat (issue 159).
             ->with(['account', 'coverAttachment.storedFile.derivatives', 'allowedCurrencies'])
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))
             ->get();
 
         return Inertia::render('Containers/Index', [
@@ -503,7 +504,7 @@ class ContainerController extends Controller
         return ContainerTemplate::query()
             ->memberOf($user)
             ->with('account')
-            ->orderBy('name')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $user, 'name'))
             ->orderBy('id')
             ->get();
     }
@@ -705,7 +706,7 @@ class ContainerController extends Controller
                     ->memberOf($request->user())
                     ->where('account_id', $container->account_id)
                     ->with('account')
-                    ->orderBy('name')
+                    ->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))
                     ->orderBy('id')
                     ->get(),
             )->resolve($request),

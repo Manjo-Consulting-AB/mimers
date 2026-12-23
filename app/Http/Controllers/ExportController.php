@@ -15,6 +15,7 @@ use App\Models\Export;
 use App\Models\Item;
 use App\Models\SecurityLog;
 use App\Support\Frontend\ApiErrorTranslator;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -314,12 +315,17 @@ class ExportController extends Controller
     {
         $ids = $scope->handle($request->user(), $container)->itemIds();
 
-        return Item::query()
-            ->where('container_id', $container->id)
-            ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
-            ->whereHas('attachments')
-            ->with(['attachments' => fn ($q) => $q->orderBy('filename')->orderBy('id')])
-            ->orderBy('name')
+        $user = $request->user();
+
+        return NameOrder::orderBy(
+            Item::query()
+                ->where('container_id', $container->id)
+                ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
+                ->whereHas('attachments')
+                ->with(['attachments' => fn ($q) => NameOrder::orderBy($q, $user, 'filename')->orderBy('id')]),
+            $user,
+            'name',
+        )
             ->orderBy('id')
             ->get()
             ->map(fn (Item $item): array => [

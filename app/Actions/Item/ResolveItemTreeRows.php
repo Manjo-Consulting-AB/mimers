@@ -7,8 +7,10 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\ScheduleOccurrence;
 use App\Models\Tag;
+use App\Models\User;
 use App\Support\Item\ItemTree;
 use App\Support\Item\ItemTreeNode;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -64,7 +66,7 @@ class ResolveItemTreeRows
      *     cover: array{ulid: string, hasThumb: bool, chosen: bool}|null,
      * }>
      */
-    public function handle(Container $container, ItemTree $tree): array
+    public function handle(Container $container, ItemTree $tree, ?User $viewer = null): array
     {
         $ulids = $this->treeUlids($tree->roots());
 
@@ -74,11 +76,14 @@ class ResolveItemTreeRows
 
         // Bara ULID:na ur trädet prövas, och de är redan inom omfånget:
         // containervillkoret är defensivt, som kanterna i ResolveItemTree.
-        $items = Item::query()
-            ->where('container_id', $container->id)
-            ->whereIn('ulid', $ulids)
-            ->with(['category', 'tags'])
-            ->orderBy('name')
+        $items = NameOrder::orderBy(
+            Item::query()
+                ->where('container_id', $container->id)
+                ->whereIn('ulid', $ulids)
+                ->with(['category', 'tags']),
+            $viewer,
+            'name',
+        )
             ->orderBy('id')
             ->get(['id', 'ulid', 'name', 'category_id', 'updated_at', 'icon', 'icon_color', 'cover_attachment_id']);
 
@@ -97,7 +102,7 @@ class ResolveItemTreeRows
         foreach ($items as $item) {
             $rows[$item->ulid] = [
                 'category' => $item->category?->name,
-                'tags' => $this->tags($item),
+                'tags' => $this->tags($item, $viewer),
                 'documents' => (int) ($documents[$item->id] ?? 0),
                 'tasks' => (int) ($tasks[$item->id] ?? 0),
                 'updated_at' => $item->updated_at->toIso8601String(),
@@ -172,10 +177,9 @@ class ResolveItemTreeRows
      *
      * @return list<array{ulid: string, name: string, color: string|null}>
      */
-    private function tags(Item $item): array
+    private function tags(Item $item, ?User $viewer): array
     {
-        return $item->tags
-            ->sortBy('name')
+        return NameOrder::sortBy($item->tags, $viewer, 'name')
             ->map(fn (Tag $tag): array => [
                 'ulid' => $tag->ulid,
                 'name' => $tag->name,

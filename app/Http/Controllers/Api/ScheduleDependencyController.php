@@ -11,6 +11,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\Schedule;
 use App\Models\ScheduleDependency;
+use App\Support\Sort\NameOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -67,7 +68,7 @@ class ScheduleDependencyController extends Controller
      * schema-frågan, så dess beroenden döljs medan raden ligger kvar i
      * tabellen (§ Beslut 7).
      */
-    public function index(Container $container, Item $item, Schedule $schedule): JsonResponse
+    public function index(Request $request, Container $container, Item $item, Schedule $schedule): JsonResponse
     {
         Gate::authorize('view', $schedule->item);
 
@@ -101,7 +102,7 @@ class ScheduleDependencyController extends Controller
             $row->setAttribute('counterpart_item_name', $counterpartItem->name);
         });
 
-        return ScheduleDependencyResource::collection($visible->sortBy('counterpart_title')->values())->response();
+        return ScheduleDependencyResource::collection(NameOrder::sortBy($visible, $request->user(), 'counterpart_title')->values())->response();
     }
 
     /**

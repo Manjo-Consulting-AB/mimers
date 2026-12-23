@@ -10,6 +10,7 @@ use App\Models\Item;
 use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -802,10 +803,13 @@ class ListTodo
     {
         $accountIds = $user->accounts->pluck('id')->values()->all();
 
-        $containers = Container::query()
-            ->accessibleBy($user, $accountIds)
-            ->listable()
-            ->orderBy('name')
+        $containers = NameOrder::orderBy(
+            Container::query()
+                ->accessibleBy($user, $accountIds)
+                ->listable(),
+            $user,
+            'name',
+        )
             ->get();
 
         // `pluck` hämtar bara de två kolumnerna och hydrerar inga modeller —
@@ -1130,9 +1134,7 @@ class ListTodo
         // `hasContainers` OCH för filterradens meny (Beslut 5). Inboxen är
         // åtkomlig men inte ett VAL (Beslut 1): den har sin egen flik, och
         // `isInbox()` tar bort den ur menyn utan att ta bort den ur urvalet.
-        $containers = Container::query()
-            ->accessibleBy($user, $accountIds)
-            ->orderBy('name')
+        $containers = NameOrder::orderBy(Container::query()->accessibleBy($user, $accountIds), $user, 'name')
             ->get();
 
         $options = $containers

@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -207,6 +208,7 @@ class ListAuditEvents
     {
         return $this->facetsFrom(
             $this->readableQuery($viewer)->where('container_id', $container->id),
+            $viewer,
         );
     }
 
@@ -221,7 +223,7 @@ class ListAuditEvents
      */
     public function facetsForUser(User $viewer): array
     {
-        return $this->facetsFrom($this->readableQuery($viewer));
+        return $this->facetsFrom($this->readableQuery($viewer), $viewer);
     }
 
     /**
@@ -236,7 +238,7 @@ class ListAuditEvents
      * @param  Builder<AuditLog>  $readable
      * @return array{types: list<string>, users: Collection<int, User>, agents: Collection<int, Agent>}
      */
-    private function facetsFrom(Builder $readable): array
+    private function facetsFrom(Builder $readable, User $viewer): array
     {
         /** @var list<string> $types */
         $types = (clone $readable)
@@ -265,10 +267,10 @@ class ListAuditEvents
             // En tom lista ger `whereIn('id', [])`, alltså `0 = 1` och inga
             // rader — rätt svar utan ett specialfall (samma skydd som led 2
             // ovan).
-            'users' => User::query()->whereIn('id', $userIds)->orderBy('name')->get(),
+            'users' => NameOrder::orderBy(User::query()->whereIn('id', $userIds), $viewer, 'name')->get(),
             // Agentens person följer med i EN fråga: `owner` i valet är hennes
             // namn, och en lazy-laddning hade gett en fråga per agent.
-            'agents' => Agent::query()->whereIn('id', $agentIds)->with('user')->orderBy('name')->get(),
+            'agents' => NameOrder::orderBy(Agent::query()->whereIn('id', $agentIds)->with('user'), $viewer, 'name')->get(),
         ];
     }
 
@@ -337,7 +339,7 @@ class ListAuditEvents
         return [
             'perDay' => $this->perDay(clone $base, $viewer, $filters),
             'perType' => $this->perType(clone $base),
-            'topItems' => $this->topItems(clone $base, Item::query()->inScope($scope)->select('id')),
+            'topItems' => $this->topItems(clone $base, Item::query()->inScope($scope)->select('id'), $viewer),
         ];
     }
 
@@ -362,7 +364,7 @@ class ListAuditEvents
         return [
             'perDay' => $this->perDay(clone $base, $viewer, $filters),
             'perType' => $this->perType(clone $base),
-            'topItems' => $this->topItems(clone $base, $this->itemsInScope($viewer), withContainer: true),
+            'topItems' => $this->topItems(clone $base, $this->itemsInScope($viewer), $viewer, withContainer: true),
         ];
     }
 
@@ -603,7 +605,7 @@ class ListAuditEvents
      * @param  Builder<Item>  $itemsInScope
      * @return list<array{ulid: string, name: string, count: int, container_ulid?: string|null}>
      */
-    private function topItems(Builder $base, Builder $itemsInScope, bool $withContainer = false): array
+    private function topItems(Builder $base, Builder $itemsInScope, User $viewer, bool $withContainer = false): array
     {
         $rows = $base
             ->whereIn('item_id', $itemsInScope)
@@ -658,7 +660,8 @@ class ListAuditEvents
             $top[] = $post;
         }
 
-        usort($top, static fn (array $a, array $b): int => ($b['count'] <=> $a['count']) ?: strcmp($a['name'], $b['name']));
+        $byName = NameOrder::comparator($viewer);
+        usort($top, static fn (array $a, array $b): int => ($b['count'] <=> $a['count']) ?: $byName($a['name'], $b['name']));
 
         return $top;
     }

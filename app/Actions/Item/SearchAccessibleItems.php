@@ -6,6 +6,7 @@ use App\Actions\Access\ResolveItemScope;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -125,7 +126,7 @@ class SearchAccessibleItems
         array $fieldFilters = [],
     ): Collection {
         return $this->query($user, $q, $onlyContainerIds, $refine, $fieldFilters)
-            ->orderByRelevance($q)
+            ->orderByRelevance($q, null, $user)
             ->get();
     }
 
@@ -237,12 +238,15 @@ class SearchAccessibleItems
     {
         $accountIds = $user->accounts->pluck('id')->values()->all();
 
-        return Container::query()
-            ->accessibleBy($user, $accountIds)
-            ->listable()
-            ->when($scope === self::SCOPE_OWNED, fn (Builder $query) => $query->whereIn('account_id', $accountIds))
-            ->when($scope === self::SCOPE_SHARED, fn (Builder $query) => $query->whereNotIn('account_id', $accountIds))
-            ->orderBy('name')
+        return NameOrder::orderBy(
+            Container::query()
+                ->accessibleBy($user, $accountIds)
+                ->listable()
+                ->when($scope === self::SCOPE_OWNED, fn (Builder $query) => $query->whereIn('account_id', $accountIds))
+                ->when($scope === self::SCOPE_SHARED, fn (Builder $query) => $query->whereNotIn('account_id', $accountIds)),
+            $user,
+            'name',
+        )
             ->orderBy('id')
             ->get(['id', 'ulid', 'name', 'kind']);
     }

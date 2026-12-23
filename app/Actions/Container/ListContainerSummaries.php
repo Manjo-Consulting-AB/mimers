@@ -9,6 +9,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\ScheduleOccurrence;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -119,11 +120,14 @@ class ListContainerSummaries
         // · [[ADR-0064 Containerns ikon]] § 5): kortet ritar containerns ikon
         // när bilden saknas, och en kolumn som inte hämtats hade tyst gett
         // lådan i stället för den valda ikonen.
-        $containers = Container::query()
-            ->accessibleBy($user, $accountIds, includeLocked: true)
-            ->listable()
-            ->with(['account:id,require_two_factor', 'coverAttachment.storedFile.derivatives'])
-            ->orderBy('name')
+        $containers = NameOrder::orderBy(
+            Container::query()
+                ->accessibleBy($user, $accountIds, includeLocked: true)
+                ->listable()
+                ->with(['account:id,require_two_factor', 'coverAttachment.storedFile.derivatives']),
+            $user,
+            'name',
+        )
             ->get([
                 'id',
                 'ulid',

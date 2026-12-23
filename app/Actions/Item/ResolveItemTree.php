@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Access\ItemScope;
 use App\Support\Item\ItemTree;
 use App\Support\Item\ItemTreeNode;
+use App\Support\Sort\NameOrder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -98,7 +99,7 @@ class ResolveItemTree
     {
         $scope = $this->resolveItemScope->handle($user, $container);
 
-        $items = $this->itemsInScope($container, $scope);
+        $items = $this->itemsInScope($container, $scope, $user);
 
         return $this->forest(
             $container,
@@ -152,12 +153,15 @@ class ResolveItemTree
      *
      * @return array<int, Item> item_id → itemet, namnet stigande
      */
-    private function itemsInScope(Container $container, ItemScope $scope): array
+    private function itemsInScope(Container $container, ItemScope $scope, User $user): array
     {
-        $items = Item::query()
-            ->where('container_id', $container->id)
-            ->inScope($scope)
-            ->orderBy('name')
+        $items = NameOrder::orderBy(
+            Item::query()
+                ->where('container_id', $container->id)
+                ->inScope($scope),
+            $user,
+            'name',
+        )
             ->orderBy('id')
             ->get(['id', 'ulid', 'name']);
 

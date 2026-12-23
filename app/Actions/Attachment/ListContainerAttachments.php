@@ -7,6 +7,7 @@ use App\Models\Attachment;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -174,7 +175,7 @@ class ListContainerAttachments
 
         $this->applyItemFilter($query, $filters['item'] ?? []);
         $this->applyScalarFilters($query, $user, $filters);
-        $this->applySort($query, $filters['sort'] ?? null);
+        $this->applySort($query, $user, $filters['sort'] ?? null);
 
         return $query->paginate(self::PER_PAGE);
     }
@@ -246,9 +247,7 @@ class ListContainerAttachments
             return [];
         }
 
-        return User::query()
-            ->whereIn('id', $ids)
-            ->orderBy('name')
+        return NameOrder::orderBy(User::query()->whereIn('id', $ids), $user, 'name')
             ->get(['ulid', 'name'])
             ->map(static fn (User $user): array => [
                 'ulid' => (string) $user->ulid,
@@ -459,11 +458,11 @@ class ListContainerAttachments
      *
      * @param  Builder<Attachment>  $query
      */
-    private function applySort(Builder $query, ?string $sort): void
+    private function applySort(Builder $query, User $user, ?string $sort): void
     {
         match ($sort) {
             'oldest' => $query->orderBy('attachment.created_at')->orderBy('attachment.id'),
-            'name' => $query->orderBy('attachment.filename')->orderBy('attachment.id'),
+            'name' => NameOrder::orderBy($query, $user, 'attachment.filename')->orderBy('attachment.id'),
             'size' => $query
                 ->join('stored_file', 'stored_file.id', '=', 'attachment.stored_file_id')
                 ->orderByDesc('stored_file.byte_size')

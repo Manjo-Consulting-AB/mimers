@@ -64,6 +64,7 @@ use App\Support\Frontend\CreateTarget;
 use App\Support\Item\ItemStatus;
 use App\Support\Item\ItemTree;
 use App\Support\Item\ItemTreeNode;
+use App\Support\Sort\NameOrder;
 use App\Support\Usage\Features;
 use App\Support\Versioning\VersionLimit;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -484,7 +485,7 @@ class ItemController extends Controller
 
         $treeRows = $tree === null
             ? null
-            : $resolveItemTreeRows->handle($container, $tree);
+            : $resolveItemTreeRows->handle($container, $tree, $request->user());
 
         // Registreringen i vyn (issue 1162 · [[ADR-0074 Registrering i vyn]]
         // § 1–3 och 7): `can_create` per nod ur EN `abilities()`-körning,
@@ -944,7 +945,7 @@ class ItemController extends Controller
         // bara schemats egen rad — flikens räknare läser listans längd.
         $schedules = $item->schedules()
             ->with('assignee')
-            ->orderBy('title')
+            ->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'title'))
             ->get();
 
         // Utlåningen kommer med detaljvyns props och aldrig ur ett eget anrop

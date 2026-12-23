@@ -8,6 +8,7 @@ use App\Models\Attachment;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -127,7 +128,7 @@ class ListAccessibleAttachments
             $query->whereIn('attachment.kind', $kinds);
         }
 
-        $this->applySort($query, $filters['sort'] ?? null);
+        $this->applySort($query, $user, $filters['sort'] ?? null);
 
         return $query->paginate(self::PER_PAGE);
     }
@@ -332,13 +333,16 @@ class ListAccessibleAttachments
 
         $accountIds = $user->accounts->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
-        $containers = Container::query()
-            ->accessibleBy($user, $accountIds)
-            ->listable()
+        $containers = NameOrder::orderBy(
+            Container::query()
+                ->accessibleBy($user, $accountIds)
+                ->listable(),
+            $user,
+            'name',
+        )
             // Två containrar kan heta samma sak, och en lista vars innehåll
             // byter plats mellan två anrop är brus i varje svar Inertia
             // skickar — samma andrasortering som ordningen i listan har.
-            ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'ulid', 'name']);
 
@@ -432,11 +436,11 @@ class ListAccessibleAttachments
      *
      * @param  Builder<Attachment>  $query
      */
-    private function applySort(Builder $query, ?string $sort): void
+    private function applySort(Builder $query, User $user, ?string $sort): void
     {
         match ($sort) {
             'oldest' => $query->orderBy('attachment.created_at')->orderBy('attachment.id'),
-            'name' => $query->orderBy('attachment.filename')->orderBy('attachment.id'),
+            'name' => NameOrder::orderBy($query, $user, 'attachment.filename')->orderBy('attachment.id'),
             'size' => $query
                 ->join('stored_file', 'stored_file.id', '=', 'attachment.stored_file_id')
                 ->orderByDesc('stored_file.byte_size')

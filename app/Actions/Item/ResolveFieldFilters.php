@@ -6,6 +6,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\ItemField;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -324,7 +325,7 @@ class ResolveFieldFilters
      * @param  array{field_id: int, type: string, direction: string}|null  $sort
      * @return Builder<Item>|HasMany<Item, Container>
      */
-    public function order(Builder|HasMany $query, ?array $sort): Builder|HasMany
+    public function order(Builder|HasMany $query, ?array $sort, ?User $viewer = null): Builder|HasMany
     {
         if ($sort === null) {
             return $query;
@@ -347,9 +348,13 @@ class ResolveFieldFilters
             .' where field_sort_value.item_id = item.id'
             .' and field_sort_value.item_field_id = ? limit 1)';
 
+        // Textvärden är något användaren skrivit och sorteras i hens ordning
+        // ([[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] § 1).
+        $collate = $column === 'value_text' ? NameOrder::collateClause($viewer) : '';
+
         return $query
             ->orderByRaw("{$value} is null asc", [$sort['field_id']])
-            ->orderByRaw("{$value} {$direction}", [$sort['field_id']]);
+            ->orderByRaw("{$value}{$collate} {$direction}", [$sort['field_id']]);
     }
 
     /**

@@ -96,6 +96,27 @@ it('assignees_list ger de möjliga ansvariga', function () {
         ]);
 });
 
+it('assignees_list följer agentens användares ordning med sv-SE', function () {
+    [, $token, $användare, $container, $item, $medlem] = ansvarigMcpMiljo();
+
+    // [[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] § 1: listan
+    // går genom NameOrder med användaren bakom nyckeln.
+    $användare->forceFill(['name' => 'Zebra', 'format_locale' => 'sv-SE'])->save();
+    $medlem->forceFill(['name' => 'Ångpanna'])->save();
+
+    foreach (['Äpple', 'Apa', 'Ö'] as $namn) {
+        beviljaAccess($container, User::factory()->create(['name' => $namn]), 'write', 'member');
+    }
+
+    $svar = mcpResultat(mcpVerktyg($token, 'assignees_list', [
+        'container' => $container->ulid,
+        'item' => $item->ulid,
+    ]));
+
+    expect(collect($svar['assignees'])->pluck('name')->all())
+        ->toBe(['Apa', 'Zebra', 'Ångpanna', 'Äpple', 'Ö']);
+});
+
 it('assignees_list ger resource.not_found när itemet inte ligger i containern', function () {
     [, $token, , , $item] = ansvarigMcpMiljo();
 

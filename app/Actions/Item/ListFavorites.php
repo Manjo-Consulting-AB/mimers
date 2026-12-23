@@ -7,6 +7,7 @@ use App\Models\Container;
 use App\Models\Favorite;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -110,7 +111,7 @@ class ListFavorites
                 }
             })
             ->with('container')
-            ->orderBy('name')
+            ->tap(fn (Builder $query) => NameOrder::orderBy($query, $user, 'name'))
             ->get();
     }
 }
