@@ -247,7 +247,10 @@ it('sorterar inte om andra frågor än namn', function () {
     // Kollationen läggs bara på namnkolumnen: `orderBy` på id påverkas inte.
     $sql = NameOrder::orderBy(Item::query(), User::factory()->make(['format_locale' => 'sv-SE']), 'item.name')->orderBy('item.id')->toSql();
 
-    expect($sql)->toContain('collate utf8mb4_swedish_ci')->and($sql)->toContain('"item"."id" asc');
+    // MariaDB citerar med omvända citattecken, SQLite med dubbla: jämför utan.
+    $utan = str_replace(['"', '`'], '', $sql);
+
+    expect($sql)->toContain('collate utf8mb4_swedish_ci')->and($utan)->toContain('item.id asc');
 });
 
 it('lämnar den internationella frågan oförändrad', function () {

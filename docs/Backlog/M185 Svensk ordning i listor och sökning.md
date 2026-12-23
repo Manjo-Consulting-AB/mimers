@@ -2,7 +2,7 @@
 
 2026-12-22. Tony såg att å, ä och ö sorteras som a och o. Besluten står i [[ADR-0134 Ordningen i listor och bokstäverna i sökningen]].
 
-**Körordning:** 851 → 852 → 853 → 855. GitHub-issuerna är bindande.
+**Körordning:** 851 → 852 → 853 → 855 → 856. GitHub-issuerna är bindande.
 
 ---
 
@@ -53,3 +53,15 @@ GitHub #2738. `composer.json` kräver `ext-intl`, och `deploy/deploy.sh` avbryte
 **Användartext:** —
 
 **Beror på:** —
+
+### 856. Provet om andra frågor än namn utan citattecken
+
+GitHub #2742. Provet *sorterar inte om andra frågor än namn* letade efter `"item"."id" asc`, men MariaDB skriver kolumnen med omvända citattecken. Provet tar nu bort citattecknen ur SQL-texten och jämför med `item.id asc`.
+
+**Läs:** [[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] § 2
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 855
