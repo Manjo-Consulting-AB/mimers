@@ -51,7 +51,7 @@ import { fillMonths } from './financeChart.js';
  * **Staplarna är dekorativa.** SVG:n är `aria-hidden`; månadslistan är
  * `sr-only` och bär samma sak som text.
  *
- * **Månadsnamnen glesas**: högst tolv, och högst sex under `sm:`.
+ * **Månadsnamnen glesas**: högst tolv, och högst fyra under `sm:`.
  */
 const props = defineProps({
     /* Månaderna i stigande ordning: `[{key: {period}, totals: [{currency, amount, count}]}]`. */
@@ -72,7 +72,7 @@ const { formatAmount } = useFormat();
 const BASELINE = 30;
 const MAX_HEIGHT = 30;
 const MAX_LABELS = 12;
-const MAX_LABELS_MOBILE = 6;
+const MAX_LABELS_MOBILE = 4;
 
 const expenseOf = (row) => (row === undefined ? 0 : (row.expense ?? ('income' in row ? 0 : row.amount)));
 const incomeOf = (row) => row?.income ?? 0;

@@ -217,3 +217,15 @@ GitHub #2733. Uppföljning i svenskan efter genomgången i 844.
 **Användartext:** —
 
 **Beror på:** 844
+
+### 857. Månadsnamnen under diagrammet på en telefon
+
+GitHub #2748. Svenskans korta månadsnamn går in i varandra under *Utgifter över tid* på 390 px; antalet etiketter under `sm:` sänks från sex till fyra.
+
+**Läs:** [[ADR-0131 Finances en valuta och en period]] § Diagrammen
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** —

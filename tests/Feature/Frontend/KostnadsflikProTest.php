@@ -1025,6 +1025,9 @@ it('ritar diagrammen som SVG utan ett nytt npm-paket', function () {
         // att gå in i varandra, medan varje stapel och varje tal i listan
         // under grafen står kvar.
         ->toContain('MAX_LABELS')
+        // Svenskans korta månadsnamn är längre än engelskans: fyra etiketter på 390 px.
+        ->toContain('const MAX_LABELS_MOBILE = 4;')
+        ->toContain('const MAX_LABELS = 12;')
         ->toContain('bar.labelClass');
 
     // Nedbrytningen är staplar och ingen ring: motorns kategorigrupper
