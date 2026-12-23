@@ -153,7 +153,7 @@ class NotificationMail extends Mailable
                     now()->addDays(30),
                     ['trustedContactRequest' => $this->payload['request']],
                 )
-                : url('/settings/security'),
+                : url('/settings/security').'#trusted-contacts',
             default => (string) config('app.url'),
         };
     }

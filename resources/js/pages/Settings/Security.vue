@@ -377,6 +377,8 @@ function outcomeLabel(login) {
         </template>
     </section>
 
+    <PasskeyList :passkeys="props.passkeys" :totp-enabled="props.totpEnabled" />
+
     <!-- Tvåfaktorkravet för dem kontot delar med (issue 450, ADR-0092). -->
     <section v-if="props.sharing" class="mt-8 flex max-w-lg flex-col gap-2">
         <TwoFactorRequirementToggle
@@ -391,22 +393,6 @@ function outcomeLabel(login) {
             :error="page.props.errors.require_two_factor ?? null"
         />
     </section>
-
-    <!--
-        Betrodda kontakter, [[ADR-0112 Konto efter dödsfall]] § 2 (issue 588).
-        Ägarens lista och formulär ritas bara för den som äger ett konto;
-        kontaktens egen rad bara när personen faktiskt är kontakt hos någon.
-    -->
-    <TrustedContactSection
-        v-if="props.trustedContacts"
-        :contacts="props.trustedContacts.contacts"
-        :containers="props.trustedContacts.containers"
-        :max="props.trustedContacts.max"
-    />
-
-    <TrustedContactOfSection v-if="props.trustedContactOf.length > 0" :contacts="props.trustedContactOf" />
-
-    <PasskeyList :passkeys="props.passkeys" :totp-enabled="props.totpEnabled" />
 
     <!--
         Inloggningshistoriken, issue 117. En <ul> med UiListRow i, som
@@ -492,6 +478,22 @@ function outcomeLabel(login) {
             {{ t('settings.security.sessions.sign_out_others') }}
         </UiButton>
     </section>
+
+    <!--
+        Betrodda kontakter, [[ADR-0112 Konto efter dödsfall]] § 2 (issue 588).
+        Ägarens lista och formulär ritas bara för den som äger ett konto;
+        kontaktens egen rad bara när personen faktiskt är kontakt hos någon.
+    -->
+    <div id="trusted-contacts" class="scroll-mt-20">
+        <TrustedContactSection
+            v-if="props.trustedContacts"
+            :contacts="props.trustedContacts.contacts"
+            :containers="props.trustedContacts.containers"
+            :max="props.trustedContacts.max"
+        />
+
+        <TrustedContactOfSection v-if="props.trustedContactOf.length > 0" :contacts="props.trustedContactOf" />
+    </div>
 
     <!--
         Personraderingen, issue 145. Sist på sidan och inte bland
