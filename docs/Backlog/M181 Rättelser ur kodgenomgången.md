@@ -139,3 +139,15 @@ GitHub #2632. HTML-sidorna bär `Content-Security-Policy-Report-Only`, och över
 **Användartext:** —
 
 **Beror på:** 807
+
+### 849. AccountPolicy använder kontots egen frysregel
+
+GitHub #2638. `AccountPolicy` använder kontots egen frysregel i stället för en egen kopia.
+
+**Läs:** —
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 807

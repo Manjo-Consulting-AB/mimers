@@ -4,9 +4,9 @@ Del av [[Backlog]]. Konventionerna som varje issue förutsätter står i indexet
 
 Tillagd 2026-12-22. När milstolpen är klar finns appen, mejlen, exporten, mallarna och hjälpen på svenska. Bara de testare Tony lagt på en lista får svenskan, tills Tony släpper den till alla.
 
-**Ordningen:** docs-issuen (832) och spärren (833) först. Översättningarna 835–840 och 842 kan sedan byggas samtidigt, eftersom de skriver i skilda filer. 834 går före 841, och 842 före 843. Genomgången (844) kommer efter alla översättningar. **846 byggs först när Tony säger till.**
+**Ordningen:** docs-issuen (832) och spärren (833) först. Översättningarna 835–840 och 842 kan sedan byggas samtidigt, eftersom de skriver i skilda filer. 834 går före 841, och 842 före 843. Genomgången (844) kommer efter alla översättningar. Släppet till alla är en egen milstolpe, [[M186 Svenskan släpps till alla]].
 
-GitHub-issuerna är bindande: #2678, #2679, #2680, #2681, #2682, #2683, #2684, #2685, #2686, #2687, #2688, #2689, #2690, #2691, #2692.
+GitHub-issuerna är bindande: #2678, #2679, #2680, #2681, #2682, #2683, #2684, #2685, #2686, #2687, #2688, #2689, #2690, #2691.
 
 ## Beslut
 
@@ -182,14 +182,38 @@ GitHub #2691. Notiser länkar till mejlet på det andra språket, och mejl med e
 
 **Beror på:** 841
 
-### 846. Svenskan släpps till alla
+### 847. Texterna säger det appen gör
 
-GitHub #2692. Spärren tas bort, konton som aldrig valt språk får engelska och alla kan välja svenska.
+GitHub #2696. Hjälpartiklarna, notistexterna och gränssnittstexterna beskriver det appen faktiskt gör, på engelska och svenska.
 
-**Läs:** [[ADR-0133 Svenska som andra språk]] § 5 och § 8 · [[ADR-0034 Engelska vid lansering]] § Beslut
+**Läs:** [[ADR-0133 Svenska som andra språk]] § 2 till § 6
 
-**Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` elevated
+**Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` none
 
-**Användartext:** `new` Mimers is now available in Swedish. Choose your language in your profile.
+**Användartext:** `improved` Help articles and messages now describe more exactly what the app does.
 
-**Beror på:** 844, 845
+**Beror på:** 844
+
+### 848. Objektet, dokumenten och ekonomin på en smal skärm
+
+GitHub #2697. Objektets sida, dokumentlistorna och ekonomivyerna ryms och går att använda på en smal skärm.
+
+**Läs:** [[ADR-0133 Svenska som andra språk]] § 2 till § 6
+
+**Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` none
+
+**Användartext:** `improved` The item page, documents and finances now fit better on a narrow screen.
+
+**Beror på:** 844
+
+### 854. Uppföljning till svenskan
+
+GitHub #2733. Uppföljning i svenskan efter genomgången i 844.
+
+**Läs:** [[ADR-0133 Svenska som andra språk]] § 2 till § 6
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 844

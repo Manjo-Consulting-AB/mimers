@@ -133,3 +133,15 @@ GitHub #2661. Startsidan skickar titel, beskrivning, kanonisk adress och delning
 **Användartext:** `improved` Links to Mimers show a picture and a description when you share them.
 
 **Beror på:** 830
+
+### 850. Städningen efter den nya startsidan
+
+GitHub #2698. Oanvända ikoner och texter efter den nya startsidan tas bort, och designdokumentet följer sidan.
+
+**Läs:** [[ADR-0132 Startsidans nya uttryck]]
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 831
