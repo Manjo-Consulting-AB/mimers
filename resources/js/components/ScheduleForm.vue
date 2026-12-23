@@ -262,6 +262,13 @@ const fields = {
 
 const form = useForm(fields);
 
+// Enheten böjs efter antalet: 1 eller tomt ger ental, annars flertal.
+function unitLabel(unit) {
+    const group = Number(form.interval_count) > 1 ? 'units_many' : 'units';
+
+    return t(`item.schedule.form.${group}.${unit}`);
+}
+
 /*
  * Utgångsläget för upprepningen, sparat innan användaren rör något (M123 ·
  * issue 2044 § 5). Sammanfattningen jämför mot det för att avgöra om servern
@@ -666,10 +673,10 @@ function submit() {
                                 required
                             >
                                 <option :value="null">{{ t('item.schedule.form.unit_none') }}</option>
-                                <option value="day">{{ t('item.schedule.form.units.day') }}</option>
-                                <option value="week">{{ t('item.schedule.form.units.week') }}</option>
-                                <option value="month">{{ t('item.schedule.form.units.month') }}</option>
-                                <option value="year">{{ t('item.schedule.form.units.year') }}</option>
+                                <option value="day">{{ unitLabel('day') }}</option>
+                                <option value="week">{{ unitLabel('week') }}</option>
+                                <option value="month">{{ unitLabel('month') }}</option>
+                                <option value="year">{{ unitLabel('year') }}</option>
                             </UiSelect>
                         </FormField>
                     </div>

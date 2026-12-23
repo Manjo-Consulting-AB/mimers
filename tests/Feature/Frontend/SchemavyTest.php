@@ -942,6 +942,7 @@ it('har varje ny schemanyckel och ingen svensk sträng i vyerna', function () {
         if ($typ !== 'none') {
             foreach (['day', 'week', 'month', 'year'] as $enhet) {
                 $nycklar[] = "item.schedule.form.units.{$enhet}";
+                $nycklar[] = "item.schedule.form.units_many.{$enhet}";
             }
 
             foreach (['day', 'week', 'month', 'year'] as $enhet) {
@@ -1051,4 +1052,16 @@ it('har inget schedule kvar i det användaren läser', function () {
 
 it('ger flashmeddelandena ordet task', function () {
     expect(trans('ui.flash.schedule-created', [], 'en'))->toBe('The task has been created.');
+});
+
+it('väljer enhetens nyckel efter antalet', function () {
+    $vue = file_get_contents(base_path('resources/js/components/ScheduleForm.vue'));
+
+    expect($vue)->toContain("Number(form.interval_count) > 1 ? 'units_many' : 'units'")
+        ->toContain("unitLabel('week')");
+
+    expect(Lang::get('ui.item.schedule.form.units.week', [], 'en'))->toBe('week')
+        ->and(Lang::get('ui.item.schedule.form.units_many.week', [], 'en'))->toBe('weeks')
+        ->and(Lang::get('ui.item.schedule.form.units.week', [], 'sv'))->toBe('vecka')
+        ->and(Lang::get('ui.item.schedule.form.units_many.week', [], 'sv'))->toBe('veckor');
 });

@@ -689,12 +689,18 @@ return [
             'recurrence_interval' => 'Räknas från dagen du bockar av den. En service tolv månader efter den förra.',
 
             // Enheten står i en lista efter ett antal, under `repeat_every`.
-            // Antalet kan vara 1, och listan kan inte böjas: båda formerna.
+            // Enheten böjs efter antalet: ental här, flertal i `units_many`.
             'unit' => 'Enhet',
             'units' => [
-                'day' => 'dag/dagar',
-                'week' => 'vecka/veckor',
-                'month' => 'månad/månader',
+                'day' => 'dag',
+                'week' => 'vecka',
+                'month' => 'månad',
+                'year' => 'år',
+            ],
+            'units_many' => [
+                'day' => 'dagar',
+                'week' => 'veckor',
+                'month' => 'månader',
                 'year' => 'år',
             ],
             'unit_none' => '— välj enhet —',

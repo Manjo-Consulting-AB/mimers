@@ -6613,6 +6613,12 @@ return [
                     'month' => 'month',
                     'year' => 'year',
                 ],
+                'units_many' => [
+                    'day' => 'days',
+                    'week' => 'weeks',
+                    'month' => 'months',
+                    'year' => 'years',
+                ],
                 'unit_none' => '— pick a unit —',
                 'interval_count' => 'Count',
                 // M123 · issue 616 § 3: *Count* och *Unit* står på samma rad
