@@ -1,6 +1,6 @@
 # ADR-0045 Radering av konto och person
 
-**Status:** Antagen 2026-09-26 · Besvarar tre frågor i [[Tankar]] från granskningen av issue 29b · Bygger vidare på [[ADR-0009 Kvoter och livscykel]] och [[ADR-0043 Tre loggar]] · Uppföljning 2026-09-27 om nyligen besökta och containerns bild · Uppföljning 2026-09-28 om länken som bär sig själv · Uppföljning 2026-11-14 om att delade containrar inte spärrar (§ 3 och Konsekvenser justerade 2026-11-14) · Uppföljning 2026-11-15 om att räknade rader följer samma flytt som bilagor · [[ADR-index]]
+**Status:** Antagen 2026-09-26 · Besvarar tre frågor i [[Tankar]] från granskningen av issue 29b · Bygger vidare på [[ADR-0009 Kvoter och livscykel]] och [[ADR-0043 Tre loggar]] · Uppföljning 2026-09-27 om nyligen besökta och containerns bild · Uppföljning 2026-09-28 om länken som bär sig själv · Uppföljning 2026-11-14 om att delade containrar inte spärrar (§ 3 och Konsekvenser justerade 2026-11-14) · Uppföljning 2026-11-15 om att räknade rader följer samma flytt som bilagor · Platsen i inställningarna ändrad av [[ADR-0135 Inställningarnas indelning]] · [[ADR-index]]
 
 Tonys beslut 2026-09-26, vid planeringen av [[M22 Redo för testare]].
 

@@ -1,6 +1,6 @@
 # ADR-0128 Pro+ Familj
 
-**Status:** Antagen 2026-12-19 · Bygger på [[ADR-0086 Pro, Pro+ och grundarpris]] och [[ADR-0009 Kvoter och livscykel]] · Ändrar inte regeln om en användare per konto i [[Konton och åtkomst]] § account · § 9 avgjord 2026-12-23 · [[ADR-index]]
+**Status:** Antagen 2026-12-19 · Bygger på [[ADR-0086 Pro, Pro+ och grundarpris]] och [[ADR-0009 Kvoter och livscykel]] · Ändrar inte regeln om en användare per konto i [[Konton och åtkomst]] § account · § 9 avgjord 2026-12-23 · Platsen i inställningarna ändrad av [[ADR-0135 Inställningarnas indelning]] · [[ADR-index]]
 
 Tonys beslut 2026-12-19. Det som står som *utformat av Claude* har Tony inte godkänt punkt för punkt.
 
