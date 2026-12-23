@@ -140,6 +140,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0132 Startsidans nya uttryck]] | Startsidan får Newsreader, skogsgrönt, varmvitt och gult, en klickbar karta i hjälten, fotoband, ett år av påminnelser, bilen i mitten, båtens historia genom ägarbytet och delning, AI och förtroende i ett avsnitt; filmerna under Something else tas bort | Frontend |
 | [[ADR-0133 Svenska som andra språk]] | Svenska i appen, mejlen, exporten, mallarna och hjälpen; ordlistan (container, objekt, över, under, relaterat); en lista i .env avgör vem som får svenska tills den släpps; saknade texter visas på engelska; mejl går på mottagarens språk | Frontend |
 | [[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] | Namn sorteras efter användarens format, så att å, ä och ö står sist för svenskar; regeln bor på ett ställe; sökningen hittar lika mycket men visar rätt bokstäver först | Backend |
+| [[ADR-0135 Inställningarnas indelning]] | Inställningsmenyn delas i tre grupper; familjen blir ett avsnitt på plansidan; Säkerhet börjar med inloggningen; exporten och raderingen ligger sist på Profil | Frontend |
 
 ## Om att ändra ett beslut
 
