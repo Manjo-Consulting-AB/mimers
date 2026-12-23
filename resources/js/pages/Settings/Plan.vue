@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import SettingsLayout from '../../layouts/SettingsLayout.vue';
 import HelpLink from '../../components/HelpLink.vue';
+import FamilySection from '../../components/Settings/FamilySection.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { formatByteSize } from '../../components/attachmentPresentation.js';
 
@@ -70,6 +71,12 @@ const props = defineProps({
      * nyast först — inte ett teoretiskt minimum.
      */
     downgrade: { type: Object, default: null },
+
+    /*
+     * Familjen, se [[ADR-0135 Inställningarnas indelning]] § 2: underlaget till
+     * FamilySection, eller null när ett annat konto än personens eget är valt.
+     */
+    family: { type: Object, default: null },
 });
 
 const { t } = useTranslations();
@@ -156,12 +163,18 @@ function graceLabel(days) {
                 <dt class="shrink-0 text-slate-600 md:w-40">{{ t('plan.name_label') }}</dt>
                 <dd>{{ t(`plan.names.${props.plan.code}`) }}</dd>
             </div>
-            <div class="flex flex-col gap-1 md:flex-row md:gap-2">
+            <div v-if="props.family?.view === 'member'" class="flex flex-col gap-1 md:flex-row md:gap-2">
+                <dt class="shrink-0 text-slate-600 md:w-40">{{ t('family.member.payer_label') }}</dt>
+                <dd class="break-words">{{ props.family.payer.name }}</dd>
+            </div>
+            <div v-else class="flex flex-col gap-1 md:flex-row md:gap-2">
                 <dt class="shrink-0 text-slate-600 md:w-40">{{ t('plan.price_label') }}</dt>
                 <dd>{{ props.plan.price }} {{ t(`plan.period.${props.plan.period}`) }}</dd>
             </div>
         </dl>
     </section>
+
+    <FamilySection v-if="props.family" :family="props.family" />
 
     <section class="mt-8">
         <h3 class="text-lg font-semibold">{{ t('plan.usage_heading') }}</h3>
@@ -268,8 +281,11 @@ function graceLabel(days) {
          det som avgör om läsaren vågar stanna. Varje steg har titeln i fetstil
          och brödtexten efter sig; sista steget har bara en titel. Ingen nyckel
          bär markup: `<strong>` är titelns plats i mallen. -->
-    <section class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6">
-        <h3 class="text-lg font-semibold">{{ t('plan.downgrade.heading') }}</h3>
+    <details
+        class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6"
+        :open="Boolean(props.status.reason) || props.downgrade !== null"
+    >
+        <summary class="cursor-pointer text-lg font-semibold">{{ t('plan.downgrade.heading') }}</summary>
         <p class="mt-3 text-base font-semibold text-slate-900">{{ t('plan.downgrade.lead') }}</p>
         <p class="mt-2 text-sm text-slate-700">{{ t('plan.downgrade.intro') }}</p>
 
@@ -317,5 +333,5 @@ function graceLabel(days) {
         </div>
 
         <p v-else class="mt-6 text-sm text-slate-700">{{ t('plan.downgrade.preview.fits') }}</p>
-    </section>
+    </details>
 </template>

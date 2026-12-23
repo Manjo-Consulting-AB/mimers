@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Family\ReadFamilyView;
+use App\Actions\Family\ResolveFamilyAccount;
 use App\Actions\Plan\ReadPlanUsage;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
@@ -58,8 +60,12 @@ class PlanController extends Controller
      * `account` är det valda kontot, så att sidan kan säga vilket den visar
      * (Beslut 1) — oavsett om väljaren ritas eller inte.
      */
-    public function index(Request $request, ReadPlanUsage $readPlanUsage): Response
-    {
+    public function index(
+        Request $request,
+        ReadPlanUsage $readPlanUsage,
+        ReadFamilyView $readFamilyView,
+        ResolveFamilyAccount $resolveFamilyAccount,
+    ): Response {
         $user = $request->user();
 
         $accounts = $user->accounts()->tap(fn ($query) => NameOrder::orderBy($query, $request->user(), 'name'))->get();
@@ -69,6 +75,13 @@ class PlanController extends Controller
         $account = $this->selectedAccount($request, $accounts);
 
         Gate::authorize('viewStorage', $account);
+
+        // Familjen gäller bara personens eget familjekonto (issue 862 ·
+        // ADR-0135 § 2). Är ett annat konto valt är `family` null, så en
+        // betalares medlemmar aldrig visas under ett annat konto.
+        $family = $account->is($resolveFamilyAccount->handle($user))
+            ? $readFamilyView->handle($account)
+            : null;
 
         return Inertia::render('Settings/Plan', [
             'accounts' => $accounts->map(fn (Account $konto): array => [
@@ -80,6 +93,8 @@ class PlanController extends Controller
                 'ulid' => $account->ulid,
                 'name' => $account->name,
             ],
+
+            'family' => $family,
 
             ...$readPlanUsage->handle($account),
         ]);

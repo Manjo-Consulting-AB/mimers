@@ -19,7 +19,7 @@ it('har raderna i grupperna och ordningen issuen anger', function () {
 
     expect(array_keys($per))->toBe(['you', 'account', 'connections'])
         ->and($per['you'])->toBe(['profile', 'security', 'notifications'])
-        ->and($per['account'])->toBe(['plan', 'family', 'storage', 'templates', 'transfers'])
+        ->and($per['account'])->toBe(['plan', 'storage', 'templates', 'transfers'])
         ->and($per['connections'])->toBe(['agents', 'webhooks'])
         ->and($lista)->toContain("requires: 'mcpAvailable'")
         ->and($lista)->toContain("label: 'nav.transfers'");

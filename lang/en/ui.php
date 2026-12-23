@@ -965,7 +965,6 @@ return [
 
         'none' => [
             'explanation' => 'Pro+ can be shared with family members. Everyone keeps their own account, and the family shares the storage.',
-            'link' => 'See plans',
         ],
 
         'invitation' => [
@@ -1841,9 +1840,6 @@ return [
             // Issue 66a decision 1: the plan page sits after the profile,
             // which carries the account's name and currency since issue 398.
             'plan' => 'Plan',
-            // M177 · issue 796 decision 1: the family page sits directly after
-            // the plan, because the family is what Pro+ adds to the plan.
-            'family' => 'Family',
             // Issue 66b decision 1: the storage page sits directly after the
             // plan — it is step 2 of the downgrade and the answer to the
             // plan's own prompt, and the plan page links here.

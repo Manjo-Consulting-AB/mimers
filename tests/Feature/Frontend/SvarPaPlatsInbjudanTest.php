@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\File;
  */
 dataset('inbjudningsytor', [
     'delning' => ['components/InvitationForm.vue', 'invitation-sent', 'form.email'],
-    'familj' => ['pages/Settings/Family.vue', 'family-invitation-sent', 'inviteForm.email'],
+    'familj' => ['components/Settings/FamilySection.vue', 'family-invitation-sent', 'inviteForm.email'],
 ]);
 
 it('ritar SentNotice med adressen och släpper den vid ny inmatning', function (string $fil, string $kod, string $falt) {

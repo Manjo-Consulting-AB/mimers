@@ -78,10 +78,9 @@ final class NotificationTarget
             // begäran. Mejlets knapp går i stället till den signerade
             // beslutsidan — se resources/views/mail/notification.blade.php.
             Notification::TYPE_TRUSTED_CONTACT_REQUESTED => route('settings.security', [], false),
-            // Issue 794 · ADR-0128 Pro+ Familj: raden leder till familjesidan,
-            // som issue 796 bygger. Rutten finns redan och svarar 404 tills
-            // dess.
-            Notification::TYPE_FAMILY_MEMBERSHIP_ENDED => route('settings.family', [], false),
+            // Issue 794 · ADR-0128 Pro+ Familj: raden leder till familjeavsnittet
+            // på plansidan (issue 862).
+            Notification::TYPE_FAMILY_MEMBERSHIP_ENDED => route('settings.plan', [], false).'#family',
             default => null,
         };
     }

@@ -13,7 +13,6 @@ return [
     'nav' => [
         'profile' => 'Profil',
         'plan' => 'Plan',
-        'family' => 'Familj',
         'storage' => 'Lagring',
         'notifications' => 'Notiser',
         'webhooks' => 'Webhooks',

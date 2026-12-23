@@ -119,7 +119,7 @@ it('bjuder in med hashat token, tak och mejlet som beskriver familjen', function
             'email' => 'Mottagare@Example.com',
             'storage_cap_bytes' => 1024,
         ])
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHas('status', 'family-invitation-sent');
 
     $inbjudan = FamilyInvitation::query()->sole();
@@ -208,7 +208,7 @@ it('räknar inte utgångna eller återkallade inbjudningar mot taket', function 
 
     actingAs($betalarUser)
         ->post('/settings/family/invitations', ['email' => 'ny@example.com'])
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHasNoErrors();
 
     expect(FamilyInvitation::query()->where('email', 'ny@example.com')->exists())->toBeTrue();
@@ -276,7 +276,7 @@ it('accepterar inbjudan via länken med inbjudans tak och rör inte egen prenume
 
     actingAs($mottarUser)
         ->post('/family/invitations/accept')
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHas('status', 'family-invitation-accepted');
 
     $rad = FamilyMember::query()->where('account_id', $mottagarKonto->id)->sole();
@@ -326,7 +326,7 @@ it('visar unverified och nekar accept först med bekräftad e-post', function ()
 
     actingAs($mottarUser)
         ->post('/family/invitations/accept')
-        ->assertRedirect(route('settings.family'));
+        ->assertRedirectContains('/settings/plan?account=');
 
     expect(FamilyMember::query()->where('account_id', $mottagarKonto->id)->exists())->toBeTrue();
 });
@@ -414,7 +414,7 @@ it('accepterar inbjudan även när potten eller taket redan är över gränsen',
 
     actingAs($mottarUser)
         ->post('/family/invitations/accept')
-        ->assertRedirect(route('settings.family'));
+        ->assertRedirectContains('/settings/plan?account=');
 
     $rad = FamilyMember::query()->where('account_id', $mottagarKonto->id)->sole();
 
@@ -429,7 +429,7 @@ it('drar tillbaka en obesvarad inbjudan och låter mottagaren avböja från sida
 
     actingAs($betalarUser)
         ->delete("/settings/family/invitations/{$inbjudan->ulid}")
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHas('status', 'family-invitation-revoked');
 
     expect($inbjudan->refresh()->revoked_at)->not->toBeNull();
@@ -443,7 +443,7 @@ it('drar tillbaka en obesvarad inbjudan och låter mottagaren avböja från sida
 
     actingAs($mottarUser)
         ->post('/family/invitations/decline')
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan')
         ->assertSessionHas('status', 'family-invitation-declined');
 
     expect($andra->refresh()->revoked_at)->not->toBeNull();
@@ -467,7 +467,7 @@ it('ändrar och tar bort taket och tillåter ett tak under förbrukningen', func
 
     actingAs($betalarUser)
         ->patch("/settings/family/members/{$rad->ulid}", ['storage_cap_bytes' => 500])
-        ->assertRedirect(route('settings.family'))
+        ->assertRedirectContains('/settings/plan?account=')
         ->assertSessionHas('status', 'family-member-updated');
 
     expect($rad->refresh()->storage_cap_bytes)->toBe(500)
@@ -475,7 +475,7 @@ it('ändrar och tar bort taket och tillåter ett tak under förbrukningen', func
 
     actingAs($betalarUser)
         ->patch("/settings/family/members/{$rad->ulid}", ['storage_cap_bytes' => null])
-        ->assertRedirect(route('settings.family'));
+        ->assertRedirectContains('/settings/plan?account=');
 
     expect($rad->refresh()->storage_cap_bytes)->toBeNull();
 });
@@ -540,15 +540,15 @@ it('ger 404 för en annan familjs rader och inbjudningar', function () {
         ->and(FamilyMember::query()->whereKey($annanMedlemsrad->id)->exists())->toBeTrue();
 });
 
-it('renderar familjesidan på settings.family', function () {
+it('renderar familjeavsnittet på plansidan', function () {
     [$betalare, $betalarUser] = familjInbjudanKonto();
 
     actingAs($betalarUser)
-        ->get('/settings/family')
+        ->get('/settings/plan')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $sida) => $sida
-            ->component('Settings/Family')
-            ->where('view', 'payer')
+            ->component('Settings/Plan')
+            ->where('family.view', 'payer')
         );
 });
 
