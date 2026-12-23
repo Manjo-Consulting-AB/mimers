@@ -77,7 +77,13 @@ class AppServiceProvider extends ServiceProvider
         // proven. Anslutningar som redan finns får dem direkt.
         Event::listen(ConnectionEstablished::class, fn (ConnectionEstablished $event) => NameOrder::registerSqliteCollations($event->connection));
         foreach (DB::getConnections() as $connection) {
-            NameOrder::registerSqliteCollations($connection);
+            // Under `composer install` (package:discover) finns varken .env
+            // eller sqlite-fil; då får anslutningen sina ordningar via
+            // händelsen när den väl öppnas.
+            try {
+                NameOrder::registerSqliteCollations($connection);
+            } catch (\Throwable) {
+            }
         }
 
         // Issue 588 · [[ADR-0112 Konto efter dödsfall]] § 2: sessionen
