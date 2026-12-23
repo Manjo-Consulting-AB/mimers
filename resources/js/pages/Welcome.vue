@@ -1,12 +1,13 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
-import BrandMark from '../components/BrandMark.vue';
 import AccessList from '../components/landing/AccessList.vue';
 import HeroMap from '../components/landing/HeroMap.vue';
 import AgentVideo from '../components/landing/AgentVideo.vue';
 import ItemMap from '../components/landing/ItemMap.vue';
 import OwnershipLog from '../components/landing/OwnershipLog.vue';
 import PricingSummary from '../components/landing/PricingSummary.vue';
+import PublicFooter from '../components/landing/PublicFooter.vue';
+import PublicHeader from '../components/landing/PublicHeader.vue';
 import UseCases from '../components/landing/UseCases.vue';
 import YearLine from '../components/landing/YearLine.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -64,50 +65,8 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
     <Head :title="t('landing.meta.title')" />
 
     <div class="landing-page relative min-h-full bg-surface-muted text-ink">
-        <!--
-            Menyn, briefen § 3: Use cases, Product, Security, Pricing, Log in
-            och Get started. De två första rullar till sina sektioner; de
-            övriga är riktiga sidor. Under `md:` ryms bara logotypen, Log in och
-            Get started.
+        <PublicHeader overlay />
 
-            Menyn ligger ovanpå hjälten och delar dess mörka yta
-            ([[ADR-0132 Startsidans nya uttryck]] § 2), så hjältens toppmarginal
-            är menyns höjd.
-        -->
-        <header class="landing-dark absolute inset-x-0 top-0 z-30 text-ink">
-            <div class="mx-auto flex min-h-19 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 md:gap-x-6">
-                <Link href="/" class="inline-flex min-h-11 items-center text-lg font-semibold text-ink md:text-xl">
-                    <BrandMark tone="light" />
-                </Link>
-
-                <nav :aria-label="t('landing.nav.label')" class="hidden items-center gap-x-6 md:flex">
-                    <a href="#use-cases" class="inline-flex min-h-11 items-center text-title text-ink hover:underline">
-                        {{ t('landing.nav.use_cases') }}
-                    </a>
-                    <a href="#product" class="inline-flex min-h-11 items-center text-title text-ink hover:underline">
-                        {{ t('landing.nav.product') }}
-                    </a>
-                    <Link href="/security" class="inline-flex min-h-11 items-center text-title text-ink hover:underline">
-                        {{ t('landing.nav.security') }}
-                    </Link>
-                    <Link href="/pricing" class="inline-flex min-h-11 items-center text-title text-ink hover:underline">
-                        {{ t('landing.nav.pricing') }}
-                    </Link>
-                </nav>
-
-                <div class="ml-auto flex items-center gap-x-3 md:gap-x-6">
-                    <Link href="/login" class="inline-flex min-h-11 items-center whitespace-nowrap text-title text-ink hover:underline">
-                        {{ t('landing.nav.login') }}
-                    </Link>
-                    <Link
-                        href="/register"
-                        class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-pill bg-landing-sun px-4 font-semibold text-landing-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-landing-deep"
-                    >
-                        {{ t('landing.nav.get_started') }}
-                    </Link>
-                </div>
-            </div>
-        </header>
 
         <main>
             <!-- 01 – Hero -->
@@ -289,40 +248,6 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
             </section>
         </main>
 
-        <!--
-            Sidfoten, briefen § 2 och § 4: de juridiska sidorna, integriteten,
-            underbiträdena, kontakten och prissidan.
-        -->
-        <footer class="landing-dark bg-landing-deep text-ink">
-            <nav
-                :aria-label="t('landing.footer.label')"
-                class="mx-auto flex w-full max-w-7xl flex-wrap justify-center items-center gap-x-[22px] gap-y-1 px-4 py-[22px] text-[15px]"
-            >
-                <Link href="/about" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                    {{ t('landing.footer.about') }}
-                </Link>
-                <Link href="/security" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                    {{ t('landing.footer.security') }}
-                </Link>
-                <Link href="/privacy" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                    {{ t('landing.footer.privacy') }}
-                </Link>
-                <Link href="/terms" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                    {{ t('landing.footer.terms') }}
-                </Link>
-                <Link href="/refund-policy" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                    {{ t('landing.footer.refund') }}
-                </Link>
-                <Link href="/subprocessors" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                    {{ t('landing.footer.subprocessors') }}
-                </Link>
-                <Link href="/contact" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                    {{ t('landing.footer.contact') }}
-                </Link>
-                <Link href="/pricing" class="inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                    {{ t('landing.footer.pricing') }}
-                </Link>
-            </nav>
-        </footer>
+        <PublicFooter />
     </div>
 </template>

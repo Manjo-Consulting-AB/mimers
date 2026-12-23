@@ -294,6 +294,9 @@ class HandleInertiaRequests extends Middleware
                 'year' => (int) now()->format('Y'),
             ],
             'auth' => fn (): array => $this->auth($request),
+            // M189 · issue #2770: menyn och sidfoten ritar inga länkar till
+            // startsidans avsnitt eller prissidan när startsidan är avstängd.
+            'landingEnabled' => fn (): bool => (bool) config('pricing.landing_enabled'),
             // Issue 407: ritar menyn länken till /settings/agents? Pro eller Pro+
             // och `mcp.enabled`, samma regel som sidan själv (AgentController).
             'mcpAvailable' => fn (): bool => AgentController::available($request->user()),

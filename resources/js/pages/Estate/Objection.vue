@@ -1,9 +1,9 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import AppLayout from '../../layouts/AppLayout.vue';
+import { publicLayout } from '../../layouts/publicLayout.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
 
 /*
  * M119 · bekräftelsen innan länken i mejlet skriver en invändning, se

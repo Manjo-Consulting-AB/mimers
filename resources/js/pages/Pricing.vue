@@ -1,12 +1,12 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import AppLayout from '../layouts/AppLayout.vue';
+import { publicLayout } from '../layouts/publicLayout.js';
 import { formatByteSize } from '../components/attachmentPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
 
 /*
  * Prissidan, `/pricing` — M131 · issue #2134, [[ADR-0119 Startsidan och

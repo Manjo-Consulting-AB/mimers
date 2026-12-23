@@ -230,24 +230,31 @@ it('bär ägarbytets krok och fotnot och AI-sektionens mikrotext ordagrant', fun
  * Klart när: `Menyn och sidfoten har länkarna ovan` (§ 3 och § 4).
  */
 it('har menyns och sidfotens länkar', function () {
-    $kod = landningsKod('pages/Welcome.vue');
+    // M189 · issue #2770: menyn och sidfoten bor i egna komponenter.
+    expect(landningsKod('pages/Welcome.vue'))
+        ->toContain('<PublicHeader overlay />')
+        ->toContain('<PublicFooter />')
+        ->not->toContain('<header')
+        ->not->toContain('<footer');
+
+    $kod = landningsKod('components/landing/PublicHeader.vue');
 
     $meny = (string) strstr($kod, '<header');
     $meny = $meny === '' ? '' : (string) strstr($meny, '</header>', true);
 
     expect($meny)->not->toBe('');
 
-    foreach (['#use-cases', '#product', '/security', '/pricing', '/login', '/register'] as $mål) {
+    foreach (['#use-cases', '#product', '/#use-cases', '/#product', '/security', '/pricing', '/login', '/register'] as $mål) {
         expect(str_contains($meny, 'href="'.$mål.'"'))->toBeTrue("menyn saknar {$mål}");
     }
 
-    $sidfot = (string) strstr($kod, '<footer');
+    $sidfot = (string) strstr(landningsKod('components/landing/PublicFooter.vue'), '<footer');
 
     expect($sidfot)->not->toBe('');
 
     expect($sidfot)->toContain('justify-center');
 
-    foreach (['/about', '/security', '/privacy', '/terms', '/refund-policy', '/subprocessors', '/contact', '/pricing'] as $mål) {
+    foreach (['/about', '/security', '/privacy', '/terms', '/refund-policy', '/subprocessors', '/contact', '/pricing', '/help', '/changelog'] as $mål) {
         expect(str_contains($sidfot, 'href="'.$mål.'"'))->toBeTrue("sidfoten saknar {$mål}");
     }
 });
