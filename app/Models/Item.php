@@ -238,7 +238,86 @@ class Item extends Model
             .'    ELSE 5'
             ."\nEND";
 
+        [$exactSql, $exactBindings] = self::exactLetterSql($words);
+
+        if ($exactSql !== null) {
+            // Rang 0–5 för exakta träffar, samma rang plus 6 för de andra
+            // ([[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] § 4).
+            $sql = '('.$sql.') + CASE WHEN '.$exactSql.' THEN 0 ELSE 6 END';
+            $bindings = [...$bindings, ...$exactBindings];
+        }
+
         return [$sql, $bindings];
+    }
+
+    /**
+     * Villkoret "varje ord med en bokstav utanför a–z finns med exakt de
+     * bokstäverna" i namn, beskrivning, anteckning eller ett textvärde i ett
+     * eget fält — där `scopeMatchingText()` letar. Null när inget ord har en
+     * sådan bokstav, och då är uttrycket oförändrat.
+     *
+     * MariaDB jämför med `utf8mb4_uca1400_as_ci` (skiljer å från a, men inte
+     * Å från å). SQLite skiljer på bokstäverna men ser inte Å och å som lika,
+     * så där provas mönstret i några skiftlägen.
+     *
+     * @param  list<string>  $words
+     * @return array{0: string|null, 1: list<string>}
+     */
+    private static function exactLetterSql(array $words): array
+    {
+        $special = array_values(array_filter(
+            $words,
+            fn (string $word): bool => preg_match('/(?![a-z])\p{L}/iu', $word) === 1,
+        ));
+
+        if ($special === []) {
+            return [null, []];
+        }
+
+        $sqlite = DB::connection()->getDriverName() === 'sqlite';
+        $columns = ['item.name', 'item.description', 'item.notes'];
+        $conditions = [];
+        $bindings = [];
+
+        foreach ($special as $word) {
+            $escaped = self::escapeLike($word);
+            $patterns = $sqlite
+                ? array_values(array_unique([
+                    mb_strtolower($escaped),
+                    mb_strtoupper($escaped),
+                    mb_convert_case(mb_strtolower($escaped), MB_CASE_TITLE),
+                ]))
+                : [$escaped];
+
+            $parts = [];
+
+            foreach ($patterns as $pattern) {
+                $like = '%'.$pattern.'%';
+
+                foreach ($columns as $column) {
+                    $parts[] = $sqlite
+                        ? "{$column} LIKE ? ESCAPE '!'"
+                        : "{$column} COLLATE utf8mb4_uca1400_as_ci LIKE ? ESCAPE '!'";
+                    $bindings[] = $like;
+                }
+
+                $parts[] = 'EXISTS (
+                    SELECT 1
+                    FROM item_field_value
+                    JOIN item_field ON item_field.id = item_field_value.item_field_id
+                    WHERE item_field_value.item_id = item.id
+                        AND item_field.deleted_at IS NULL
+                        AND item_field_value.value_text '
+                    .($sqlite ? '' : 'COLLATE utf8mb4_uca1400_as_ci ')
+                    ."LIKE ? ESCAPE '!'
+                )";
+                $bindings[] = $like;
+            }
+
+            $conditions[] = '('.implode(' OR ', $parts).')';
+        }
+
+        return [implode(' AND ', $conditions), $bindings];
     }
 
     /**
