@@ -1,6 +1,6 @@
 # ADR-0119 Startsidan och prissidan
 
-**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · Tillägg 2026-12-16: bilderna i delningen och ägarbytet · Tillägg 2026-12-16 (2): startsidans komposition · Tillägg 2026-12-16 (3): kolumnerna och karusellen i Everything connected · Tillägg 2026-12-17: valet i adressen, delarna i större skala och två behållna item · Ändrad på enskilda punkter av [[ADR-0132 Startsidans nya uttryck]] · [[ADR-index]]
+**Status:** Antagen 2026-12-06 · Bygger på [[ADR-0014 Prismodell]] och [[ADR-0086 Pro, Pro+ och grundarpris]] · Tillägg 2026-12-11: användningsområdena med bilder och Business · Tillägg 2026-12-11 (2): berättelserna i From real life · Tillägg 2026-12-11 (3): panelerna med egen text och bevis · Tillägg 2026-12-11 (4): Something else blir förslag · Tillägg 2026-12-13: skärmbilden i Reminders and time · Tillägg 2026-12-14: rundturen i Everything connected · Tillägg 2026-12-16: bilderna i delningen och ägarbytet · Tillägg 2026-12-16 (2): startsidans komposition · Tillägg 2026-12-16 (3): kolumnerna och karusellen i Everything connected · Tillägg 2026-12-17: valet i adressen, delarna i större skala och två behållna item · Ändrad på enskilda punkter av [[ADR-0132 Startsidans nya uttryck]] · Tillägg 2026-12-23: grundarpriset först på korten · [[ADR-index]]
 
 Tonys beslut 2026-12-06, efter designerns utkast och en granskning i två varv. Det som står som *utformat av Claude* har Tony ännu inte godkänt uttryckligen.
 
@@ -342,3 +342,15 @@ Korten under *Something else* leder i dag till `/use-cases`, och besökaren läm
 9. **`/use-cases` tas bort (Tony 2026-12-18).** Ingenting länkar dit längre. Rutten `info.use-cases`, texten `lang/en/pages/use-cases.md` och `info.use-cases` i `lang/en/ui.php` tas bort, och adressen svarar 404.
 
 Rad: *Byggs som issue 782 i [[M172 Filmerna i Something else]].*
+
+## Tillägg 2026-12-23: Grundarpriset står först på korten
+
+Tony godkände upplägget 2026-12-23. Tekniken är utformad av Claude. Tillägget ersätter i § 8 *står bredvid listpriset, aldrig i stället för det*, pillen i § Tillägg 2026-12-16 (2) punkt 12 och grundarbeloppen i § 4, som nu är 29 € och 49 € ([[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-23).
+
+1. **Grundarpriset är det stora priset** på korten för Pro och Pro+, på startsidan och på `/pricing`. Det är det priset besökaren betalar. Det märks *Founder price*, och under det står *Yours for as long as you stay subscribed.*
+2. **Det ordinarie priset står på en egen rad under**, *Regular price: €39*. Det stryks inte över. Ingen har betalat det än, så en överstrykning hade sett ut som en rea som inte finns.
+3. **Texten under korten säger tack:** *A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won't raise it.* När betalningen öppnar byts *during our first 12 months* mot ett slutdatum, i Paddle-milstolpen.
+4. **Med `PRICING_SHOW_FOUNDER=false`** är det ordinarie priset det stora, och ingen av de nya raderna visas.
+5. **Beloppen på `/pricing` skrivs utan decimaler när de är jämna**, som på startsidan.
+6. **Etiketterna står kvar** (Tony): *Recommended* på startsidan och *Most popular* på `/pricing`.
+7. **Kampanjpriset visas inte här.** Det visas bara för den som kommer genom en kampanjlänk.

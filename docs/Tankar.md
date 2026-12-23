@@ -60,14 +60,9 @@ Efter [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17 skiljer sig 
 
 Att pröva efter lansering: hur stor andel av de betalande som väljer Pro+, och vad de som väljer det säger att de köpte. Köper nästan ingen det är nästa steg att ge Pro+ något som en aktiv användare märker, till exempel en större högsta filstorlek (serverns tak är 64 MB, se [[Pipeline]] § Uppladdningsgränser) eller längre historik för loggarna, innan något byggs.
 
-### Vad ska Pro+ Familj kosta?
-
-[[ADR-0128 Pro+ Familj]] låter upp till fem personer dela på Pro+, men priset bestämdes inte. Tony räknar på det. Tills vidare kostar Pro+ detsamma med och utan familj, 69 €/år och 39 €/år med grundarpris. Som jämförelse kostar familjeplanen hos 1Password ungefär dubbelt så mycket som planen för en person.
-
-Att avgöra: om familjen ska vara en egen planrad med eget pris eller ingå i Pro+, och vad det i så fall gör med grundarpriset ([[ADR-0086 Pro, Pro+ och grundarpris]] § 2).
-
 ## Avgjort och flyttat
 
+- Vad Pro+ Familj ska kosta → samma som Pro+, eftersom det är samma plan; [[ADR-0128 Pro+ Familj]] § 9.
 - Ska Mimers ha en kontoexport? → ja, [[ADR-0098 Kontoexporten]].
 - Räcker händelsen `viewed` som åtkomstlogg för ärendena? → ja, [[ADR-0095 Integritetsbegäranden]] § Tillägg 2026-11-25.
 - Relationer som tas bort gick inte att få tillbaka → [[ADR-0097 Borttagna relationer i papperskorgen]].
