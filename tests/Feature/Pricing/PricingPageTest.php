@@ -215,6 +215,26 @@ it('har sidans ord i ui.php och inget belopp eller någon gräns', function () {
     expect($block)->not->toContain('69 €');
 });
 
+it('har grundarpriset på korten, utan decimaler och utan överstrykning', function () {
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect(trans('ui.pricing.founder_keep', [], 'en'))->toBe('Yours for as long as you stay subscribed.');
+    expect(trans('ui.pricing.regular_price', [], 'en'))->toBe('Regular price: :price');
+
+    preg_match('/function priceLabel\(.*?\n\}/s', $kod, $etikett);
+    expect($etikett[0] ?? '')->toContain('wholeWithoutDecimals: true');
+
+    $start = strpos($kod, '<template v-if="plan.founder_price">');
+    $slut = strpos($kod, '</template>', (int) $start);
+    $founder = substr($kod, (int) $start, (int) $slut - (int) $start);
+    expect($start)->not->toBeFalse();
+    expect($founder)->toContain('pricing.founder_keep')->toContain('pricing.regular_price');
+
+    $annars = substr($kod, (int) $slut, (int) strpos($kod, '</article>', (int) $slut) - (int) $slut);
+    expect($annars)->not->toContain('founder_keep')->not->toContain('regular_price');
+    expect($kod)->not->toContain('line-through');
+});
+
 it('har de tre nya raderna i jämförelsens ordning', function () {
     $kod = File::get(resource_path('js/pages/Pricing.vue'));
 

@@ -154,7 +154,7 @@ function cell(plan, row) {
 
                 <h2 class="text-xl font-semibold text-ink">{{ plan.name }}</h2>
 
-                <div class="mt-2 md:min-h-40">
+                <div class="mt-2 md:mb-6 md:min-h-40">
                     <template v-if="plan.founder_price">
                         <p class="text-body text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
                         <p>
@@ -172,7 +172,7 @@ function cell(plan, row) {
 
                 <Link
                     :href="plan.register_url"
-                    class="mt-auto inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-4 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    class="mt-6 inline-flex md:mt-auto min-h-11 items-center justify-center rounded-control bg-accent px-4 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                 >
                     {{ t(`pricing.cta.${plan.code}`) }}
                 </Link>
