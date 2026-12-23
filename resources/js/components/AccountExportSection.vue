@@ -89,8 +89,8 @@ const errorText = computed(() => page.props.errors?.export ?? null);
 </script>
 
 <template>
-    <section class="mt-8 flex max-w-lg flex-col gap-4" aria-labelledby="account-export-heading">
-        <h3 id="account-export-heading" class="text-lg font-semibold">{{ t('settings.profile.account_export.heading') }}</h3>
+    <section class="flex max-w-lg flex-col gap-4" aria-labelledby="account-export-heading">
+        <h4 id="account-export-heading" class="font-semibold">{{ t('settings.profile.account_export.heading') }}</h4>
 
         <p class="text-sm text-slate-700">{{ t('settings.profile.account_export.intro') }}</p>
 
@@ -130,7 +130,7 @@ const errorText = computed(() => page.props.errors?.export ?? null);
         </form>
 
         <div id="account-exports" class="scroll-mt-20">
-            <h4 class="text-base font-semibold">{{ t('settings.profile.account_export.list_heading') }}</h4>
+            <h5 class="text-base font-semibold">{{ t('settings.profile.account_export.list_heading') }}</h5>
 
             <p v-if="exports.length === 0" class="mt-2 text-sm text-slate-600">
                 {{ t('settings.profile.account_export.empty') }}

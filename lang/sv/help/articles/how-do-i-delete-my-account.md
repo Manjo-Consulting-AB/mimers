@@ -3,12 +3,12 @@ id: how-do-i-delete-my-account
 title: "Hur tar jag bort mitt konto?"
 type: faq
 category: account-and-security
-updated: "2026-12-22"
+updated: "2026-12-23"
 order: 40
 keywords: [ta bort, tar bort, radera, avsluta, säga upp, konto, kontot, borttagning, avregistrera, stänga]
 related: []
 ---
-Gå till **Inställningar → Säkerhet** och begär att kontot tas bort. Vi skickar en bekräftelselänk till dig med e-post.
+Gå till **Inställningar → Profil** och begär att kontot tas bort. Vi skickar en bekräftelselänk till dig med e-post.
 
 Ingenting tas bort förrän du öppnar länken och bekräftar. När du har bekräftat tas kontot bort för gott och alla dina data tas bort.
 

@@ -9,6 +9,7 @@ import EmailChangeForm from '../../components/EmailChangeForm.vue';
 import FormField from '../../components/FormField.vue';
 import ImageCropEditor from '../../components/ImageCropEditor.vue';
 import ProfileHeroSection from '../../components/ProfileHeroSection.vue';
+import UserDeletionForm from '../../components/UserDeletionForm.vue';
 import UiSheet from '../../components/UiSheet.vue';
 import UserAvatar from '../../components/UserAvatar.vue';
 import { browserFormatLocale, formatExampleAmount, formatLocaleCountry } from '../../composables/useFormat.js';
@@ -85,6 +86,9 @@ const props = defineProps({
 
     // Personkontot ({ ulid, name, currency, canUpdate }) eller null.
     personalAccount: { type: Object, default: null },
+
+    // Personraderingens underlag (issue 864), flyttat hit från säkerhetssidan.
+    deletion: { type: Object, required: true },
 });
 
 const { t } = useTranslations();
@@ -295,6 +299,66 @@ function submit() {
 
     <h2 class="text-2xl font-semibold">{{ t('settings.profile.heading') }}</h2>
 
+    <!--
+        Profilbilden, se [[ADR-0076 Profilbilden]] § 6 och 7. Cirkeln ritas av
+        `UserAvatar` — bilden med sitt utsnitt när den finns, initialerna
+        annars — och *Adjust* står bredvid *Remove* när det finns en bild.
+        Statusraderna `avatar-updated`, `avatar-removed` och `avatar-cropped`
+        ritas av FlashMessage, som alla andra statusrader på sidan.
+    -->
+    <section class="mt-8 flex max-w-lg flex-col gap-4">
+        <h3 class="text-lg font-semibold">{{ t('settings.profile.avatar.heading') }}</h3>
+
+        <div class="flex items-center gap-4">
+            <UserAvatar :user="currentUser" :size="64" />
+
+            <div class="flex flex-col gap-2">
+                <label for="avatar-file" class="text-sm font-medium text-slate-800">
+                    {{ t('settings.profile.avatar.upload') }}
+                </label>
+
+                <input
+                    id="avatar-file"
+                    type="file"
+                    accept="image/*"
+                    :disabled="busy"
+                    class="text-sm text-slate-700"
+                    @change="onFileSelected"
+                >
+
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-if="avatar"
+                        type="button"
+                        :disabled="busy"
+                        class="self-start inline-flex min-h-11 items-center rounded border border-slate-300 bg-white px-4 font-medium text-slate-800 disabled:opacity-50"
+                        @click="openEditor"
+                    >
+                        {{ t('settings.profile.avatar.adjust') }}
+                    </button>
+
+                    <button
+                        v-if="avatar"
+                        type="button"
+                        :disabled="busy"
+                        class="self-start inline-flex min-h-11 items-center rounded border border-slate-300 bg-white px-4 font-medium text-slate-800 disabled:opacity-50"
+                        @click="removeAvatar"
+                    >
+                        {{ t('settings.profile.avatar.remove') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p v-if="uploading" role="status" class="text-sm text-slate-600">
+            {{ t('settings.profile.avatar.uploading') }}
+        </p>
+
+        <!-- Serverns färdigöversatta mening: kvoten, en fil som inte är en
+             bild eller en person utan personkonto. -->
+        <p v-if="avatarError" role="alert" class="text-sm text-danger">{{ avatarError }}</p>
+    </section>
+
     <form class="mt-8 flex max-w-lg flex-col gap-4" @submit.prevent="submit">
         <FormField
             v-slot="{ describedBy }"
@@ -314,98 +378,90 @@ function submit() {
             >
         </FormField>
 
-        <!-- E-postadressen: visad här, bytt i sitt eget formulär (issue
-             130). Ingen FormField — den här PATCH:en tar inte emot
-             fältet, och ett fält här hade sett ut som att det bytte
-             adressen i samma steg. -->
-        <div class="flex flex-col gap-1">
-            <p class="text-sm font-medium text-slate-800">{{ t('settings.profile.email') }}</p>
-            <p>{{ props.email }}</p>
-            <p class="text-sm text-slate-600">
-                {{ props.emailVerifiedAt ? t('settings.profile.email_verified') : t('settings.profile.email_unverified') }}
-            </p>
-        </div>
+        <fieldset class="flex flex-col gap-4">
+            <legend class="text-lg font-semibold">{{ t('settings.profile.region_heading') }}</legend>
 
-        <FormField
-            v-slot="{ describedBy }"
-            :label="t('settings.profile.locale')"
-            id="locale"
-            :error="form.errors.locale"
-        >
-            <select
+            <FormField
+                v-slot="{ describedBy }"
+                :label="t('settings.profile.locale')"
                 id="locale"
-                v-model="form.locale"
-                :aria-describedby="describedBy"
-                name="locale"
-                class="rounded border border-slate-300 bg-white px-3 py-2"
+                :error="form.errors.locale"
             >
-                <option v-for="locale in userLocales" :key="locale" :value="locale">
-                    {{ t(`settings.locales.${locale}`) }}
-                </option>
-            </select>
-        </FormField>
+                <select
+                    id="locale"
+                    v-model="form.locale"
+                    :aria-describedby="describedBy"
+                    name="locale"
+                    class="rounded border border-slate-300 bg-white px-3 py-2"
+                >
+                    <option v-for="locale in userLocales" :key="locale" :value="locale">
+                        {{ t(`settings.locales.${locale}`) }}
+                    </option>
+                </select>
+            </FormField>
 
-        <FormField
-            v-slot="{ describedBy }"
-            :label="t('settings.profile.timezone')"
-            id="timezone"
-            :error="form.errors.timezone"
-        >
-            <select
+            <FormField
+                v-slot="{ describedBy }"
+                :label="t('settings.profile.timezone')"
                 id="timezone"
-                v-model="form.timezone"
-                :aria-describedby="describedBy"
-                name="timezone"
-                class="rounded border border-slate-300 bg-white px-3 py-2"
+                :error="form.errors.timezone"
             >
-                <option v-for="zone in timezones" :key="zone" :value="zone">{{ zone }}</option>
-            </select>
-        </FormField>
+                <select
+                    id="timezone"
+                    v-model="form.timezone"
+                    :aria-describedby="describedBy"
+                    name="timezone"
+                    class="rounded border border-slate-300 bg-white px-3 py-2"
+                >
+                    <option v-for="zone in timezones" :key="zone" :value="zone">{{ zone }}</option>
+                </select>
+            </FormField>
 
-        <FormField
-            v-slot="{ describedBy }"
-            :label="t('settings.profile.unit_system')"
-            id="unit_system"
-            :error="form.errors.unit_system"
-        >
-            <select
+            <FormField
+                v-slot="{ describedBy }"
+                :label="t('settings.profile.unit_system')"
                 id="unit_system"
-                v-model="form.unit_system"
-                :aria-describedby="describedBy"
-                name="unit_system"
-                class="rounded border border-slate-300 bg-white px-3 py-2"
+                :error="form.errors.unit_system"
             >
-                <option v-for="unit in units" :key="unit" :value="unit">
-                    {{ t(`settings.units.${unit}`) }}
-                </option>
-            </select>
-        </FormField>
+                <select
+                    id="unit_system"
+                    v-model="form.unit_system"
+                    :aria-describedby="describedBy"
+                    name="unit_system"
+                    class="rounded border border-slate-300 bg-white px-3 py-2"
+                >
+                    <option v-for="unit in units" :key="unit" :value="unit">
+                        {{ t(`settings.units.${unit}`) }}
+                    </option>
+                </select>
+            </FormField>
 
-        <!-- Format för tal och datum, se [[ADR-0114 Format för tal och datum]]
-             § 3. Första valet sparar `null` och visar webbläsarens tagg;
-             resten är listan i konfigurationens ordning med ett exempel per
-             format, räknat av Intl i `formatOptions`. -->
-        <FormField
-            v-slot="{ describedBy }"
-            :label="t('settings.profile.format_locale')"
-            id="format_locale"
-            :error="form.errors.format_locale"
-        >
-            <select
+            <!-- Format för tal och datum, se [[ADR-0114 Format för tal och datum]]
+                 § 3. Första valet sparar `null` och visar webbläsarens tagg;
+                 resten är listan i konfigurationens ordning med ett exempel per
+                 format, räknat av Intl i `formatOptions`. -->
+            <FormField
+                v-slot="{ describedBy }"
+                :label="t('settings.profile.format_locale')"
                 id="format_locale"
-                v-model="form.format_locale"
-                :aria-describedby="describedBy"
-                name="format_locale"
-                class="rounded border border-slate-300 bg-white px-3 py-2"
+                :error="form.errors.format_locale"
             >
-                <option :value="null">
-                    {{ t('settings.profile.format_same_as_browser', { locale: browserLocale }) }}
-                </option>
-                <option v-for="option in formatOptions" :key="option.value" :value="option.value">
-                    {{ option.label }}
-                </option>
-            </select>
-        </FormField>
+                <select
+                    id="format_locale"
+                    v-model="form.format_locale"
+                    :aria-describedby="describedBy"
+                    name="format_locale"
+                    class="rounded border border-slate-300 bg-white px-3 py-2"
+                >
+                    <option :value="null">
+                        {{ t('settings.profile.format_same_as_browser', { locale: browserLocale }) }}
+                    </option>
+                    <option v-for="option in formatOptions" :key="option.value" :value="option.value">
+                        {{ option.label }}
+                    </option>
+                </select>
+            </FormField>
+        </fieldset>
 
         <!-- Personkontot, se [[ADR-0085 Profilen bär personkontot]] § 2, 3 och
              5. Kontots valuta är botten i arvet ([[ADR-0037 Valutans arv]]);
@@ -472,64 +528,25 @@ function submit() {
         </button>
     </form>
 
-    <!--
-        Profilbilden, se [[ADR-0076 Profilbilden]] § 6 och 7. Cirkeln ritas av
-        `UserAvatar` — bilden med sitt utsnitt när den finns, initialerna
-        annars — och *Adjust* står bredvid *Remove* när det finns en bild.
-        Statusraderna `avatar-updated`, `avatar-removed` och `avatar-cropped`
-        ritas av FlashMessage, som alla andra statusrader på sidan.
-    -->
+    <!-- E-postadressen: eget avsnitt, med adressen, verifieringen och bytet
+         tillsammans (issue 864). Adressen står bara här, aldrig i formuläret
+         ovan: den PATCH:en tar inte emot `email`. -->
     <section class="mt-8 flex max-w-lg flex-col gap-4">
-        <h3 class="text-lg font-semibold">{{ t('settings.profile.avatar.heading') }}</h3>
+        <h3 class="text-lg font-semibold">{{ t('settings.profile.email') }}</h3>
 
-        <div class="flex items-center gap-4">
-            <UserAvatar :user="currentUser" :size="64" />
-
-            <div class="flex flex-col gap-2">
-                <label for="avatar-file" class="text-sm font-medium text-slate-800">
-                    {{ t('settings.profile.avatar.upload') }}
-                </label>
-
-                <input
-                    id="avatar-file"
-                    type="file"
-                    accept="image/*"
-                    :disabled="busy"
-                    class="text-sm text-slate-700"
-                    @change="onFileSelected"
-                >
-
-                <div class="flex flex-wrap gap-2">
-                    <button
-                        v-if="avatar"
-                        type="button"
-                        :disabled="busy"
-                        class="self-start inline-flex min-h-11 items-center rounded border border-slate-300 bg-white px-4 font-medium text-slate-800 disabled:opacity-50"
-                        @click="openEditor"
-                    >
-                        {{ t('settings.profile.avatar.adjust') }}
-                    </button>
-
-                    <button
-                        v-if="avatar"
-                        type="button"
-                        :disabled="busy"
-                        class="self-start inline-flex min-h-11 items-center rounded border border-slate-300 bg-white px-4 font-medium text-slate-800 disabled:opacity-50"
-                        @click="removeAvatar"
-                    >
-                        {{ t('settings.profile.avatar.remove') }}
-                    </button>
-                </div>
-            </div>
+        <div class="flex flex-col gap-1">
+            <p>{{ props.email }}</p>
+            <p class="text-sm text-slate-600">
+                {{ props.emailVerifiedAt ? t('settings.profile.email_verified') : t('settings.profile.email_unverified') }}
+            </p>
         </div>
 
-        <p v-if="uploading" role="status" class="text-sm text-slate-600">
-            {{ t('settings.profile.avatar.uploading') }}
-        </p>
-
-        <!-- Serverns färdigöversatta mening: kvoten, en fil som inte är en
-             bild eller en person utan personkonto. -->
-        <p v-if="avatarError" role="alert" class="text-sm text-danger">{{ avatarError }}</p>
+        <EmailChangeForm
+            :email="props.email"
+            :verified="props.emailVerifiedAt !== null"
+            :has-password="props.hasPassword"
+            :totp-enabled="props.totpEnabled"
+        />
     </section>
 
     <!--
@@ -567,8 +584,19 @@ function submit() {
         />
     </UiSheet>
 
-    <EmailChangeForm :has-password="props.hasPassword" :totp-enabled="props.totpEnabled" />
+    <!-- Dina data: exporten först, raderingen sist (issue 864). -->
+    <section class="mt-8 flex max-w-lg flex-col gap-4">
+        <h3 class="text-lg font-semibold">{{ t('settings.profile.data_heading') }}</h3>
 
-    <!-- Kontoexporten, issue 1702 · [[ADR-0098 Kontoexporten]]. -->
-    <AccountExportSection :exports="props.accountExports" />
+        <!-- Kontoexporten, issue 1702 · [[ADR-0098 Kontoexporten]]. -->
+        <AccountExportSection :exports="props.accountExports" />
+
+        <UserDeletionForm
+            :accounts-to-delete="props.deletion.accountsToDelete"
+            :accounts-to-leave="props.deletion.accountsToLeave"
+            :blockers="props.deletion.blockers"
+            :warnings="props.deletion.warnings"
+            :totp-enabled="props.totpEnabled"
+        />
+    </section>
 </template>

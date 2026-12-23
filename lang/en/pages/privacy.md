@@ -1,4 +1,4 @@
-**Last updated: 30 November 2026**
+**Last updated: 23 December 2026**
 
 ## 1. Introduction
 
@@ -272,7 +272,7 @@ Information that has been deleted from the active service may remain in backups 
 
 ## 13. Account deletion
 
-You can request deletion of your account through **Settings → Security**.
+You can request deletion of your account through **Settings → Profile**.
 
 The deletion process requires confirmation through a link sent to your registered email address. The link is valid for one hour. If two-factor authentication is enabled, a valid authentication code is also required when requesting deletion.
 

@@ -1908,6 +1908,8 @@ return [
             'name' => 'Name',
 
             'email' => 'Email',
+            'region_heading' => 'Language and region',
+            'data_heading' => 'Your data',
             'email_verified' => 'The address is verified.',
             'email_unverified' => 'The address is not verified yet.',
 
@@ -2394,7 +2396,7 @@ return [
                 'submit' => 'Delete me now',
 
                 'invalid_heading' => 'This link no longer works',
-                'invalid' => 'The link has expired, or it has already been used. You can request a new one under Settings → Security.',
+                'invalid' => 'The link has expired, or it has already been used. You can request a new one under Settings → Profile.',
             ],
         ],
     ],

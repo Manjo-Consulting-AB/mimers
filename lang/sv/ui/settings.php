@@ -56,6 +56,8 @@ return [
         'name' => 'Namn',
 
         'email' => 'E-post',
+        'region_heading' => 'Språk och region',
+        'data_heading' => 'Dina data',
         'email_verified' => 'Adressen är verifierad.',
         'email_unverified' => 'Adressen är inte verifierad ännu.',
 
@@ -323,7 +325,7 @@ return [
             'submit' => 'Ta bort mig nu',
 
             'invalid_heading' => 'Länken fungerar inte längre',
-            'invalid' => 'Länken har gått ut, eller så har den redan använts. Du kan begära en ny under Inställningar → Säkerhet.',
+            'invalid' => 'Länken har gått ut, eller så har den redan använts. Du kan begära en ny under Inställningar → Profil.',
         ],
     ],
 ];

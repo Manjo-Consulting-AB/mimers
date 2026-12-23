@@ -13,7 +13,6 @@ import TwoFactorRequirementToggle from '../../components/TwoFactorRequirementTog
 import TotpQrCode from '../../components/TotpQrCode.vue';
 import UiButton from '../../components/UiButton.vue';
 import UiListRow from '../../components/UiListRow.vue';
-import UserDeletionForm from '../../components/UserDeletionForm.vue';
 import { formatDateOnly } from '../../components/itemPresentation.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useFormat } from '../../composables/useFormat.js';
@@ -85,7 +84,6 @@ const props = defineProps({
     logins: { type: Array, required: true },
     /* Aktiva webbsessioner (ADR-0104 § 2): `key` är SHA-256 av sessions-id:t, aldrig id:t. */
     sessions: { type: Array, required: true },
-    deletion: { type: Object, required: true },
     /* Tvåfaktorkravet på kontot (issue 450, ADR-0092); null utan eget konto. */
     sharing: { type: Object, default: null },
     /* Ägarens betrodda kontakter (issue 588); null utan eget konto. */
@@ -494,20 +492,4 @@ function outcomeLabel(login) {
 
         <TrustedContactOfSection v-if="props.trustedContactOf.length > 0" :contacts="props.trustedContactOf" />
     </div>
-
-    <!--
-        Personraderingen, issue 145. Sist på sidan och inte bland
-        inställningarna ovanför: det är den enda handlingen här som inte
-        går att ångra, och den ska inte ligga där en tumme landar när
-        någon söker tvåfaktorn. Formuläret äger sin egen form och sin egen
-        rutt, som lösenordsformuläret — uppdelningen av konton och
-        spärrarna kommer färdiga ur `deletion` och räknas inte om här.
-    -->
-    <UserDeletionForm
-        :accounts-to-delete="props.deletion.accountsToDelete"
-        :accounts-to-leave="props.deletion.accountsToLeave"
-        :blockers="props.deletion.blockers"
-        :warnings="props.deletion.warnings"
-        :totp-enabled="props.totpEnabled"
-    />
 </template>
