@@ -1,0 +1,79 @@
+# M189 De öppna sidorna
+
+2026-12-23. Sidorna bakom startsidans sidfot får samma uttryck som startsidan. Besluten står i [[ADR-0136 De öppna sidornas uttryck]].
+
+**Körordning:** 866 → 867 → 868 → 869 → 870. 871 väntar på Tonys godkännande av texten. GitHub-issuerna är bindande.
+
+---
+
+### 866. De öppna sidorna i valvet
+
+GitHub #2768. Docs-issue: ADR-0136, den här milstolpen och raderna i [[ADR-index]], [[Backlog]], ADR-0119 och ADR-0132. Ingen kod ändras.
+
+**Läs:** —
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** Inget
+
+### 867. Filmen centreras i delningsavsnittet
+
+GitHub #2769. Mobilen med filmen under *Share without losing control* står mitt i sin kolumn i stället för till höger.
+
+**Läs:** —
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 866
+
+### 868. Gästens skal på de öppna sidorna
+
+GitHub #2770. Startsidans meny och sidfot blir egna komponenter, och en gäst får dem på alla öppna sidor. En inloggad behåller appens skal.
+
+**Läs:** [[ADR-0136 De öppna sidornas uttryck]] § 1, 2 och 4
+
+**Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` none
+
+**Användartext:** `improved` Help, pricing and information pages now share the look of the start page when you are not logged in.
+
+**Beror på:** 867
+
+### 869. Textsidorna blir läsbara
+
+GitHub #2771. Sidhuvud, smalare textspalt, innehållsförteckning på långa sidor och tabeller som kort på mobilen.
+
+**Läs:** [[ADR-0136 De öppna sidornas uttryck]] § 2 och 3
+
+**Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` none
+
+**Användartext:** `improved` Terms, privacy and the other information pages are easier to read, also on a phone.
+
+**Beror på:** 868
+
+### 870. Prissidan och kontaktsidan i startsidans uttryck
+
+GitHub #2772. Planernas kort, jämförelsen och kontaktformuläret får startsidans uttryck.
+
+**Läs:** [[ADR-0136 De öppna sidornas uttryck]] § 2 · [[ADR-0119 Startsidan och prissidan]] § 2–8
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 869
+
+### 871. About börjar med båten
+
+GitHub #2773. Ny text på `/about`. Byggs först när Tony har godkänt texten.
+
+**Läs:** [[ADR-0136 De öppna sidornas uttryck]] § 5
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 869
