@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\ItemField;
 use App\Models\ItemFieldValue;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -457,4 +458,94 @@ it('ger uttrycket 0 utan bindningar för ett tomt sökord', function () {
 
     expect($sql)->toContain('CASE')->toContain('THEN 0')->toContain('ELSE 5');
     expect($bindningar)->not->toBeEmpty();
+});
+
+/*
+ * Issue 2725 · Exakta bokstäver först ([[ADR-0134 Ordningen i listor och
+ * bokstäverna i sökningen]] § 4).
+ */
+
+/**
+ * @return list<string>
+ */
+function sokrelevansNamnFor(string $q): array
+{
+    $konto = Account::factory()->create();
+    $container = sokrelevansParm($konto);
+    $skapare = User::factory()->create();
+
+    foreach (['Far', 'Fårskinn', 'Får', 'Ångpanna'] as $namn) {
+        sokrelevansItem($container, $namn, $skapare);
+    }
+
+    return Item::query()
+        ->where('container_id', $container->id)
+        ->matchingText($q)
+        ->orderByRelevance($q)
+        ->pluck('name')
+        ->all();
+}
+
+it('lämnar uttrycket oförändrat för ett sökord med bara a–z', function () {
+    [$sql, $bindings] = Item::relevanceSql('far pann');
+
+    expect($sql)->not->toContain('+ CASE WHEN')
+        ->and($bindings)->toHaveCount(2 + 2 * 2 + 2 + 2 * 3);
+});
+
+it('lägger exakta bokstäver före de andra med rang plus 6', function () {
+    [$sql] = Item::relevanceSql('får');
+
+    expect($sql)->toContain('THEN 0 ELSE 6 END');
+});
+
+it('ger får först Får och Fårskinn och sedan Far', function () {
+    expect(sokrelevansNamnFor('får'))->toBe(['Får', 'Fårskinn', 'Far']);
+})->skip(fn () => DB::connection()->getDriverName() !== 'mysql', 'Kräver MariaDB:s collation.');
+
+it('hittar Ångpanna med angpanna', function () {
+    expect(sokrelevansNamnFor('angpanna'))->toContain('Ångpanna');
+})->skip(fn () => DB::connection()->getDriverName() !== 'mysql', 'Kräver MariaDB:s collation.');
+
+it('ger varje träff en gång när Visa fler går över rang 5', function () {
+    withoutVite();
+
+    [$konto, $anvandare] = sokrelevansKonto();
+    $container = sokrelevansParm($konto);
+
+    // 30 exakta (rang 0-5) och 40 inexakta (rang 6-11, bara på MariaDB). Sidan
+    // är 50, så brytpunkten hamnar mitt bland de inexakta.
+    $exakta = [];
+    $inexakta = [];
+    $mariadb = DB::connection()->getDriverName() === 'mysql';
+
+    foreach (range(1, 30) as $n) {
+        $exakta[] = sokrelevansItem($container, sprintf('Får %02d', $n), $anvandare);
+    }
+
+    if ($mariadb) {
+        foreach (range(1, 40) as $n) {
+            $inexakta[] = sokrelevansItem($container, sprintf('Far %02d', $n), $anvandare);
+        }
+
+        expect(min(sokrelevansRang('får', $inexakta)))->toBeGreaterThanOrEqual(6);
+        expect(max(sokrelevansRang('får', $exakta)))->toBeLessThanOrEqual(5);
+    }
+
+    $forvantat = count($exakta) + count($inexakta);
+    $sedda = [];
+    $cursor = null;
+
+    for ($sida = 0; $sida < 5; $sida++) {
+        $svar = actingAs($anvandare)->get('/search?q='.urlencode('får').($cursor ? '&cursor='.urlencode($cursor) : ''))->assertOk();
+        $props = sokrelevansProps($svar);
+        $sedda = array_merge($sedda, sokrelevansNamn($svar));
+        $cursor = $props['nextCursor'];
+
+        if ($cursor === null) {
+            break;
+        }
+    }
+
+    expect($sedda)->toHaveCount($forvantat)->and(array_unique($sedda))->toHaveCount($forvantat);
 });

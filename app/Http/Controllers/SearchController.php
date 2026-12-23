@@ -611,7 +611,7 @@ class SearchController extends Controller
      * Markören — samma form som papperskorgen (ADR-0121 § 4): base64url av
      * radens sorteringsnyckel. JSON bär rangen, namnet och id:t
      * ([[ADR-0122 Relevans i sökningen]] § 4); namnet kan innehålla vilka
-     * tecken som helst och rangen är ett heltal 0–5.
+     * tecken som helst och rangen är ett heltal 0–11.
      */
     private function encodeCursor(Item $item): string
     {
@@ -634,7 +634,7 @@ class SearchController extends Controller
      * i stället för ett fel, som i ListAllTrash
      * ([[ADR-0121 Sökningens omfång och filter]] § 4).
      *
-     * `rank` krävs som ett heltal 0–5: en markör i den gamla formen
+     * `rank` krävs som ett heltal 0–11: en markör i den gamla formen
      * `{name, id}` saknar rang och räknas som trasig, alltså första sidan
      * ([[ADR-0122 Relevans i sökningen]] § 4).
      *
@@ -658,7 +658,7 @@ class SearchController extends Controller
             || ! isset($payload['rank'], $payload['name'], $payload['id'])
             || ! is_int($payload['rank'])
             || $payload['rank'] < 0
-            || $payload['rank'] > 5
+            || $payload['rank'] > 11
             || ! is_string($payload['name'])
             || ! is_int($payload['id'])) {
             return null;
