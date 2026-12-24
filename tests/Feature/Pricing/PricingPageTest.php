@@ -371,3 +371,21 @@ it('ritar knapparna och de juridiska länkarna i Pricing.vue', function () {
     expect($lankar)->not->toBeFalse();
     expect((int) $lankar)->toBeGreaterThan((int) $knapp);
 });
+
+it('ritar prissidan och kontaktsidan med startsidans uttryck', function () {
+    $pris = File::get(resource_path('js/pages/Pricing.vue'));
+    $kontakt = File::get(resource_path('js/pages/Contact.vue'));
+
+    expect($pris)->toContain('<PublicPage')
+        ->and($pris)->toContain('landing-dark bg-landing-pine')
+        ->and($pris)->toContain('bg-cta text-ink-on-cta')
+        ->and($pris)->toContain('bg-accent-soft')
+        ->and($pris)->toContain('max-w-[68ch]')
+        ->and($pris)->not->toContain('text-slate-600');
+
+    expect($kontakt)->toContain('<PublicPage')
+        ->and($kontakt)->toContain('max-w-2xl')
+        ->and($kontakt)->toContain('rounded-card border border-border bg-surface')
+        ->and($kontakt)->toContain('bg-cta')
+        ->and($kontakt)->not->toContain('text-slate-600');
+});
