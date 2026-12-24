@@ -58,6 +58,11 @@ const { focusFirstError } = useErrorFocus();
 
 const voucherRequired = computed(() => props.registration.mode !== 'open' && ! props.registration.invitation);
 
+// Överst och obligatorisk bara när betan är stängd och ingen inbjudan väntar;
+// annars ligger fältet sist, hopfällt, och öppnas av ett fel eller ett värde.
+const voucherFirst = computed(() => voucherRequired.value);
+const voucherOpen = computed(() => Boolean(form.errors.voucher_code) || form.voucher_code !== '');
+
 const voucherLabel = computed(() => (
     props.registration.mode === 'open'
         ? t('auth.register.voucher_code_optional')
@@ -116,11 +121,17 @@ function submit() {
 <template>
     <Head :title="t('auth.register.title')" />
 
-    <AuthSplitLayout>
-        <h1 class="mt-4 text-center text-2xl font-semibold">{{ t('auth.register.heading') }}</h1>
+    <AuthSplitLayout
+        :heading="t('auth.shell.register_heading')"
+        :subheading="t('auth.shell.register_subheading')"
+        :show-links="false"
+    >
+        <h1 class="font-serif text-4xl font-medium lg:text-[44px]">{{ t('auth.register.heading') }}</h1>
+        <p class="mt-2 text-body text-ink-muted">{{ t('auth.register.intro') }}</p>
 
         <form class="mt-6 flex flex-col gap-4" @submit.prevent="submit">
             <FormField
+                v-if="voucherFirst"
                 v-slot="{ describedBy }"
                 :label="voucherLabel"
                 id="voucher_code"
@@ -133,7 +144,7 @@ function submit() {
                     type="text"
                     name="voucher_code"
                     autocomplete="off"
-                    :required="voucherRequired"
+                    required
                     class="w-full rounded-control border border-border px-3 py-2"
                 >
                 <p v-if="voucherHelp" class="text-body text-ink-muted">{{ voucherHelp }}</p>
@@ -197,7 +208,7 @@ function submit() {
                     >
                     <span>
                         <template v-for="(part, i) in termsParts" :key="i">
-                            <a v-if="part.href" :href="part.href" target="_blank" class="font-medium text-blue-700 hover:underline">{{ part.text }}</a>
+                            <a v-if="part.href" :href="part.href" target="_blank" class="font-medium text-accent underline">{{ part.text }}</a>
                             <template v-else>{{ part.text }}</template>
                         </template>
                     </span>
@@ -212,17 +223,40 @@ function submit() {
                 </p>
             </div>
 
+            <details v-if="!voucherFirst" class="group" :open="voucherOpen">
+                <summary class="inline-flex min-h-11 cursor-pointer items-center text-body text-accent underline">{{ t('auth.register.voucher_toggle') }}</summary>
+
+                <FormField
+                    v-slot="{ describedBy }"
+                    :label="voucherLabel"
+                    id="voucher_code"
+                    :error="form.errors.voucher_code"
+                    class="mt-2"
+                >
+                    <input
+                        id="voucher_code"
+                        v-model="form.voucher_code"
+                        :aria-describedby="describedBy"
+                        type="text"
+                        name="voucher_code"
+                        autocomplete="off"
+                        class="w-full rounded-control border border-border px-3 py-2"
+                    >
+                    <p v-if="voucherHelp" class="text-body text-ink-muted">{{ voucherHelp }}</p>
+                </FormField>
+            </details>
+
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="inline-flex min-h-11 w-full items-center justify-center rounded bg-blue-700 px-4 font-medium text-white disabled:opacity-50"
+                class="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-cta px-4 font-medium text-ink-on-cta disabled:opacity-50"
             >
                 {{ form.processing ? t('common.pending.default') : t('auth.register.submit') }}
             </button>
         </form>
 
-        <p class="mt-6 text-center text-body text-ink-muted">
-            <Link href="/login" class="inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline">{{ t('auth.register.login') }}</Link>
+        <p class="mt-6 text-body text-ink-muted">
+            <Link href="/login" class="inline-flex min-h-11 items-center font-medium text-accent underline">{{ t('auth.register.login') }}</Link>
         </p>
     </AuthSplitLayout>
 </template>

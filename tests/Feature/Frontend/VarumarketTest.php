@@ -34,8 +34,8 @@ it('använder BrandMark på de sex ställena', function () {
     $js = fn (string $p) => file_get_contents(resource_path("js/{$p}"));
 
     expect(substr_count($js('layouts/AppLayout.vue'), '<BrandMark tone="light" />'))->toBe(2);
-    expect(substr_count($js('components/AuthSplitLayout.vue'), '<BrandMark tone="light" />'))->toBe(1);
-    expect(substr_count($js('components/AuthSplitLayout.vue'), '<BrandMark />'))->toBe(1);
+    expect(substr_count($js('components/AuthSplitLayout.vue'), '<BrandMark tone="light" />'))->toBe(2);
+    expect(substr_count($js('components/AuthSplitLayout.vue'), '<BrandMark />'))->toBe(0);
     expect($js('components/MobileMenu.vue'))->toContain('<BrandMark />');
     // Menyn ligger på hjältens mörka yta (issue #2654).
     expect($js('components/landing/PublicHeader.vue'))->toContain('<BrandMark tone="light" />');

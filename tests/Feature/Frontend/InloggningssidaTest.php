@@ -68,96 +68,82 @@ it('ritar inloggningen utan AppLayout och med FlashMessage', function () {
     expect($kod)->toContain('<FlashMessage');
 });
 
-it('ritar vänsterkolumnen med fyra punkter bara från lg', function () {
-    // Beslut 2. Kolumnen är dold under lg: — på en telefon är hela ytan
-    // kortet — och bär de fyra punkterna i bildens ordning.
-    $kod = inloggningskalla();
-
-    expect($kod)->toContain('hidden lg:flex');
-    expect($kod)->toContain('bg-shell');
-
-    foreach ([
-        'auth.landing.features.documents',
-        'auth.landing.features.maintenance',
-        'auth.landing.features.costs',
-        'auth.landing.features.relations',
-    ] as $nyckel) {
-        expect(str_contains($kod, $nyckel))->toBeTrue("{$nyckel} saknas i Login.vue");
-    }
-});
-
-it('ritar en slumpad bild bakom vänsterkolumnen', function () {
-    // Issue 490. De tre sökvägarna står utskrivna i en konstant, och en av dem
-    // väljs med Math.random() exakt en gång när komponenten sätts upp — inte i
-    // en computed som kan räknas om och byta bild medan sidan står öppen.
+it('ritar vänsterhalvan bara från lg, utan foto och utan de fyra argumenten', function () {
+    // M190 · ADR-0137 § 5. Vänsterhalvan är startsidans mörka yta med den tomma
+    // kartan och två rader text; fotot och argumenten är borta.
     $kod = inloggningskalla();
 
     foreach ([
-        '/images/login/boat.webp',
-        '/images/login/caravan.webp',
-        '/images/login/cabin.webp',
-    ] as $sökväg) {
-        expect(str_contains($kod, "'{$sökväg}'"))->toBeTrue("{$sökväg} saknas i Login.vue");
-    }
-
-    expect(substr_count($kod, 'Math.random()'))->toBe(1, 'Slumpen dras inte exakt en gång i Login.vue');
-    expect(preg_match('/const\s+loginImage\s*=[^;]*Math\.random\(\)/', $kod))->toBe(
-        1,
-        'Login.vue väljer inte bilden i en konstant i setup',
-    );
-
-    // En bild, inte ett bildspel: ingen timer och ingen övertoning.
-    foreach (['setInterval', 'setTimeout', 'transition-opacity'] as $förbjuden) {
-        expect(str_contains($kod, $förbjuden))->toBeFalse("Login.vue innehåller {$förbjuden}");
-    }
-
-    // Exakt en <img>, och den är dekoration som ligger bakom texten:
-    // alt="" och aria-hidden, loading="lazy" så att telefonen inte hämtar
-    // den, och object-cover över hela kolumnen.
-    expect(substr_count($kod, '<img'))->toBe(1, 'Login.vue ritar inte exakt en <img>');
-
-    foreach ([
-        ':src="loginImage"',
-        'alt=""',
-        'aria-hidden="true"',
-        'loading="lazy"',
-        'decoding="async"',
-        'object-cover',
-        'absolute inset-0',
-        'bg-shell/70',
-        'overflow-hidden',
+        'landing-page public-page',
+        'hidden lg:flex lg:w-1/2',
+        'landing-dark landing-hero',
+        '<EmptyMap',
+        'font-serif text-[56px]',
+        'font-serif text-[26px]',
+        'text-landing-sun',
+        'bg-landing-pine',
+        'bg-surface-muted',
+        'max-w-[460px]',
     ] as $nål) {
-        expect(str_contains($kod, $nål))->toBeTrue("{$nål} saknas i Login.vue");
+        expect(str_contains($kod, $nål))->toBeTrue("{$nål} saknas i skalet");
     }
 
-    // Märket och textblocket ligger ovanpå bilden och slöjan.
-    expect(str_contains($kod, '<div class="relative">'))->toBeTrue(
-        'Textblocket i vänsterkolumnen ligger inte ovanpå bilden',
-    );
-});
-
-it('har de tre inloggningsbilderna i public', function () {
-    // Issue 490: bilderna ligger redan i repot, beskurna till 4:5 och
-    // konverterade till WebP. Provet vaktar att Login.vue inte pekar på filer
-    // som inte finns.
-    foreach (['boat.webp', 'caravan.webp', 'cabin.webp'] as $fil) {
-        expect(File::exists(public_path("images/login/{$fil}")))->toBeTrue(
-            "public/images/login/{$fil} saknas",
-        );
+    foreach (['<img', 'bg-shell', 'auth.landing.features', 'auth.landing.heading', 'auth.landing.body', 'Math.random'] as $förbjuden) {
+        expect(str_contains($kod, $förbjuden))->toBeFalse("{$förbjuden} står kvar i skalet");
     }
 });
 
-it('säger i docblocket att fotot ritas', function () {
-    // Beslut 6 i issue 203 sade att fotot inte ritas; sedan issue 490 gör det.
-    // Kommentarerna rensas bort i de andra proven, så den råa filen läses här.
-    $rå = File::get(resource_path('js/components/AuthSplitLayout.vue'));
+it('ritar länkarna till startsidan bara när landingEnabled är sann', function () {
+    $kod = inloggningskalla();
 
-    expect(str_contains($rå, 'Fotot, raden *Används för* och rutan om molnlagringen ritas inte'))->toBeFalse(
-        'Docblocket säger fortfarande att fotot inte ritas',
-    );
-    expect(str_contains($rå, 'en slumpad bild av tre'))->toBeTrue(
-        'Docblocket säger inte att en slumpad bild av tre ritas',
-    );
+    expect($kod)->toContain('page.props.landingEnabled')
+        ->and(substr_count($kod, 'v-if="landingEnabled"'))->toBe(2)
+        ->and($kod)->toContain("t('auth.shell.back')")
+        ->and($kod)->toContain("t('auth.shell.back_short')");
+});
+
+it('har tagit bort inloggningsbilderna och nycklarna till dem', function () {
+    expect(File::exists(public_path('images/login')))->toBeFalse();
+
+    foreach (['heading', 'heading_accent', 'body', 'features'] as $nyckel) {
+        foreach (['en', 'sv'] as $språk) {
+            expect(trans("ui.auth.landing.{$nyckel}", [], $språk))->toBe("ui.auth.landing.{$nyckel}");
+        }
+    }
+});
+
+it('har ingen blå knapp eller länk i Login.vue och Register.vue', function () {
+    foreach (['Login.vue', 'Register.vue'] as $fil) {
+        $kod = inloggningUtanKommentarer(File::get(resource_path("js/pages/Auth/{$fil}")));
+
+        expect(str_contains($kod, 'blue-700'))->toBeFalse("{$fil} har blue-700")
+            ->and((str_contains($kod, 'bg-cta') && str_contains($kod, 'text-ink-on-cta')))->toBeTrue("{$fil} har ingen gul huvudknapp")
+            ->and(str_contains($kod, 'rounded-full'))->toBeTrue()
+            ->and(str_contains($kod, 'text-accent'))->toBeTrue();
+    }
+});
+
+it('ritar den tomma kartan med en slot för första cirkeln', function () {
+    $kod = File::get(resource_path('js/components/landing/EmptyMap.vue'));
+
+    expect($kod)->toContain('aria-hidden="true"')
+        ->and($kod)->toContain('name="first"')
+        ->and($kod)->toContain('hero-ring-center')
+        ->and($kod)->toContain('border-dashed')
+        ->and($kod)->toContain('stroke-dasharray')
+        ->and($kod)->toContain('length: 6');
+});
+
+it('lägger inbjudningskoden överst och obligatorisk eller sist och hopfälld', function () {
+    $kod = inloggningUtanKommentarer(File::get(resource_path('js/pages/Auth/Register.vue')));
+
+    expect($kod)->toContain('v-if="voucherFirst"')
+        ->and($kod)->toContain('<details v-if="!voucherFirst"')
+        ->and($kod)->toContain(':open="voucherOpen"')
+        ->and($kod)->toContain("Boolean(form.errors.voucher_code) || form.voucher_code !== ''")
+        ->and($kod)->toContain(':show-links="false"')
+        ->and(strpos($kod, 'v-if="voucherFirst"'))->toBeLessThan((int) strpos($kod, 'name="name"'))
+        ->and(strpos($kod, '<details'))->toBeGreaterThan((int) strpos($kod, 'name="password"'));
 });
 
 it('behåller formulärets fält och beteende', function () {
@@ -233,31 +219,26 @@ it('har engelska strängar för den nya sidan', function () {
     // (en saknad nyckel ger nyckeln själv tillbaka) och att ordet är rätt.
     expect(trans('ui.auth.login.heading', [], 'en'))->toBe('Welcome back');
     expect(trans('ui.auth.login.forgot', [], 'en'))->toBe('Forgot your password?');
-    expect(trans('ui.auth.landing.heading', [], 'en'))->toBe('Everything in one place for what you');
+    expect(trans('ui.auth.shell.login_heading', [], 'en'))->toBe('Welcome back.');
+    expect(trans('ui.auth.shell.back', [], 'en'))->toBe('Back to the front page');
+    expect(trans('ui.auth.shell.back_short', [], 'en'))->toBe('Back');
+    expect(trans('ui.auth.shell.login_subheading', [], 'en'))->toBe('Everything is where you left it.');
+    expect(trans('ui.auth.shell.register_heading', [], 'en'))->toBe('Start with one thing.');
+    expect(trans('ui.auth.shell.register_subheading', [], 'en'))->toBe('The rest will follow.');
+    expect(trans('ui.auth.register.heading', [], 'en'))->toBe('Create your free account');
+    expect(trans('ui.auth.register.intro', [], 'en'))->toBe('Room for your first container, with reminders and export. No card needed.');
+    expect(trans('ui.auth.register.voucher_toggle', [], 'en'))->toBe('I have an invite code');
+    expect(trans('ui.auth.shell.back', [], 'sv'))->toBe('Till startsidan');
+    expect(trans('ui.auth.shell.back_short', [], 'sv'))->toBe('Tillbaka');
+    expect(trans('ui.auth.shell.login_heading', [], 'sv'))->toBe('Välkommen tillbaka.');
+    expect(trans('ui.auth.shell.login_subheading', [], 'sv'))->toBe('Allt ligger där du lämnade det.');
+    expect(trans('ui.auth.shell.register_heading', [], 'sv'))->toBe('Börja med en sak.');
+    expect(trans('ui.auth.shell.register_subheading', [], 'sv'))->toBe('Resten kommer efter hand.');
+    expect(trans('ui.auth.register.heading', [], 'sv'))->toBe('Skapa ditt gratiskonto');
+    expect(trans('ui.auth.register.intro', [], 'sv'))->toBe('Plats för din första container, med påminnelser och export. Inget kort behövs.');
+    expect(trans('ui.auth.register.voucher_toggle', [], 'sv'))->toBe('Jag har en inbjudningskod');
     expect(trans('ui.auth.landing.links.privacy', [], 'en'))->toBe('Privacy policy');
     expect(trans('ui.auth.landing.links.contact', [], 'en'))->toBe('Contact');
-});
-
-/*
- * **Brödtexten namnger inga fordon, och det är ett beslut och inte ett fel.**
- * Issuens ordlista föreskrev mockupens mening ordagrant — *"whether it is a
- * boat, a caravan, a cottage, a car or a project"* — men [[ADR-0033
- * Produktens omfång]] § Beslut förbjuder fordon i varje text en ny användare
- * möter, och `/login` är den första skärmen en ny användare ser. SprakTest
- * *"beskriver produkten generiskt, utan fordon i copyn"* vaktar regeln och
- * issuen kräver att den är grön utan ändring — ett acceptanskriterium går
- * före exempeltexten (AGENTS.md). Provet står här så att avvikelsen är
- * avsiktlig och stannar avsiktlig.
- */
-it('namnger inga fordon i landningstexten enligt ADR-0033', function () {
-    $brödtext = trans('ui.auth.landing.body', [], 'en');
-
-    expect(trim($brödtext))->not->toBe('');
-
-    expect(preg_match('/\b(boat|car|caravan|vessel|vehicle)\b/i', $brödtext))->toBe(
-        0,
-        "auth.landing.body namnger ett fordon: {$brödtext}",
-    );
 });
 
 it('ritar registreringen i samma skal som inloggningen', function () {
@@ -270,7 +251,7 @@ it('ritar registreringen i samma skal som inloggningen', function () {
         expect(str_contains($kod, "import AuthSplitLayout from '../../components/AuthSplitLayout.vue'"))->toBeTrue(
             "{$fil} importerar inte det delade skalet",
         );
-        expect(str_contains($kod, '<AuthSplitLayout>'))->toBeTrue("{$fil} ritar inte det delade skalet");
+        expect(str_contains($kod, '<AuthSplitLayout'))->toBeTrue("{$fil} ritar inte det delade skalet");
         expect(str_contains($kod, 'AppLayout'))->toBeFalse("{$fil} ritar AppLayout");
     }
 

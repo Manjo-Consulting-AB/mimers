@@ -168,9 +168,9 @@ function submit() {
 <template>
     <Head :title="t('auth.login.title')" />
 
-    <AuthSplitLayout>
-        <h1 class="mt-4 text-center text-2xl font-semibold">{{ t('auth.login.heading') }}</h1>
-        <p class="mt-2 text-center text-body text-ink-muted">{{ t('auth.login.subheading') }}</p>
+    <AuthSplitLayout :heading="t('auth.shell.login_heading')" :subheading="t('auth.shell.login_subheading')">
+        <h1 class="font-serif text-4xl font-medium lg:text-[44px]">{{ t('auth.login.title') }}</h1>
+        <p class="mt-2 text-body text-ink-muted">{{ t('auth.login.subheading') }}</p>
 
         <form class="mt-6 flex flex-col gap-4" @submit.prevent="submit">
             <FormField v-slot="{ describedBy }" :label="t('form.email')" id="email" :error="form.errors.email">
@@ -214,7 +214,7 @@ function submit() {
                 lösenordsfältet och före knappen, högerställd.
             -->
             <div class="text-right">
-                <Link href="/login/magic-link" class="text-body text-blue-700 hover:underline">{{ t('auth.login.forgot') }}</Link>
+                <Link href="/login/magic-link" class="text-body text-accent underline">{{ t('auth.login.forgot') }}</Link>
             </div>
 
             <FormField
@@ -238,7 +238,7 @@ function submit() {
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="inline-flex min-h-11 w-full items-center justify-center rounded bg-blue-700 px-4 font-medium text-white disabled:opacity-50"
+                class="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-cta px-4 font-medium text-ink-on-cta disabled:opacity-50"
             >
                 {{ form.processing ? t('common.pending.default') : t('auth.login.submit') }}
             </button>
@@ -248,7 +248,7 @@ function submit() {
             <button
                 type="button"
                 :disabled="passkey.pending.value"
-                class="inline-flex min-h-11 w-full items-center justify-center rounded border border-border px-4 font-medium disabled:opacity-50"
+                class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-border px-4 font-medium disabled:opacity-50"
                 @click="passkey.signIn(t('auth.login.passkey_failed'))"
             >
                 {{ t('auth.login.passkey') }}
@@ -260,13 +260,13 @@ function submit() {
             Den privata betan, se Beslut 4. Bara i läget
             `invite_only` — se scriptets kommentar.
         -->
-        <div v-if="registrationMode === 'invite_only'" class="mt-6 text-center">
+        <div v-if="registrationMode === 'invite_only'" class="mt-6">
             <p class="text-body font-semibold">{{ t('auth.login.beta_heading') }}</p>
         </div>
 
-        <p class="mt-6 text-center text-body text-ink-muted">
+        <p class="mt-6 text-body text-ink-muted">
             {{ t('auth.login.no_account') }}
-            <Link href="/register" class="font-medium text-blue-700 hover:underline">{{ t('auth.register.link') }}</Link>
+            <Link href="/register" class="font-medium text-accent underline">{{ t('auth.register.link') }}</Link>
         </p>
     </AuthSplitLayout>
 </template>
