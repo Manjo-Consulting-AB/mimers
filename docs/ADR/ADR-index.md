@@ -143,6 +143,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0135 Inställningarnas indelning]] | Inställningsmenyn delas i tre grupper; familjen blir ett avsnitt på plansidan; Säkerhet börjar med inloggningen; exporten och raderingen ligger sist på Profil | Frontend |
 | [[ADR-0136 De öppna sidornas uttryck]] | En gäst får startsidans meny, sidfot och färger på alla öppna sidor; en inloggad behåller appens skal; textsidorna får smalare spalt, innehållsförteckning och tabeller som kort på mobilen | Frontend |
 | [[ADR-0137 Vägen in]] | Alla börjar med Free; kontot skapas när adressen är bekräftad med en knapp eller kod i mejlet; sista steget är den första containern; köpet sker inifrån | [[Konton och åtkomst]] |
+| [[ADR-0138 Vilande containrar]] | Ett konto över planens containertak har en aktiv container och resten vilar: de går att läsa, exportera och radera men inte ändra, ger inga påminnelser och syns inte i sammanställningar eller sökning; den aktiva väljs en gång | [[Planer och kvoter]], [[Konton och åtkomst]] |
 
 ## Om att ändra ett beslut
 

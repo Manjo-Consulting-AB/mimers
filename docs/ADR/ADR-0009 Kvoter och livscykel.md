@@ -1,6 +1,6 @@
 # ADR-0009 Kvoter och livscykel
 
-**Status:** Antagen 2026-08-03 · Steg 4 justerat 2026-11-14 · Steg 4 justerat 2026-11-15 · [[ADR-index]]
+**Status:** Antagen 2026-08-03 · Steg 4 justerat 2026-11-14 · Steg 4 justerat 2026-11-15 · Utökad av [[ADR-0138 Vilande containrar]] för antalet containrar · [[ADR-index]]
 
 ## Kontext
 
