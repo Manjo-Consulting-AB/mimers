@@ -100,7 +100,7 @@ it('bekräftar med rätt kod i samma session, loggar in och raderar raden', func
     [, $kod] = vagenInRegistrera('kod@example.com');
 
     post('/register/confirm', ['code' => substr($kod, 0, 3).' '.substr($kod, 3)])
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('start'));
 
     assertAuthenticated();
     $user = User::query()->where('email', 'kod@example.com')->firstOrFail();
@@ -175,7 +175,7 @@ it('bekräftar med tokenet i en annan webbläsare', function () {
     [$token] = vagenInRegistrera('token@example.com');
     flushSession();
 
-    post('/register/confirm/'.$token)->assertRedirect(route('dashboard'));
+    post('/register/confirm/'.$token)->assertRedirect(route('start'));
     assertAuthenticated();
     expect(User::query()->where('email', 'token@example.com')->firstOrFail()->email_verified_at)->not->toBeNull()
         ->and(PendingRegistration::query()->count())->toBe(0);

@@ -92,6 +92,7 @@ use App\Http\Controllers\Settings\TaskPreferenceController;
 use App\Http\Controllers\Settings\TemplateController as SettingsTemplateController;
 use App\Http\Controllers\Settings\TrustedContactController;
 use App\Http\Controllers\Settings\UserDeletionController;
+use App\Http\Controllers\StartController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TaskCreateController;
 use App\Http\Controllers\TodoController;
@@ -147,6 +148,15 @@ use Inertia\Inertia;
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware('auth')
     ->name('dashboard');
+
+/*
+ * M190 · issue 875 · [[ADR-0137 Vägen in]] § 4: den första containern, steg
+ * tre i registreringen. Bekräftelsen leder hit; den som redan når en
+ * container skickas vidare till dashboarden av kontrollern.
+ */
+Route::get('/start', StartController::class)
+    ->middleware('auth')
+    ->name('start');
 
 /*
  * M130 · issue #2124 · kom igång-centret, se

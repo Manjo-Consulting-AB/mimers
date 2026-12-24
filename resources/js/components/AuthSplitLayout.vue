@@ -28,6 +28,8 @@ defineProps({
     heading: { type: String, default: '' },
     subheading: { type: String, default: '' },
     showLinks: { type: Boolean, default: true },
+    // Falsk på sidor för en inloggad: länken tillbaka till startsidan döljs.
+    showBack: { type: Boolean, default: true },
 });
 
 const { t } = useTranslations();
@@ -40,16 +42,18 @@ const landingEnabled = computed(() => Boolean(page.props.landingEnabled));
         <!-- Smal skärm: en rad överst i stället för vänsterhalvan. -->
         <div class="landing-dark flex items-center justify-between bg-landing-pine px-4 py-3 text-ink lg:hidden">
             <Link href="/" class="inline-flex min-h-11 items-center text-lg font-semibold"><BrandMark tone="light" /></Link>
-            <Link v-if="landingEnabled" href="/" class="inline-flex min-h-11 items-center text-body underline">{{ t('auth.shell.back_short') }}</Link>
+            <Link v-if="landingEnabled && showBack" href="/" class="inline-flex min-h-11 items-center text-body underline">{{ t('auth.shell.back_short') }}</Link>
         </div>
 
         <div class="landing-dark landing-hero hidden lg:flex lg:w-1/2 flex-col justify-between gap-8 p-12 text-ink">
             <div class="flex items-center justify-between gap-4">
                 <Link href="/" class="inline-flex text-lg font-semibold"><BrandMark tone="light" /></Link>
-                <Link v-if="landingEnabled" href="/" class="text-body underline">{{ t('auth.shell.back') }}</Link>
+                <Link v-if="landingEnabled && showBack" href="/" class="text-body underline">{{ t('auth.shell.back') }}</Link>
             </div>
 
-            <EmptyMap />
+            <EmptyMap>
+                <template v-if="$slots.first" #first><slot name="first" /></template>
+            </EmptyMap>
 
             <div>
                 <p class="font-serif text-[56px] leading-[1.05]">{{ heading }}</p>
