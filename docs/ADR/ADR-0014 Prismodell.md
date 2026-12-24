@@ -1,6 +1,6 @@
 # ADR-0014 Prismodell
 
-**Status:** Antagen 2026-08-03 · Pro-filstorleken sänkt till 64 MB 2026-09-04 efter serverns tak · Konsumentnivåerna och ägarbytets bonus ersatta av [[ADR-0086 Pro, Pro+ och grundarpris]] 2026-11-18; B2B-delen gäller · Merchant of record är Paddle, tillägg 2026-11-24 · Billing och nedläggning, tillägg 2026-11-25 · B2B-spåren blir roller, tillägg 2026-11-27 · [[ADR-index]]
+**Status:** Antagen 2026-08-03 · Pro-filstorleken sänkt till 64 MB 2026-09-04 efter serverns tak · Konsumentnivåerna och ägarbytets bonus ersatta av [[ADR-0086 Pro, Pro+ och grundarpris]] 2026-11-18; B2B-delen gäller · Merchant of record är Paddle, tillägg 2026-11-24 · Billing och nedläggning, tillägg 2026-11-25 · B2B-spåren blir roller, tillägg 2026-11-27 · Tillägg 2026-11-25 punkt 1 ersatt av [[ADR-0139 Betalningen genom Paddle]] för staging · [[ADR-index]]
 
 ## Kontext
 

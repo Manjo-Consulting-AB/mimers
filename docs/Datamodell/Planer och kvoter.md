@@ -73,9 +73,49 @@ B2B-nivåerna finns i [[ADR-0014 Prismodell]] och byggs inte i MVP.
 | current_period_end | TIMESTAMP | En `active`-rad bär sin plan bara före detta ögonblick; därefter gäller Free. `past_due` bär sin plan oavsett. Se [[ADR-0055 Inbjudningskoder och stängd registrering]] § Konsekvenser. |
 | grace_until | TIMESTAMP NULL | Sätts vid nedgradering, se nedan |
 | source | VARCHAR(20) | `paid` \| `transfer_bonus` \| `voucher` \| `internal` — vad som gav kontot dess nuvarande plan. Bara `paid` ger bonus vid ägarbyte, se [[ADR-0093 Ägarbytets bonus till nya kunder]] |
-| external_ref | VARCHAR(191) NULL | Merchant of record — tomt i MVP |
+| external_ref | VARCHAR(191) NULL | Abonnemangets id hos Paddle (`sub_…`) för `paid`. En rad från en kod bär texten `voucher` |
+| cancels_at | TIMESTAMP NULL | När ett uppsagt betalt abonnemang tar slut. `NULL` när det förnyas |
+| paddle_updated_at | TIMESTAMP NULL | Paddles `updated_at` på det senast skrivna svaret. Ett äldre svar skrivs inte |
 
-Betalning sker via en **merchant of record**, Paddle eller Lemon Squeezy, inte via Stripe direkt. De blir säljare gentemot kunden och hanterar EU-momsen. Se [[ADR-0014 Prismodell]].
+Betalningen sker genom **Paddle** som merchant of record. Paddle är säljare gentemot kunden och hanterar momsen. Ett betalt abonnemang som inte är uppsagt bär sin plan i tre dygn efter `current_period_end`, eftersom en förnyelse kan dröja. Se [[ADR-0139 Betalningen genom Paddle]].
+
+### paddle_checkout
+
+Köp som Mimers har startat. Bara de ger en plan.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | | |
+| account_id | FK | Raderas med kontot |
+| plan_id | FK | |
+| user_id | FK NULL | Den som startade köpet |
+| transaction_id | VARCHAR(40) | UNIQUE. Paddles id, `txn_…` |
+
+### paddle_event
+
+Händelser från Paddle, utan innehåll. Raderas 90 dagar efter behandlingen.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | | |
+| event_id | VARCHAR(40) | UNIQUE |
+| event_type | VARCHAR(60) | |
+| subscription_id, transaction_id, adjustment_id | VARCHAR(40) NULL | Paddles id:n |
+| occurred_at | TIMESTAMP | |
+| processed_at | TIMESTAMP NULL | `NULL` tills händelsen är behandlad |
+| attempts | INT | |
+
+### paddle_cancellation
+
+Uppsägningar som ska göras hos Paddle. Raden har ingen koppling till kontot, eftersom den ska finnas kvar när kontot är raderat. Raderas 90 dagar efter `done_at`.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | | |
+| subscription_id | VARCHAR(40) | UNIQUE. Paddles id, `sub_…` |
+| reason | VARCHAR(20) | `account_deleted` \| `death` \| `refund` \| `chargeback` |
+| done_at | TIMESTAMP NULL | |
+| attempts | INT | |
 
 ## family_member
 
@@ -161,7 +201,7 @@ För en vanlig användare är texten liten — raden "impellerbyte utfört 2024-
 
 Förloppet:
 
-1. Betalningen förfaller eller prenumerationen sägs upp. Kontot sätts till `read_only`. Ägarna till andra containrar där kontot betalar för innehåll får en notis, så att de hinner städa före steg 4.
+1. Kontot går till Free och ligger över utrymmet där: abonnemanget är uppsagt, betalningen har uteblivit i 30 dagar, eller en period från en kod eller ett ägarbyte är slut. Kontot sätts till `read_only` med `over_quota`. Ett konto som ryms i Free förblir öppet. Ägarna till andra containrar där kontot betalar för innehåll får en notis, så att de hinner städa före steg 4.
 2. Användaren får en lista över sina bilagor sorterad på storlek och väljer själv vad som ska bort. Hon vet vilka fyrtio semesterbilder som kan gå och vilken besiktningsrapport som inte kan det. Utrymme frigörs först när bilagan raderas för gott i lagringsvyn — en slängd bilaga räknas i kvoten tills den gallras.
 3. Frist på **tre månader** att betala eller exportera.
 4. Sker inget:

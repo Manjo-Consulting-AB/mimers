@@ -29,6 +29,8 @@ Beslut bakom detta: [[ADR-0002 Konto äger container]], [[ADR-0003 Åtkomstmodel
 | require_two_factor | BOOLEAN NOT NULL DEFAULT false | Kräver bekräftad tvåfaktor av den som når någon av kontots containrar via en `container_access`. Bara en ägare med bekräftad tvåfaktor slår på det. Se [[ADR-0092 Tvåfaktor som krav för delade containrar]] |
 | registration_ip | VARCHAR(45) NULL | IP:n registreringen kom från, IPv6 ryms i textform. Sätts vid registrering, nollas av `prune-registration-ips` — se [[Registerförteckning]] |
 | active_container_id | FK → container NULL | Den container ägaren valt som aktiv när kontot har fler än planen tillåter. `ON DELETE SET NULL`, ett medvetet undantag från RESTRICT. Se [[ADR-0138 Vilande containrar]] § 2 |
+| paddle_customer_id | VARCHAR(40) NULL | UNIQUE. Kundens id hos Paddle, `ctm_…`. Se [[ADR-0139 Betalningen genom Paddle]] § Köpet |
+| founder_price_until | TIMESTAMP NULL | Så länge kan kontot köpa till grundarpriset efter ett avslutat grundarabonnemang. Se [[ADR-0086 Pro, Pro+ och grundarpris]] § 2 |
 | created_at, updated_at | | |
 
 **Vid registrering** skapas kontot av den som registrerar sig: `type` blir `personal`, `status` blir `active`, och `name` sätts till **användarens namn**, som formuläret frågar efter tillsammans med e-post och lösenord. Ett personkonto är den personen, och kontonamnet syns för andra i deltagarlistan — där vore en e-postadress en läcka snarare än en identitet. Kontot döps om på profilsidan ([[ADR-0085 Profilen bär personkontot]]). Övriga fält får defaultvärden: `locale` `sv_SE`, `timezone` `Europe/Stockholm`, `unit_system` `metric`. Kontot får samtidigt en `account_user`-rad med `role` `owner` — utan den äger den nya användaren ingenting, se [[ADR-0002 Konto äger container]].
