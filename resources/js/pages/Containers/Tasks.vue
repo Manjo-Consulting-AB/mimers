@@ -354,7 +354,7 @@ function onCreated(ulids) {
             -->
             <div v-if="!hasAnyTask">
                 <UiEmptyState>
-                    {{ t('container.tasks.empty') }}
+                    {{ container.dormant ? t('container.dormant.tab_empty') : t('container.tasks.empty') }}
                 </UiEmptyState>
             </div>
 

@@ -9,6 +9,7 @@ use App\Http\Resources\ItemResource;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -214,12 +215,18 @@ class SearchController extends Controller
         // mängderna skiljer sig därför med flit.
         $taxonomy = $resolveTaxonomyByName->options($effectiveContainerIds, $user);
 
+        // Antalet vilande containrar användaren når: de är inte med i sökningen
+        // och raden under träffarna säger det ([[ADR-0138 Vilande containrar]]
+        // § 5). Räknat över alla hon når, inte över urvalet i filtret.
+        $dormantCount = count(app(DormantContainers::class)->idsForUser($user));
+
         if ($q === null) {
             return Inertia::render('Search', [
                 'q' => null,
                 'results' => [],
                 'filter' => $filter,
                 'containers' => $this->containerList($containers, null),
+                'dormantCount' => $dormantCount,
                 'taxonomy' => $taxonomy,
                 'total' => null,
                 'nextCursor' => null,
@@ -326,6 +333,7 @@ class SearchController extends Controller
                 ->all(),
             'filter' => $filter,
             'containers' => $this->containerList($containers, $counts),
+            'dormantCount' => $dormantCount,
             'taxonomy' => $taxonomy,
             'total' => $total,
             'nextCursor' => $nextCursor,

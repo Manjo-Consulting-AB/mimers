@@ -4031,6 +4031,20 @@ return [
             'aria' => ':name — requires two-factor authentication or a passkey',
         ],
 
+        // A container the owner's plan has no room for (ADR-0138 · issue
+        // 2799): readable, exportable and deletable, but not changeable.
+        // `locked` above is two-factor; this is the plan.
+        'dormant' => [
+            'badge' => 'Paused',
+            'title' => 'This container is paused',
+            'owner' => 'Your plan includes one container. You can read, export and delete what is here, but not change it. Reminders are off.',
+            'shared' => "The owner's plan includes fewer containers. You can read what is here, but not change it. Reminders are off.",
+            'link' => 'View your plan',
+            'tab_empty' => 'Tasks and costs are not listed while the container is paused. Open an item to see what belongs to it.',
+            'search_note_one' => 'One paused container is not included in the search.',
+            'search_note' => ':count paused containers are not included in the search.',
+        ],
+
         // Ingen `kind`-etikett sedan issue 84 · [[ADR-0036 Containerns art]]:
         // arten är ett fritt textfält, och vyn skriver ut strängen användaren
         // matat in. `t()` returnerar nyckeln själv när uppslaget misslyckas, så

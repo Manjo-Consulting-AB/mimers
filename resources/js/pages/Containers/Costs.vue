@@ -412,7 +412,9 @@ const itemHref = (ulid) => `/containers/${props.container.ulid}/items/${ulid}?ta
  * inga kostnader* hade varit falskt i samma stund en månad utan rader valdes.
  */
 const emptyText = computed(() => (
-    props.canReport ? t('container.costs.empty_filtered') : t('container.costs.empty')
+    props.container.dormant
+        ? t('container.dormant.tab_empty')
+        : props.canReport ? t('container.costs.empty_filtered') : t('container.costs.empty')
 ));
 
 </script>

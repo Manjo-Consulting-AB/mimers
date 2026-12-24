@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import ContainerCover from './ContainerCover.vue';
+import UiBadge from './UiBadge.vue';
 import UiCard from './UiCard.vue';
 import UiIcon from './UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -100,7 +101,11 @@ const { t } = useTranslations();
             </Link>
         </template>
 
-        <div class="flex flex-wrap gap-x-4 gap-y-1 text-meta text-ink-subtle">
+        <!-- En vilande container (ADR-0138 § 5) går att öppna, men dess innehåll
+             räknas inte: märket står i stället för talen. -->
+        <UiBadge v-if="props.container.dormant">{{ t('container.dormant.badge') }}</UiBadge>
+
+        <div v-else class="flex flex-wrap gap-x-4 gap-y-1 text-meta text-ink-subtle">
             <span>{{ t('dashboard.containers.items', { count: props.container.items }) }}</span>
             <span>{{ t('dashboard.containers.todos', { count: props.container.todos }) }}</span>
         </div>

@@ -112,6 +112,8 @@ const props = defineProps({
     taxonomy: { type: Object, required: true },
     /* Antalet träffar över alla sidor, eller null när ingen fråga kördes. */
     total: { type: Number, default: null },
+    /* Antalet vilande containrar användaren når; de är inte med i sökningen (ADR-0138 § 5). */
+    dormantCount: { type: Number, default: 0 },
     /* Markören till nästa sida, eller null på den sista (§ 4). */
     nextCursor: { type: String, default: null },
 });
@@ -450,6 +452,14 @@ function loadMore() {
                     >
                         {{ loadingMore ? t('common.pending.default') : t('search.show_more') }}
                     </button>
+                </p>
+
+                <!-- Vilande containrar söks inte (ADR-0138 § 5). Raden står
+                     under träffarna, också när inget hittades. -->
+                <p v-if="dormantCount > 0" class="mt-6 text-meta text-ink-muted">
+                    {{ dormantCount === 1
+                        ? t('container.dormant.search_note_one')
+                        : t('container.dormant.search_note', { count: dormantCount }) }}
                 </p>
             </template>
         </div>

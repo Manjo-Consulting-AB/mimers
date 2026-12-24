@@ -10,6 +10,18 @@ return [
         'aria' => ':name – kräver tvåfaktorsautentisering eller en passkey',
     ],
 
+    // En container som ägarens plan inte har plats för (ADR-0138).
+    'dormant' => [
+        'badge' => 'Vilande',
+        'title' => 'Den här containern vilar',
+        'owner' => 'Din plan har en container. Du kan läsa, exportera och radera det som finns här, men inte ändra det. Påminnelserna är avstängda.',
+        'shared' => 'Ägarens plan har färre containrar. Du kan läsa det som finns här, men inte ändra det. Påminnelserna är avstängda.',
+        'link' => 'Visa din plan',
+        'tab_empty' => 'Uppgifter och kostnader listas inte medan containern vilar. Öppna ett objekt för att se det som hör till det.',
+        'search_note_one' => 'En vilande container är inte med i sökningen.',
+        'search_note' => ':count vilande containrar är inte med i sökningen.',
+    ],
+
     'search_in_container' => 'Sök i den här containern',
 
     'nav' => [

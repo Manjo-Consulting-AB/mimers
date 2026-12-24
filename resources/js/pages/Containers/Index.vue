@@ -190,6 +190,10 @@ const isShared = (container) => accountName(container) === null;
                         {{ t('container.index.shared') }}
                     </UiBadge>
 
+                    <UiBadge v-if="container.dormant">
+                        {{ t('container.dormant.badge') }}
+                    </UiBadge>
+
                     <UiBadge v-if="container.ulid === activeUlid" aria-current="true">
                         {{ t('container.index.active') }}
                     </UiBadge>

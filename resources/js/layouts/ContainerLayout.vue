@@ -1,6 +1,6 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import ContainerCover from '../components/ContainerCover.vue';
 import ContainerCoverSheet from '../components/ContainerCoverSheet.vue';
 import ContainerHero from '../components/ContainerHero.vue';
@@ -170,6 +170,19 @@ const props = defineProps({
 });
 
 const { t } = useTranslations();
+const page = usePage();
+
+/*
+ * Vilande containrar (M191 · [[ADR-0138 Vilande containrar]] § 3 och 6).
+ * Rutan står överst på varje sida under layouten och säger varför sidan inte
+ * går att ändra. Ägaren — den vars konto äger containern — får länken till
+ * plansidan; den som fått containern delad får meningen för mottagare och
+ * ingen länk, för planen är inte hennes att ändra.
+ */
+const isDormant = computed(() => props.container?.dormant === true);
+const isOwner = computed(() =>
+    (page.props.auth?.accounts ?? []).some((account) => account.ulid === props.container?.account),
+);
 
 /*
  * Toppraden på mobilen ritas här men bor i skalet (issue 275 · [[ADR-0056
@@ -355,6 +368,24 @@ const tabs = computed(() =>
         </div>
 
         <div class="min-w-0">
+            <div
+                v-if="isDormant"
+                role="status"
+                class="mb-6 flex flex-col gap-1 rounded-control border border-border bg-surface-sunken px-4 py-3"
+            >
+                <p class="text-body font-semibold text-ink">{{ t('container.dormant.title') }}</p>
+                <p class="text-body text-ink-muted">
+                    {{ isOwner ? t('container.dormant.owner') : t('container.dormant.shared') }}
+                </p>
+                <Link
+                    v-if="isOwner"
+                    href="/settings/plan"
+                    class="inline-flex min-h-11 items-center text-body font-medium text-blue-700 hover:underline"
+                >
+                    {{ t('container.dormant.link') }}
+                </Link>
+            </div>
+
             <slot />
         </div>
     </div>
