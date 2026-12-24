@@ -15,6 +15,7 @@ use App\Actions\Schedule\ListTodo;
 use App\Actions\Transaction\ResolveFinanceScopes;
 use App\Console\GeneratesLoanNotifications;
 use App\Console\GeneratesTaskNotifications;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Account;
 use App\Models\Attachment;
 use App\Models\AuditLog;
@@ -519,4 +520,30 @@ it('en notis som skapats innan containern började vila skickas som vanligt', fu
     app(GeneratesTaskNotifications::class)->handle();
 
     expect(NotificationDelivery::query()->where('notification_id', $notis->id)->count())->toBe($leveranser);
+});
+
+it('en tyst notis för en vilande container syns varken i klockans lista eller siffra, men en från före vilan gör det', function () {
+    $m = vilsamMiljo();
+    vilsamUppgift($m['vItem'], 'Vilande uppgift');
+    vilsamUppgift($m['aItem'], 'Aktiv uppgift');
+
+    app(GeneratesTaskNotifications::class)->handle();
+
+    $tyst = Notification::query()->where('container_id', $m['vilande']->id)->sole();
+    $aktiv = Notification::query()->where('container_id', $m['aktiv']->id)->sole();
+
+    // En notis från före vilan: har en leveransrad.
+    $gammal = Notification::query()->where('id', $aktiv->id)->sole();
+
+    $sidan = actingAs($m['user'])->get('/dashboard', [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'Dashboard',
+        'X-Inertia-Partial-Data' => 'notificationList,unreadNotificationCount',
+    ])->json();
+
+    $ulids = collect($sidan['props']['notificationList'] ?? [])->pluck('ulid')->all();
+
+    expect($ulids)->toContain($gammal->ulid)->not->toContain($tyst->ulid)
+        ->and($sidan['props']['unreadNotificationCount'])->toBe(1);
 });

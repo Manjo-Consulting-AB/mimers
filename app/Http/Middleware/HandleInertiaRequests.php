@@ -32,6 +32,7 @@ use App\Models\User;
 use App\Support\Frontend\ActiveContainer;
 use App\Support\Invitation\PendingInvitation;
 use App\Support\Notification\NotificationTarget;
+use App\Support\Plan\DormantContainers;
 use App\Support\Plan\FamilyPool;
 use App\Support\Transaction\Currencies;
 use Illuminate\Database\Eloquent\Builder;
@@ -927,6 +928,28 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * ADR-0138 § 4: en tyst notis (skapad utan leverans) för en vilande
+     * container ska inte synas i klockan. Notiser från före vilan har en
+     * leveransrad och visas som vanligt.
+     *
+     * @param  Builder<Notification>  $query
+     */
+    private function withoutSilentDormant(Builder $query, User $user): void
+    {
+        $dormant = app(DormantContainers::class)->idsForUser($user);
+
+        if ($dormant === []) {
+            return;
+        }
+
+        $query->where(function (Builder $q) use ($dormant): void {
+            $q->whereNotIn('container_id', $dormant)
+                ->orWhereNull('container_id')
+                ->orWhereHas('deliveries');
+        });
+    }
+
+    /**
      * Klockans siffra: antalet rader skapade EFTER `notifications_read_at`,
      * eller alla användaren har när kolumnen är NULL — se klassens docblock.
      *
@@ -951,6 +974,7 @@ class HandleInertiaRequests extends Middleware
 
         return Notification::query()
             ->where('user_id', $user->getKey())
+            ->tap(fn (Builder $query) => $this->withoutSilentDormant($query, $user))
             ->when(
                 $user->notifications_read_at !== null,
                 fn (Builder $query): Builder => $query->where('created_at', '>', $user->notifications_read_at),
@@ -1068,6 +1092,7 @@ class HandleInertiaRequests extends Middleware
 
         return Notification::query()
             ->where('user_id', $user->getKey())
+            ->tap(fn (Builder $query) => $this->withoutSilentDormant($query, $user))
             // Rensningen (issue 647): Clear sätter `notifications_cleared_at`
             // och gränsen flyttar listan. NULL betyder "har aldrig rensat"
             // och visar allt — samma form som `unreadNotificationCount()`
