@@ -20,6 +20,7 @@ use App\Console\GeneratesTaskNotifications;
 use App\Console\PrunesExpiredAccountChanges;
 use App\Console\PrunesExpiredApiTokens;
 use App\Console\PrunesExpiredMagicLinkTokens;
+use App\Console\PrunesExpiredPendingRegistrations;
 use App\Console\PrunesExpiredSessions;
 use App\Console\PrunesHelpData;
 use App\Console\PrunesHelpFeedback;
@@ -66,6 +67,11 @@ Artisan::command('inspire', function () {
 Schedule::call(fn () => app(PrunesExpiredMagicLinkTokens::class)->handle())
     ->daily()
     ->name('prune-magic-link-tokens');
+
+// M190 · ADR-0137 § 2: en väntande registrering lever högst en timme.
+Schedule::call(fn () => app(PrunesExpiredPendingRegistrations::class)->handle())
+    ->hourly()
+    ->name('prune-pending-registrations');
 
 /*
  * Issue 17b · Fysisk radering av stored_file: tar bort bytena och raden när

@@ -285,6 +285,14 @@ return [
      * 1057). Registreringens svar är detsamma för en ny och en befintlig
      * adress; det här mejlet är det enda ägaren får se.
      */
+    'confirm_registration' => [
+        'subject' => 'Confirm your email',
+        'line' => 'Click the button to open your Mimers account.',
+        'action' => 'Confirm and continue',
+        'code' => 'Or type this code where you signed up: :code',
+        'not_you' => 'It works for one hour. If this was not you, ignore this email. No account is created.',
+    ],
+
     'registration_attempt' => [
         'subject' => 'Someone tried to register with your email address',
         'line' => 'Someone tried to create a Mimers account with this address, but you already have one. Nothing has been changed.',

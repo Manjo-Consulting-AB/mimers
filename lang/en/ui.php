@@ -737,6 +737,40 @@ return [
             'register_subheading' => 'The rest will follow.',
         ],
 
+        /*
+         * M190 · Vägen in, [[ADR-0137 Vägen in]] § 2. Stegen överst på
+         * registreringens sidor och sidorna efter formuläret.
+         */
+        'steps' => [
+            'label' => 'Steps',
+            'account' => 'Account',
+            'email' => 'Email',
+            'first' => 'First thing',
+        ],
+
+        'confirm' => [
+            'shell_heading' => 'Your place is ready.',
+            'shell_subheading' => 'One click and you are in.',
+            'heading' => 'Check your email',
+            'body' => 'We have sent an email to :email. Click the button in it and you are in.',
+            'code' => 'Reading it on another device? Type the code from the email.',
+            'submit' => 'Confirm',
+            'code_wrong' => 'That code is not right.',
+            'code_locked' => 'Too many tries. Send a new email and use the code in it.',
+            'missing_heading' => 'Nothing there?',
+            'missing_body' => 'Check that the address above is right, and look in the spam folder.',
+            'change' => 'Change address',
+            'resend' => 'Send it again',
+            'resent' => 'Sent. Use the newest email.',
+            'wait' => 'Wait a minute before you send it again.',
+            'no_more' => 'No more emails can be sent. Start again with Change address.',
+            'link_heading' => 'Confirm your email',
+            'link_submit' => 'Confirm and continue',
+            'invalid_heading' => 'This link no longer works',
+            'invalid_body' => 'It may be more than an hour old, or already used.',
+            'again' => 'Start again',
+        ],
+
         'landing' => [
             'links' => [
                 'about' => 'About Mimers',
@@ -759,7 +793,7 @@ return [
             'heading' => 'Create your free account',
             'intro' => 'Room for your first container, with reminders and export. No card needed.',
             'voucher_toggle' => 'I have an invite code',
-            'submit' => 'Create an account',
+            'submit' => 'Continue',
             'link' => 'Create an account',
             'password_hint' => 'At least eight characters.',
             'login' => 'Already have an account? Log in',
@@ -1011,7 +1045,6 @@ return [
         'trash-emptied' => 'The trash has been emptied.',
         'trash-emptied-partly' => 'Some things were kept because deletion is paused on the account.',
         'verification-link-sent' => 'A new verification email has been sent.',
-        'registration-pending' => 'We have sent an email to the address you gave. You can log in once you have read it.',
         'magic-link-sent' => 'If the address exists with us, we have sent a link to it.',
         'totp-confirmed' => 'Two-factor authentication is on.',
         'totp-disabled' => 'Two-factor authentication is off.',

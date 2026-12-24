@@ -5,9 +5,10 @@ use App\Actions\Voucher\GenerateVoucher;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
 use App\Models\VoucherRedemption;
+use App\Notifications\ConfirmRegistrationNotification;
 use App\Notifications\RegistrationAttemptNotification;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -19,7 +20,7 @@ use function Pest\Laravel\postJson;
 
 /*
  * Issue 1057 · Registreringen svarar likadant oavsett om adressen redan har
- * ett konto. Webben omdirigerar till /login med `registration-pending`, API:et
+ * ett konto. Webben omdirigerar till /register/confirm, API:et
  * svarar 202 `verification_pending`, och ägaren till en befintlig adress får
  * RegistrationAttemptNotification, högst en gång per timme.
  */
@@ -38,28 +39,25 @@ function sammaSvarUppgifter(string $email, array $extra = []): array
     ], $extra);
 }
 
-it('loggar inte in en ny adress på webben och omdirigerar till inloggningen med flash', function () {
+it('loggar inte in en ny adress på webben, skapar ingen användare och omdirigerar till bekräftelsen', function () {
     Notification::fake();
 
     post('/register', sammaSvarUppgifter('ny@example.com'))
-        ->assertRedirect(route('login.create'))
-        ->assertSessionHas('status', 'registration-pending');
+        ->assertRedirect('/register/confirm');
 
     assertGuest();
 
-    $user = User::query()->where('email', 'ny@example.com')->firstOrFail();
-    Notification::assertSentTo($user, VerifyEmail::class);
-    Notification::assertNotSentTo($user, RegistrationAttemptNotification::class);
+    expect(User::query()->where('email', 'ny@example.com')->exists())->toBeFalse();
+    Notification::assertSentOnDemand(ConfirmRegistrationNotification::class);
 });
 
-it('ger en befintlig adress samma omdirigering och flash utan att skriva något', function () {
+it('ger en befintlig adress samma omdirigering utan att skapa något konto', function () {
     Notification::fake();
     $befintlig = User::factory()->create(['email' => 'finns@example.com', 'name' => 'Gammalt Namn']);
     $hashFore = $befintlig->password_hash;
 
     post('/register', sammaSvarUppgifter('finns@example.com'))
-        ->assertRedirect(route('login.create'))
-        ->assertSessionHas('status', 'registration-pending');
+        ->assertRedirect('/register/confirm');
 
     assertGuest();
 
@@ -71,7 +69,7 @@ it('ger en befintlig adress samma omdirigering och flash utan att skriva något'
         ->and($efter->password_hash)->toBe($hashFore);
 
     Notification::assertSentTo($befintlig, RegistrationAttemptNotification::class);
-    Notification::assertNotSentTo($befintlig, VerifyEmail::class);
+    Notification::assertNotSentTo(new AnonymousNotifiable, ConfirmRegistrationNotification::class);
 });
 
 it('svarar 202 verification_pending på API:et i båda fallen och skapar ingen token', function () {
@@ -164,7 +162,8 @@ it('kör Hash::make i grenen finns redan', function () {
 it('låter den nya användaren logga in med sitt lösenord på webben och API:et efter registreringen', function () {
     Notification::fake();
 
-    post('/register', sammaSvarUppgifter('login-webb@example.com'))->assertRedirect(route('login.create'));
+    post('/register', sammaSvarUppgifter('login-webb@example.com'))->assertRedirect('/register/confirm');
+    bekraftaWebbregistrering();
     postJson('/api/register', sammaSvarUppgifter('login-api@example.com'))->assertStatus(202);
 
     post('/login', ['email' => 'login-webb@example.com', 'password' => 'giltigt-losenord'])

@@ -121,7 +121,7 @@ it('skickar en redan inloggad besökare vidare till dashboard från registrering
     actingAs($user)->get('/login/magic-link')->assertRedirect('/dashboard');
 });
 
-it('registrerar en besökare, loggar inte in henne och skickar henne till inloggningen', function () {
+it('registrerar en besökare, skapar ingen användare och skickar henne till bekräftelsen', function () {
     withoutVite();
 
     from('/register')
@@ -131,11 +131,10 @@ it('registrerar en besökare, loggar inte in henne och skickar henne till inlogg
             'email' => 'ny-vy@example.com',
             'password' => 'giltigt-losenord',
         ])
-        ->assertRedirect(route('login.create'))
-        ->assertSessionHas('status', 'registration-pending');
+        ->assertRedirect('/register/confirm');
 
     assertGuest();
-    expect(User::query()->where('email', 'ny-vy@example.com')->exists())->toBeTrue();
+    expect(User::query()->where('email', 'ny-vy@example.com')->exists())->toBeFalse();
 });
 
 it('svarar likadant för en upptagen e-postadress och ger inget fältfel', function () {
@@ -152,8 +151,8 @@ it('svarar likadant för en upptagen e-postadress och ger inget fältfel', funct
             'password' => 'giltigt-losenord',
         ])
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Auth/Login')
-            ->where('flash.status', 'registration-pending')
+            ->component('Auth/ConfirmRegistration')
+            ->where('email', 'upptagen-vy@example.com')
             ->missing('errors.email')
         );
 
@@ -181,7 +180,7 @@ it('ger inget e-postfel i sessionen när e-postadressen är upptagen', function 
     ]);
 
     $svar->assertSessionDoesntHaveErrors('email');
-    $svar->assertRedirect(route('login.create'));
+    $svar->assertRedirect('/register/confirm');
 
     assertGuest();
 });

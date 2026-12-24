@@ -269,7 +269,9 @@ it('en ny registrering med samma adress ger ett konto utan de gamla containrarna
         'name' => 'Ny Person',
         'email' => 'efterverkan@exempel.se',
         'password' => 'hast-och-bil-2026',
-    ])->assertRedirect(route('login.create'));
+    ])->assertRedirect('/register/confirm');
+
+    bekraftaWebbregistrering();
 
     $ny = User::query()->where('email', 'efterverkan@exempel.se')->sole();
 

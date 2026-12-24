@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\MagicLinkRequestController;
 use App\Http\Controllers\Auth\PasskeyLoginController;
 use App\Http\Controllers\Auth\RecoveryCodeController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\RegistrationConfirmationController;
 use App\Http\Controllers\Auth\TotpController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\BinderController;
@@ -597,6 +598,27 @@ Route::middleware('guest')->group(function () {
      */
     Route::get('/register', [RegisteredUserController::class, 'create'])
         ->name('register.create');
+
+    /*
+     * M190 · Vägen in, [[ADR-0137 Vägen in]] § 2 och 3. Webbens registrering
+     * skapar ingen användare; kontot skapas när adressen är bekräftad. Alla
+     * rutterna ligger i `guest`, och de tre POST-rutterna delar en egen
+     * begränsare, `register-confirm`. `/register/confirm/resend` måste stå
+     * före rutterna med `{token}`.
+     */
+    Route::get('/register/confirm', [RegistrationConfirmationController::class, 'show'])
+        ->name('register.confirm');
+    Route::post('/register/confirm', [RegistrationConfirmationController::class, 'code'])
+        ->middleware('throttle:register-confirm')
+        ->name('register.confirm.code');
+    Route::post('/register/confirm/resend', [RegistrationConfirmationController::class, 'resend'])
+        ->middleware('throttle:register-confirm')
+        ->name('register.confirm.resend');
+    Route::get('/register/confirm/{token}', [RegistrationConfirmationController::class, 'link'])
+        ->name('register.confirm.link');
+    Route::post('/register/confirm/{token}', [RegistrationConfirmationController::class, 'confirmLink'])
+        ->middleware('throttle:register-confirm')
+        ->name('register.confirm.token');
 
     // throttle:login · issue 7 · Rate limiting och felkodsformat. Se
     // App\Providers\AppServiceProvider::configureLoginRateLimiting().

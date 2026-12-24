@@ -327,6 +327,7 @@ function mejlsprakSortering(): array
             WeeklyDigestMail::class => 'sammanfattning ur notisraderna',
         ],
         'both' => [
+            N\ConfirmRegistrationNotification::class => fn () => new N\ConfirmRegistrationNotification($url, '123456'),
             N\DeceasedConfirmedNotification::class => fn () => new N\DeceasedConfirmedNotification($url),
             N\DeceasedReportedNotification::class => fn () => new N\DeceasedReportedNotification($url),
             EmailChangeConfirmationNotification::class => fn (?User $s = null) => new EmailChangeConfirmationNotification($url, $s),

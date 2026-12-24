@@ -48,7 +48,7 @@ function interntProVerifieringslank(User $user): string
     );
 }
 
-it('ger inte en intern användare Pro vid webbregistrering', function () {
+it('ger en intern användare Pro först när webbregistreringen bekräftas', function () {
     Notification::fake();
     config(['konton.registration' => 'open']);
 
@@ -57,14 +57,19 @@ it('ger inte en intern användare Pro vid webbregistrering', function () {
         'name' => 'Tony',
         'email' => 'tony@manjo.me',
         'password' => 'giltigt-losenord',
-    ])->assertRedirect(route('login.create'));
+    ])->assertRedirect('/register/confirm');
+
+    // Före bekräftelsen finns ingen användare, och därmed inget Pro.
+    expect(User::query()->where('email', 'tony@manjo.me')->exists())->toBeFalse()
+        ->and(Subscription::query()->where('external_ref', 'internal')->count())->toBe(0);
+
+    bekraftaWebbregistrering();
 
     $user = User::query()->where('email', 'tony@manjo.me')->firstOrFail();
     $konto = $user->accounts()->firstOrFail();
 
-    expect(Subscription::query()->where('external_ref', 'internal')->count())->toBe(0);
-    expect(Subscription::query()->where('account_id', $konto->id)->count())->toBe(0);
-    expect($konto->currentPlan()->code)->toBe('free');
+    expect(Subscription::query()->where('account_id', $konto->id)->where('external_ref', 'internal')->count())->toBe(1);
+    expect($konto->currentPlan()->code)->toBe('pro');
 });
 
 it('ger inte en intern användare Pro vid API-registrering', function () {

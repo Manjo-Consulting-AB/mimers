@@ -98,7 +98,9 @@ it('invite_only med giltig kod skapar kontot med pro', function () {
         'email' => 'med-kod@example.com',
         'password' => 'giltigt-losenord',
         'voucher_code' => $kod,
-    ])->assertRedirect(route('login.create'));
+    ])->assertRedirect('/register/confirm');
+
+    bekraftaWebbregistrering();
 
     $user = User::query()->where('email', 'med-kod@example.com')->firstOrFail();
 
@@ -138,7 +140,9 @@ it('en förbrukad kod nekas', function () {
         'email' => 'forsta@example.com',
         'password' => 'giltigt-losenord',
         'voucher_code' => $kod,
-    ])->assertRedirect(route('login.create'));
+    ])->assertRedirect('/register/confirm');
+
+    bekraftaWebbregistrering();
 
     $andra = from('/register')->post('/register', [
         'terms_accepted' => true,
@@ -168,7 +172,9 @@ it('en containerinbjudan i sessionen släpper in utan kod och ger free', functio
             'email' => 'inbjuden@example.com',
             'password' => 'giltigt-losenord',
         ])
-        ->assertRedirect(route('login.create'));
+        ->assertRedirect('/register/confirm');
+
+    bekraftaWebbregistrering();
 
     $user = User::query()->where('email', 'inbjuden@example.com')->firstOrFail();
 
@@ -208,7 +214,9 @@ it('läget open släpper in utan kod', function () {
         'name' => 'Öppen Person',
         'email' => 'oppen@example.com',
         'password' => 'giltigt-losenord',
-    ])->assertRedirect(route('login.create'));
+    ])->assertRedirect('/register/confirm');
+
+    bekraftaWebbregistrering();
 
     expect(User::query()->where('email', 'oppen@example.com')->exists())->toBeTrue();
 });
@@ -240,7 +248,9 @@ it('ett tomt kodfält behandlas som ingen kod', function () {
         'email' => 'tomt-falt@example.com',
         'password' => 'giltigt-losenord',
         'voucher_code' => '',
-    ])->assertRedirect(route('login.create'));
+    ])->assertRedirect('/register/confirm');
+
+    bekraftaWebbregistrering();
 
     expect(User::query()->where('email', 'tomt-falt@example.com')->exists())->toBeTrue();
 });

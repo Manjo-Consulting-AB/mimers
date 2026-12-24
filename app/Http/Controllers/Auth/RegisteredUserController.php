@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Auth\RegistersOrNotifies;
+use App\Actions\Auth\StartsRegistration;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\InvitationResponseController;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\PendingRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,7 +27,7 @@ use Inertia\Response;
 class RegisteredUserController extends Controller
 {
     public function __construct(
-        private readonly RegistersOrNotifies $registers,
+        private readonly StartsRegistration $starts,
     ) {}
 
     /**
@@ -56,31 +57,53 @@ class RegisteredUserController extends Controller
                 'mode' => config('konton.registration'),
                 'invitation' => $this->hasPendingInvitation($request),
             ],
+            // «Change address» leder hit: namnet och adressen står kvar ur
+            // sessionens rad. Lösenordet skrivs om.
+            'prefill' => $this->prefill($request),
         ]);
     }
 
     /**
-     * Registreringen loggar inte in, och svaret är detsamma för en ny och en
-     * redan registrerad adress (issue 1057, ADR-0055 § 3 och § 8). Flödet
-     * står i App\Actions\Auth\RegistersOrNotifies. Inbjudningstokenet läses
-     * ur sessionen och lämnas kvar där. Den nya användaren loggar in med sitt
-     * lösenord på /login.
+     * Registreringen skapar ingen användare (ADR-0137 § 2): en rad väntar på
+     * att adressen bekräftas, och svaret är detsamma för en ny och en redan
+     * registrerad adress (§ 3). Flödet står i App\Actions\Auth\StartsRegistration.
+     * Inbjudningstokenet läses ur sessionen och lämnas kvar där. Radens id
+     * läggs i sessionen; en ny registrering ersätter den gamla raden.
      */
     public function store(RegisterRequest $request): RedirectResponse
     {
         $voucherCode = $request->input('voucher_code');
         $invitationToken = $request->session()->get(InvitationResponseController::SESSION_KEY);
+        $previous = $request->session()->get(PendingRegistration::SESSION_KEY);
 
-        $this->registers->handle(
+        $pending = $this->starts->handle(
             $request->string('name')->toString(),
             $request->string('email')->toString(),
             $request->string('password')->toString(),
             is_string($voucherCode) ? $voucherCode : null,
             is_string($invitationToken) ? $invitationToken : null,
             $request->ip(),
+            is_int($previous) ? $previous : null,
         );
 
-        return redirect()->route('login.create')->with('status', 'registration-pending');
+        $request->session()->put(PendingRegistration::SESSION_KEY, $pending->id);
+
+        return redirect()->route('register.confirm');
+    }
+
+    /**
+     * @return array{name: string, email: string}|null
+     */
+    private function prefill(Request $request): ?array
+    {
+        $id = $request->session()->get(PendingRegistration::SESSION_KEY);
+        $row = is_int($id) ? PendingRegistration::query()->find($id) : null;
+
+        if ($row === null || $row->isExpired()) {
+            return null;
+        }
+
+        return ['name' => $row->name, 'email' => $row->email];
     }
 
     /**

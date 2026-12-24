@@ -384,6 +384,7 @@ it('har samma svenska ord för samma korta engelska text', function () {
         'Change' => ['Byt', 'Ändra'], // byta plats, ändra en kostnad
         'Container details' => ['Containerns detaljer', 'Om containern'], // rättighetsgrupp, panel
         'Decline' => ['Tacka nej', 'Avslå'], // inbjudan, begäran
+        'Email' => ['E-post', 'Mejl'], // fält, registreringens steg (M190, ordagrant ur issuen)
         'Filter' => ['Filtrera', 'Filter'], // knapp, rubrik
         'In progress' => ['Pågående', 'Pågår'], // flik och rubrik, raden
         'Income' => ['Intäkter', 'Intäkt'], // summa, en post
