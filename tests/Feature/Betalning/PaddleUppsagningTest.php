@@ -139,16 +139,19 @@ it('köar inget för kod, bonus, intern plan, avslutad rad eller konto utan abon
 it('lämnar ingen rad i kön när raderingen rullas tillbaka', function () {
     $konto = uppsagningKonto();
 
-    try {
-        DB::transaction(function () use ($konto): void {
-            (new QueuePaddleCancellation)->forAccount($konto->id, 'account_deleted');
-
+    // Felet kommer sent i DeleteAccount, efter att uppsägningen köats: loggraden
+    // `account.deleted` skrivs efter köandet och före commit.
+    Log::listen(function ($m): void {
+        if ($m->message === 'account.deleted') {
             throw new RuntimeException('rulla tillbaka');
-        });
-    } catch (RuntimeException) {
-    }
+        }
+    });
 
-    expect(DB::table('paddle_cancellation')->count())->toBe(0);
+    expect(fn () => uppsagningRadera($konto))->toThrow(RuntimeException::class, 'rulla tillbaka');
+
+    expect(Account::query()->whereKey($konto->id)->exists())->toBeTrue()
+        ->and(DB::table('subscription')->where('account_id', $konto->id)->count())->toBe(1)
+        ->and(DB::table('paddle_cancellation')->count())->toBe(0);
 });
 
 it('köar när personen raderas via DeleteUser', function () {
