@@ -505,6 +505,21 @@ it('skapar inget token och skickar inget mejl till en obekräftad adress', funct
     Notification::assertNothingSent();
 });
 
+it('skapar inget token och skickar inget mejl till en obekräftad adress på API:et', function () {
+    Notification::fake();
+
+    $user = User::factory()->unverified()->create();
+
+    $obekräftad = postJson('/api/login/magic-link', ['email' => $user->email]);
+    $okänd = postJson('/api/login/magic-link', ['email' => 'finns-inte@example.com']);
+
+    expect($obekräftad->status())->toBe($okänd->status())
+        ->and($obekräftad->getContent())->toBe($okänd->getContent())
+        ->and(MagicLinkToken::query()->count())->toBe(0);
+
+    Notification::assertNothingSent();
+});
+
 it('nekar ett giltigt token för en användare som blev obekräftad, utan att förbruka det', function () {
     Notification::fake();
 
@@ -519,7 +534,7 @@ it('nekar ett giltigt token för en användare som blev obekräftad, utan att f�
         ->toThrow(MagicLinkInvalidException::class);
 
     postJson('/api/login/magic-link/consume', $parametrar)->assertStatus(422);
-    post('/login/magic-link/confirm', $parametrar);
+    post('/login/magic-link/confirm', $parametrar)->assertForbidden();
     assertGuest();
 
     expect(MagicLinkToken::query()->whereNotNull('used_at')->count())->toBe(0);
