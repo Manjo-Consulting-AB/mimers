@@ -146,9 +146,13 @@ it('döljer knapparna för att skapa och ändra men behåller radering och expor
 
     get('/containers')->assertInertia(function (Assert $page) use ($vilande) {
         $rad = collect($page->toArray()['props']['containers'])->firstWhere('ulid', $vilande->ulid);
-        expect($rad['can']['update'])->toBeFalse()
-            ->and($rad['can']['delete'] ?? true)->toBeTrue();
+        expect($rad['can']['update'])->toBeFalse();
     });
+
+    // Raderingsflaggan bor på inställningssidan, inte i listraden.
+    get("/containers/{$vilande->ulid}/edit")->assertInertia(fn (Assert $page) => $page
+        ->where('can.update', false)
+        ->where('can.delete', true));
 
     get("/containers/{$vilande->ulid}/export")->assertOk();
 });
@@ -156,11 +160,14 @@ it('döljer knapparna för att skapa och ändra men behåller radering och expor
 it('väljer inte en vilande container i Create', function () {
     ['user' => $user, 'aktiv' => $aktiv, 'vilande' => $vilande] = vilvyMiljo();
 
+    // Create listar bara containrar med objekt.
+    Item::factory()->for($aktiv, 'container')->create();
+    Item::factory()->for($vilande, 'container')->create();
+
     $mal = collect(app(ListCreatableItems::class)->handle($user))->pluck('container.ulid')->all();
 
-    expect($mal)->not->toContain($vilande->ulid);
-    $ulider = $mal;
-
+    expect($mal)->toContain($aktiv->ulid)
+        ->and($mal)->not->toContain($vilande->ulid);
 });
 
 it('visar tab_empty i flikarna Tasks och Finances', function () {
