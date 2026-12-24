@@ -24,8 +24,8 @@ it('låter bara publicLayout.js välja mellan skalen', function () {
         'Estate/Objection', 'Estate/CancelReport', 'Estate/ReportCancelled', 'Estate/ObjectionRecorded',
     ];
 
-    // Info, Changelog och Help ritar sidhuvudet med PublicPage (issue #2771).
-    $egetSidhuvud = ['Info', 'Changelog', 'Help'];
+    // Info, Changelog, Help, Pricing och Contact ritar sidhuvudet med PublicPage (issue #2771).
+    $egetSidhuvud = ['Info', 'Changelog', 'Help', 'Pricing', 'Contact'];
 
     foreach ($sidor as $sida) {
         expect(oppnaKod("js/pages/{$sida}.vue"))

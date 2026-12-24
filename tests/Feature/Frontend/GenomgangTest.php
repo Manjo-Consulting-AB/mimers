@@ -736,6 +736,8 @@ it('ger varje sida exakt en h1', function () {
         'pages/Info.vue' => 'components/PublicPage.vue',
         'pages/Changelog.vue' => 'components/PublicPage.vue',
         'pages/Help.vue' => 'components/PublicPage.vue',
+        'pages/Pricing.vue' => 'components/PublicPage.vue',
+        'pages/Contact.vue' => 'components/PublicPage.vue',
         'pages/Documents/Index.vue' => 'components/AppHero.vue',
         'pages/Finances/Index.vue' => 'components/AppHero.vue',
         'pages/History/Index.vue' => 'components/AppHero.vue',
