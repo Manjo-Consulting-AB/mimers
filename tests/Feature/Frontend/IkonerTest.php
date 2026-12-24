@@ -425,6 +425,9 @@ it('fäller en ny handskriven svg utanför undantagen', function () {
         // Issue #2657 · [[ADR-0132 Startsidans nya uttryck]] § 5: linjerna
         // mellan bilen, delarna och sakerna. Ingen ikon.
         'components/landing/ItemMap.vue',
+        // M190 · [[ADR-0137 Vägen in]] § 5: den tomma kartan ritar linjer och
+        // droppen ur symbolen. Ingen ikon.
+        'components/landing/EmptyMap.vue',
     ];
 
     $vueFiler = array_values(array_filter(

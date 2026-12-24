@@ -222,7 +222,7 @@ it('ger varje skicka-knapp ett vänteläge med en text ur lang/', function () {
 
             // 44 px träffyta (Beslut 3).
             expect($knapp['ui'] ? $filer['components/UiButton.vue'] : $knapp['markup'])
-                ->toMatch('/\bmin-h-11\b/', sprintf(
+                ->toMatch('/\bmin-h-1[12]\b/', sprintf(
                     '%s:%d har en träffyta under 44 px',
                     $sokvag,
                     $knapp['rad'],

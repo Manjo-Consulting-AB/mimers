@@ -15,32 +15,17 @@ return [
         'beta_heading' => 'Privat beta · Endast med inbjudan',
     ],
 
-    // Vänsterkolumnen på /login. `heading` och `heading_accent` läses som en
-    // mening. Texten får inte nämna fordon.
+    // Vänsterhalvan och raden överst på /login och /register (M190).
+    'shell' => [
+        'back' => 'Till startsidan',
+        'back_short' => 'Tillbaka',
+        'login_heading' => 'Välkommen tillbaka.',
+        'login_subheading' => 'Allt ligger där du lämnade det.',
+        'register_heading' => 'Börja med en sak.',
+        'register_subheading' => 'Resten kommer efter hand.',
+    ],
+
     'landing' => [
-        'heading' => 'Allt på ett ställe för det du',
-        'heading_accent' => 'äger, använder eller arbetar med.',
-        'body' => 'Mimers hjälper dig att samla och hålla reda på information om det du äger, använder eller arbetar med – dokument, servicehistorik, uppgifter, kostnader och allt annat.',
-
-        'features' => [
-            'documents' => [
-                'title' => 'Samla alla dokument',
-                'body' => 'Bruksanvisningar, kvitton, bilder och mer.',
-            ],
-            'maintenance' => [
-                'title' => 'Håll koll på underhållet',
-                'body' => 'Planera, få påminnelser och spara vad som är gjort.',
-            ],
-            'costs' => [
-                'title' => 'Följ kostnaderna',
-                'body' => 'Se vad det kostar – per år, kategori eller objekt.',
-            ],
-            'relations' => [
-                'title' => 'Se sambanden',
-                'body' => 'Koppla enkelt ihop sådant som hör samman.',
-            ],
-        ],
-
         'links' => [
             'about' => 'Om Mimers',
             'privacy' => 'Integritetspolicy',
@@ -59,7 +44,9 @@ return [
 
     'register' => [
         'title' => 'Skapa ett konto',
-        'heading' => 'Skapa ett konto',
+        'heading' => 'Skapa ditt gratiskonto',
+        'intro' => 'Plats för din första container, med påminnelser och export. Inget kort behövs.',
+        'voucher_toggle' => 'Jag har en inbjudningskod',
         'submit' => 'Skapa ett konto',
         'link' => 'Skapa ett konto',
         'password_hint' => 'Minst åtta tecken.',
