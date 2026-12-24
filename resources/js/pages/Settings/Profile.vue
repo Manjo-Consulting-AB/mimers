@@ -87,6 +87,10 @@ const props = defineProps({
     // Personkontot ({ ulid, name, currency, canUpdate }) eller null.
     personalAccount: { type: Object, default: null },
 
+    // Personkontots ULID när betalningsportalen finns att öppna (ADR-0139),
+    // annars null; då ritas ingen länk.
+    billingAccount: { type: String, default: null },
+
     // Personraderingens underlag (issue 864), flyttat hit från säkerhetssidan.
     deletion: { type: Object, required: true },
 });
@@ -242,6 +246,7 @@ function saveCrop(crop) {
     });
 }
 
+const portalPending = ref(false);
 const canUpdateAccount = computed(() => props.personalAccount?.canUpdate === true);
 
 const form = useForm({
@@ -583,6 +588,19 @@ function submit() {
             @cancel="closeEditor"
         />
     </UiSheet>
+
+    <!-- Länken till betalningsportalen, issue 2813. -->
+    <section v-if="props.billingAccount" class="mt-8 flex max-w-lg flex-col gap-1">
+        <button
+            type="button"
+            :disabled="portalPending"
+            class="min-h-11 self-start text-left text-sm font-medium text-slate-900 underline"
+            @click="router.post('/settings/plan/portal', { account: props.billingAccount }, { onStart: () => { portalPending = true; }, onFinish: () => { portalPending = false; } })"
+        >
+            {{ t('plan.billing.manage') }}
+        </button>
+        <p class="text-sm text-slate-600">{{ t('plan.billing.manage_hint') }}</p>
+    </section>
 
     <!-- Dina data: exporten först, raderingen sist (issue 864). -->
     <section class="mt-8 flex max-w-lg flex-col gap-4">

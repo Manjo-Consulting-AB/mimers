@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Billing\ChangePaddlePlan;
 use App\Actions\Billing\CreatePaddleCheckout;
+use App\Actions\Billing\CreatePaddlePortalSession;
+use App\Actions\Billing\ReadBillingState;
 use App\Actions\Billing\ReadUpgradeOffer;
 use App\Actions\Family\ReadFamilyView;
 use App\Actions\Family\ResolveFamilyAccount;
@@ -10,6 +13,7 @@ use App\Actions\Plan\ChooseActiveContainer;
 use App\Actions\Plan\ReadPlanUsage;
 use App\Exceptions\Api\ApiException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\BillingAccountRequest;
 use App\Http\Requests\Settings\ChooseActiveContainerRequest;
 use App\Http\Requests\Settings\CreateCheckoutRequest;
 use App\Models\Account;
@@ -24,6 +28,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Plansidan — det valda kontots plan, förbrukning mot gränserna och vad en
@@ -77,6 +82,7 @@ class PlanController extends Controller
         ReadFamilyView $readFamilyView,
         ResolveFamilyAccount $resolveFamilyAccount,
         ReadUpgradeOffer $readUpgradeOffer,
+        ReadBillingState $readBillingState,
     ): Response {
         $user = $request->user();
 
@@ -121,6 +127,9 @@ class PlanController extends Controller
             // Transaktionen kassan öppnas för, bara när köpet syns.
             'checkoutTransaction' => $upgrade === null ? null : ($paymentLink['transaction'] ?? null),
 
+            // Avsnittet *Billing*: null när portalen och bytet inte ska synas.
+            'billing' => $readBillingState->handle($user, $account),
+
             'activeContainer' => $readPlanUsage->activeContainer($account),
 
             ...$readPlanUsage->handle($account),
@@ -142,6 +151,35 @@ class PlanController extends Controller
         );
 
         return response()->json($result);
+    }
+
+    /**
+     * POST /settings/plan/portal — skickar användaren till Paddles portal.
+     * Adressen används i svaret och sparas eller loggas aldrig.
+     */
+    public function portal(BillingAccountRequest $request, CreatePaddlePortalSession $createSession): SymfonyResponse
+    {
+        $url = $createSession->handle($request->targetAccount(), $request->user());
+
+        return Inertia::location($url);
+    }
+
+    /**
+     * POST /settings/plan/change/preview — beloppet Paddle tar för bytet.
+     */
+    public function previewChange(BillingAccountRequest $request, ChangePaddlePlan $change): JsonResponse
+    {
+        return response()->json($change->preview($request->targetAccount(), $request->user()));
+    }
+
+    /**
+     * POST /settings/plan/change — Pro till Pro+ direkt.
+     */
+    public function change(BillingAccountRequest $request, ChangePaddlePlan $change): JsonResponse
+    {
+        $change->handle($request->targetAccount(), $request->user());
+
+        return response()->json(['ok' => true]);
     }
 
     /**

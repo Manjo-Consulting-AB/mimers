@@ -53,6 +53,7 @@ final class ForbiddenDomains
         'StartDowngrade', 'GrantInternalPro',
         'SyncPaddleSubscription', 'ProcessPaddleEvent',
         'CreatePaddleCheckout', 'ReadUpgradeOffer',
+        'CreatePaddlePortalSession', 'ChangePaddlePlan', 'ReadBillingState',
         // Inbjudningar.
         'CreateInvitation', 'RevokeInvitation', 'AcceptInvitation', 'RejectInvitation',
         // Åtkomst och agenttak.

@@ -1239,6 +1239,18 @@ Route::middleware('auth')->group(function () {
         ->name('settings.plan.checkout');
 
     /*
+     * Issue 2813 · Portalen, uppsägningen och bytet Pro till Pro+
+     * ([[ADR-0139 Betalningen genom Paddle]] § Byten och avslut). Samma
+     * 404 som köpet när betalningen är av.
+     */
+    Route::post('/settings/plan/portal', [PlanController::class, 'portal'])
+        ->name('settings.plan.portal');
+    Route::post('/settings/plan/change/preview', [PlanController::class, 'previewChange'])
+        ->name('settings.plan.change.preview');
+    Route::post('/settings/plan/change', [PlanController::class, 'change'])
+        ->name('settings.plan.change');
+
+    /*
      * Issue 66b · Lagringsytan — nedgraderingens steg 2: bilagorna sorterade
      * på storlek och valet användaren gör själv, se
      * App\Http\Controllers\Settings\StorageController och

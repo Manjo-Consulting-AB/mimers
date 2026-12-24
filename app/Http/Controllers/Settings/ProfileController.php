@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Billing\ReadBillingState;
 use App\Actions\User\DeleteUser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateProfileRequest;
@@ -127,6 +128,12 @@ class ProfileController extends Controller
             // som servern ändå avvisar.
             'hasPassword' => $user->password_hash !== null,
             'totpEnabled' => $user->totp_confirmed_at !== null,
+
+            // Länken *Manage billing* (ADR-0139): personkontots ULID när
+            // betalningen är på och kontot har en kund, annars null.
+            'billingAccount' => $account !== null && app(ReadBillingState::class)->canOpenPortal($user, $account)
+                ? $account->ulid
+                : null,
 
             'timezones' => DateTimeZone::listIdentifiers(),
 
