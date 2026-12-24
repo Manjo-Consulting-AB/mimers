@@ -4,6 +4,7 @@ namespace App\Actions\Account;
 
 use App\Actions\Attachment\PurgeAttachment;
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Billing\QueuePaddleCancellation;
 use App\Actions\Family\EndFamilyMembership;
 use App\Actions\Notification\CreateNotification;
 use App\Actions\Schedule\ReleaseUnreachableAssignees;
@@ -16,6 +17,7 @@ use App\Models\Container;
 use App\Models\ContainerAccess;
 use App\Models\FamilyMember;
 use App\Models\Notification as NotificationModel;
+use App\Models\PaddleCancellation;
 use App\Models\User;
 use App\Support\Account\ActingAccount;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -342,6 +344,11 @@ class DeleteAccount
             // Köpen som kontot startat hos Paddle (ADR-0139). paddle_cancellation
             // rörs inte: den har ingen koppling till kontot och ska överleva det.
             DB::table('paddle_checkout')->where('account_id', $accountId)->delete();
+            // Abonnemanget hos Paddle sägs upp ur kön, i samma transaktion:
+            // rullas raderingen tillbaka finns ingen rad, och är Paddle nere
+            // görs uppsägningen senare, också när kontot är borta. Alla
+            // vägar som raderar ett konto går genom den här actionen.
+            (new QueuePaddleCancellation)->forAccount((int) $accountId, PaddleCancellation::REASON_ACCOUNT_DELETED);
             DB::table('subscription')->where('account_id', $accountId)->delete();
             DB::table('account_user')->where('account_id', $accountId)->delete();
 

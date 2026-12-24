@@ -3111,6 +3111,7 @@ return [
             'change_body' => 'You pay :amount today for the rest of the current period. From :date, Pro+ costs :price per year.',
             'change_failed' => 'The payment did not go through, so your plan has not changed.',
             'downgrade_hint' => 'To go from Pro+ to Pro, cancel your subscription and choose Pro when the period ends.',
+            'delete_notice' => 'Your subscription ends when the account is deleted, without a refund. If you want your money back, ask for the refund first.',
         ],
 
         'active_container' => [

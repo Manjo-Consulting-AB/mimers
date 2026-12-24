@@ -122,6 +122,15 @@ class SyncPaddleSubscription
             return;
         }
 
+        // En uppsägning som Mimers köat (radering, dödsfall, återbetalning)
+        // går före Paddles svar tills Paddle hunnit avsluta: synken skriver
+        // bara `cancelled` och väcker aldrig raden.
+        $queued = $status !== 'cancelled' && QueuePaddleCancellation::exists($subscriptionId);
+
+        if ($queued) {
+            $status = 'cancelled';
+        }
+
         $updatedAt = $this->time($remote['updated_at'] ?? null);
 
         if ($updatedAt === null) {
@@ -147,11 +156,13 @@ class SyncPaddleSubscription
             return;
         }
 
-        $periodEnd = $status === 'cancelled'
+        $periodEnd = $queued
+            ? Carbon::now()
+            : ($status === 'cancelled'
             ? ($this->time($remote['canceled_at'] ?? null) ?? $this->time($remote['paused_at'] ?? null) ?? Carbon::now())
-            : ($this->time(data_get($remote, 'current_billing_period.ends_at')) ?? Carbon::now());
+            : ($this->time(data_get($remote, 'current_billing_period.ends_at')) ?? Carbon::now()));
 
-        $cancelsAt = data_get($remote, 'scheduled_change.action') === 'cancel'
+        $cancelsAt = ! $queued && data_get($remote, 'scheduled_change.action') === 'cancel'
             ? $this->time(data_get($remote, 'scheduled_change.effective_at'))
             : null;
 

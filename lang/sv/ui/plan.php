@@ -36,6 +36,7 @@ return [
         'change_body' => 'Du betalar :amount i dag för resten av perioden. Från :date kostar Pro+ :price per år.',
         'change_failed' => 'Betalningen gick inte igenom, så din plan är oförändrad.',
         'downgrade_hint' => 'För att gå från Pro+ till Pro säger du upp abonnemanget och väljer Pro när perioden är slut.',
+        'delete_notice' => 'Ditt abonnemang avslutas när kontot raderas, utan återbetalning. Vill du ha pengarna tillbaka behöver du be om det först.',
     ],
 
     'active_container' => [
