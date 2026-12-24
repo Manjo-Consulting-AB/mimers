@@ -108,6 +108,30 @@ Kontona avgörs först, i samma transaktion: ett konto där personen är enda me
 
 **Ytan är inställningarna** (issue 145), och den följer samma två steg som lösenordsbytet: profilsidan visar vilka konton som raderas och vilka som lämnas — uppdelningen kommer ur `DeleteUser` själv och räknas inte om i vyn — och vad som i så fall spärrar. Begäran (`POST /settings/delete-user`) skriver en rad i [`user_deletion`](#user_deletion) och skickar en länk till `user.email`; **ingenting raderas förrän länken öppnas**, och spärrarna prövas en gång till då. En spärr som uppstått mellan begäran och länken stoppar raderingen, och ingenting har då hänt — länken är fortfarande lösbar inom sin timme. Raderas personen avslutas sessionen, och hon hamnar på startsidan med ett kvitto. Formuläret flyttar från Säkerhet till Profil i [[M188 Inställningarna i ordning]], se [[ADR-0135 Inställningarnas indelning]] § 4.
 
+## pending_registration
+
+En webbregistrering som väntar på att adressen bekräftas. Se [[ADR-0137 Vägen in]] § 2 och 3.
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | Ingen `ulid`: raden exponeras aldrig |
+| email | VARCHAR(255), index | |
+| name | VARCHAR(255) | |
+| password_hash | VARCHAR(255) | Hashad redan här. Klartexten lagras aldrig |
+| voucher_code | TEXT NULL | Krypterad |
+| invitation_token | TEXT NULL | Krypterad. Bär inbjudan till en annan webbläsare |
+| terms_accepted_at | TIMESTAMP | När rutan kryssades i |
+| registration_ip | VARCHAR(45) NULL | Flyttas till `account` när kontot skapas |
+| token_hash | CHAR(64) UNIQUE | SHA-256 av slumpen i knappens länk |
+| code_hash | VARCHAR(255) | `Hash::make()` av den sexsiffriga koden |
+| attempts | TINYINT UNSIGNED, förval 0 | Felaktiga koder. Vid fem gäller koden inte längre |
+| sent_count | TINYINT UNSIGNED, förval 1 | Skickade mejl. Högst fem |
+| last_sent_at | TIMESTAMP | |
+| expires_at | TIMESTAMP | En timme efter registreringen. Flyttas inte av ett nytt mejl |
+| created_at, updated_at | | |
+
+En rad skapas också när adressen redan har ett konto, så att svaren är lika. Mejlet innehåller då ingen kod. Raden raderas när kontot skapas, och utgångna rader raderas varje timme. Ingen `deleted_at`, samma undantag som `magic_link_token`.
+
 ## magic_link_token
 
 Ett utfärdat magic link-token — engångslänken som loggar in en användare utan lösenord. Se [[ADR-0011 Autentisering]] § Konsekvenser.
