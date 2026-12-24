@@ -28,6 +28,7 @@ Beslut bakom detta: [[ADR-0002 Konto äger container]], [[ADR-0003 Åtkomstmodel
 | versioning_max_versions | TINYINT UNSIGNED | Högsta antal versioner per item, 0–20, där 0 är av. Förval 3, även för befintliga konton. Se [[ADR-0088 Versionshistorik för items]] Riktning 1 |
 | require_two_factor | BOOLEAN NOT NULL DEFAULT false | Kräver bekräftad tvåfaktor av den som når någon av kontots containrar via en `container_access`. Bara en ägare med bekräftad tvåfaktor slår på det. Se [[ADR-0092 Tvåfaktor som krav för delade containrar]] |
 | registration_ip | VARCHAR(45) NULL | IP:n registreringen kom från, IPv6 ryms i textform. Sätts vid registrering, nollas av `prune-registration-ips` — se [[Registerförteckning]] |
+| active_container_id | FK → container NULL | Den container ägaren valt som aktiv när kontot har fler än planen tillåter. `ON DELETE SET NULL`, ett medvetet undantag från RESTRICT. Se [[ADR-0138 Vilande containrar]] § 2 |
 | created_at, updated_at | | |
 
 **Vid registrering** skapas kontot av den som registrerar sig: `type` blir `personal`, `status` blir `active`, och `name` sätts till **användarens namn**, som formuläret frågar efter tillsammans med e-post och lösenord. Ett personkonto är den personen, och kontonamnet syns för andra i deltagarlistan — där vore en e-postadress en läcka snarare än en identitet. Kontot döps om på profilsidan ([[ADR-0085 Profilen bär personkontot]]). Övriga fält får defaultvärden: `locale` `sv_SE`, `timezone` `Europe/Stockholm`, `unit_system` `metric`. Kontot får samtidigt en `account_user`-rad med `role` `owner` — utan den äger den nya användaren ingenting, se [[ADR-0002 Konto äger container]].
@@ -339,6 +340,7 @@ Det ägda objektet. Se [[Översikt]] för vad ordet betyder.
 | versioning_max_versions | TINYINT UNSIGNED NULL | `NULL` följer kontot, 0 stänger av versionshistoriken i containern, och ett tal får inte överstiga kontots. Se [[ADR-0088 Versionshistorik för items]] Riktning 1 |
 | require_two_factor | BOOLEAN NOT NULL DEFAULT false | Kräver bekräftad tvåfaktor av den som når just den här containern via en `container_access`. Kravet gäller när kontots eller containerns flagga är satt. Se [[ADR-0092 Tvåfaktor som krav för delade containrar]] |
 | agent_rules | TEXT NULL | Ägarens regler till varje agent som når containern, högst 2 000 tecken. Skrivs bara av ägarkontots medlemmar, nollställs vid ägarbyte, kan sättas ur en mall när containern skapas. Se [[ADR-0100 Agentregler]] |
+| dormant_notified_at | TIMESTAMP NULL | När meddelandet om att containern vilar gick ut. `NULL` när den inte vilar. Se [[ADR-0138 Vilande containrar]] § 7 |
 | deleted_at | | |
 
 Index: `(account_id, deleted_at)`.

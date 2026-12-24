@@ -175,6 +175,8 @@ Versionstaket och agentgränserna följer planen från det ögonblick planen byt
 
 En medlem som lämnar en familj, eller vars betalare inte längre har Pro+, går till sin egen plan eller till Free. Ligger hen då över planens `storage_bytes` startar nedgraderingen vid steg 1 med `over_quota`, som för vilket konto som helst. Se [[ADR-0128 Pro+ Familj]] § 4 och [[ADR-0128 Pro+ Familj]] § 5.
 
+**Antalet containrar är en egen fråga.** Har kontot fler containrar än planens `containers` raderas ingen, och ingen frist startar. En container är aktiv och de andra vilar: de går att läsa, exportera och radera men inte ändra, och de ger inga påminnelser. Det gäller från det ögonblick planen byter. Se [[ADR-0138 Vilande containrar]].
+
 ## Kontolivscykel
 
 | Tid sedan `last_active_at` | Händelse |
