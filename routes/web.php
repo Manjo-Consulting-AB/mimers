@@ -445,10 +445,15 @@ Route::get('/', function (PlanSummary $summary) {
  * parten vidare. Samma form som `welcome` ovan.
  */
 foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refund-policy'] as $infoPage) {
-    Route::get('/'.$infoPage, fn (InfoPage $pages) => Inertia::render('Info', [
-        'page' => $infoPage,
-        'body' => $pages->html($infoPage),
-    ]))->name('info.'.$infoPage);
+    Route::get('/'.$infoPage, function (InfoPage $pages) use ($infoPage) {
+        $rendered = $pages->rendered($infoPage);
+
+        return Inertia::render('Info', [
+            'page' => $infoPage,
+            'body' => $rendered['html'] ?? null,
+            'headings' => $rendered['headings'] ?? [],
+        ]);
+    })->name('info.'.$infoPage);
 }
 
 /*

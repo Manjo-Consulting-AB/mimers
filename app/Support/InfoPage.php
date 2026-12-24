@@ -53,6 +53,20 @@ final class InfoPage
      */
     public function html(string $page, ?string $locale = null): ?string
     {
+        return $this->rendered($page, $locale)['html'] ?? null;
+    }
+
+    /**
+     * HTML:en och rubrikerna på nivå 2 ur samma ritning — M189 · issue #2771,
+     * [[ADR-0136 De öppna sidornas uttryck]] § 3. Rubrikerna är
+     * innehållsförteckningens rader; `id` är samma ankare som i HTML:en.
+     * `null` när ingen fil finns eller texten är tom.
+     *
+     * @param  ?string  $locale  Språket; standard `app()->getLocale()`.
+     * @return ?array{html: string, headings: list<array{id: string, title: string}>}
+     */
+    public function rendered(string $page, ?string $locale = null): ?array
+    {
         $file = $this->file($page, $locale ?? app()->getLocale());
 
         if ($file === null) {
@@ -61,11 +75,20 @@ final class InfoPage
 
         $markdown = file_get_contents($file);
 
-        if ($markdown === false) {
+        if ($markdown === false || trim($markdown) === '') {
             return null;
         }
 
-        return $this->markdown->toHtml($markdown);
+        $rendered = $this->markdown->render($markdown);
+        $headings = [];
+
+        foreach ($rendered->headings as $heading) {
+            if ($heading['level'] === 2) {
+                $headings[] = ['id' => (string) $heading['id'], 'title' => (string) $heading['title']];
+            }
+        }
+
+        return ['html' => $rendered->html, 'headings' => $headings];
     }
 
     /**

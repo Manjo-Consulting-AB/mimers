@@ -24,9 +24,14 @@ it('låter bara publicLayout.js välja mellan skalen', function () {
         'Estate/Objection', 'Estate/CancelReport', 'Estate/ReportCancelled', 'Estate/ObjectionRecorded',
     ];
 
+    // Info, Changelog och Help ritar sidhuvudet med PublicPage (issue #2771).
+    $egetSidhuvud = ['Info', 'Changelog', 'Help'];
+
     foreach ($sidor as $sida) {
         expect(oppnaKod("js/pages/{$sida}.vue"))
-            ->toContain('defineOptions({ layout: publicLayout });')
+            ->toContain(in_array($sida, $egetSidhuvud, true)
+                ? 'defineOptions({ layout: publicPageLayout });'
+                : 'defineOptions({ layout: publicLayout });')
             ->not->toContain('import AppLayout');
     }
 

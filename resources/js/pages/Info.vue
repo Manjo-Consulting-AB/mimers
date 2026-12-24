@@ -1,9 +1,11 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
-import { publicLayout } from '../layouts/publicLayout.js';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import PublicPage from '../components/PublicPage.vue';
+import { publicPageLayout } from '../layouts/publicLayout.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: publicLayout });
+defineOptions({ layout: publicPageLayout });
 
 /*
  * Informationssidorna — /about, /privacy, /terms och /subprocessors, se issue
@@ -40,15 +42,64 @@ defineOptions({ layout: publicLayout });
  * `max-w-prose` (65 tecken) räckte till löptext men inte till
  * underbiträdestabellens fyra kolumner, därför `max-w-5xl`.
  *
- * Sidan ritas i AppLayout som Welcome.vue och är publik — både en gäst och en
- * inloggad når den.
+ * **Sidhuvud, spalt och förteckning** (M189 · issue #2771,
+ * [[ADR-0136 De öppna sidornas uttryck]] § 2 och 3): rubriken ritas av
+ * PublicPage — band för en gäst, som förut för en inloggad. Textspalten är
+ * högst 68 tecken (i app.css, så att en tabell får gå bredare). Med minst åtta
+ * rubriker på nivå 2 följer en innehållsförteckning: en egen sticky kolumn från
+ * `lg:`, annars en stängd <details> ovanför texten.
+ *
+ * **Tabeller på smal skärm.** CSS gör varje rad till ett kort; `display: block`
+ * tar bort tabellen för en skärmläsare, så rollerna sätts här och varje cell
+ * får `data-label` ur sin kolumnrubrik när texten har ritats.
+ *
+ * Sidan är publik — både en gäst och en inloggad når den.
  */
-defineProps({
+const props = defineProps({
     page: { type: String, required: true },
     body: { type: String, default: null },
+    headings: { type: Array, default: () => [] },
 });
 
 const { t } = useTranslations();
+
+const MIN_HEADINGS = 8;
+
+const content = ref(null);
+
+function prepareTables() {
+    const root = content.value;
+
+    if (!root) {
+        return;
+    }
+
+    root.querySelectorAll('table').forEach((table) => {
+        table.setAttribute('role', 'table');
+
+        const labels = [...table.querySelectorAll('th')].map((th) => th.textContent.trim());
+
+        table.querySelectorAll('thead, tbody, tfoot').forEach((group) => group.setAttribute('role', 'rowgroup'));
+
+        table.querySelectorAll('tr').forEach((row) => {
+            row.setAttribute('role', 'row');
+
+            [...row.children].forEach((cell, index) => {
+                if (cell.tagName === 'TH') {
+                    cell.setAttribute('role', 'columnheader');
+                } else {
+                    cell.setAttribute('role', 'cell');
+                    cell.setAttribute('data-label', labels[index] ?? '');
+                }
+            });
+        });
+    });
+}
+
+onMounted(prepareTables);
+watch(() => props.body, () => nextTick(prepareTables));
+
+const hasContents = computed(() => props.headings.length >= MIN_HEADINGS);
 </script>
 
 <template>
@@ -60,15 +111,49 @@ const { t } = useTranslations();
         >
     </Head>
 
-    <div class="py-12 text-center">
-        <h1 class="text-3xl font-semibold">{{ t(`info.${page}.title`) }}</h1>
+    <PublicPage :title="t(`info.${page}.title`)">
+        <div :class="hasContents ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-12' : ''">
+            <template v-if="hasContents">
+                <details class="mb-8 rounded-card border border-border bg-surface lg:hidden">
+                    <summary class="flex min-h-11 cursor-pointer items-center px-4 font-semibold">
+                        {{ t('help.contents') }}
+                    </summary>
+                    <nav :aria-label="t('help.contents')" class="pb-2">
+                        <ul>
+                            <li v-for="heading in headings" :key="heading.id">
+                                <a
+                                    :href="`#${heading.id}`"
+                                    class="flex min-h-11 items-center px-4 text-accent hover:underline"
+                                >{{ heading.title }}</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </details>
 
-        <div
-            v-if="body"
-            class="help-content help-content--wide mx-auto mt-6 max-w-5xl text-left"
-            v-html="body"
-        />
+                <nav
+                    :aria-label="t('help.contents')"
+                    class="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+                >
+                    <p class="mb-2 font-semibold">{{ t('help.contents') }}</p>
+                    <ul>
+                        <li v-for="heading in headings" :key="heading.id">
+                            <a
+                                :href="`#${heading.id}`"
+                                class="block py-1 text-sm text-accent hover:underline"
+                            >{{ heading.title }}</a>
+                        </li>
+                    </ul>
+                </nav>
+            </template>
 
-        <p v-else class="mt-3 text-slate-600">{{ t('info.placeholder') }}</p>
-    </div>
+            <div
+                v-if="body"
+                ref="content"
+                class="help-content help-content--wide min-w-0 text-left"
+                v-html="body"
+            />
+
+            <p v-else class="text-ink-muted">{{ t('info.placeholder') }}</p>
+        </div>
+    </PublicPage>
 </template>

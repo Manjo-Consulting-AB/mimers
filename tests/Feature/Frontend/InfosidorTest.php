@@ -119,9 +119,11 @@ function infosidorKalla(string $sokvag): string
 it('ritar body i en bred spalt med help-content--wide i Info.vue', function () {
     $kod = infosidorKalla('js/pages/Info.vue');
 
-    // 65 tecken räckte till löptext men inte till underbiträdestabellens fyra
-    // kolumner (M86 · GitHub #1645); behållaren är max-w-5xl i stället.
-    expect($kod)->not->toContain('max-w-prose');
+    // Textspalten är högst 68 tecken och sätts i CSS (issue #2771, ADR-0136 § 3),
+    // så att en tabell får gå bredare än texten; behållaren är full bredd.
+    expect($kod)->not->toContain('max-w-prose')->not->toContain('mx-auto');
+    expect(infosidorKalla('css/app.css'))
+        ->toMatch('/\.help-content--wide\s*>\s*:not\(table\)\s*\{[^}]*max-width:\s*68ch/');
 
     preg_match('/<div\b[^>]*v-html="body"[^>]*>/s', $kod, $tagg);
 
@@ -129,7 +131,7 @@ it('ritar body i en bred spalt med help-content--wide i Info.vue', function () {
 
     expect($ruta)->not->toBe('', 'Info.vue ritar ingen behållare för body');
 
-    foreach (['help-content', 'help-content--wide', 'max-w-5xl', 'mx-auto', 'text-left'] as $klass) {
+    foreach (['help-content', 'help-content--wide', 'text-left'] as $klass) {
         expect($ruta)->toMatch(
             '/class="[^"]*\b'.preg_quote($klass, '/').'\b[^"]*"/',
             "body-behållaren saknar {$klass}",

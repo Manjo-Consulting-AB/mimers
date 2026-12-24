@@ -1,12 +1,13 @@
 <script setup>
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted } from 'vue';
-import { publicLayout } from '../layouts/publicLayout.js';
+import PublicPage from '../components/PublicPage.vue';
+import { publicPageLayout } from '../layouts/publicLayout.js';
 import HelpSearchBox from '../components/HelpSearchBox.vue';
 import UiIcon from '../components/UiIcon.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: publicLayout });
+defineOptions({ layout: publicPageLayout });
 
 /* Kom igång-centret kräver inloggning, så kortet ritas inte för en gäst. */
 const isSignedIn = computed(() => Boolean(usePage().props.auth?.user));
@@ -118,7 +119,7 @@ function questionsLabel(count) {
 <template>
     <Head :title="q ? t('help.search.title', { query: q }) : t('info.help.title')" />
 
-    <div class="mx-auto max-w-5xl py-12">
+    <PublicPage :title="t('help.home.title')" :intro="t('help.home.subtitle')">
         <!--
             Vägen till kom igång-centret — M130 · issue #2124,
             [[ADR-0118 Kom igång-centret]] § 8. Länken står överst och döljs
@@ -133,9 +134,6 @@ function questionsLabel(count) {
             <span class="text-title font-semibold text-ink">{{ t('getting_started.title') }}</span>
             <span class="mt-1 text-ink-muted">{{ t('getting_started.subtitle') }}</span>
         </Link>
-
-        <h1 class="text-display font-semibold">{{ t('help.home.title') }}</h1>
-        <p class="mt-3 text-ink-muted">{{ t('help.home.subtitle') }}</p>
 
         <div class="mt-6">
             <HelpSearchBox :initial-query="q ?? ''" size="large" />
@@ -261,5 +259,5 @@ function questionsLabel(count) {
             </div>
         </div>
         </template>
-    </div>
+    </PublicPage>
 </template>
