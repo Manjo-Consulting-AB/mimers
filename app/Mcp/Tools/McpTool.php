@@ -322,6 +322,14 @@ abstract class McpTool extends Tool
             && $resolver->isWriteLocked($agent, $container)) {
             throw new McpToolException('auth.forbidden');
         }
+
+        // En vilande container (ADR-0138 § 3) går att läsa och radera, men
+        // inte att ändra. Raderingen prövas som `delete`, så den släpps förbi.
+        if (AccessLevel::rank($minimum) > AccessLevel::rank(AccessLevel::READ)
+            && $minimum !== AccessLevel::DELETE
+            && $resolver->isDormant($container)) {
+            throw new McpToolException('container.dormant');
+        }
     }
 
     /**

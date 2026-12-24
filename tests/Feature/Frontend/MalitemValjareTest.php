@@ -58,6 +58,7 @@ function malitemKonto(): array
     $konto = Account::factory()->create();
     $ägare = User::factory()->create();
     $konto->users()->attach($ägare, ['role' => 'owner']);
+    viloGePro($konto);
 
     return [$konto, $ägare, Container::factory()->for($konto, 'account')->create(['name' => 'Vindil'])];
 }
@@ -352,6 +353,7 @@ it('utelämnar användarens egen inbox', function () {
     $person = User::factory()->create();
     $konto = Account::factory()->create(['type' => 'personal']);
     $konto->users()->attach($person, ['role' => 'owner']);
+    viloGePro($konto);
 
     $inboxItem = app(ResolveInbox::class)->handle($person);
 

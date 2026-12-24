@@ -802,6 +802,7 @@ it('låter en främmande write-mottagare belasta sitt eget konto', function () {
  */
 it('kostar ett konstant antal frågor oavsett antalet containers', function () {
     [$konto, $anvandare, $container] = bildvyKontext();
+    viloGePro($konto);
 
     actingAs($anvandare);
 

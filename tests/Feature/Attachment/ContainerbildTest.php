@@ -374,6 +374,7 @@ it('tar bort bilden även när den anropande instansen är förlegad', function 
  */
 it('samma bild på två containers delar en stored_file', function () {
     [$konto, $användare, $förstaContainer] = containerbildKontext();
+    viloGePro($konto);
     $andraContainer = Container::factory()->for($konto, 'account')->create();
 
     $byten = containerbildPng(0, 255, 0);
