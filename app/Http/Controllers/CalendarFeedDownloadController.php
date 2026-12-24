@@ -10,6 +10,7 @@ use App\Models\Item;
 use App\Models\ScheduleOccurrence;
 use App\Support\Notification\IcsDocument;
 use App\Support\Notification\LocaleResolver;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -105,8 +106,14 @@ class CalendarFeedDownloadController extends Controller
 
         $scope = $this->resolveItemScope->handle($feed->user, $container);
 
+        // En vilande container ger inga uppgifter i flödet, men länken svarar
+        // fortfarande 200: prenumerationen ska fungera igen efter en
+        // uppgradering ([[ADR-0138 Vilande containrar]] § 4).
+        $dormant = app(DormantContainers::class)->isDormant($container);
+
         $occurrences = ScheduleOccurrence::query()
             ->active()
+            ->when($dormant, fn (Builder $query) => $query->whereRaw('1 = 0'))
             // En förekomst utan datum skrivs inte till flödet (ADR-0052 § 3):
             // en heldagshändelse kräver en dag, och DTSTART/DTEND kan inte
             // byggas ur null. Villkoret ligger på frågan, så IcsDocument slipper

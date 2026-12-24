@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -223,7 +224,7 @@ class ListAuditEvents
      */
     public function facetsForUser(User $viewer): array
     {
-        return $this->facetsFrom($this->readableQuery($viewer), $viewer);
+        return $this->facetsFrom($this->readableQuery($viewer, overview: true), $viewer);
     }
 
     /**
@@ -359,7 +360,7 @@ class ListAuditEvents
      */
     public function statsForUser(User $viewer, array $filters = []): array
     {
-        $base = $this->filtered($this->readableQuery($viewer), $viewer, $filters);
+        $base = $this->filtered($this->readableQuery($viewer, overview: true), $viewer, $filters);
 
         return [
             'perDay' => $this->perDay(clone $base, $viewer, $filters),
@@ -707,7 +708,7 @@ class ListAuditEvents
      */
     public function forUser(User $viewer, int $limit = self::LIMIT, array $filters = []): Collection
     {
-        return $this->filtered($this->readable($viewer, $limit), $viewer, $filters)->get();
+        return $this->filtered($this->readable($viewer, $limit, overview: true), $viewer, $filters)->get();
     }
 
     /**
@@ -717,9 +718,9 @@ class ListAuditEvents
      *
      * @return Builder<AuditLog>
      */
-    private function readable(User $viewer, ?int $limit = self::LIMIT): Builder
+    private function readable(User $viewer, ?int $limit = self::LIMIT, bool $overview = false): Builder
     {
-        $query = $this->readableQuery($viewer)
+        $query = $this->readableQuery($viewer, $overview)
             ->with(['user', 'agent'])
             ->orderByDesc('created_at')
             ->orderByDesc('id');
@@ -735,13 +736,23 @@ class ListAuditEvents
      *
      * @return Builder<AuditLog>
      */
-    private function readableQuery(User $viewer): Builder
+    private function readableQuery(User $viewer, bool $overview = false): Builder
     {
         $accountIds = $viewer->accounts->pluck('id')->values()->all();
 
         [$unrestrictedContainerIds, $itemIds] = $this->reachable($viewer, $accountIds);
 
+        $dormant = $overview ? app(DormantContainers::class)->idsForUser($viewer) : [];
+
         return AuditLog::query()
+            // Bara den samlade historiken (`$overview`): containerns egen går
+            // genom `forContainer()` och är oförändrad. Den vilande containerns
+            // rader hör inte hemma i den samlade historiken, inte heller de i ägarens egna led nedan
+            // ([[ADR-0138 Vilande containrar]] § 5). Rader utan container, på
+            // kontot, står kvar.
+            ->when($dormant !== [], fn (Builder $query) => $query->where(function (Builder $query) use ($dormant): void {
+                $query->whereNull('container_id')->orWhereNotIn('container_id', $dormant);
+            }))
             ->where(function (Builder $query) use ($viewer, $accountIds, $unrestrictedContainerIds, $itemIds): void {
                 // Led 1: containern ägs av ett av användarens konton. En
                 // underfråga och inte en lista av löpnummer — antalet

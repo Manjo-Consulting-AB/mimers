@@ -73,6 +73,7 @@ function todoUlidLista($response): array
 
 it('listan bär öppna förekomster över flera containers', function () {
     [$account, $user, $headers] = kontoMedMedlem();
+    viloGePro($account);
     $bårösund = Container::factory()->for($account, 'account')->create(['name' => 'Bårösund']);
     $vindil = Container::factory()->for($account, 'account')->create(['name' => 'Vindil']);
 
@@ -449,6 +450,7 @@ it('svaret bär aldrig ett löpnummer', function () {
 
 it('listningen gör ett konstant antal frågor', function () {
     [$account, $user, $headers] = kontoMedMedlem();
+    viloGePro($account);
     $container = Container::factory()->for($account, 'account')->create(['name' => 'Bårösund']);
 
     // Scenario 1: en container, tre uppgifter.

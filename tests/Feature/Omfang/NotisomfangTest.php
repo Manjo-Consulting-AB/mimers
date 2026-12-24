@@ -495,6 +495,7 @@ it('en körning över femtio användare lämnar memon i ResolveItemScope tömd',
 
 it('kostar ett konstant antal frågor per användare, oavsett hur många containers och items hon når', function () {
     [$konto, $ägare] = kontoMedMedlem();
+    viloGePro($konto);
     $container = Container::factory()->for($konto, 'account')->create();
     $item = Item::factory()->for($container, 'container')->create([
         'name' => 'Motorn',
@@ -506,6 +507,31 @@ it('kostar ett konstant antal frågor per användare, oavsett hur många contain
     // Gästen har skrivrätt på basitemet, alltså passerar hon nivågrinden
     // (Beslut 8) och får en notisrad. Det är den enda notisraden i testet.
     $gäst = notisomfangMottagare($container, $item, 'write');
+
+    $utanÄgare = Account::factory()->create();
+
+    $skapaParmar = fn (int $antal) => Container::factory()->for($utanÄgare, 'account')->count($antal)->create()
+        ->each(function (Container $ny) use ($gäst, $utanÄgare): void {
+            $del = Item::factory()->for($ny, 'container')->create([
+                'name' => 'Del',
+                'created_by_user_id' => $gäst->id,
+                'created_by_account_id' => $utanÄgare->id,
+            ]);
+
+            notisomfangUppgift($del, 'Serva', '2026-09-02');
+
+            ContainerAccess::factory()->create([
+                'container_id' => $ny->id,
+                'item_id' => $del->id,
+                'grantee_type' => 'user',
+                'grantee_id' => $gäst->id,
+                'level' => 'read',
+                'kind' => 'guest',
+                'granted_by_user_id' => $gäst->id,
+            ]);
+        });
+
+    $skapaParmar(1);
 
     // Värmningen skapar notisraden. Båda mätningarna träffar sedan
     // dedupe-nyckeln och gör exakt samma arbete — annars hade den andra
@@ -527,28 +553,10 @@ it('kostar ett konstant antal frågor per användare, oavsett hur många contain
     // ingen notisrad tillkommer och frågeantalet mäter upplösningen och
     // ingenting annat. Kontot är ägarlöst med flit: en ägare hade fått tio
     // notisrader och grumlat mätningen.
-    $utanÄgare = Account::factory()->create();
-
-    Container::factory()->for($utanÄgare, 'account')->count(10)->create()
-        ->each(function (Container $ny) use ($gäst, $utanÄgare): void {
-            $del = Item::factory()->for($ny, 'container')->create([
-                'name' => 'Del',
-                'created_by_user_id' => $gäst->id,
-                'created_by_account_id' => $utanÄgare->id,
-            ]);
-
-            notisomfangUppgift($del, 'Serva', '2026-09-02');
-
-            ContainerAccess::factory()->create([
-                'container_id' => $ny->id,
-                'item_id' => $del->id,
-                'grantee_type' => 'user',
-                'grantee_id' => $gäst->id,
-                'level' => 'read',
-                'kind' => 'guest',
-                'granted_by_user_id' => $gäst->id,
-            ]);
-        });
+    // Nio till, i samma ägarlösa konto som den första: ett konto till kostar
+    // ett konstant antal frågor (vilande containrar, ADR-0138), så det ska med
+    // i grundmätningen — det som mäts är antalet containers.
+    $skapaParmar(9);
 
     // Kvittot på att de elva förekomsterna verkligen når grinden — annars vore
     // mätningen tyst tom den dag åtkomsten slutar lösas ut.

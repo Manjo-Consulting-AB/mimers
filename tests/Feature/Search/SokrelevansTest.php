@@ -352,6 +352,7 @@ it('räknar totalen och antalet per container som förut', function () {
     withoutVite();
 
     [$konto, $anvandare] = sokrelevansKonto();
+    viloGePro($konto);
     $alfa = sokrelevansParm($konto, 'Alfa');
     $beta = sokrelevansParm($konto, 'Beta');
 

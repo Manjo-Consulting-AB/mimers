@@ -8,6 +8,7 @@ use App\Models\Notification;
 use App\Models\ScheduleOccurrence;
 use App\Models\User;
 use App\Support\Access\AccessLevel;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -158,8 +159,19 @@ class GeneratesTaskNotifications
                 || $occurrence->schedule->assignee_user_id === $user->id,
         );
 
+        // Förekomsterna i en vilande container hittas som vanligt, men
+        // notisen skapas utan leverans ([[ADR-0138 Vilande containrar]] § 4
+        // och 8). Raden bär `dedupe_key`, så uppgiften ger inget meddelande i
+        // efterhand när containern vaknar. Filtret i ListTodo sitter därför
+        // inte i `scopeTodoFor()`.
+        $dormant = app(DormantContainers::class)->idsForUser($user);
+
         foreach ($occurrences as $occurrence) {
-            $this->notifyForOccurrence($occurrence, $user);
+            $this->notifyForOccurrence(
+                $occurrence,
+                $user,
+                in_array($occurrence->schedule->item->container_id, $dormant, true),
+            );
         }
     }
 
@@ -176,7 +188,7 @@ class GeneratesTaskNotifications
      * och gav då en `task.due` om en uppgift todo-listan redan visade som
      * försenad.
      */
-    private function notifyForOccurrence(ScheduleOccurrence $occurrence, User $user): void
+    private function notifyForOccurrence(ScheduleOccurrence $occurrence, User $user, bool $silent): void
     {
         $container = $occurrence->schedule->item->container;
 
@@ -197,6 +209,7 @@ class GeneratesTaskNotifications
                 'date' => $occurrence->due_at->toDateString(),
             ],
             dedupeKey: "{$type}:{$occurrence->ulid}:{$user->ulid}",
+            silent: $silent,
         );
     }
 }

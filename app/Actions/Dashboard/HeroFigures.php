@@ -7,6 +7,7 @@ use App\Actions\Container\ListContainerSummaries;
 use App\Actions\Schedule\ListTodo;
 use App\Models\Container;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Transaction\CostReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -91,6 +92,12 @@ final class HeroFigures
      */
     public function containerMonthCosts(User $user, Container $container): array
     {
+        // Containerns brickor för ekonomi är tomma när den vilar
+        // ([[ADR-0138 Vilande containrar]] § 5).
+        if (app(DormantContainers::class)->isDormant($container)) {
+            return [];
+        }
+
         $scopes = app()->build(ResolveItemScope::class)
             ->forContainers($user, [$container->getKey()]);
 
@@ -113,6 +120,9 @@ final class HeroFigures
 
         $containerIds = Container::query()
             ->accessibleBy($user, $accountIds)
+            // Dashboardens siffror räknar inte en vilande container
+            // ([[ADR-0138 Vilande containrar]] § 5).
+            ->whereNotIn('container.id', app(DormantContainers::class)->idsForUser($user))
             ->listable()
             ->pluck('id')
             ->all();

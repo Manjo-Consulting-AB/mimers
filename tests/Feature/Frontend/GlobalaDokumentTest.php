@@ -185,6 +185,7 @@ it('listan bär filer ur alla containrar användaren når', function () {
     withoutVite();
 
     [$konto, $ägare] = globalaDokumentKonto();
+    viloGePro($konto);
 
     $verkstad = Container::factory()->for($konto, 'account')->create(['name' => 'Verkstaden']);
     $forrad = Container::factory()->for($konto, 'account')->create(['name' => 'Förrådet']);
@@ -260,6 +261,7 @@ it('en omfångsbegränsad medlem ser bara sitt omfångs filer', function () {
     withoutVite();
 
     [$konto, $ägare] = globalaDokumentKonto();
+    viloGePro($konto);
 
     $verkstad = Container::factory()->for($konto, 'account')->create();
     $forrad = Container::factory()->for($konto, 'account')->create();
@@ -388,6 +390,7 @@ it('filtret container avgränsar listan', function () {
     withoutVite();
 
     [$konto, $ägare] = globalaDokumentKonto();
+    viloGePro($konto);
 
     $verkstad = Container::factory()->for($konto, 'account')->create();
     $forrad = Container::factory()->for($konto, 'account')->create();
@@ -520,6 +523,7 @@ it('antalet frågor är konstant', function () {
     withoutVite();
 
     [$konto, $ägare] = globalaDokumentKonto();
+    viloGePro($konto);
 
     $första = Container::factory()->for($konto, 'account')->create();
     globalaDokumentBilaga(globalaDokumentItem($första, 'Motorn'), $ägare, 'motormanual.pdf');

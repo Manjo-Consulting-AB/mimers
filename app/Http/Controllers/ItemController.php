@@ -64,6 +64,7 @@ use App\Support\Frontend\CreateTarget;
 use App\Support\Item\ItemStatus;
 use App\Support\Item\ItemTree;
 use App\Support\Item\ItemTreeNode;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 use App\Support\Usage\Features;
 use App\Support\Versioning\VersionLimit;
@@ -818,6 +819,11 @@ class ItemController extends Controller
         // stänga av på *Documents* inte påverkar *Costs*.
         $includeChildren = $request->boolean('children', true);
 
+        // I en vilande container visas objektets egna kostnader men inte
+        // underliggande objekts, varken som rader eller i summor
+        // ([[ADR-0138 Vilande containrar]] § 5). Dokument och lån är oförändrade.
+        $includeChildCosts = $includeChildren && ! app(DormantContainers::class)->isDormant($container);
+
         // Issue 391 · ADR-0079 § 4: någon stänger av växeln.
         if ($request->has('children') && ! $includeChildren) {
             app(CountFeatureUse::class)->handle(Features::ITEM_INCLUDE_CHILDREN_OFF, $user);
@@ -1045,7 +1051,7 @@ class ItemController extends Controller
         // i samma ordning som en egen hade gjort. `item` laddas eager därför
         // att raden bär sitt items namn och ULID; containern hängs på för
         // hand nedan, så `can`-grindarna inte slår upp den per rad.
-        $descendantCosts = $request->query('tab') === 'costs' && $includeChildren
+        $descendantCosts = $request->query('tab') === 'costs' && $includeChildCosts
             ? ItemTransaction::query()
                 ->whereIn('item_id', $resolveVisibleDescendants->handle($user, $item)->all())
                 ->with(['createdByAccount', 'item', 'attachments', 'tags'])
@@ -1380,7 +1386,7 @@ class ItemController extends Controller
             // § Uppföljning punkt 3) — och `can` är RADENS flaggor, prövade
             // med samma policyer som rutterna. Servern hängde containern på
             // itemet ovan, så grindarna kostar inga frågor per rad.
-            ...($request->query('tab') === 'costs' && $includeChildren
+            ...($request->query('tab') === 'costs' && $includeChildCosts
                 ? [
                     'descendantCosts' => $descendantCosts
                         ->map(function (ItemTransaction $cost) use ($user, $container, $request): array {

@@ -416,6 +416,7 @@ it('kostar ett konstant antal frågor oberoende av antalet containrar', function
     withoutVite();
 
     [$konto, $anvandare] = kostnadKonto();
+    viloGePro($konto);
 
     $idag = Carbon::now('Europe/Stockholm')->toDateString();
 

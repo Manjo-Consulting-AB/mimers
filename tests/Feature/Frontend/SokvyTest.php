@@ -178,6 +178,7 @@ it('listar träffar ur alla containers användaren når, sorterade på relevans'
     withoutVite();
 
     [$konto, $anvandare] = sokvyKonto();
+    viloGePro($konto);
 
     $första = sokvyPärm($konto);
     $andra = sokvyPärm($konto);
@@ -415,6 +416,7 @@ it('blandar ett obegränsat och ett begränsat omfång i samma svar', function (
     withoutVite();
 
     $ägarkonto = Account::factory()->create();
+    viloGePro($ägarkonto);
 
     $obegränsad = sokvyPärm($ägarkonto);
     $begränsad = sokvyPärm($ägarkonto);
@@ -690,6 +692,7 @@ it('kostar ett konstant antal frågor oavsett antal containers och träffar', fu
     withoutVite();
 
     $ägarkonto = Account::factory()->create();
+    viloGePro($ägarkonto);
     $mottagare = User::factory()->create();
 
     $första = sokvyPärm($ägarkonto);

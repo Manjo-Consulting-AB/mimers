@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Access\ResolveItemScope;
 use App\Actions\Category\ListCategories;
 use App\Actions\Tag\ListTags;
 use App\Actions\Transaction\ListContainerCosts;
 use App\Actions\Transaction\ListCostSuppliers;
+use App\Actions\Transaction\ResolveCostScope;
 use App\Http\Requests\Transaction\ContainerCostFilterRequest;
 use App\Http\Resources\CategoryResource;
 use App\Http\Resources\ContainerResource;
@@ -149,7 +149,7 @@ class ContainerCostController extends Controller
 
         $user = $request->user();
 
-        $scope = app()->build(ResolveItemScope::class)->handle($user, $container);
+        $scope = app(ResolveCostScope::class)->handle($user, $container);
 
         // Året räknas EN gång och används två: som spannet i frågan och som
         // ordet i brickans etikett. Vyn får det som propp och ritar aldrig sin

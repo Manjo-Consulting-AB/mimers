@@ -68,6 +68,7 @@ function itemuppslagBesok(User $user, Item $item, int $minuterSedan): void
 
 it('svarar med träffar ur alla containrar användaren når, med containerns namn', function () {
     [$account, $user] = itemuppslagKonto();
+    viloGePro($account);
     $garaget = Container::factory()->for($account, 'account')->create(['name' => 'Garaget']);
     $baten = Container::factory()->for($account, 'account')->create(['name' => 'Båten']);
 
@@ -151,6 +152,7 @@ it('ger aldrig fler än åtta träffar', function () {
  */
 it('utesluter itemet man skriver i och sätter samma container först inom samma rang', function () {
     [$account, $user] = itemuppslagKonto();
+    viloGePro($account);
     $garaget = Container::factory()->for($account, 'account')->create(['name' => 'Garaget']);
     $baten = Container::factory()->for($account, 'account')->create(['name' => 'Båten']);
 

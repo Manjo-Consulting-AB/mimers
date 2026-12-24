@@ -9,6 +9,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\ScheduleOccurrence;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -150,9 +151,16 @@ class ListContainerSummaries
         )->pluck('id')->all();
         $open = $containers->reject(fn (Container $container): bool => in_array($container->id, $locked, true));
 
+        // En vilande container står kvar som kort, men dess innehåll räknas
+        // inte med: noll objekt, och den är inte med i siffran över containrar
+        // ([[ADR-0138 Vilande containrar]] § 5). Uppgifterna är redan borta ur
+        // `$todo`, som ListTodo svarar på.
+        $dormant = app(DormantContainers::class)->idsForUser($user);
+        $awake = $open->reject(fn (Container $container): bool => in_array($container->id, $dormant, true));
+
         $itemCounts = $this->itemCounts(
             $user,
-            $open->pluck('id')->all(),
+            $awake->pluck('id')->all(),
         );
 
         $todoCounts = $this->todoCounts($todo['rows']);
@@ -160,7 +168,7 @@ class ListContainerSummaries
         return [
             'stats' => [
                 // Antalet containrar användaren når — samma urval som listan.
-                'containers' => $open->count(),
+                'containers' => $awake->count(),
                 // Det som är aktuellt nu — försenat plus i dag (issue 697) —
                 // och inte antalet rader bakom länken till `/tasks`: talet
                 // växer inte när listan börjar visa framtida rader. Inget

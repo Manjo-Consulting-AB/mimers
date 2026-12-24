@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Actions\Access\ResolveItemScope;
+use App\Actions\Transaction\ResolveCostScope;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\CostReportRequest;
 use App\Models\Container;
@@ -52,7 +52,7 @@ class CostReportController extends Controller
 
         $entitlements->assertFeature($container->account, 'cost_reports');
 
-        $scope = app()->build(ResolveItemScope::class)->handle($request->user(), $container);
+        $scope = app(ResolveCostScope::class)->handle($request->user(), $container);
 
         return response()->json([
             'data' => $report->build($container, $request->validated(), $scope),

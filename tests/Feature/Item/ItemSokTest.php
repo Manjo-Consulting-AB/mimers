@@ -308,6 +308,7 @@ it('oautentiserad begäran ger 401', function () {
 
 it('sökningen gör ett konstant antal frågor', function () {
     [$account, $user, $headers] = kontoMedMedlem();
+    viloGePro($account);
     $container = Container::factory()->for($account, 'account')->create();
 
     // Scenario 1: en container, 3 items.

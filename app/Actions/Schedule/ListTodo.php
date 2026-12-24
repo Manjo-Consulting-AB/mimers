@@ -10,6 +10,7 @@ use App\Models\Item;
 use App\Models\Schedule;
 use App\Models\ScheduleOccurrence;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -406,8 +407,11 @@ class ListTodo
         // och ingenting annat. Urvalet av rader ställs inte här: `todoFor()`
         // nedan formulerar åtkomsten själv, och en andra lista hade varit en
         // andra sanning om omfånget (Beslut 2).
+        $dormant = $this->dormantIds($user);
+
         $containerIds = Container::query()
             ->accessibleBy($user, $accountIds)
+            ->whereNotIn('container.id', $dormant)
             ->pluck('id')
             ->all();
 
@@ -806,6 +810,7 @@ class ListTodo
         $containers = NameOrder::orderBy(
             Container::query()
                 ->accessibleBy($user, $accountIds)
+                ->whereNotIn('container.id', $this->dormantIds($user))
                 ->listable(),
             $user,
             'name',
@@ -1134,7 +1139,7 @@ class ListTodo
         // `hasContainers` OCH för filterradens meny (Beslut 5). Inboxen är
         // åtkomlig men inte ett VAL (Beslut 1): den har sin egen flik, och
         // `isInbox()` tar bort den ur menyn utan att ta bort den ur urvalet.
-        $containers = NameOrder::orderBy(Container::query()->accessibleBy($user, $accountIds), $user, 'name')
+        $containers = NameOrder::orderBy(Container::query()->accessibleBy($user, $accountIds)->whereNotIn('container.id', $this->dormantIds($user)), $user, 'name')
             ->get();
 
         $options = $containers
@@ -1398,6 +1403,12 @@ class ListTodo
             ->todoFor($user, $accountIds)
             ->with(['schedule.assignee', 'schedule.item.category', 'schedule.item.container.account']);
 
+        // En vilande container syns inte i någon sammanställning, inte heller
+        // i sin egen (ADR-0138 § 5). Filtret sitter här och inte i
+        // `scopeTodoFor()`: påminnelsegeneratorn ska fortfarande hitta
+        // förekomsterna och skapa notisen tyst (§ 8).
+        ExcludeDormantOccurrences::apply($query, $this->dormantIds($user));
+
         if ($list !== null && in_array($list, ScheduleOccurrence::GTD_LISTS, true)) {
             $query->inGtdList($list);
         } elseif ($list === self::LIST_INBOX) {
@@ -1561,6 +1572,10 @@ class ListTodo
             default => Container::query()->accessibleBy($user, $accountIds)->pluck('id')->all(),
         };
 
+        // Vilande containrar är med i ingen sammanställning, inte ens sin egen
+        // (ADR-0138 § 5).
+        $containerIds = array_values(array_diff($containerIds, $this->dormantIds($user)));
+
         $scopes = $this->resolveItemScope->forContainers($user, $containerIds);
 
         $unrestrictedContainers = [];
@@ -1601,6 +1616,16 @@ class ListTodo
         $this->applyAssigneeFilter($query, $assignee, $user);
 
         return $query;
+    }
+
+    /**
+     * Användarens vilande containrar, också de delade (ADR-0138 § 6).
+     *
+     * @return list<int>
+     */
+    private function dormantIds(User $user): array
+    {
+        return app(DormantContainers::class)->idsForUser($user);
     }
 
     /**

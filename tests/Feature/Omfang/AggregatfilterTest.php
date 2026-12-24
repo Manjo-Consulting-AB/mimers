@@ -567,6 +567,7 @@ it('todo-listan kostar samma antal frågor för tio containers som för en', fun
 
     try {
         [$account, $user, $headers] = kontoMedMedlem();
+        viloGePro($account);
 
         $enContainer = Container::factory()->for($account, 'account')->create();
         $motorer = Item::factory()->for($enContainer, 'container')->create(['name' => 'Motorn']);

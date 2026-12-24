@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Access\ResolveItemScope;
+use App\Actions\Transaction\ResolveCostScope;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\Container;
@@ -76,7 +77,7 @@ class CostSummaryController extends Controller
     {
         Gate::authorize('view', $container);
 
-        $scope = app()->build(ResolveItemScope::class)->handle($request->user(), $container);
+        $scope = app(ResolveCostScope::class)->handle($request->user(), $container);
 
         return response()->json([
             'data' => $report->summary($container, $scope),

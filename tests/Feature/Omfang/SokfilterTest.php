@@ -110,6 +110,7 @@ function sokFrågor(Closure $värm, Closure $anrop): int
 
 it('GET /items?q= över tre containers med olika omfång ger exakt det mottagaren når i var och en', function () {
     [$ägarkonto] = sokÄgare();
+    viloGePro($ägarkonto);
 
     $obegränsad = sokContainer($ägarkonto);
     $begränsadEtt = sokContainer($ägarkonto);
@@ -189,6 +190,7 @@ it('en medlem i ägarkontot ser containerns items oförändrat via sökningen', 
 
 it('sökningen kostar ett konstant antal frågor: samma för en container som för tio', function () {
     [$ägarkonto] = sokÄgare();
+    viloGePro($ägarkonto);
     [$mottagare, $headers] = sokMottagare();
 
     $första = sokContainer($ägarkonto);
