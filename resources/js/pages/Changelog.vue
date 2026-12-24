@@ -1,11 +1,12 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
-import AppLayout from '../layouts/AppLayout.vue';
+import PublicPage from '../components/PublicPage.vue';
+import { publicPageLayout } from '../layouts/publicLayout.js';
 import { formatDateOnly } from '../components/itemPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicPageLayout });
 
 /*
  * Ändringsloggen, /changelog — M105, [[ADR-0106 Ändringsloggen]].
@@ -35,10 +36,8 @@ const { formatLocale } = useFormat();
         >
     </Head>
 
-    <div class="py-12">
-        <h1 class="text-center text-3xl font-semibold">{{ t('changelog.title') }}</h1>
-
-        <p v-if="entries.length === 0" class="mt-6 text-center text-slate-600">
+    <PublicPage :title="t('changelog.title')">
+        <p v-if="entries.length === 0" class="text-ink-muted">
             {{ t('changelog.empty') }}
         </p>
 
@@ -46,13 +45,13 @@ const { formatLocale } = useFormat();
             v-for="entry in entries"
             :id="entry.version"
             :key="entry.version"
-            class="mx-auto mt-10 max-w-prose"
+            class="mt-10 max-w-prose first:mt-0"
         >
             <h2 class="text-xl font-semibold">
                 {{ entry.version }}
-                <span class="ml-2 text-sm font-normal text-slate-600">{{ formatDateOnly(entry.date, formatLocale) ?? '' }}</span>
+                <span class="ml-2 text-sm font-normal text-ink-muted">{{ formatDateOnly(entry.date, formatLocale) ?? '' }}</span>
             </h2>
             <div class="help-content mt-3 text-left" v-html="entry.html" />
         </section>
-    </div>
+    </PublicPage>
 </template>

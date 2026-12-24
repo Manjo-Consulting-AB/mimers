@@ -1,12 +1,12 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import AppLayout from '../../layouts/AppLayout.vue';
+import { publicLayout } from '../../layouts/publicLayout.js';
 import FormField from '../../components/FormField.vue';
 import UiCheckbox from '../../components/UiCheckbox.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from './useErrorFocus.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
 
 /*
  * Steg två i magic link-inloggningen — kodsidan, se issue 80 § Beslut 2.

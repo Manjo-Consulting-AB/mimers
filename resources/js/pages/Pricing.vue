@@ -1,12 +1,13 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
-import AppLayout from '../layouts/AppLayout.vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { publicPageLayout } from '../layouts/publicLayout.js';
+import PublicPage from '../components/PublicPage.vue';
 import { formatByteSize } from '../components/attachmentPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicPageLayout });
 
 /*
  * Prissidan, `/pricing` — M131 · issue #2134, [[ADR-0119 Startsidan och
@@ -47,6 +48,9 @@ const props = defineProps({
 
 const { t } = useTranslations();
 const { formatAmount } = useFormat();
+
+/* Den mörka Pro-kolumnen och det gula märket ritas bara för en gäst (ADR-0136 § 2). */
+const isGuest = computed(() => !usePage().props.auth?.user);
 
 /* Gränserna och funktionerna i jämförelsens ordning (§ 3). */
 const COMPARISON_ROWS = [
@@ -132,47 +136,51 @@ function cell(plan, row) {
 <template>
     <Head :title="t('pricing.title')" />
 
-    <div class="py-12">
-        <header class="mx-auto max-w-3xl text-center">
-            <h1 class="text-3xl font-semibold text-ink">{{ t('pricing.heading') }}</h1>
-            <p class="mt-3 text-ink-muted">{{ t('pricing.intro') }}</p>
-        </header>
-
-        <section class="mt-10 grid gap-6 md:grid-cols-3">
+    <PublicPage :title="t('pricing.heading')" :intro="t('pricing.intro')">
+        <section
+            class="grid grid-cols-1 gap-6 lg:grid-cols-3"
+            :class="isGuest ? 'lg:gap-0 lg:overflow-hidden lg:rounded-[22px]' : ''"
+        >
             <article
                 v-for="plan in props.plans"
                 :key="plan.code"
-                class="flex flex-col rounded-card border bg-surface p-6"
-                :class="plan.code === 'pro' ? 'border-accent' : 'border-border'"
+                class="flex flex-col rounded-card border p-6 text-ink"
+                :class="[
+                    isGuest ? 'lg:rounded-none lg:border-0 lg:p-[30px]' : '',
+                    plan.code === 'pro' && isGuest ? 'landing-dark bg-landing-pine border-transparent' : 'bg-surface',
+                    plan.code === 'pro' && !isGuest ? 'border-accent' : (plan.code === 'pro' && isGuest ? '' : 'border-border'),
+                ]"
             >
-                <p
-                    v-if="plan.code === 'pro'"
-                    class="mb-2 inline-flex w-fit rounded-pill bg-accent-soft px-3 py-1 text-meta font-medium text-accent"
-                >
-                    {{ t('pricing.most_popular') }}
-                </p>
+                <div class="flex min-h-7 flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-serif text-[clamp(26px,2.4vw,34px)] font-medium leading-tight tracking-tight text-ink">{{ plan.name }}</h2>
 
-                <h2 class="text-xl font-semibold text-ink">{{ plan.name }}</h2>
+                    <p
+                        v-if="plan.code === 'pro'"
+                        class="rounded-pill px-3 py-0.5 text-meta font-semibold"
+                        :class="isGuest ? 'bg-landing-sun text-landing-deep' : 'bg-accent-soft text-accent'"
+                    >
+                        {{ t('pricing.most_popular') }}
+                    </p>
+                </div>
 
-                <div class="mt-2 md:mb-6 md:min-h-40">
+                <div class="mt-3.5 flex flex-col lg:min-h-44">
                     <template v-if="plan.founder_price">
-                        <p class="text-body text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
-                        <p>
-                            <span class="text-3xl font-semibold text-ink">{{ priceLabel(plan.founder_price) }}</span>
-                            <span class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
-                        </p>
-                        <p class="mt-1 text-sm text-ink-muted">{{ t('pricing.founder_keep') }}</p>
-                        <p class="text-sm text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(plan.price) }) }}</p>
+                        <p class="text-body font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
+                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.founder_price) }}</p>
+                        <p class="text-body text-ink-muted">{{ t('pricing.per_year') }}</p>
+                        <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
+                        <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(plan.price) }) }}</p>
                     </template>
                     <p v-else>
-                        <span class="text-3xl font-semibold text-ink">{{ priceLabel(plan.price) }}</span>
+                        <span class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.price) }}</span>
                         <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
                     </p>
                 </div>
 
                 <Link
                     :href="plan.register_url"
-                    class="mt-6 inline-flex md:mt-auto min-h-11 items-center justify-center rounded-control bg-accent px-4 font-medium text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                    class="mt-6 inline-flex min-h-11 items-center justify-center rounded-control px-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 lg:mt-auto"
+                    :class="plan.code === 'pro' ? 'bg-cta text-ink-on-cta' : 'border border-border text-ink'"
                 >
                     {{ t(`pricing.cta.${plan.code}`) }}
                 </Link>
@@ -194,19 +202,20 @@ function cell(plan, row) {
         <p class="mt-2 text-center text-sm text-ink-muted">{{ t('pricing.vat') }}</p>
 
         <section class="mt-12">
-            <h2 class="text-2xl font-semibold text-ink">{{ t('pricing.compare_heading') }}</h2>
+            <h2 class="font-serif text-2xl font-medium text-ink">{{ t('pricing.compare_heading') }}</h2>
 
             <table class="mt-4 w-full table-fixed border-collapse text-left text-xs md:text-sm">
                 <thead>
                     <tr class="border-b border-border">
-                        <th scope="col" class="w-2/5 p-1.5 font-medium text-ink-muted md:p-2">
+                        <th scope="col" class="w-2/5 p-1.5 font-medium text-ink-muted md:p-2 lg:sticky lg:top-0 lg:bg-surface">
                             {{ t('pricing.feature_column') }}
                         </th>
                         <th
                             v-for="plan in props.plans"
                             :key="plan.code"
                             scope="col"
-                            class="p-1.5 text-center font-medium text-ink md:p-2"
+                            class="p-1.5 text-center font-medium text-ink md:p-2 lg:sticky lg:top-0"
+                            :class="plan.code === 'pro' ? 'bg-accent-soft' : 'lg:bg-surface'"
                         >
                             {{ plan.name }}
                         </th>
@@ -225,6 +234,7 @@ function cell(plan, row) {
                             v-for="plan in props.plans"
                             :key="plan.code"
                             class="break-words p-1.5 text-center text-ink md:p-2"
+                            :class="plan.code === 'pro' ? 'bg-accent-soft' : ''"
                         >
                             {{ cell(plan, row) }}
                         </td>
@@ -234,14 +244,14 @@ function cell(plan, row) {
         </section>
 
         <section class="mt-12">
-            <h2 class="text-2xl font-semibold text-ink">{{ t('pricing.faq.heading') }}</h2>
+            <h2 class="font-serif text-2xl font-medium text-ink">{{ t('pricing.faq.heading') }}</h2>
 
-            <dl class="mt-4 flex flex-col gap-4">
+            <dl class="mt-4 flex max-w-[68ch] flex-col gap-6">
                 <div v-for="key in ['switch', 'cancel', 'downgrade', 'refund', 'priority']" :key="key">
                     <dt class="font-medium text-ink">{{ t(`pricing.faq.${key}.question`) }}</dt>
                     <dd class="mt-1 text-ink-muted">{{ t(`pricing.faq.${key}.answer`) }}</dd>
                 </div>
             </dl>
         </section>
-    </div>
+    </PublicPage>
 </template>

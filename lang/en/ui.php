@@ -3654,6 +3654,8 @@ return [
             'subprocessors' => 'Subprocessors',
             'contact' => 'Contact',
             'pricing' => 'Pricing',
+            'help' => 'Help',
+            'changelog' => 'What\'s new',
         ],
 
         // Alt-texterna till bilderna i public/images/landing/. De beskriver

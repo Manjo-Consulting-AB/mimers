@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
-import AppLayout from '../layouts/AppLayout.vue';
+import { publicPageLayout } from '../layouts/publicLayout.js';
+import PublicPage from '../components/PublicPage.vue';
 import FormField from '../components/FormField.vue';
 import { useTranslations } from '../composables/useTranslations.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicPageLayout });
 
 /*
  * Kontaktformuläret — /contact, M89 · [[ADR-0096 Kontaktformuläret]] § 1–6.
@@ -157,22 +158,18 @@ async function submit() {
 <template>
     <Head :title="t('contact.title')" />
 
-    <div class="py-12 text-center">
-        <h1 class="text-3xl font-semibold">{{ t('contact.title') }}</h1>
-
-        <p class="mt-3 text-slate-600">{{ t('contact.intro') }}</p>
-
+    <PublicPage :title="t('contact.title')" :intro="t('contact.intro')">
         <p
             v-if="sent"
             role="status"
-            class="mx-auto mt-6 max-w-2xl rounded-control border border-border bg-accent-soft px-4 py-3 text-left text-body"
+            class="mt-6 max-w-2xl rounded-control border border-border bg-accent-soft px-4 py-3 text-left text-body"
         >
             {{ t('contact.sent') }}
         </p>
 
         <form
             v-else
-            class="mx-auto mt-6 flex max-w-2xl flex-col gap-4 text-left"
+            class="flex max-w-2xl flex-col gap-4 rounded-card border border-border bg-surface p-6"
             @submit.prevent="submit"
         >
             <FormField v-slot="{ describedBy }" :label="t('contact.category')" id="category" :error="errors.category">
@@ -182,7 +179,7 @@ async function submit() {
                     :aria-describedby="describedBy"
                     name="category"
                     required
-                    class="w-full rounded-control border border-border px-3 py-2"
+                    class="w-full rounded-control border border-border bg-surface px-3 py-2"
                 >
                     <option value="" disabled>{{ t('contact.category_placeholder') }}</option>
                     <option v-for="key in categories" :key="key" :value="key">
@@ -206,7 +203,7 @@ async function submit() {
                         autocomplete="name"
                         maxlength="100"
                         required
-                        class="w-full rounded-control border border-border px-3 py-2"
+                        class="w-full rounded-control border border-border bg-surface px-3 py-2"
                     >
                 </FormField>
 
@@ -219,7 +216,7 @@ async function submit() {
                         name="email"
                         autocomplete="email"
                         required
-                        class="w-full rounded-control border border-border px-3 py-2"
+                        class="w-full rounded-control border border-border bg-surface px-3 py-2"
                     >
                 </FormField>
             </template>
@@ -233,7 +230,7 @@ async function submit() {
                     rows="6"
                     maxlength="5000"
                     required
-                    class="w-full rounded-control border border-border px-3 py-2"
+                    class="w-full rounded-control border border-border bg-surface px-3 py-2"
                 ></textarea>
 
                 <p class="text-meta text-ink-muted">{{ t('contact.message_help') }}</p>
@@ -259,10 +256,10 @@ async function submit() {
             <button
                 type="submit"
                 :disabled="sending"
-                class="inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-4 font-medium text-ink-on-accent disabled:opacity-50"
+                class="inline-flex min-h-11 items-center justify-center rounded-control bg-cta px-4 font-medium text-ink-on-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50"
             >
                 {{ sending ? t('common.pending.default') : t('contact.submit') }}
             </button>
         </form>
-    </div>
+    </PublicPage>
 </template>

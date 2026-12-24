@@ -1,13 +1,13 @@
 <script setup>
 import { nextTick, ref, computed } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import AppLayout from '../../layouts/AppLayout.vue';
+import { publicLayout } from '../../layouts/publicLayout.js';
 import SentNotice from '../../components/SentNotice.vue';
 import FormField from '../../components/FormField.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from './useErrorFocus.js';
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: publicLayout });
 
 /*
  * Magic link — formuläret som begär länken, se issue 53a § Beslut 5. Samma

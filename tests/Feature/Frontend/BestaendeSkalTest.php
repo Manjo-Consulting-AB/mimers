@@ -54,8 +54,6 @@ use Illuminate\Support\Facades\File;
 function bestaendeSkalSidor(): array
 {
     return [
-        'Auth/MagicLink.vue',
-        'Auth/MagicLinkCode.vue',
         'Auth/VerifyEmail.vue',
         'Containers/Create.vue',
         'Containers/Index.vue',
@@ -64,8 +62,6 @@ function bestaendeSkalSidor(): array
         'Error.vue',
         'History/Index.vue',
         'Inbox/Index.vue',
-        'Info.vue',
-        'Invitations/Show.vue',
         'Search.vue',
         'Settings/ConfirmUserDeletion.vue',
         'Settings/UserDeletionLinkInvalid.vue',
@@ -127,17 +123,17 @@ function bestaendeSkalInstallningssidor(): array
 }
 
 /*
- * Klart när: `de arton sidorna deklarerar AppLayout` — var och en av sidorna i
+ * Klart när: `de fjorton sidorna deklarerar AppLayout` — var och en av sidorna i
  * rutan innehåller `defineOptions(`, `layout:` och `AppLayout` (Beslut 1).
  *
  * Listan räknas och inte bara läsas: en sida som tappas ur rutan ska falla
- * här, och antalet är arton sedan issue 1671 (issuens tjugo, minus Register)
+ * här, och antalet är fjorton sedan M189 · issue #2770 (fyra sidor flyttade till publicLayout), arton sedan issue 1671 (issuens tjugo, minus Register)
  * och M131 · issue #2135 (minus Welcome).
  */
-it('de arton sidorna deklarerar AppLayout', function () {
+it('de fjorton sidorna deklarerar AppLayout', function () {
     $sidor = bestaendeSkalSidor();
 
-    expect($sidor)->toHaveCount(18);
+    expect($sidor)->toHaveCount(14);
 
     foreach ($sidor as $sida) {
         expect(bestaendeSkalKod("js/pages/{$sida}"))
@@ -148,14 +144,14 @@ it('de arton sidorna deklarerar AppLayout', function () {
 });
 
 /*
- * Klart när: `ingen av de arton sidorna bär AppLayout i mallen` (Beslut 1).
+ * Klart när: `ingen av de fjorton sidorna bär AppLayout i mallen` (Beslut 1).
  *
  * Regeln läser den KOMMENTARRENSADE koden: en sida får nämna `AppLayout` i
  * importen och i `defineOptions`, men taggen `<AppLayout>` ska vara borta ur
  * mallen. En mall med flera rotnoder är giltig i Vue 3, och `<Head>` står
  * kvar som första nod.
  */
-it('ingen av de arton sidorna bär AppLayout i mallen', function () {
+it('ingen av de fjorton sidorna bär AppLayout i mallen', function () {
     foreach (bestaendeSkalSidor() as $sida) {
         $kod = bestaendeSkalKod("js/pages/{$sida}");
 
@@ -178,7 +174,7 @@ it('Welcome.vue deklarerar ingen AppLayout', function () {
 
 /*
  * Klart när: `Register.vue` ritas i det delade gästskalet och inte i AppLayout
- * (issue 1671). Registreringen hör inte till de arton sidorna: den delar
+ * (issue 1671). Registreringen hör inte till de fjorton sidorna: den delar
  * tvåkolumnsskalet med inloggningen.
  */
 it('Register.vue ritas i det delade gästskalet och inte i AppLayout', function () {
@@ -666,4 +662,23 @@ it('sektionsmenyn i containern stängs vid navigering', function () {
 
     expect($vakt)->not->toBeEmpty('vakten kring page.url saknas');
     expect($vakt[1])->toContain('sectionsOpen.value = false');
+});
+
+/*
+ * M189 · issue #2770: sidorna som flyttat till de öppna sidornas skal väljer
+ * mellan skalen i `publicLayout.js` och deklarerar inte AppLayout själva.
+ */
+it('de öppna sidorna deklarerar publicLayout', function () {
+    $sidor = ['Auth/MagicLink.vue', 'Auth/MagicLinkCode.vue', 'Invitations/Show.vue'];
+
+    foreach ($sidor as $sida) {
+        expect(bestaendeSkalKod("js/pages/{$sida}"))
+            ->toContain('defineOptions({ layout: publicLayout });')
+            ->not->toContain('AppLayout');
+    }
+
+    // Info ritar sitt sidhuvud med PublicPage och väljer därför publicPageLayout.
+    expect(bestaendeSkalKod('js/pages/Info.vue'))
+        ->toContain('defineOptions({ layout: publicPageLayout });')
+        ->not->toContain('AppLayout');
 });

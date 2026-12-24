@@ -1,6 +1,6 @@
 # ADR-0132 Startsidans nya uttryck
 
-**Status:** Antagen 2026-12-22 · Ändrar [[ADR-0119 Startsidan och prissidan]] på de punkter som står under Beslut, och lägger ett andra typsnitt till [[ADR-0057 Ikoner och typsnitt]] § 4 · [[ADR-index]]
+**Status:** Antagen 2026-12-22 · Ändrar [[ADR-0119 Startsidan och prissidan]] på de punkter som står under Beslut, och lägger ett andra typsnitt till [[ADR-0057 Ikoner och typsnitt]] § 4 · Uttrycket på /pricing ändrat av [[ADR-0136 De öppna sidornas uttryck]] · [[ADR-index]]
 
 ## Kontext
 

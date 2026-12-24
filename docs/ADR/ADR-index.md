@@ -141,6 +141,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0133 Svenska som andra språk]] | Svenska i appen, mejlen, exporten, mallarna och hjälpen; ordlistan (container, objekt, över, under, relaterat); en lista i .env avgör vem som får svenska tills den släpps; saknade texter visas på engelska; mejl går på mottagarens språk | Frontend |
 | [[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] | Namn sorteras efter användarens format, så att å, ä och ö står sist för svenskar; regeln bor på ett ställe; sökningen hittar lika mycket men visar rätt bokstäver först | Backend |
 | [[ADR-0135 Inställningarnas indelning]] | Inställningsmenyn delas i tre grupper; familjen blir ett avsnitt på plansidan; Säkerhet börjar med inloggningen; exporten och raderingen ligger sist på Profil | Frontend |
+| [[ADR-0136 De öppna sidornas uttryck]] | En gäst får startsidans meny, sidfot och färger på alla öppna sidor; en inloggad behåller appens skal; textsidorna får smalare spalt, innehållsförteckning och tabeller som kort på mobilen | Frontend |
 
 ## Om att ändra ett beslut
 

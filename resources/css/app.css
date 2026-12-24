@@ -85,6 +85,7 @@
      * textroll den inte — se [[ADR-0042 Designsystemet]] § Beslut.
      */
     --color-ink-on-accent: #ffffff;
+    --color-ink-on-cta: var(--color-ink-on-accent);
     --color-ink-on-danger: #ffffff;
 
     /*
@@ -98,6 +99,7 @@
     /* Handling och tillstånd */
     --color-accent: #2563eb;
     --color-accent-soft: #eff6ff;
+    --color-cta: var(--color-accent);
     --color-danger: #dc2626;
     --color-warning: #d97706;
     --color-success: #15803d;
@@ -213,6 +215,25 @@
     --color-border: #d9dcd3;
     --color-success: var(--color-landing-pine);
     --color-success-soft: #e3ebe5;
+}
+
+/*
+ * De öppna sidorna för en gäst — [[ADR-0136 De öppna sidornas uttryck]] § 2.
+ * Accenten blir skogsgrön och gult är bara för den viktigaste knappen
+ * (`bg-cta`). Används tillsammans med `.landing-page`.
+ */
+.public-page {
+    --color-accent: var(--color-landing-pine);
+    --color-focus: var(--color-landing-pine);
+    --color-accent-soft: #e3ebe5;
+    --color-cta: var(--color-landing-sun);
+    --color-ink-on-cta: var(--color-landing-deep);
+}
+
+.public-page main h1,
+.public-page main h2 {
+    font-family: var(--font-serif);
+    font-weight: 500;
 }
 
 /*
@@ -479,6 +500,75 @@
     .help-content--wide table {
         display: table;
         overflow-x: visible;
+    }
+}
+
+/*
+ * Textspalten är högst 68 tecken och vänsterställd — M189 · issue #2771,
+ * [[ADR-0136 De öppna sidornas uttryck]] § 3. Behållaren är full bredd så att
+ * en tabell (`/subprocessors`, `/dpa`) får gå bredare än texten. Rubrikerna får
+ * luft över sig när förteckningen hoppar dit.
+ */
+.help-content--wide > :not(table) {
+    max-width: 68ch;
+}
+
+.help-content--wide :is(h2, h3, h4) {
+    scroll-margin-top: 6rem;
+}
+
+/*
+ * Under `md:` blir varje tabellrad ett kort och varje cell bär sin
+ * kolumnrubrik ovanför värdet (`data-label` sätts av Info.vue). Rubrikraden
+ * döljs visuellt men finns kvar för skärmläsaren, som får tabellrollerna av
+ * Info.vue eftersom `display: block` tar bort dem.
+ */
+@media (max-width: 47.99rem) {
+    .help-content--wide table,
+    .help-content--wide tbody,
+    .help-content--wide tr,
+    .help-content--wide td {
+        display: block;
+        overflow-x: visible;
+    }
+
+    .help-content--wide table {
+        border: 0;
+    }
+
+    .help-content--wide thead {
+        border: 0;
+        clip-path: inset(50%);
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute;
+        white-space: nowrap;
+        width: 1px;
+    }
+
+    .help-content--wide tr {
+        border: 1px solid var(--color-border);
+        border-radius: 0.5rem;
+        margin-top: 0.75rem;
+    }
+
+    .help-content--wide td {
+        border: 0;
+        border-top: 1px solid var(--color-border);
+    }
+
+    .help-content--wide td:first-child {
+        border-top: 0;
+    }
+
+    .help-content--wide td[data-label]::before {
+        color: var(--color-ink-muted);
+        content: attr(data-label);
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 600;
     }
 }
 

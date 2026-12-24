@@ -196,7 +196,7 @@ it('lämnar /about och /subprocessors orörda', function () {
         ->where('page', 'subprocessors')
     );
 
-    expect((string) $about->inertiaProps()['body'])->toContain('Structure on your terms.')
+    expect((string) $about->inertiaProps()['body'])->toContain('It started on a boat')
         ->and((string) $underbitraden->inertiaProps()['body'])->toContain('Inleed');
 });
 
