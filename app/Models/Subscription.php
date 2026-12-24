@@ -46,6 +46,9 @@ class Subscription extends Model
      */
     protected $table = 'subscription';
 
+    /** Dygn ett betalt, inte uppsagt abonnemang bär sin plan efter periodens slut. */
+    public const RENEWAL_GRACE_DAYS = 3;
+
     /**
      * Get the attributes that should be cast.
      *
@@ -56,6 +59,8 @@ class Subscription extends Model
         return [
             'current_period_end' => 'datetime',
             'grace_until' => 'datetime',
+            'cancels_at' => 'datetime',
+            'paddle_updated_at' => 'datetime',
         ];
     }
 
@@ -105,7 +110,21 @@ class Subscription extends Model
             return true;
         }
 
-        return $this->status === 'active' && $this->current_period_end->isFuture();
+        if ($this->status !== 'active') {
+            return false;
+        }
+
+        if ($this->current_period_end->isFuture()) {
+            return true;
+        }
+
+        // En förnyelse får dröja (ADR-0139): ett betalt, inte uppsagt
+        // abonnemang bär sin plan i tre dygn efter periodens slut.
+        return $this->source === 'paid'
+            && is_string($this->external_ref)
+            && str_starts_with($this->external_ref, 'sub_')
+            && $this->cancels_at === null
+            && $this->current_period_end->greaterThan(now()->subDays(self::RENEWAL_GRACE_DAYS));
     }
 
     /**
@@ -125,7 +144,15 @@ class Subscription extends Model
             $q->where('status', 'past_due')
                 ->orWhere(function (Builder $q): void {
                     $q->where('status', 'active')
-                        ->where('current_period_end', '>', now());
+                        ->where(function (Builder $q): void {
+                            $q->where('current_period_end', '>', now())
+                                ->orWhere(function (Builder $q): void {
+                                    $q->where('source', 'paid')
+                                        ->whereRaw('SUBSTR(external_ref, 1, 4) = ?', ['sub_'])
+                                        ->whereNull('cancels_at')
+                                        ->where('current_period_end', '>', now()->subDays(self::RENEWAL_GRACE_DAYS));
+                                });
+                        });
                 });
         });
     }

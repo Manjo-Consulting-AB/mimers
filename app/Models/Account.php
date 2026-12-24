@@ -88,6 +88,7 @@ class Account extends Model
             'require_two_factor' => 'boolean',
             'deceased_reported_at' => 'datetime',
             'deceased_confirmed_at' => 'datetime',
+            'founder_price_until' => 'datetime',
         ];
     }
 
