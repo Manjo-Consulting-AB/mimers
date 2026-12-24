@@ -52,6 +52,11 @@ const { formatAmount } = useFormat();
 /* Den mörka Pro-kolumnen och det gula märket ritas bara för en gäst (ADR-0136 § 2). */
 const isGuest = computed(() => !usePage().props.auth?.user);
 
+/* Raden om gratiskontot: bara en gäst, bara på de betalda planerna (ADR-0137 § 1). */
+function showUpgradeNote(plan) {
+    return isGuest.value && plan.code !== 'free';
+}
+
 /* Gränserna och funktionerna i jämförelsens ordning (§ 3). */
 const COMPARISON_ROWS = [
     'containers',
@@ -72,6 +77,10 @@ const COMPARISON_ROWS = [
     'priority_support',
     'family_members',
 ];
+
+/* Frågorna i FAQ:n; uppgraderingsfrågan står först och visas för alla. */
+const FAQ_KEYS = ['switch', 'cancel', 'downgrade', 'refund', 'priority'];
+const faqKeys = ['upgrade', ...FAQ_KEYS];
 
 /* Grundarpriset ritas bara när det finns något att visa. */
 const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
@@ -177,13 +186,24 @@ function cell(plan, row) {
                     </p>
                 </div>
 
-                <Link
-                    :href="plan.register_url"
-                    class="mt-6 inline-flex min-h-11 items-center justify-center rounded-control px-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 lg:mt-auto"
-                    :class="plan.code === 'pro' ? 'bg-cta text-ink-on-cta' : 'border border-border text-ink'"
-                >
-                    {{ t(`pricing.cta.${plan.code}`) }}
-                </Link>
+                <div class="mt-6 flex flex-col lg:mt-auto">
+                    <p
+                        v-if="showUpgradeNote(plan)"
+                        :id="`upgrade-note-${plan.code}`"
+                        class="mb-3 text-meta text-ink-muted"
+                    >
+                        {{ t('pricing.upgrade_note', { plan: plan.name }) }}
+                    </p>
+
+                    <Link
+                        :href="plan.register_url"
+                        :aria-describedby="showUpgradeNote(plan) ? `upgrade-note-${plan.code}` : undefined"
+                        class="inline-flex min-h-11 items-center justify-center rounded-control px-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                        :class="plan.code === 'pro' ? 'bg-cta text-ink-on-cta' : 'border border-border text-ink'"
+                    >
+                        {{ t(`pricing.cta.${plan.code}`) }}
+                    </Link>
+                </div>
             </article>
         </section>
 
@@ -247,7 +267,7 @@ function cell(plan, row) {
             <h2 class="font-serif text-2xl font-medium text-ink">{{ t('pricing.faq.heading') }}</h2>
 
             <dl class="mt-4 flex max-w-[68ch] flex-col gap-6">
-                <div v-for="key in ['switch', 'cancel', 'downgrade', 'refund', 'priority']" :key="key">
+                <div v-for="key in faqKeys" :key="key">
                     <dt class="font-medium text-ink">{{ t(`pricing.faq.${key}.question`) }}</dt>
                     <dd class="mt-1 text-ink-muted">{{ t(`pricing.faq.${key}.answer`) }}</dd>
                 </div>
