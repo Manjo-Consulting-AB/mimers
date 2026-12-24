@@ -319,7 +319,7 @@ it('sammanfattar planerna utan köpknappar och länkar till prissidan', function
     $welcome = landningsKod('pages/Welcome.vue');
     $summering = landningsKod('components/landing/PricingSummary.vue');
 
-    expect($welcome)->toContain('<PricingSummary :plans="props.plans" />');
+    expect($welcome)->toContain('<PricingSummary :plans="props.plans" :founder-until="props.founder_until" />');
 
     expect($summering)->toContain('href="/pricing"');
     expect($summering)->toContain("t('landing.pricing.see_plans')");

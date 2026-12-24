@@ -34,12 +34,27 @@ const props = defineProps({
      * `limits` bär gränserna; `null` är obegränsat.
      */
     plans: { type: Array, required: true },
+
+    /* Slutdatumet för grundarpriset som `YYYY-MM-DD`, eller null när inget är satt. */
+    founderUntil: { type: String, default: null },
 });
 
 const { t } = useTranslations();
-const { formatAmount } = useFormat();
+const { formatAmount, formatLocale } = useFormat();
 
 const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
+
+/* Slutdatumet i användarens format (UTC, så att dagen aldrig glider); utan datum står den vanliga texten. */
+const founderExplanation = computed(() => {
+    if (!props.founderUntil) {
+        return t('pricing.founder_explanation');
+    }
+
+    const date = new Intl.DateTimeFormat(formatLocale.value, { dateStyle: 'long', timeZone: 'UTC' })
+        .format(new Date(`${props.founderUntil}T00:00:00Z`));
+
+    return t('pricing.founder_explanation_until', { date });
+});
 
 /* Gratisplanen visar noll; ordet Free står redan som planens namn. */
 function priceLabel(price) {
@@ -135,7 +150,7 @@ function familyLabel(plan) {
             </article>
         </div>
 
-        <p v-if="hasFounderPrice" class="mt-[18px] max-w-[62ch] text-[15px] text-ink-muted">{{ t('pricing.founder_explanation') }}</p>
+        <p v-if="hasFounderPrice" class="mt-[18px] max-w-[62ch] text-[15px] text-ink-muted">{{ founderExplanation }}</p>
         <p class="mt-2 text-[15px] text-ink-muted">{{ t('pricing.vat') }}</p>
 
         <p class="mt-6">

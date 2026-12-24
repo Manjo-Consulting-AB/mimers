@@ -425,6 +425,7 @@ Route::get('/', function (PlanSummary $summary) {
 
     return Inertia::render('Welcome', [
         'plans' => $summary->plans(),
+        'founder_until' => $summary->founderUntil(),
     ])->withViewData(['meta' => [
         'title' => (string) __('ui.landing.meta.title'),
         'description' => (string) __('ui.landing.meta.description'),
