@@ -1585,6 +1585,9 @@ it('hämtar raderingsformulärets strängar ur ui.php', function () {
  * användningsområden, och [[ADR-0119 Startsidan och prissidan]] § 2 säger att
  * copyn är briefens ordagrant. Undantaget gäller bara `landing.*`; övriga
  * icke-`container.kind`-nycklar prövas som förut.
+ *
+ * **`start.things.*` är det andra undantaget** (issue 875 · [[ADR-0137 Vägen
+ * in]] § 4): valen på /start är etiketter, och ordet blir containerns `kind`.
  */
 it('beskriver produkten generiskt, utan fordon i copyn', function () {
     $ui = sprakLov(sprakFil('en'));
@@ -1596,7 +1599,7 @@ it('beskriver produkten generiskt, utan fordon i copyn', function () {
             continue;
         }
 
-        if (str_starts_with($nyckel, 'landing.')) {
+        if (str_starts_with($nyckel, 'landing.') || str_starts_with($nyckel, 'start.things.')) {
             continue;
         }
 

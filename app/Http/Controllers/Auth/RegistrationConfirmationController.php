@@ -210,7 +210,8 @@ class RegistrationConfirmationController extends Controller
             return redirect()->route('invitations.show');
         }
 
-        return redirect()->intended(route('dashboard'));
+        // En sparad adress går före (ADR-0137 § 4); annars är första containern nästa steg.
+        return redirect()->intended(route('start'));
     }
 
     private function invalidPage(Request $request): SymfonyResponse

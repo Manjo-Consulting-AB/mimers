@@ -97,7 +97,7 @@ it('ritar länkarna till startsidan bara när landingEnabled är sann', function
     $kod = inloggningskalla();
 
     expect($kod)->toContain('page.props.landingEnabled')
-        ->and(substr_count($kod, 'v-if="landingEnabled"'))->toBe(2)
+        ->and(substr_count($kod, 'v-if="landingEnabled && showBack"'))->toBe(2)
         ->and($kod)->toContain("t('auth.shell.back')")
         ->and($kod)->toContain("t('auth.shell.back_short')");
 });

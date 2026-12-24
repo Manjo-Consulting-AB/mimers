@@ -852,6 +852,30 @@ return [
         'logout' => 'Log out',
     ],
 
+    /*
+     * M190 · issue 875 · [[ADR-0137 Vägen in]] § 4: /start, the first
+     * container. `things` are the choices; the word is also what `kind` is
+     * saved as, in the user's language.
+     */
+    'start' => [
+        'title' => 'Your first container',
+        'shell_heading' => 'A place of its own.',
+        'shell_subheading' => 'Now give it something to remember.',
+        'heading' => 'What do you want to keep track of first?',
+        'body' => 'Pick one and give it a name.',
+        'name' => 'Name',
+        'submit' => 'Add it to Mimers',
+        'skip' => 'Skip and look around',
+        'things' => [
+            'home' => 'Home',
+            'car' => 'Car',
+            'boat' => 'Boat',
+            'pet' => 'Pet',
+            'project' => 'Project',
+            'other' => 'Something else',
+        ],
+    ],
+
     'form' => [
         'name' => 'Name',
         'email' => 'Email',
