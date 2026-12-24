@@ -27,6 +27,11 @@ return [
         'request_not_open' => 'Begäran är redan besvarad eller inte längre öppen.',
     ],
 
+    'plan' => [
+        'active_container_already_chosen' => 'Du har redan valt din aktiva container.',
+        'active_container_not_needed' => 'Din plan rymmer alla dina containrar, så det finns inget att välja.',
+    ],
+
     'family' => [
         'limit_reached' => 'Familjen har redan så många medlemmar och väntande inbjudningar som det går att ha (:used av :limit). Ta bort en medlem eller dra tillbaka en inbjudan först.',
         'not_payer' => 'Bara kontot som betalar för Pro+ kan ha en familj. En medlem kan inte bjuda in någon.',

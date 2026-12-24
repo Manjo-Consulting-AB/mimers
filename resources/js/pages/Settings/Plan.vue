@@ -1,8 +1,9 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import SettingsLayout from '../../layouts/SettingsLayout.vue';
+import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import HelpLink from '../../components/HelpLink.vue';
 import FamilySection from '../../components/Settings/FamilySection.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -77,6 +78,13 @@ const props = defineProps({
      * FamilySection, eller null när ett annat konto än personens eget är valt.
      */
     family: { type: Object, default: null },
+
+    /*
+     * Valet av aktiv container (ADR-0138 § 2): null när kontot inte ligger över
+     * taket, annars `{chosen, containers}` där `chosen` är `{ulid, name}` eller
+     * null och `containers` är `[{ulid, name, active}]`.
+     */
+    activeContainer: { type: Object, default: null },
 });
 
 const { t } = useTranslations();
@@ -94,6 +102,39 @@ function selectAccount(event) {
         preserveScroll: true,
         onStart: () => { pending.value = true; },
         onFinish: () => { pending.value = false; },
+    });
+}
+
+/*
+ * Valet av aktiv container. Förvalet är den som är aktiv nu; knappen öppnar
+ * appens bekräftelsedialog och först bekräftelsen skickar valet.
+ */
+const selectedContainer = ref(props.activeContainer?.containers.find((c) => c.active)?.ulid ?? null);
+const confirmingChoice = ref(false);
+const choiceTrigger = ref(null);
+const choosing = ref(false);
+const choiceError = ref(null);
+
+const selectedName = computed(
+    () => props.activeContainer?.containers.find((c) => c.ulid === selectedContainer.value)?.name ?? '',
+);
+
+function openChoice(event) {
+    choiceTrigger.value = event.currentTarget;
+    confirmingChoice.value = true;
+}
+
+function submitChoice() {
+    choosing.value = true;
+    choiceError.value = null;
+
+    router.post('/settings/plan/active-container', {
+        account: props.account.ulid,
+        container: selectedContainer.value,
+    }, {
+        preserveScroll: true,
+        onError: (errors) => { choiceError.value = errors.active_container ?? errors.container ?? null; },
+        onFinish: () => { choosing.value = false; confirmingChoice.value = false; },
     });
 }
 
@@ -172,6 +213,59 @@ function graceLabel(days) {
                 <dd>{{ props.plan.price }} {{ t(`plan.period.${props.plan.period}`) }}</dd>
             </div>
         </dl>
+    </section>
+
+    <section v-if="props.activeContainer" class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6">
+        <h3 class="text-lg font-semibold">{{ t('plan.active_container.heading') }}</h3>
+
+        <p v-if="props.activeContainer.chosen" class="mt-3 text-sm text-slate-800">
+            {{ t('plan.active_container.chosen', { name: props.activeContainer.chosen.name }) }}
+        </p>
+
+        <template v-else>
+            <p class="mt-3 text-sm text-slate-700">{{ t('plan.active_container.intro') }}</p>
+            <p class="mt-1 text-sm text-slate-700">{{ t('plan.active_container.once') }}</p>
+
+            <fieldset class="mt-4 flex flex-col gap-2">
+                <legend class="sr-only">{{ t('plan.active_container.heading') }}</legend>
+                <div
+                    v-for="container in props.activeContainer.containers"
+                    :key="container.ulid"
+                    class="flex min-h-11 items-center gap-3 text-sm"
+                >
+                    <input
+                        :id="`active-container-${container.ulid}`"
+                        v-model="selectedContainer"
+                        type="radio"
+                        name="active_container"
+                        :value="container.ulid"
+                    />
+                    <label :for="`active-container-${container.ulid}`" class="break-words">{{ container.name }}</label>
+                </div>
+            </fieldset>
+
+            <p v-if="choiceError" role="alert" class="mt-3 text-sm text-danger">{{ choiceError }}</p>
+
+            <button
+                type="button"
+                class="mt-4 min-h-11 rounded border border-slate-300 px-4 py-2 text-sm font-medium"
+                :disabled="selectedContainer === null || choosing"
+                @click="openChoice"
+            >
+                {{ t('plan.active_container.submit') }}
+            </button>
+
+            <UiConfirmDialog
+                :open="confirmingChoice"
+                :heading="t('plan.active_container.heading')"
+                :body="`${selectedName}. ${t('plan.active_container.once')}`"
+                :confirm-label="t('plan.active_container.submit')"
+                :pending="choosing"
+                :trigger="choiceTrigger"
+                @confirm="submitChoice"
+                @cancel="confirmingChoice = false"
+            />
+        </template>
     </section>
 
     <FamilySection v-if="props.family" :family="props.family" />

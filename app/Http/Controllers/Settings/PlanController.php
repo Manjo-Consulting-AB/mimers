@@ -4,13 +4,19 @@ namespace App\Http\Controllers\Settings;
 
 use App\Actions\Family\ReadFamilyView;
 use App\Actions\Family\ResolveFamilyAccount;
+use App\Actions\Plan\ChooseActiveContainer;
 use App\Actions\Plan\ReadPlanUsage;
+use App\Exceptions\Api\ApiException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\ChooseActiveContainerRequest;
 use App\Models\Account;
+use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Sort\NameOrder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -96,8 +102,39 @@ class PlanController extends Controller
 
             'family' => $family,
 
+            'activeContainer' => $readPlanUsage->activeContainer($account),
+
             ...$readPlanUsage->handle($account),
         ]);
+    }
+
+    /**
+     * POST /settings/plan/active-container — välj aktiv container, se
+     * [[ADR-0138 Vilande containrar]] § 2. Behörigheten prövas i requesten.
+     */
+    public function chooseActiveContainer(
+        ChooseActiveContainerRequest $request,
+        ChooseActiveContainer $chooseActiveContainer,
+        ApiErrorTranslator $translator,
+    ): RedirectResponse {
+        $account = $request->targetAccount();
+        $container = $request->targetContainer();
+
+        if ($container === null) {
+            throw ValidationException::withMessages([
+                'container' => __('validation.exists', ['attribute' => 'container']),
+            ]);
+        }
+
+        try {
+            $chooseActiveContainer->handle($account, $container);
+        } catch (ApiException $exception) {
+            throw ValidationException::withMessages([
+                'active_container' => $translator->message($exception),
+            ]);
+        }
+
+        return redirect()->route('settings.plan', ['account' => $account->ulid]);
     }
 
     /**
