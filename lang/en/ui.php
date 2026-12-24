@@ -3716,6 +3716,7 @@ return [
     'pricing' => [
         'title' => 'Pricing',
         'heading' => 'Simple pricing.',
+        'upgrade_note' => 'Start with a free account, then upgrade to :plan inside Mimers.',
         'intro' => 'Start with the essentials and choose more room and capabilities as your needs grow.',
 
         'per_year' => 'per year',
@@ -3779,6 +3780,12 @@ return [
 
         'faq' => [
             'heading' => 'Frequently asked questions',
+
+            // [[ADR-0137 Vägen in]] § 1: registreringen nämner ingen plan.
+            'upgrade' => [
+                'question' => 'How do I get Pro or Pro+?',
+                'answer' => 'Create a free account first. You can upgrade from inside Mimers whenever you are ready.',
+            ],
 
             // [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17:
             // Pro+ skiljer sig i utrymme, versionstak, agentgränser och

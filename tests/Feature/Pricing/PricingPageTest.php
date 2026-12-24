@@ -396,3 +396,38 @@ it('låter bara Pro-planen få bg-cta på prissidan', function () {
     expect(substr_count($pris, 'bg-cta'))->toBe(1);
     expect($pris)->toContain("plan.code === 'pro' ? 'bg-cta text-ink-on-cta' : 'border border-border text-ink'");
 });
+
+it('ritar uppgraderingsraden ovanför knappen, bara för en gäst och bara på Pro och Pro+', function () {
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect($kod)->toContain("return isGuest.value && plan.code !== 'free';")
+        ->and($kod)->toContain('v-if="showUpgradeNote(plan)"')
+        ->and($kod)->toContain("t('pricing.upgrade_note', { plan: plan.name })")
+        ->and($kod)->toContain('class="mb-3 text-meta text-ink-muted"');
+
+    $rad = strpos($kod, "t('pricing.upgrade_note'");
+    $knapp = strpos($kod, ':href="plan.register_url"');
+
+    expect($rad)->not->toBeFalse()
+        ->and((int) $knapp)->toBeGreaterThan((int) $rad);
+});
+
+it('pekar knappen på raden med aria-describedby och utelämnar attributet annars', function () {
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect($kod)->toContain(':id="`upgrade-note-${plan.code}`"')
+        ->and($kod)->toContain(':aria-describedby="showUpgradeNote(plan) ? `upgrade-note-${plan.code}` : undefined"');
+});
+
+it('ställer uppgraderingsfrågan först i FAQ:n med texterna ur ärendet', function () {
+    $kod = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect($kod)->toContain("const faqKeys = ['upgrade', ...FAQ_KEYS];")
+        ->and($kod)->toContain('v-for="key in faqKeys"')
+        ->and(trans('ui.pricing.upgrade_note', [], 'en'))
+        ->toBe('Start with a free account, then upgrade to :plan inside Mimers.')
+        ->and(trans('ui.pricing.faq.upgrade.question', [], 'en'))
+        ->toBe('How do I get Pro or Pro+?')
+        ->and(trans('ui.pricing.faq.upgrade.answer', [], 'en'))
+        ->toBe('Create a free account first. You can upgrade from inside Mimers whenever you are ready.');
+});
