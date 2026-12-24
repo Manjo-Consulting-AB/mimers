@@ -13,6 +13,7 @@ use App\Http\Middleware\UpdateLastActiveAt;
 use App\Mcp\Middleware\EnsureMcpEnabled;
 use App\Support\Api\ApiError;
 use App\Support\Api\ValidationErrorMapper;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -200,6 +201,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
+            }
+
+            // En vilande container (ADR-0138 § 3) nekar med ett eget skäl.
+            if ($e->getPrevious() instanceof AuthorizationException
+                && $e->getPrevious()->getMessage() === 'container.dormant') {
+                return ApiError::response('container.dormant', [], 403);
             }
 
             return ApiError::response('auth.forbidden', [], 403);

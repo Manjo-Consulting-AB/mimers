@@ -22,6 +22,7 @@ use App\Support\Mcp\McpRateLimiter;
 use App\Support\Mcp\McpToolException;
 use App\Support\Mcp\ToolError;
 use App\Support\Mcp\ToolKind;
+use App\Support\Plan\DormantContainers;
 use Closure;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
@@ -321,6 +322,14 @@ abstract class McpTool extends Tool
         if (AccessLevel::rank($minimum) > AccessLevel::rank(AccessLevel::READ)
             && $resolver->isWriteLocked($agent, $container)) {
             throw new McpToolException('auth.forbidden');
+        }
+
+        // En vilande container (ADR-0138 § 3) går att läsa och radera, men
+        // inte att ändra. Raderingen prövas som `delete`, så den släpps förbi.
+        if (AccessLevel::rank($minimum) > AccessLevel::rank(AccessLevel::READ)
+            && $minimum !== AccessLevel::DELETE
+            && app(DormantContainers::class)->isDormant($container)) {
+            throw new McpToolException('container.dormant');
         }
     }
 

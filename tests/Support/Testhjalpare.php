@@ -514,6 +514,17 @@ function sättPlangräns(string $kod, string $nyckel, int|bool $värde): void
     $plan->update(['limits' => $limits]);
 }
 
+/**
+ * Ger kontot Pro, så att dess containrar inte vilar. Ett Free-konto med fler
+ * än en container har vilande containrar som inte går att ändra, se
+ * [[ADR-0138 Vilande containrar]] § 3; prov som skriver i flera containrar
+ * på ett konto behöver planen.
+ */
+function viloGePro(Account $konto): void
+{
+    Subscription::factory()->for($konto)->for(Plan::where('code', 'pro')->firstOrFail())->create(['status' => 'active']);
+}
+
 // --- tests/Feature/Notis ---------------------------------------------------
 
 /**

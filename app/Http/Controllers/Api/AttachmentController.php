@@ -191,7 +191,7 @@ class AttachmentController extends Controller
         Attachment $attachment,
         MoveAttachment $moveAttachment,
     ): AttachmentResource {
-        Gate::authorize('delete', $item);
+        Gate::authorize('moveFrom', $item);
 
         $target = $request->targetItem();
 
@@ -252,7 +252,7 @@ class AttachmentController extends Controller
      * och issue 244: SAMMA action som webbens AttachmentController::toInbox(),
      * App\Actions\Inbox\SendToInbox::attachment ([[ADR-0054 Inboxen]] § 6).
      *
-     * **Grinden är `delete` på källans item**, som för en flytt. Målet är
+     * **Grinden är `moveFrom` på källans item**, som för en flytt. Målet är
      * användarens EGEN inbox och står därför inte i kroppen — den skapas om
      * den saknas. Ägaren blir personkontot, och flytten prövar dess kvot; ett
      * kvotfel blir 403 `quota.storage_exceeded`.
@@ -264,7 +264,7 @@ class AttachmentController extends Controller
         Attachment $attachment,
         SendToInbox $sendToInbox,
     ): AttachmentResource {
-        Gate::authorize('delete', $item);
+        Gate::authorize('moveFrom', $item);
 
         $moved = $sendToInbox->attachment($attachment, $request->user());
 

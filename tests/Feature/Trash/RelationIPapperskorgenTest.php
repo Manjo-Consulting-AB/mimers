@@ -158,6 +158,7 @@ it('avvisar återställningen när paret redan har en levande relation', functio
 it('avvisar återställningen när itemen ligger i olika containrar', function () {
     [$konto, , $headers, $container, $a, $b] = relPapperskorgKontext();
     $rad = relPapperskorgRad($a, $b);
+    viloGePro($konto);
     $annan = Container::factory()->for($konto, 'account')->create();
     $b->forceFill(['container_id' => $annan->id])->save();
 

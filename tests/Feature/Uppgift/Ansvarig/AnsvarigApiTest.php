@@ -301,6 +301,7 @@ it('flytten svarar inte med en ansvarig som inte når det nya itemet', function 
     // Målet ligger i en annan container, som den ansvarige inte når. Flytten
     // nollställer henne genom ReleaseUnreachableAssignees; svaret ska visa
     // databasens läge och inte den instans actionen räckte över.
+    viloGePro($account);
     $målContainer = Container::factory()->for($account, 'account')->create();
     $mål = Item::factory()->for($målContainer, 'container')->create([
         'name' => 'Nya motorn',

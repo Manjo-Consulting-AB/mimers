@@ -6,6 +6,8 @@ use App\Actions\Access\ResolveItemScope;
 use App\Models\Item;
 use App\Models\User;
 use App\Support\Access\AccessLevel;
+use App\Support\Plan\DormantContainers;
+use Illuminate\Auth\Access\Response;
 
 /**
  * Behörighet till ett enskilt item, se [[ADR-0028 Åtkomst på itemnivå]] §
@@ -64,18 +66,18 @@ class ItemPolicy
      * nått — se [[ADR-0028 Åtkomst på itemnivå]] § Beslut ("create får
      * skapa både inuti itemet och nya barn-items").
      */
-    public function create(User $user, Item $item): bool
+    public function create(User $user, Item $item): bool|Response
     {
-        return $this->allows($user, $item, AccessLevel::CREATE);
+        return $this->unlessDormant($item, $this->allows($user, $item, AccessLevel::CREATE));
     }
 
     /**
      * Får användaren ändra itemet? Nivå `write` — ändrar det som redan står
      * där, lägger inte till och tar inte bort.
      */
-    public function update(User $user, Item $item): bool
+    public function update(User $user, Item $item): bool|Response
     {
-        return $this->allows($user, $item, AccessLevel::WRITE);
+        return $this->unlessDormant($item, $this->allows($user, $item, AccessLevel::WRITE));
     }
 
     /**
@@ -90,6 +92,17 @@ class ItemPolicy
     public function delete(User $user, Item $item): bool
     {
         return $this->allows($user, $item, AccessLevel::DELETE);
+    }
+
+    /**
+     * Får itemet lämnas som källa vid en flytt eller *Back to Inbox*? Det
+     * kräver nivån `delete` (ADR-0053 § 2) och nekas i en vilande container
+     * (ADR-0138 § 3): en flytt ut ändrar containern. Utanför vilan är den
+     * samma sak som `delete`.
+     */
+    public function moveFrom(User $user, Item $item): bool|Response
+    {
+        return $this->unlessDormant($item, $this->allows($user, $item, AccessLevel::DELETE));
     }
 
     /**
@@ -108,5 +121,19 @@ class ItemPolicy
         }
 
         return $this->scopes->handle($user, $item->container)->allows($item->id, $minimum);
+    }
+
+    /**
+     * En vilande container ([[ADR-0138 Vilande containrar]] § 3) tar inte emot
+     * nya items eller ändringar; `view` och `delete` är oförändrade. Vilan
+     * läses genom DormantContainers.
+     */
+    private function unlessDormant(Item $item, bool $allowed): bool|Response
+    {
+        if ($allowed && app(DormantContainers::class)->isDormant($item->container)) {
+            return Response::deny('container.dormant');
+        }
+
+        return $allowed;
     }
 }

@@ -442,6 +442,7 @@ it('visar gränsen och rubrikkrocken som ett fel på rätt ställe', function ()
     withoutVite();
 
     [, $anvandare, $container] = faltGrassnittKontext();
+    viloGePro($container->account);
 
     // Det 26:e fältet avvisas med gränsen i meningen.
     for ($i = 1; $i <= 25; $i++) {

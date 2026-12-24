@@ -106,6 +106,7 @@ it('samma namn två gånger avvisas', function () {
 
 it('samma namn i en annan container är tillåtet', function () {
     [$account, , $headers] = kontoMedMedlem();
+    viloGePro($account);
     $containerA = Container::factory()->for($account, 'account')->create();
     $containerB = Container::factory()->for($account, 'account')->create();
     Tag::factory()->for($containerA, 'container')->create(['name' => 'Vinter']);

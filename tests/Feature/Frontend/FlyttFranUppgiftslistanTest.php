@@ -306,6 +306,7 @@ it('en flytt med beroenden till en annan container ger felet på raden', functio
     ]);
 
     // Målet ligger i en ANNAN container.
+    viloGePro($container->account);
     $annanContainer = Container::factory()->for($container->account, 'account')->create(['name' => 'Varvet Syd']);
     $mål = flyttlistaItem($annanContainer, 'Reservdelen');
 

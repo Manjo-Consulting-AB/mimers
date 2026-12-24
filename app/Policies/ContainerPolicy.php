@@ -8,6 +8,8 @@ use App\Models\ContainerAccess;
 use App\Models\User;
 use App\Support\Access\AccessLevel;
 use App\Support\Auth\TwoFactorRequirement;
+use App\Support\Plan\DormantContainers;
+use Illuminate\Auth\Access\Response;
 
 /**
  * Behörighet till en container, se [[Konton och åtkomst]] §
@@ -114,7 +116,7 @@ class ContainerPolicy
      * view() får det aldrig, för då låses en omfångsbegränsad mottagare ute
      * från själva containerrutten (issue 69 § Beslut 4).
      */
-    public function update(User $user, Container $container): bool
+    public function update(User $user, Container $container): bool|Response
     {
         if ($container->isInbox()) {
             return false;
@@ -124,14 +126,14 @@ class ContainerPolicy
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account)
+        return $this->unlessDormant($container, $this->isMemberOfOwnerAccount($user, $container->account)
             || $this->hasContainerAccess(
                 $user,
                 $container,
                 AccessLevel::WRITE,
                 excludeFrozenGranteeAccounts: true,
                 containerWideOnly: true,
-            );
+            ));
     }
 
     /**
@@ -148,7 +150,7 @@ class ContainerPolicy
      * `Account` och handlar om att skapa containers åt ett konto, se dess
      * docblock.
      */
-    public function createItem(User $user, Container $container): bool
+    public function createItem(User $user, Container $container): bool|Response
     {
         if ($container->isInbox()) {
             return false;
@@ -158,14 +160,14 @@ class ContainerPolicy
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account)
+        return $this->unlessDormant($container, $this->isMemberOfOwnerAccount($user, $container->account)
             || $this->hasContainerAccess(
                 $user,
                 $container,
                 AccessLevel::CREATE,
                 excludeFrozenGranteeAccounts: true,
                 containerWideOnly: true,
-            );
+            ));
     }
 
     /**
@@ -209,13 +211,13 @@ class ContainerPolicy
      * 4, exakt som delete() ovan — att bevilja ÖKAR exponeringen, så ett
      * fryst ägarkonto (`read_only` eller `closed`) nekas.
      */
-    public function manageAccess(User $user, Container $container): bool
+    public function manageAccess(User $user, Container $container): bool|Response
     {
         if ($container->isInbox()) {
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen();
+        return $this->unlessDormant($container, $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen());
     }
 
     /**
@@ -225,13 +227,13 @@ class ContainerPolicy
      * en `container_access` nekas på varje nivå och oavsett `kind`, och en
      * agent har ingen skrivrätt alls.
      */
-    public function manageAgentRules(User $user, Container $container): bool
+    public function manageAgentRules(User $user, Container $container): bool|Response
     {
         if ($container->isInbox()) {
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen();
+        return $this->unlessDormant($container, $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen());
     }
 
     /**
@@ -243,13 +245,13 @@ class ContainerPolicy
      * nekas. Plangrinden (ownership_transfer är en Pro-funktion) sitter i
      * kontrollern efter den här gaten, se issue 39a § Beslut 8.
      */
-    public function transfer(User $user, Container $container): bool
+    public function transfer(User $user, Container $container): bool|Response
     {
         if ($container->isInbox()) {
             return false;
         }
 
-        return $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen();
+        return $this->unlessDormant($container, $this->isMemberOfOwnerAccount($user, $container->account) && ! $container->account->isFrozen());
     }
 
     /**
@@ -374,6 +376,22 @@ class ContainerPolicy
         }
 
         return $this->isMemberOfOwnerAccount($user, $container->account);
+    }
+
+    /**
+     * En vilande container ([[ADR-0138 Vilande containrar]] § 3) går att läsa
+     * och ta bort, men inte att ändra. Vilan läses genom DormantContainers och
+     * formuleras inte om här. Nekandet bär koden `container.dormant`, som
+     * bootstrap/app.php gör till API-felet; det prövas efter den vanliga
+     * behörigheten så att den som ändå inte fått rätt får ett vanligt nekande.
+     */
+    private function unlessDormant(Container $container, bool $allowed): bool|Response
+    {
+        if ($allowed && app(DormantContainers::class)->isDormant($container)) {
+            return Response::deny('container.dormant');
+        }
+
+        return $allowed;
     }
 
     /**

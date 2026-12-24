@@ -208,7 +208,7 @@ class ScheduleController extends Controller
         Schedule $schedule,
         MoveSchedule $moveSchedule,
     ): ScheduleResource {
-        Gate::authorize('delete', $item);
+        Gate::authorize('moveFrom', $item);
 
         $target = $request->targetItem();
 
@@ -230,7 +230,7 @@ class ScheduleController extends Controller
      * 244: SAMMA action som webbens ScheduleController::toInbox(),
      * App\Actions\Inbox\SendToInbox::schedule ([[ADR-0054 Inboxen]] § 6).
      *
-     * **Grinden är `delete` på källans item**, som för en flytt. Målet är
+     * **Grinden är `moveFrom` på källans item**, som för en flytt. Målet är
      * användarens EGEN inbox och står inte i kroppen — den skapas om den
      * saknas. Uppgiften får `gtd_list` och `default_gtd_list` nollställda.
      * Domänfelet `schedule.has_dependencies` (en uppgift med beroenden) och
@@ -244,7 +244,7 @@ class ScheduleController extends Controller
         Schedule $schedule,
         SendToInbox $sendToInbox,
     ): ScheduleResource {
-        Gate::authorize('delete', $item);
+        Gate::authorize('moveFrom', $item);
 
         return new ScheduleResource($sendToInbox->schedule($schedule, $request->user()));
     }
