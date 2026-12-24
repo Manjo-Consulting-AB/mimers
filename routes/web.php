@@ -1226,6 +1226,8 @@ Route::middleware('auth')->group(function () {
      */
     Route::get('/settings/plan', [PlanController::class, 'index'])
         ->name('settings.plan');
+    Route::post('/settings/plan/active-container', [PlanController::class, 'chooseActiveContainer'])
+        ->name('settings.plan.active-container');
 
     /*
      * Issue 66b · Lagringsytan — nedgraderingens steg 2: bilagorna sorterade

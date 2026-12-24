@@ -101,6 +101,20 @@ class AccountPolicy
             ->exists();
     }
 
+    /**
+     * Får användaren välja kontots aktiva container (POST
+     * /settings/plan/active-container, [[ADR-0138 Vilande containrar]] § 2)?
+     * `owner` eller `admin`. Ingen regel 4-kontroll: ett `read_only` konto får
+     * välja, för valet är vägen tillbaka till ett konto som går att arbeta i.
+     */
+    public function chooseActiveContainer(User $user, Account $account): bool
+    {
+        return $account->users()
+            ->whereKey($user->id)
+            ->wherePivotIn('role', ['owner', 'admin'])
+            ->exists();
+    }
+
     private function isMember(User $user, Account $account): bool
     {
         return $account->users()->whereKey($user->id)->exists();

@@ -4,9 +4,11 @@ namespace App\Actions\Plan;
 
 use App\Exceptions\Api\ApiException;
 use App\Models\Account;
+use App\Models\Container;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\UsageCounter;
+use App\Support\Plan\DormantContainers;
 use App\Support\Plan\Entitlements;
 use App\Support\Plan\FamilyPool;
 use Illuminate\Support\Facades\DB;
@@ -384,5 +386,48 @@ class ReadPlanUsage
         }
 
         throw new RuntimeException("Plangränsen [{$key}] är inte ett tal.");
+    }
+
+    /**
+     * Valet av aktiv container ([[ADR-0138 Vilande containrar]] § 2): `null`
+     * när kontot inte ligger över taket. Annars `chosen` — den aktiva
+     * containern när ett giltigt val är gjort — och `containers`, kontots egna
+     * levande containrar med `active` för dem som inte vilar nu. Räknas på
+     * containerraderna och inte på räknaren. Anropas bara av plansidan, inte av
+     * de delade propsen, som läser handle() på varje sida.
+     *
+     * @return array{chosen: array{ulid: string, name: string}|null, containers: list<array{ulid: string, name: string, active: bool}>}|null
+     */
+    public function activeContainer(Account $account): ?array
+    {
+        $limit = $this->intLimit('containers', $account->planLimit('containers'));
+
+        if ($limit === null) {
+            return null;
+        }
+
+        $containers = Container::query()
+            ->where('account_id', $account->id)
+            ->whereNull('inbox_user_id')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['id', 'ulid', 'name']);
+
+        if ($containers->count() <= $limit) {
+            return null;
+        }
+
+        $dormant = app(DormantContainers::class)->idsForAccount($account);
+        $chosenId = $account->active_container_id === null ? null : (int) $account->active_container_id;
+        $chosen = $chosenId === null ? null : $containers->firstWhere('id', $chosenId);
+
+        return [
+            'chosen' => $chosen === null ? null : ['ulid' => $chosen->ulid, 'name' => $chosen->name],
+            'containers' => $containers->map(fn (Container $container): array => [
+                'ulid' => $container->ulid,
+                'name' => $container->name,
+                'active' => ! in_array($container->id, $dormant, true),
+            ])->values()->all(),
+        ];
     }
 }

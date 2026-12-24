@@ -11,6 +11,14 @@ return [
     'price_label' => 'Pris',
     'current_heading' => 'Nuvarande plan',
 
+    'active_container' => [
+        'heading' => 'Din aktiva container',
+        'intro' => 'Din plan har en container. Välj vilken som ska vara aktiv. De andra vilar: du kan läsa, exportera och radera innehållet, men inte ändra det.',
+        'once' => 'Du kan bara välja en gång. Alla containrar blir aktiva igen om du uppgraderar.',
+        'submit' => 'Behåll den här aktiv',
+        'chosen' => ':name är din aktiva container.',
+    ],
+
     // Plannamnen översätts inte.
     'names' => [
         'free' => 'Free',

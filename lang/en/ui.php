@@ -1421,6 +1421,11 @@ return [
          * koder som App\Support\Frontend\ApiErrorTranslator väljer mening åt
          * på webben; `/api` svarar med koden själv.
          */
+        'plan' => [
+            'active_container_already_chosen' => 'You have already chosen your active container.',
+            'active_container_not_needed' => 'Your plan has room for all your containers, so there is nothing to choose.',
+        ],
+
         'family' => [
             'limit_reached' => 'The family already has the maximum number of members and pending invitations (:used of :limit). Remove a member or withdraw an invitation first.',
             'not_payer' => 'Only the account that pays for Pro+ can have a family. A member cannot invite anyone.',
@@ -3066,6 +3071,14 @@ return [
         'name_label' => 'Plan',
         'price_label' => 'Price',
         'current_heading' => 'Current plan',
+
+        'active_container' => [
+            'heading' => 'Your active container',
+            'intro' => 'Your plan includes one container. Choose which one stays active. The others are paused: you can still read, export and delete what is in them, but not change it.',
+            'once' => 'You can only choose once. All containers become active again if you upgrade.',
+            'submit' => 'Keep this one active',
+            'chosen' => ':name is your active container.',
+        ],
 
         // Plan names per `code` (decision 9). The keys are the value of the
         // `plan.code` column, never the plan name from the database: a
