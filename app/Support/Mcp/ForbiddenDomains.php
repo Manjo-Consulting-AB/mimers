@@ -52,6 +52,7 @@ final class ForbiddenDomains
         'RequestPasswordChange', 'ConfirmPasswordChange',
         'StartDowngrade', 'GrantInternalPro',
         'SyncPaddleSubscription', 'ProcessPaddleEvent',
+        'CreatePaddleCheckout', 'ReadUpgradeOffer',
         // Inbjudningar.
         'CreateInvitation', 'RevokeInvitation', 'AcceptInvitation', 'RejectInvitation',
         // Åtkomst och agenttak.

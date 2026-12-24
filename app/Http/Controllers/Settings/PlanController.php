@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Billing\CreatePaddleCheckout;
+use App\Actions\Billing\ReadUpgradeOffer;
 use App\Actions\Family\ReadFamilyView;
 use App\Actions\Family\ResolveFamilyAccount;
 use App\Actions\Plan\ChooseActiveContainer;
@@ -9,9 +11,12 @@ use App\Actions\Plan\ReadPlanUsage;
 use App\Exceptions\Api\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ChooseActiveContainerRequest;
+use App\Http\Requests\Settings\CreateCheckoutRequest;
 use App\Models\Account;
+use App\Models\PaddleCheckout;
 use App\Support\Frontend\ApiErrorTranslator;
 use App\Support\Sort\NameOrder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -71,6 +76,7 @@ class PlanController extends Controller
         ReadPlanUsage $readPlanUsage,
         ReadFamilyView $readFamilyView,
         ResolveFamilyAccount $resolveFamilyAccount,
+        ReadUpgradeOffer $readUpgradeOffer,
     ): Response {
         $user = $request->user();
 
@@ -78,9 +84,16 @@ class PlanController extends Controller
 
         abort_if($accounts->isEmpty(), 404);
 
-        $account = $this->selectedAccount($request, $accounts);
+        // Betalningslänken från Paddle (`?_ptxn=txn_…`) pekar ut kontot själv:
+        // hör transaktionen till ett konto användaren får betala för är det
+        // sidans konto, annars ignoreras parametern.
+        $paymentLink = $this->paymentLink($request, $accounts);
+
+        $account = $paymentLink['account'] ?? $this->selectedAccount($request, $accounts);
 
         Gate::authorize('viewStorage', $account);
+
+        $upgrade = $readUpgradeOffer->handle($user, $account, $this->discountCode($request));
 
         // Familjen gäller bara personens eget familjekonto (issue 862 ·
         // ADR-0135 § 2). Är ett annat konto valt är `family` null, så en
@@ -102,10 +115,33 @@ class PlanController extends Controller
 
             'family' => $family,
 
+            // Avsnittet *Upgrade*: null när köpet inte ska synas.
+            'upgrade' => $upgrade,
+
+            // Transaktionen kassan öppnas för, bara när köpet syns.
+            'checkoutTransaction' => $upgrade === null ? null : ($paymentLink['transaction'] ?? null),
+
             'activeContainer' => $readPlanUsage->activeContainer($account),
 
             ...$readPlanUsage->handle($account),
         ]);
+    }
+
+    /**
+     * POST /settings/plan/checkout — skapar köpet hos Paddle och svarar med
+     * transaktionens id ([[ADR-0139 Betalningen genom Paddle]] § Köpet).
+     * Behörigheten och rutten prövas i requesten.
+     */
+    public function checkout(CreateCheckoutRequest $request, CreatePaddleCheckout $createCheckout): JsonResponse
+    {
+        $result = $createCheckout->handle(
+            $request->targetAccount(),
+            $request->user(),
+            (string) $request->validated('plan'),
+            $request->validated('discount'),
+        );
+
+        return response()->json($result);
     }
 
     /**
@@ -135,6 +171,45 @@ class PlanController extends Controller
         }
 
         return redirect()->route('settings.plan', ['account' => $account->ulid]);
+    }
+
+    /**
+     * Rabattkoden i kampanjlänken `/settings/plan?discount=KOD`, eller null.
+     */
+    private function discountCode(Request $request): ?string
+    {
+        $code = $request->query('discount');
+
+        if (! is_string($code) || trim($code) === '' || mb_strlen(trim($code)) > 64) {
+            return null;
+        }
+
+        return trim($code);
+    }
+
+    /**
+     * Kontot och transaktionen i `?_ptxn=`, när transaktionen är en Mimers
+     * själv startat för ett konto användaren får betala för.
+     *
+     * @param  Collection<int, Account>  $accounts
+     * @return array{account: Account, transaction: string}|null
+     */
+    private function paymentLink(Request $request, Collection $accounts): ?array
+    {
+        $transaction = $request->query('_ptxn');
+
+        if (! is_string($transaction) || preg_match('/^txn_[0-9a-z]{1,60}$/', $transaction) !== 1) {
+            return null;
+        }
+
+        $checkout = PaddleCheckout::query()->where('transaction_id', $transaction)->first();
+        $account = $checkout === null ? null : $accounts->firstWhere('id', $checkout->account_id);
+
+        if (! $account instanceof Account || ! $request->user()->can('manageBilling', $account)) {
+            return null;
+        }
+
+        return ['account' => $account, 'transaction' => $transaction];
     }
 
     /**

@@ -102,7 +102,7 @@ final class PlanSummary
      *     limits: array<string, int|bool|null>
      * }>
      */
-    public function plans(): array
+    public function plans(?bool $showFounderPrice = null): array
     {
         $rows = Plan::query()
             ->whereIn('code', [...self::CODES, ...array_values(self::FOUNDER_CODES)])
@@ -116,7 +116,9 @@ final class PlanSummary
             ]])
             ->all();
 
-        return $this->fromRows($rows, (bool) config('pricing.show_founder_price', true));
+        // Plansidan ber om grundarraderna oavsett PRICING_SHOW_FOUNDER, som
+        // bara styr de öppna sidorna; servern avgör själv vem som får dem.
+        return $this->fromRows($rows, $showFounderPrice ?? (bool) config('pricing.show_founder_price', true));
     }
 
     /**

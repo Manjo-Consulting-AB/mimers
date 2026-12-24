@@ -1230,6 +1230,15 @@ Route::middleware('auth')->group(function () {
         ->name('settings.plan.active-container');
 
     /*
+     * Issue 2812 · Köpet genom Paddle ([[ADR-0139 Betalningen genom Paddle]]
+     * § Köpet). Rutten finns bara när betalningen är på: CreateCheckoutRequest
+     * svarar 404 annars. Högst 10 anrop i timmen per konto.
+     */
+    Route::post('/settings/plan/checkout', [PlanController::class, 'checkout'])
+        ->middleware('throttle:paddle-checkout')
+        ->name('settings.plan.checkout');
+
+    /*
      * Issue 66b · Lagringsytan — nedgraderingens steg 2: bilagorna sorterade
      * på storlek och valet användaren gör själv, se
      * App\Http\Controllers\Settings\StorageController och
