@@ -15,9 +15,9 @@ use Inertia\Response;
  * använder — och controllern lägger bara på knapparnas mål. Ingen siffra och
  * ingen gräns räknas här.
  *
- * **Knapparna före Paddle** (§ 6): Free går till registreringen, Pro och Pro+
- * till samma registrering med planen som parameter. Kontot startar som Free,
- * och registreringen ignorerar parametern än; Paddle-milstolpen tar vid.
+ * **Knapparna före Paddle** (§ 6): Alla tre går till `/register`, utan `?plan=`:
+ * kontot startar som Free och köpet sker i Inställningar → Plan
+ * ([[ADR-0139 Betalningen genom Paddle]]).
  *
  * **De juridiska länkarna** (§ 7) skickas som relativa adresser ur ruttnamnen,
  * så att vyn inte bär en egen avskrift av dem.
@@ -35,15 +35,14 @@ class PricingController extends Controller
         $plans = array_map(
             static fn (array $plan): array => [
                 ...$plan,
-                'register_url' => $plan['code'] === 'free'
-                    ? route('register', absolute: false)
-                    : route('register', ['plan' => $plan['code']], absolute: false),
+                'register_url' => route('register', absolute: false),
             ],
             $summary->plans(),
         );
 
         return Inertia::render('Pricing', [
             'plans' => $plans,
+            'founder_until' => $summary->founderUntil(),
             'links' => [
                 'terms' => route('info.terms', absolute: false),
                 'refund' => route('info.refund-policy', absolute: false),

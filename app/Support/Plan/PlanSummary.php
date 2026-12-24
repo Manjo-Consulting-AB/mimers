@@ -4,6 +4,7 @@ namespace App\Support\Plan;
 
 use App\Models\Plan;
 use App\Support\Agent\AgentLevels;
+use App\Support\Paddle\PaddleConfig;
 use RuntimeException;
 
 /**
@@ -118,7 +119,26 @@ final class PlanSummary
 
         // Plansidan ber om grundarraderna oavsett PRICING_SHOW_FOUNDER, som
         // bara styr de öppna sidorna; servern avgör själv vem som får dem.
-        return $this->fromRows($rows, $showFounderPrice ?? (bool) config('pricing.show_founder_price', true));
+        // Efter slutdatumet visas inget grundarpris på de öppna sidorna.
+        return $this->fromRows($rows, ($showFounderPrice ?? (bool) config('pricing.show_founder_price', true)) && ! $this->founderPeriodOver());
+    }
+
+    /**
+     * Slutdatumet för grundarpriset som `YYYY-MM-DD`, eller null när inget är
+     * satt eller datumet har passerat ([[ADR-0139 Betalningen genom Paddle]]).
+     */
+    public function founderUntil(): ?string
+    {
+        $until = PaddleConfig::founderUntil();
+
+        return $until === null || $this->founderPeriodOver() ? null : $until->format('Y-m-d');
+    }
+
+    private function founderPeriodOver(): bool
+    {
+        $until = PaddleConfig::founderUntil();
+
+        return $until !== null && now()->greaterThan($until);
     }
 
     /**

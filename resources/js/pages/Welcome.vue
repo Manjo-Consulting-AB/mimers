@@ -53,6 +53,9 @@ const props = defineProps({
      * `{code, name, price, founder_price, limits}`.
      */
     plans: { type: Array, required: true },
+
+    /* Slutdatumet för grundarpriset (`YYYY-MM-DD`), eller null. */
+    founder_until: { type: String, default: null },
 });
 
 const { t } = useTranslations();
@@ -228,7 +231,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
             -->
             <section data-section="pricing">
                 <div class="mx-auto w-full max-w-7xl px-4 pb-16 md:pb-24">
-                    <PricingSummary :plans="props.plans" />
+                    <PricingSummary :plans="props.plans" :founder-until="props.founder_until" />
                 </div>
             </section>
 

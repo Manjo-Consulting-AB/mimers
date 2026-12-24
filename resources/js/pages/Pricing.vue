@@ -26,9 +26,8 @@ defineOptions({ layout: publicPageLayout });
  * grundarpris, så `PRICING_SHOW_FOUNDER=false` tar bort både beloppet och
  * raden.
  *
- * **En knapp per plan** (§ 6). Free går till registreringen, Pro och Pro+
- * till samma registrering med planen som parameter: `/register`,
- * `/register?plan=pro` och `/register?plan=pro_plus`. De juridiska länkarna
+ * **En knapp per plan** (§ 6). Alla tre går till `/register`, utan
+ * planparameter. De juridiska länkarna
  * står direkt under knapparna, och *Prices include VAT* under planerna (§ 4
  * och § 7). Pro märks *Most popular*.
  */
@@ -44,10 +43,13 @@ const props = defineProps({
 
     /* De juridiska adresserna: `{terms, refund, privacy}`. */
     links: { type: Object, required: true },
+
+    /* Slutdatumet för grundarpriset som `YYYY-MM-DD`, eller null när inget är satt. */
+    founder_until: { type: String, default: null },
 });
 
 const { t } = useTranslations();
-const { formatAmount } = useFormat();
+const { formatAmount, formatLocale } = useFormat();
 
 /* Den mörka Pro-kolumnen och det gula märket ritas bara för en gäst (ADR-0136 § 2). */
 const isGuest = computed(() => !usePage().props.auth?.user);
@@ -84,6 +86,18 @@ const faqKeys = ['upgrade', ...FAQ_KEYS];
 
 /* Grundarpriset ritas bara när det finns något att visa. */
 const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
+
+/* Slutdatumet i användarens format (UTC, så att dagen aldrig glider); utan datum står den vanliga texten. */
+const founderExplanation = computed(() => {
+    if (!props.founder_until) {
+        return t('pricing.founder_explanation');
+    }
+
+    const date = new Intl.DateTimeFormat(formatLocale.value, { dateStyle: 'long', timeZone: 'UTC' })
+        .format(new Date(`${props.founder_until}T00:00:00Z`));
+
+    return t('pricing.founder_explanation_until', { date });
+});
 
 /*
  * Prisraden står först, grundarprisraden därefter — och bara när den har ett
@@ -216,7 +230,7 @@ function cell(plan, row) {
         </p>
 
         <p v-if="hasFounderPrice" class="mx-auto mt-4 max-w-2xl text-center text-sm text-ink-muted">
-            {{ t('pricing.founder_explanation') }}
+            {{ founderExplanation }}
         </p>
 
         <p class="mt-2 text-center text-sm text-ink-muted">{{ t('pricing.vat') }}</p>

@@ -142,8 +142,8 @@ it('tar bort script och javascript-länkar ur markdown', function () {
     expect($html)->not->toContain('javascript:');
 });
 
-it('har 73 artikelfiler och inget kvar av de gamla kategorifilerna', function () {
-    expect(glob(lang_path('en/help/articles/*.md')))->toHaveCount(73);
+it('har 74 artikelfiler (73 synliga utan betalning) och inget kvar av de gamla kategorifilerna', function () {
+    expect(glob(lang_path('en/help/articles/*.md')))->toHaveCount(74);
     expect(glob(lang_path('en/help/*.md')))->toBe([]);
     expect(is_file(lang_path('en/help/categories.yaml')))->toBeTrue();
     expect(is_file(lang_path('en/help/synonyms.yaml')))->toBeTrue();

@@ -165,15 +165,15 @@ it('visar inget grundarpris med PRICING_SHOW_FOUNDER=false', function () {
         );
 });
 
-it('skickar varje knapp till registreringen med planen som parameter', function () {
+it('skickar varje knapp till registreringen utan planen som parameter', function () {
     withoutVite();
 
     get('/pricing')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('plans.0.register_url', '/register')
-            ->where('plans.1.register_url', '/register?plan=pro')
-            ->where('plans.2.register_url', '/register?plan=pro_plus')
+            ->where('plans.1.register_url', '/register')
+            ->where('plans.2.register_url', '/register')
         );
 });
 

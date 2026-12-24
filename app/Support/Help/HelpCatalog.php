@@ -2,6 +2,7 @@
 
 namespace App\Support\Help;
 
+use App\Support\Paddle\PaddleConfig;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -36,6 +37,15 @@ use Illuminate\Support\Facades\Cache;
  */
 final class HelpCatalog
 {
+    /**
+     * Artiklar som bara hör hemma när betalningen är på
+     * ([[ADR-0139 Betalningen genom Paddle]] § Konsekvenser). Filerna finns
+     * alltid; synligheten avgörs vid läsningen, aldrig i den cachade katalogen.
+     *
+     * @var list<string>
+     */
+    public const PAYMENT_ARTICLES = ['how-do-i-upgrade-or-cancel'];
+
     /**
      * @param  list<HelpCategory>  $categories  I filordning.
      * @param  list<HelpArticle>  $articles  Alla artiklar, också utkast.
@@ -275,6 +285,10 @@ final class HelpCatalog
     /** Syns artikeln i den här miljön? Utkast gör det bara utanför produktion. */
     private function visible(HelpArticle $article): bool
     {
+        if (in_array($article->id, self::PAYMENT_ARTICLES, true) && ! PaddleConfig::enabled()) {
+            return false;
+        }
+
         return ! $article->isDraft() || ! app()->environment('production');
     }
 }
