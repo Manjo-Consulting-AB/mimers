@@ -669,11 +669,16 @@ it('sektionsmenyn i containern stängs vid navigering', function () {
  * mellan skalen i `publicLayout.js` och deklarerar inte AppLayout själva.
  */
 it('de öppna sidorna deklarerar publicLayout', function () {
-    $sidor = ['Auth/MagicLink.vue', 'Auth/MagicLinkCode.vue', 'Info.vue', 'Invitations/Show.vue'];
+    $sidor = ['Auth/MagicLink.vue', 'Auth/MagicLinkCode.vue', 'Invitations/Show.vue'];
 
     foreach ($sidor as $sida) {
         expect(bestaendeSkalKod("js/pages/{$sida}"))
             ->toContain('defineOptions({ layout: publicLayout });')
             ->not->toContain('AppLayout');
     }
+
+    // Info ritar sitt sidhuvud med PublicPage och väljer därför publicPageLayout.
+    expect(bestaendeSkalKod('js/pages/Info.vue'))
+        ->toContain('defineOptions({ layout: publicPageLayout });')
+        ->not->toContain('AppLayout');
 });
