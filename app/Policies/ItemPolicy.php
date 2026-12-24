@@ -95,6 +95,17 @@ class ItemPolicy
     }
 
     /**
+     * Får itemet lämnas som källa vid en flytt eller *Back to Inbox*? Det
+     * kräver nivån `delete` (ADR-0053 § 2) och nekas i en vilande container
+     * (ADR-0138 § 3): en flytt ut ändrar containern. Utanför vilan är den
+     * samma sak som `delete`.
+     */
+    public function moveFrom(User $user, Item $item): bool|Response
+    {
+        return $this->unlessDormant($item, $this->allows($user, $item, AccessLevel::DELETE));
+    }
+
+    /**
      * Den gemensamma formen: regel 4 först (ett fryst ägarkonto nekar allt
      * skrivande oavsett nivå), sedan omfånget.
      *

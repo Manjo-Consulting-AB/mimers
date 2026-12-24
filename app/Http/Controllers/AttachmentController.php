@@ -196,7 +196,7 @@ class AttachmentController extends Controller
         MoveAttachment $moveAttachment,
         ApiErrorTranslator $translator,
     ): RedirectResponse {
-        Gate::authorize('delete', $item);
+        Gate::authorize('moveFrom', $item);
 
         $target = $request->targetItem();
 
@@ -218,7 +218,7 @@ class AttachmentController extends Controller
      * — *Back to Inbox*, M27 · issue 244, se App\Actions\Inbox\SendToInbox och
      * [[ADR-0054 Inboxen]] § 6.
      *
-     * **Grinden är `delete` på källans item**, densamma som flytten intill.
+     * **Grinden är `moveFrom` på källans item**, densamma som flytten intill.
      * Målet är användarens EGEN inbox — den står inte i kroppen, och väljaren
      * (issue 242) visar den aldrig.
      *
@@ -239,7 +239,7 @@ class AttachmentController extends Controller
         SendToInbox $sendToInbox,
         ApiErrorTranslator $translator,
     ): RedirectResponse {
-        Gate::authorize('delete', $item);
+        Gate::authorize('moveFrom', $item);
 
         try {
             $sendToInbox->attachment($attachment, $request->user());

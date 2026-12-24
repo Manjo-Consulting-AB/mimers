@@ -1,16 +1,26 @@
 <?php
 
 use App\Models\Account;
+use App\Models\Attachment;
+use App\Models\Category;
 use App\Models\Container;
+use App\Models\Export;
 use App\Models\Item;
+use App\Models\ItemTransaction;
+use App\Models\Loan;
 use App\Models\Plan;
+use App\Models\Schedule;
 use App\Models\Subscription;
+use App\Models\Tag;
 use App\Models\User;
 use App\Support\Plan\DormantContainers;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\deleteJson;
 
 /*
@@ -195,4 +205,190 @@ it('ger MCP-agenten container.dormant med hint men släpper igenom läsning och 
 
     mcpResultat(mcpVerktyg($token, 'items_delete', ['item' => $item->ulid]));
     expect(Item::query()->whereKey($item->id)->exists())->toBeFalse();
+});
+
+function vilskrBilaga(Item $item, Account $konto, User $user): Attachment
+{
+    return papperskorgsBilaga($item, $konto, $user);
+}
+
+function vilskrNekad($svar, string $vad): void
+{
+    expect($svar->status())->toBe(403, $vad.' '.$svar->getContent());
+    expect($svar->json('error.code'))->toBe('container.dormant', $vad);
+    expect($svar->getContent())->toContain('"data":{}');
+}
+
+it('nekar skapande och ändring av varje slag i API:et, en rad per slag', function () {
+    [$konto, $user, $headers, , $vilande] = vilskrKonto();
+    $item = vilskrItem($vilande);
+    $schema = Schedule::factory()->for($item, 'item')->create();
+    $kostnad = ItemTransaction::factory()->for($item, 'item')->create();
+    $lan = Loan::factory()->for($item, 'item')->create();
+    $bilaga = vilskrBilaga($item, $konto, $user);
+    $kategori = Category::factory()->for($vilande, 'container')->create(['name' => 'K']);
+    $tagg = Tag::factory()->for($vilande, 'container')->create(['name' => 'T']);
+    [, $mottagare] = kontoMedMedlem();
+    $access = beviljaAccess($vilande, $mottagare, 'read', 'member');
+    [, $ny] = kontoMedMedlem();
+    $c = "/api/containers/{$vilande->ulid}";
+    $i = "{$c}/items/{$item->ulid}";
+
+    $rader = [
+        'objekt skapa' => ['post', "{$c}/items", ['name' => 'Ny', 'account' => $konto->ulid]],
+        'objekt ändra' => ['patch', $i, ['name' => 'Ändrad']],
+        'uppgift skapa' => ['post', "{$i}/schedules", forekomstSchemaKropp()],
+        'uppgift ändra' => ['patch', "{$i}/schedules/{$schema->ulid}", ['title' => 'Ändrad']],
+        'kostnad skapa' => ['post', "{$i}/transactions", ['amount' => '10.00', 'currency' => 'EUR']],
+        'kostnad ändra' => ['patch', "{$i}/transactions/{$kostnad->ulid}", ['description' => 'x']],
+        'bilaga skapa' => ['post', "{$i}/attachments", ['account' => $konto->ulid, 'file' => UploadedFile::fake()->create('a.pdf', 1)]],
+        'utlåning skapa' => ['post', "{$i}/loans", ['borrower_name' => 'Kalle', 'lent_at' => '2027-01-01']],
+        'utlåning ändra' => ['patch', "{$i}/loans/{$lan->ulid}", ['borrower_name' => 'Pelle']],
+        'kategori skapa' => ['post', "{$c}/categories", ['name' => 'Ny']],
+        'kategori ändra' => ['patch', "{$c}/categories/{$kategori->ulid}", ['name' => 'Ny']],
+        'kategori ta bort' => ['delete', "{$c}/categories/{$kategori->ulid}", []],
+        'tagg skapa' => ['post', "{$c}/tags", ['name' => 'Ny']],
+        'tagg ändra' => ['patch', "{$c}/tags/{$tagg->ulid}", ['name' => 'Ny']],
+        'tagg ta bort' => ['delete', "{$c}/tags/{$tagg->ulid}", []],
+        'delning bevilja' => ['post', "{$c}/accesses", ['grantee_type' => 'user', 'grantee' => $ny->ulid, 'level' => 'read', 'kind' => 'member']],
+        'delning ändra' => ['patch', "{$c}/accesses/{$access->ulid}", ['level' => 'write']],
+    ];
+
+    foreach ($rader as $vad => [$metod, $url, $kropp]) {
+        vilskrNekad(vilskrSom($headers)->json($metod, $url, $kropp), $vad);
+    }
+
+    expect(Category::query()->whereKey($kategori->id)->exists())->toBeTrue()
+        ->and(Tag::query()->whereKey($tagg->id)->exists())->toBeTrue();
+});
+
+it('nekar skrivning på webben med 403 för objekt, uppgift, bilaga och delning', function () {
+    [$konto, $user, , , $vilande] = vilskrKonto();
+    $item = vilskrItem($vilande);
+    $schema = Schedule::factory()->for($item, 'item')->create();
+    [, $mottagare] = kontoMedMedlem();
+    $access = beviljaAccess($vilande, $mottagare, 'read', 'member');
+    $c = "/containers/{$vilande->ulid}";
+    $i = "{$c}/items/{$item->ulid}";
+
+    actingAs($user)->postJson("{$c}/items", ['name' => 'Ny', 'account' => $konto->ulid])->assertForbidden();
+    actingAs($user)->patchJson($i, ['name' => 'Ändrad'])->assertForbidden();
+    actingAs($user)->postJson("{$i}/schedules", forekomstSchemaKropp())->assertForbidden();
+    actingAs($user)->postJson("{$i}/attachments", ['account' => $konto->ulid, 'file' => UploadedFile::fake()->create('a.pdf', 1)])->assertForbidden();
+    actingAs($user)->patchJson("{$c}/accesses/{$access->ulid}", ['level' => 'write'])->assertForbidden();
+
+    expect($item->refresh()->name)->toBe('Motorn')->and($schema->refresh()->title)->not->toBe('Ändrad');
+});
+
+it('låter ägaren radera bilaga, uppgift, kostnad och utlåning', function () {
+    [$konto, $user, $headers, , $vilande] = vilskrKonto();
+    $item = vilskrItem($vilande);
+    $i = "/api/containers/{$vilande->ulid}/items/{$item->ulid}";
+    $schema = Schedule::factory()->for($item, 'item')->create();
+    $kostnad = ItemTransaction::factory()->for($item, 'item')->create();
+    $lan = Loan::factory()->for($item, 'item')->create();
+    $bilaga = vilskrBilaga($item, $konto, $user);
+
+    vilskrSom($headers)->deleteJson("{$i}/attachments/{$bilaga->ulid}")->assertSuccessful();
+    vilskrSom($headers)->deleteJson("{$i}/schedules/{$schema->ulid}")->assertSuccessful();
+    vilskrSom($headers)->deleteJson("{$i}/transactions/{$kostnad->ulid}")->assertSuccessful();
+    vilskrSom($headers)->deleteJson("{$i}/loans/{$lan->ulid}")->assertSuccessful();
+});
+
+it('låter en delete-mottagare radera en bilaga och nekar en läsmottagare', function () {
+    [$konto, $user, , , $vilande] = vilskrKonto();
+    $item = vilskrItem($vilande);
+    $bilaga = vilskrBilaga($item, $konto, $user);
+    [, $raderare] = kontoMedMedlem();
+    [, $läsare] = kontoMedMedlem();
+    beviljaAccess($vilande, $raderare, 'delete', 'member');
+    beviljaAccess($vilande, $läsare, 'read', 'member');
+    $url = "/api/containers/{$vilande->ulid}/items/{$item->ulid}/attachments/{$bilaga->ulid}";
+
+    somAnvandare($läsare);
+    deleteJson($url)->assertForbidden();
+
+    somAnvandare($raderare);
+    deleteJson($url)->assertSuccessful();
+});
+
+it('nekar flytt av objekt, uppgift och bilaga från och till en vilande container', function () {
+    [$konto, $user, $headers, $aktiv, $vilande] = vilskrKonto();
+    $vItem = vilskrItem($vilande);
+    $v2Item = vilskrItem($vilande);
+    $aItem = vilskrItem($aktiv);
+    $a2Item = vilskrItem($aktiv);
+    $vSchema = Schedule::factory()->for($vItem, 'item')->create();
+    $aSchema = Schedule::factory()->for($aItem, 'item')->create();
+    $aSchema2 = Schedule::factory()->for($aItem, 'item')->create();
+    $vBilaga = vilskrBilaga($vItem, $konto, $user);
+    $aBilaga = vilskrBilaga($aItem, $konto, $user);
+    $aBilaga2 = vilskrBilaga($aItem, $konto, $user);
+    $v = "/api/containers/{$vilande->ulid}/items/{$vItem->ulid}";
+    $a = "/api/containers/{$aktiv->ulid}/items/{$aItem->ulid}";
+
+    // Objekt: flytten sker inom en container; i den vilande nekas den, i den aktiva går den igenom.
+    vilskrNekad(vilskrSom($headers)->postJson("{$v}/move", ['to_parent' => $v2Item->ulid]), 'objekt vilande');
+    vilskrSom($headers)->postJson("{$a}/move", ['to_parent' => $a2Item->ulid])->assertNoContent();
+
+    // Uppgift: ut nekas via moveFrom, in nekas via create på målet.
+    vilskrNekad(vilskrSom($headers)->postJson("{$v}/schedules/{$vSchema->ulid}/move", ['target' => $aItem->ulid]), 'uppgift ut');
+    vilskrNekad(vilskrSom($headers)->postJson("{$a}/schedules/{$aSchema->ulid}/move", ['target' => $vItem->ulid]), 'uppgift in');
+    vilskrNekad(vilskrSom($headers)->postJson("{$v}/schedules/{$vSchema->ulid}/inbox"), 'uppgift till inbox');
+    vilskrSom($headers)->postJson("{$a}/schedules/{$aSchema2->ulid}/move", ['target' => $a2Item->ulid])->assertSuccessful();
+
+    // Bilaga på samma sätt.
+    vilskrNekad(vilskrSom($headers)->postJson("{$v}/attachments/{$vBilaga->ulid}/move", ['target' => $aItem->ulid]), 'bilaga ut');
+    vilskrNekad(vilskrSom($headers)->postJson("{$a}/attachments/{$aBilaga->ulid}/move", ['target' => $vItem->ulid]), 'bilaga in');
+    vilskrNekad(vilskrSom($headers)->postJson("{$v}/attachments/{$vBilaga->ulid}/inbox"), 'bilaga till inbox');
+    vilskrSom($headers)->postJson("{$a}/attachments/{$aBilaga2->ulid}/move", ['target' => $a2Item->ulid])->assertSuccessful();
+
+    expect($vSchema->refresh()->item_id)->toBe($vItem->id)
+        ->and($vBilaga->refresh()->item_id)->toBe($vItem->id);
+});
+
+it('nekar flytt av uppgift och bilaga ut ur en vilande container på webben', function () {
+    [$konto, $user, , $aktiv, $vilande] = vilskrKonto();
+    $vItem = vilskrItem($vilande);
+    $aItem = vilskrItem($aktiv);
+    $schema = Schedule::factory()->for($vItem, 'item')->create();
+    $bilaga = vilskrBilaga($vItem, $konto, $user);
+    $v = "/containers/{$vilande->ulid}/items/{$vItem->ulid}";
+
+    actingAs($user)->postJson("{$v}/schedules/{$schema->ulid}/move", ['target' => $aItem->ulid])->assertForbidden();
+    actingAs($user)->postJson("{$v}/schedules/{$schema->ulid}/inbox")->assertForbidden();
+    actingAs($user)->postJson("{$v}/attachments/{$bilaga->ulid}/move", ['target' => $aItem->ulid])->assertForbidden();
+    actingAs($user)->postJson("{$v}/attachments/{$bilaga->ulid}/inbox")->assertForbidden();
+});
+
+it('låter en raderad bilaga återställas ur papperskorgen', function () {
+    [$konto, $user, $headers, , $vilande] = vilskrKonto();
+    $item = vilskrItem($vilande);
+    $bilaga = vilskrBilaga($item, $konto, $user);
+    $bilaga->delete();
+
+    vilskrSom($headers)
+        ->postJson("/api/containers/{$vilande->ulid}/trash/restore", ['type' => 'attachment', 'ulid' => $bilaga->ulid])
+        ->assertSuccessful();
+    expect(Attachment::query()->whereKey($bilaga->id)->exists())->toBeTrue();
+});
+
+it('låter en färdig export hämtas', function () {
+    Storage::fake('files');
+    config(['files.internal_redirect' => false]);
+    [, $user, , , $vilande] = vilskrKonto();
+    $export = Export::factory()->create([
+        'container_id' => $vilande->id,
+        'requested_by_user_id' => $user->id,
+        'status' => Export::STATUS_READY,
+        'expires_at' => now()->addDays(7),
+    ]);
+    $export->storage_path = 'exports/'.$vilande->ulid.'/'.$export->ulid.'.zip';
+    $export->byte_size = 3;
+    $export->save();
+    Storage::disk('files')->put($export->storage_path, 'zip');
+
+    $svar = actingAs($user)->get("/exports/{$export->ulid}/download");
+    $svar->assertOk();
+    expect($svar->streamedContent())->toBe('zip');
 });
