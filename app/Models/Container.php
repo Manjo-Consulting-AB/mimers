@@ -105,6 +105,9 @@ class Container extends Model
             'cover_zoom' => 'integer',
             'versioning_max_versions' => 'integer',
             'require_two_factor' => 'boolean',
+            // Issue 882 · ADR-0138 § 7: när vilan annonserades; NULL = inte
+            // annonserad. Sätts bara av NotifyDormantContainers.
+            'dormant_notified_at' => 'datetime',
         ];
     }
 

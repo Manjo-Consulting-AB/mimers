@@ -86,7 +86,7 @@ return [
     'downgrade' => [
         'heading' => 'Vad händer om du nedgraderar?',
         'lead' => 'Efter tre månader raderas data för gott, men bara tills ditt konto ryms i planen Free. Containrar raderas aldrig.',
-        'intro' => 'Bara i dina egna containrar, och bara så mycket som krävs för att rymmas i planen Free: först bilagor, och bara om det inte räcker objekt. En nedgradering raderar aldrig en container.',
+        'intro' => 'Bara i dina egna containrar, och bara så mycket som krävs för att rymmas i planen Free: först bilagor, och bara om det inte räcker objekt. En nedgradering raderar aldrig en container. Containrar utöver dem som ingår i planen vilar.',
 
         'steps' => [
             'freeze' => [

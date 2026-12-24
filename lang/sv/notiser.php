@@ -123,6 +123,29 @@ return [
         'action' => 'Visa din plan',
     ],
 
+    // M191 · Vilande containrar (issue 882 · ADR-0138 § 7).
+    'account_containers_paused' => [
+        'subject' => 'Några av dina containrar vilar',
+        'greeting' => 'Hej!',
+        'line' => 'Din plan har en container, och :active är den aktiva. De här vilar: :containers. Inget har raderats, men påminnelserna från dem har upphört.',
+        'tasks' => 'På gång i de vilande containrarna:',
+        'action' => 'Visa din plan',
+        'action_choose' => 'Välj aktiv container',
+    ],
+    'account_containers_pausing' => [
+        'subject' => 'Din tid med Pro slutar :date',
+        'greeting' => 'Hej!',
+        'line' => 'Därefter har din plan en container. De andra vilar, och deras påminnelser upphör. Inget raderas.',
+        'action' => 'Visa din plan',
+        'action_choose' => 'Välj aktiv container',
+    ],
+    'container_paused' => [
+        'subject' => ':container vilar',
+        'greeting' => 'Hej!',
+        'line' => 'Du kan fortfarande läsa det som finns där, men inte ändra det, och den ger inga påminnelser.',
+        'action' => 'Öppna containern',
+    ],
+
     'digest' => [
         'subject' => 'Din vecka i Mimers: :count påminnelser',
         'greeting' => 'Hej!',
@@ -149,6 +172,7 @@ return [
             'agent_deleted' => 'besked om vad agenter har tagit bort',
             'account_export_ready' => 'besked om kontoexporter',
             'family_membership_ended' => 'besked om medlemskap i familjeplanen',
+            'container_paused' => 'besked om delade containrar som vilar',
         ],
     ],
 

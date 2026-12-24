@@ -62,6 +62,11 @@ final class NotificationTarget
             // vad som händer i steg 4, och planvyn är ytan där kontot kan
             // uppgradera eller se fristen.
             Notification::TYPE_ACCOUNT_DOWNGRADE_WARNING => route('settings.plan', [], false),
+            // Issue 882 · ADR-0138 § 7: ägarens två besked leder till plansidan,
+            // där den aktiva containern väljs. `container.paused` leder till
+            // containern.
+            Notification::TYPE_ACCOUNT_CONTAINERS_PAUSED, Notification::TYPE_ACCOUNT_CONTAINERS_PAUSING => route('settings.plan', [], false),
+            Notification::TYPE_CONTAINER_PAUSED => $this->pausedTarget($notification),
             // Issue 1518 · [[ADR-0091 PDF-pärmen]]: pärmen hämtas på
             // containerns exportsida, där raden också visar status.
             Notification::TYPE_BINDER_READY => $this->binderTarget($notification),
@@ -107,6 +112,16 @@ final class NotificationTarget
         return $container === null
             ? null
             : route('containers.sharing', [$container], false);
+    }
+
+    /**
+     * Den vilande containern: den går att läsa, så raden leder dit.
+     */
+    private function pausedTarget(Notification $notification): ?string
+    {
+        $container = $notification->container;
+
+        return $container === null ? null : route('containers.show', [$container], false);
     }
 
     /**

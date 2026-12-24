@@ -14,7 +14,9 @@ If your data fits within the limits of your new plan, nothing else happens. For 
 
 If your new plan keeps fewer versions per item, Mimers shows only the number your plan allows and removes the older ones the next time an item is changed. If you move away from Pro+, your AI agents get the lower request limits of your new plan straight away.
 
-If your account exceeds the new plan's limits, it enters read-only mode for up to three months.
+If you have more containers than your new plan includes, none of them are deleted. You choose one that stays active, and you can only choose once. The others are paused: you can read, export and delete what is in them, but not change it. They send no reminders and are left out of your overviews and search. If you upgrade again, they all become active.
+
+If your account uses more storage than the new plan allows, it enters read-only mode for up to three months.
 
 During this period, you can:
 
@@ -32,6 +34,6 @@ You have three months to bring your account within the new plan's limits. If you
 
 A downgrade never deletes a container.
 
-For example, when moving to Free, your account must fit within 500 MB of storage and one container.
+For example, when moving to Free, your account must fit within 500 MB of storage.
 
 We send reminders one month and one week before automatic deletion begins.

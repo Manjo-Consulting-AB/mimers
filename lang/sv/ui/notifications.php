@@ -59,6 +59,10 @@ return [
             ],
         ],
         'container' => [
+            'paused' => [
+                'label' => 'En container som delas med dig vilar',
+                'description' => 'När en container som någon har delat med dig börjar vila. Du kan fortfarande läsa den, men inte ändra den.',
+            ],
             'deleted' => [
                 'label' => 'Container tas bort',
                 'description' => 'När en container som du hade åtkomst till tas bort tillsammans med kontot som ägde den.',
@@ -160,6 +164,7 @@ return [
             ],
             'release' => ['published' => 'Mimers :version är ute. Se vad som är nytt.'],
             'container' => [
+                'paused' => 'Containern ”:container” vilar. Du kan fortfarande läsa det som finns där, men inte ändra det.',
                 'deleted' => [
                     'owner_deleted' => 'Containern ”:container” har tagits bort av sin ägare, som har tagit bort sitt konto. Du har inte längre åtkomst till den, eller till något som du har lagt till i den.',
                     'account_inactive' => 'Containern ”:container” har tagits bort eftersom kontot som ägde den inte hade använts på 18 månader. Du har inte längre åtkomst till den, eller till något som du har lagt till i den.',
@@ -196,6 +201,8 @@ return [
                 'ready' => 'Din kontoexport är klar. Filen tas bort efter 24 timmar.',
             ],
             'account' => [
+                'containers_paused' => 'Din plan har en container, och :active är den aktiva. De här vilar: :containers. Inget har raderats, men påminnelserna från dem har upphört.',
+                'containers_pausing' => 'Din tid med Pro slutar :date. Därefter har din plan en container. De andra vilar, och deras påminnelser upphör. Inget raderas.',
                 'downgrade_warning' => 'Ditt konto är skrivskyddat. Om ingenting ändras raderas data i dina egna containrar för gott, men bara tills kontot ryms i planen Free: först filer (de i papperskorgen, sedan de nyaste), och bara om det inte räcker objekt. Containrar raderas aldrig. Betala för att behålla din plan, eller exportera det du vill spara. Tidsfrist: :date.',
                 'downgrade_no_date' => 'Ditt konto är skrivskyddat. Betala för att behålla din plan, eller exportera det du vill spara.',
                 // Läggs efter någon av de två ovan.

@@ -50,10 +50,13 @@ return [
     'account' => [
         'inactive' => 'Ditt konto har inte använts på :months månader – det stängs :close_at',
         'downgrade_warning' => 'Ditt konto är skrivskyddat – filer och objekt i dina egna containrar kan raderas',
+        'containers_paused' => 'Några av dina containrar vilar',
+        'containers_pausing' => 'Din tid med Pro tar snart slut, och några containrar kommer att vila',
     ],
 
     'container' => [
         'deleted' => ':container har tagits bort',
+        'paused' => ':container vilar',
         'content_moving' => 'Det som ett nedgraderat konto har lagt till i :container håller på att flyttas till din lagring',
         'deletion_ahead' => 'En container som du har åtkomst till tas bort om tre månader',
     ],

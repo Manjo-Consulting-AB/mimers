@@ -28,8 +28,19 @@
 {{ trans('notiser.account_downgrade_warning.mcp', [], $lang) }}
 @endif
 
+{{-- Issue 882 · ADR-0138 § 7. Uppgifterna ur de vilande containrarna, närmast
+     först, och knappen som säger "välj" när kontot inte valt ännu. --}}
+@if ($type === 'account.containers_paused' && count($tasks) > 0)
+{{ trans('notiser.account_containers_paused.tasks', [], $lang) }}
+
+@foreach ($tasks as $task)
+- {{ $task['title'] }} ({{ $task['container'] }}), {{ \Illuminate\Support\Carbon::parse($task['date'])->locale($lang ?? app()->getLocale())->isoFormat('LL') }}
+@endforeach
+
+@endif
+@php($actionKey = in_array($type, ['account.containers_paused', 'account.containers_pausing'], true) && ! ($payload['has_choice'] ?? false) ? 'action_choose' : 'action')
 <x-mail::button :url="$actionUrl">
-{{ trans("notiser.{$key}.action", [], $lang) }}
+{{ trans("notiser.{$key}.{$actionKey}", [], $lang) }}
 </x-mail::button>
 
 {{-- Issue 400 · den signerade bortkopplingen. Länken gäller i sju dagar; den

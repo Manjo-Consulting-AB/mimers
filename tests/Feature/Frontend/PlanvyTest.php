@@ -661,7 +661,7 @@ it('förklarar nedgraderingen med lead först och titel och brödtext per steg',
         ->and(trans("{$katalog}.lead", [], 'en'))
         ->toBe('After three months, data is deleted for good, but only until your account fits within the Free plan. Containers are never deleted.')
         ->and(trans("{$katalog}.intro", [], 'en'))
-        ->toBe('Only in your own containers, and only as much as it takes to fit within the Free plan: attachments first, and only if that is not enough, items. A downgrade never deletes a container.')
+        ->toBe('Only in your own containers, and only as much as it takes to fit within the Free plan: attachments first, and only if that is not enough, items. A downgrade never deletes a container. Containers beyond what your plan includes are paused.')
         ->and(trans("{$katalog}.kept", [], 'en'))
         ->toBe('Containers are never deleted by a downgrade. Only what goes beyond the Free plan\'s limits is removed, and only until the account fits.');
 

@@ -162,6 +162,8 @@ it('har in_app påslagen som förval för typerna med kanalen och avslagen för 
         Notification::TYPE_TASK_ASSIGNED,
         // Issue 794 · ADR-0128 Pro+ Familj: medlemskapet upphörde.
         Notification::TYPE_FAMILY_MEMBERSHIP_ENDED,
+        // Issue 882 · ADR-0138 § 7: en delad container börjar vila.
+        Notification::TYPE_CONTAINER_PAUSED,
     ];
 
     foreach ($preferences->types() as $type) {

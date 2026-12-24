@@ -400,12 +400,17 @@ return [
             // raderas i steg 4. Klockans mening; appraden använder
             // `notifications.list.type.account.downgrade_warning`.
             'downgrade_warning' => 'Your account is read-only — files and items in your own containers can be deleted',
+            // Issue 882 · ADR-0138 § 7.
+            'containers_paused' => 'Some of your containers are paused',
+            'containers_pausing' => 'Your Pro period is ending, and some containers will be paused',
         ],
 
         // Issue 1235: the container was deleted with the account that owned
         // it. The clock has no page to link to, so the row is text.
         'container' => [
             'deleted' => ':container was deleted',
+            // Issue 882 · ADR-0138 § 7.
+            'paused' => ':container is paused',
             // Issue 1304: a downgraded account's content in the container is
             // about to move to its owner. The sentence is ready for the clock;
             // resources/js/** is outside this issue, so the row still uses the
@@ -2521,6 +2526,10 @@ return [
                 ],
             ],
             'container' => [
+                'paused' => [
+                    'label' => 'A container you share is paused',
+                    'description' => 'When a container someone shared with you starts to rest. You can still read it, but not change it.',
+                ],
                 'deleted' => [
                     'label' => 'Container is deleted',
                     'description' => 'When a container you had access to is deleted together with the account that owned it.',
@@ -2673,6 +2682,8 @@ return [
                 // inbox.release.published, so the bell and the row agree.
                 'release' => ['published' => 'Mimers :version is out. See what\'s new.'],
                 'container' => [
+                    // Issue 882 · ADR-0138 § 7. Says nothing about the owner's plan.
+                    'paused' => 'The container ":container" is paused. You can still read what is there, but not change it.',
                     'deleted' => [
                         'owner_deleted' => 'The container ":container" was deleted by its owner, who deleted their account. You no longer have access to it, or to anything you added there.',
                         'account_inactive' => 'The container ":container" was deleted because the account that owned it had been inactive for 18 months. You no longer have access to it, or to anything you added there.',
@@ -2753,6 +2764,9 @@ return [
                  * beside it, because `downgrade_warning` is already a string.
                  */
                 'account' => [
+                    // Issue 882 · ADR-0138 § 7.
+                    'containers_paused' => 'Your plan includes one container, and :active is the active one. These are paused: :containers. Nothing has been deleted, but reminders from them have stopped.',
+                    'containers_pausing' => 'Your Pro period ends on :date. After that your plan includes one container. The others are paused and their reminders stop. Nothing is deleted.',
                     'downgrade_warning' => 'Your account is read-only. If nothing changes, data in your own containers is deleted for good, but only until the account fits within the Free plan: files first (those in the trash, then the newest), and only if that is not enough, items. Containers are never deleted. Pay to keep your plan, or export what you want to keep. Deadline: :date.',
                     'downgrade_no_date' => 'Your account is read-only. Pay to keep your plan, or export what you want to keep.',
                     'downgrade_mcp' => 'MCP access ends when the plan does: your connected agents can no longer read or change anything until you upgrade again.',
@@ -3182,7 +3196,7 @@ return [
         'downgrade' => [
             'heading' => 'What happens if you downgrade?',
             'lead' => 'After three months, data is deleted for good, but only until your account fits within the Free plan. Containers are never deleted.',
-            'intro' => 'Only in your own containers, and only as much as it takes to fit within the Free plan: attachments first, and only if that is not enough, items. A downgrade never deletes a container.',
+            'intro' => 'Only in your own containers, and only as much as it takes to fit within the Free plan: attachments first, and only if that is not enough, items. A downgrade never deletes a container. Containers beyond what your plan includes are paused.',
 
             'steps' => [
                 'freeze' => [

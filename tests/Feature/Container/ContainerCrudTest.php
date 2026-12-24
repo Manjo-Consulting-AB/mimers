@@ -555,6 +555,8 @@ it('har inte fått någon annan kolumn än description', function () {
         'deleted_at',
         'deleted_by_agent_id',
         'description',
+        // Issue 882 · ADR-0138 § 7: när vilan annonserades.
+        'dormant_notified_at',
         'icon',
         'icon_color',
         'id',
