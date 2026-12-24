@@ -389,3 +389,10 @@ it('ritar prissidan och kontaktsidan med startsidans uttryck', function () {
         ->and($kontakt)->toContain('bg-cta')
         ->and($kontakt)->not->toContain('text-slate-600');
 });
+
+it('låter bara Pro-planen få bg-cta på prissidan', function () {
+    $pris = File::get(resource_path('js/pages/Pricing.vue'));
+
+    expect(substr_count($pris, 'bg-cta'))->toBe(1);
+    expect($pris)->toContain("plan.code === 'pro' ? 'bg-cta text-ink-on-cta' : 'border border-border text-ink'");
+});

@@ -137,13 +137,16 @@ function cell(plan, row) {
     <Head :title="t('pricing.title')" />
 
     <PublicPage :title="t('pricing.heading')" :intro="t('pricing.intro')">
-        <section class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-0 lg:overflow-hidden lg:rounded-[22px]">
+        <section
+            class="grid grid-cols-1 gap-6 lg:grid-cols-3"
+            :class="isGuest ? 'lg:gap-0 lg:overflow-hidden lg:rounded-[22px]' : ''"
+        >
             <article
                 v-for="plan in props.plans"
                 :key="plan.code"
-                class="flex flex-col rounded-card border p-6 text-ink lg:rounded-none lg:p-[30px]"
+                class="flex flex-col rounded-card border p-6 text-ink"
                 :class="[
-                    isGuest ? 'lg:border-0' : '',
+                    isGuest ? 'lg:rounded-none lg:border-0 lg:p-[30px]' : '',
                     plan.code === 'pro' && isGuest ? 'landing-dark bg-landing-pine border-transparent' : 'bg-surface',
                     plan.code === 'pro' && !isGuest ? 'border-accent' : (plan.code === 'pro' && isGuest ? '' : 'border-border'),
                 ]"
