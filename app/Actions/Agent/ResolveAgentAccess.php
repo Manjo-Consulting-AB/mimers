@@ -13,7 +13,6 @@ use App\Models\Item;
 use App\Support\Access\AccessLevel;
 use App\Support\Agent\AgentGroup;
 use App\Support\Agent\AgentLevels;
-use App\Support\Plan\DormantContainers;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -140,16 +139,6 @@ class ResolveAgentAccess
     {
         return $this->accountIsWriteLocked($agent->account)
             || $this->accountIsWriteLocked($container->account);
-    }
-
-    /**
-     * Vilar containern ([[ADR-0138 Vilande containrar]] § 3)? Läses genom
-     * DormantContainers; en vilande container går att läsa och radera men
-     * inte att ändra, för agenten som för användaren.
-     */
-    public function isDormant(Container $container): bool
-    {
-        return app(DormantContainers::class)->isDormant($container);
     }
 
     private function accountIsWriteLocked(Account $account): bool

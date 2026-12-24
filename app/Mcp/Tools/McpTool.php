@@ -22,6 +22,7 @@ use App\Support\Mcp\McpRateLimiter;
 use App\Support\Mcp\McpToolException;
 use App\Support\Mcp\ToolError;
 use App\Support\Mcp\ToolKind;
+use App\Support\Plan\DormantContainers;
 use Closure;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
@@ -327,7 +328,7 @@ abstract class McpTool extends Tool
         // inte att ändra. Raderingen prövas som `delete`, så den släpps förbi.
         if (AccessLevel::rank($minimum) > AccessLevel::rank(AccessLevel::READ)
             && $minimum !== AccessLevel::DELETE
-            && $resolver->isDormant($container)) {
+            && app(DormantContainers::class)->isDormant($container)) {
             throw new McpToolException('container.dormant');
         }
     }
