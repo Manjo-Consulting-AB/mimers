@@ -17,7 +17,7 @@
 
 # {{ trans("notiser.{$key}.greeting", [], $lang) }}
 
-@php($replace = $type === 'container.content_moving' && isset($payload['bytes']) ? [...$payload, 'bytes' => \Illuminate\Support\Number::fileSize((int) $payload['bytes'], 1)] : $payload)
+@php($replace = $type === 'container.content_moving' && isset($payload['bytes']) ? [...$replacements, 'bytes' => \Illuminate\Support\Number::fileSize((int) $payload['bytes'], 1)] : $replacements)
 
 {{ $type === 'agent.deleted' ? trans_choice($lineKey, (int) ($payload['total'] ?? 0), $replace, $lang) : trans($lineKey, $replace, $lang) }}
 

@@ -139,6 +139,19 @@ return [
         'action' => 'Visa din plan',
         'action_choose' => 'Välj aktiv container',
     ],
+    // Issue 2815 · ADR-0139.
+    'subscription_renewing' => [
+        'subject' => 'Ditt abonnemang på :plan förnyas :date',
+        'greeting' => 'Hej!',
+        'line' => 'Vi drar :amount, inklusive moms, för ett år till. Du behöver inte göra något. Vill du inte förnya säger du upp före dess under Inställningar → Plan.',
+        'action' => 'Visa din plan',
+    ],
+    'subscription_payment_failed' => [
+        'subject' => 'Din betalning gick inte igenom',
+        'greeting' => 'Hej!',
+        'line' => 'Vi kunde inte dra betalningen för :plan. Paddle försöker igen under de kommande 30 dagarna, och du har kvar :plan under tiden. Uppdatera ditt kort för säkerhets skull.',
+        'action' => 'Uppdatera ditt kort',
+    ],
     'container_paused' => [
         'subject' => ':container vilar',
         'greeting' => 'Hej!',

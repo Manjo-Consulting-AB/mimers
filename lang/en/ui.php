@@ -405,6 +405,12 @@ return [
             'containers_pausing' => 'Your Pro period is ending, and some containers will be paused',
         ],
 
+        // Issue 2815 · ADR-0139.
+        'subscription' => [
+            'renewing' => 'Your :plan subscription renews on :date',
+            'payment_failed' => 'Your payment did not go through',
+        ],
+
         // Issue 1235: the container was deleted with the account that owned
         // it. The clock has no page to link to, so the row is text.
         'container' => [
@@ -2763,6 +2769,11 @@ return [
                  * agent connection (ADR-0087 Riktning 11) — a separate key
                  * beside it, because `downgrade_warning` is already a string.
                  */
+                // Issue 2815 · ADR-0139: the app's sentence is the mail's subject.
+                'subscription' => [
+                    'renewing' => 'Your :plan subscription renews on :date',
+                    'payment_failed' => 'Your payment did not go through',
+                ],
                 'account' => [
                     // Issue 882 · ADR-0138 § 7.
                     'containers_paused' => 'Your plan includes one container, and :active is the active one. These are paused: :containers. Nothing has been deleted, but reminders from them have stopped.',

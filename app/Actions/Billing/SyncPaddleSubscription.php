@@ -44,7 +44,10 @@ class SyncPaddleSubscription
         'paused' => 'cancelled',
     ];
 
-    public function __construct(private readonly PaddleClient $client) {}
+    public function __construct(
+        private readonly PaddleClient $client,
+        private readonly NotifySubscriptionPayment $notify,
+    ) {}
 
     public function handle(string $subscriptionId, ?string $transactionId = null): void
     {
@@ -166,6 +169,8 @@ class SyncPaddleSubscription
             ? $this->time(data_get($remote, 'scheduled_change.effective_at'))
             : null;
 
+        $wasPastDue = $subscription->exists && $subscription->status === 'past_due';
+
         $subscription->account_id = $locked->getKey();
         $subscription->plan_id = $plan->getKey();
         $subscription->status = $status;
@@ -175,6 +180,13 @@ class SyncPaddleSubscription
         $subscription->external_ref = $subscriptionId;
         $subscription->paddle_updated_at = $updatedAt;
         $subscription->save();
+
+        // Issue 2815: betalningen gick inte igenom — ett besked när statusen
+        // går till `past_due`; avdubblingen tar fler händelser i samma period.
+        if ($status === 'past_due' && ! $wasPastDue) {
+            $subscription->setRelation('plan', $plan);
+            $this->notify->paymentFailed($locked, $subscription);
+        }
 
         if ($status === 'active') {
             $this->wake($locked, $subscription, $plan);

@@ -73,6 +73,9 @@ const ICONS = {
     // Issue 882 · ADR-0138 § 7: containrar som vilar och Pro som snart slutar.
     'account.containers_paused': 'warning',
     'account.containers_pausing': 'warning',
+    // Issue 2815 · ADR-0139.
+    'subscription.renewing': 'warning',
+    'subscription.payment_failed': 'warning',
     'container.paused': 'warning',
     'binder.ready': 'export',
     'access.left': 'share',
@@ -176,6 +179,18 @@ const message = computed(() => {
         return t('notifications.list.type.account.containers_pausing', {
             date: payload.ends_on ? dueDate(payload.ends_on).text : '',
         });
+    }
+
+    // Issue 2815 · ADR-0139: appens mening är mejlets ämne.
+    if (row.type === 'subscription.renewing') {
+        return t('notifications.list.type.subscription.renewing', {
+            plan: payload.plan,
+            date: payload.renews_on ? dueDate(payload.renews_on).text : '',
+        });
+    }
+
+    if (row.type === 'subscription.payment_failed') {
+        return t('notifications.list.type.subscription.payment_failed');
     }
 
     /*

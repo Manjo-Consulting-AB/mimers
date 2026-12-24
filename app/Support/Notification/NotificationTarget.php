@@ -65,7 +65,9 @@ final class NotificationTarget
             // Issue 882 · ADR-0138 § 7: ägarens två besked leder till plansidan,
             // där den aktiva containern väljs. `container.paused` leder till
             // containern.
-            Notification::TYPE_ACCOUNT_CONTAINERS_PAUSED, Notification::TYPE_ACCOUNT_CONTAINERS_PAUSING => route('settings.plan', [], false),
+            Notification::TYPE_ACCOUNT_CONTAINERS_PAUSED, Notification::TYPE_ACCOUNT_CONTAINERS_PAUSING,
+            // Issue 2815 · ADR-0139: förnyelsen och den misslyckade betalningen.
+            Notification::TYPE_SUBSCRIPTION_RENEWING, Notification::TYPE_SUBSCRIPTION_PAYMENT_FAILED => route('settings.plan', [], false),
             Notification::TYPE_CONTAINER_PAUSED => $this->pausedTarget($notification),
             // Issue 1518 · [[ADR-0091 PDF-pärmen]]: pärmen hämtas på
             // containerns exportsida, där raden också visar status.
