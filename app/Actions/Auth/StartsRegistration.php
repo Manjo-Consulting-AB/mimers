@@ -90,7 +90,7 @@ class StartsRegistration
         }
 
         RateLimiter::attempt(
-            'register-notice:'.sha1(mb_strtolower($email)),
+            'register-notice:'.hash('sha256', mb_strtolower($email)),
             1,
             fn () => $existing->notify(new RegistrationAttemptNotification),
             3600,
