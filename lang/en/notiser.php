@@ -175,6 +175,34 @@ return [
         'action' => 'View your plan',
     ],
     /*
+     * M191 · Vilande containrar (issue 882 · [[ADR-0138 Vilande containrar]]
+     * § 7). De två första går till ägarkontots ägare och administratörer och
+     * kan inte stängas av; `container.paused` går till dem som delar
+     * containern och nämner varken ägarens plan eller betalning. `action`
+     * är `action_choose` när kontot ännu inte valt aktiv container.
+     */
+    'account_containers_paused' => [
+        'subject' => 'Some of your containers are paused',
+        'greeting' => 'Hello!',
+        'line' => 'Your plan includes one container, and :active is the active one. These are paused: :containers. Nothing has been deleted, but reminders from them have stopped.',
+        'tasks' => 'Coming up in the paused containers:',
+        'action' => 'View your plan',
+        'action_choose' => 'Choose your active container',
+    ],
+    'account_containers_pausing' => [
+        'subject' => 'Your Pro period ends on :date',
+        'greeting' => 'Hello!',
+        'line' => 'After that your plan includes one container. The others are paused and their reminders stop. Nothing is deleted.',
+        'action' => 'View your plan',
+        'action_choose' => 'Choose your active container',
+    ],
+    'container_paused' => [
+        'subject' => ':container is paused',
+        'greeting' => 'Hello!',
+        'line' => 'You can still read what is there, but not change it, and it sends no reminders.',
+        'action' => 'Open container',
+    ],
+    /*
      * `versioning.skipped` (issue 412 · [[ADR-0088 Versionshistorik för
      * items]] Riktning 3) har ingen text här: typen går bara i appen, och
      * appens mening bor i `ui.php`. Mejlkanalen finns inte (se
@@ -205,6 +233,7 @@ return [
             'agent_deleted' => 'agent deletion notices',
             'account_export_ready' => 'account export notices',
             'family_membership_ended' => 'family membership notices',
+            'container_paused' => 'notices about shared containers that are paused',
         ],
     ],
     /*

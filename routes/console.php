@@ -17,6 +17,7 @@ use App\Console\GeneratesDowngradeWarnings;
 use App\Console\GeneratesLoanNotifications;
 use App\Console\GeneratesQuotaWarnings;
 use App\Console\GeneratesTaskNotifications;
+use App\Console\NotifiesDormantContainers;
 use App\Console\PrunesExpiredAccountChanges;
 use App\Console\PrunesExpiredApiTokens;
 use App\Console\PrunesExpiredMagicLinkTokens;
@@ -330,6 +331,17 @@ Schedule::call(fn () => app(EnforcesDowngrades::class)->handle())
 Schedule::call(fn () => app(GeneratesDowngradeWarnings::class)->handle())
     ->daily()
     ->name('generate-downgrade-warnings');
+
+/*
+ * Issue 882 · M191: beskeden när containrar börjar vila och varningen sju
+ * dagar innan en tidsbegränsad Pro tar slut, se
+ * App\Console\NotifiesDormantContainers och [[ADR-0138 Vilande containrar]]
+ * § 7. `Schedule::call(...)`, aldrig `Schedule::command(...)` — se
+ * AGENTS.md § Subprocesser i driftmiljön.
+ */
+Schedule::call(fn () => app(NotifiesDormantContainers::class)->handle())
+    ->daily()
+    ->name('notify-dormant-containers');
 
 /*
  * Issue 795 · Pro+ Familj: familjen upphör med betalarens plan. Betalare vars

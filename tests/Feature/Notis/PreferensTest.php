@@ -172,7 +172,7 @@ it('har ingen konstant och ingen preferensrad för inbjudningar', function () {
     // `family.membership_ended` med issue 794 (ADR-0128 Pro+ Familj).
     $preferences = app(NotificationPreferences::class);
 
-    expect($preferences->types())->toHaveCount(12);
+    expect($preferences->types())->toHaveCount(13);
     expect($preferences->types())->not->toContain('invitation.received');
 });
 

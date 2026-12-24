@@ -11,6 +11,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -63,7 +64,7 @@ class NotificationMail extends Mailable
         return new Envelope(
             subject: $this->type === 'agent.deleted'
                 ? trans_choice('notiser.agent_deleted.subject', (int) ($this->payload['total'] ?? 0), $this->payload)
-                : trans('notiser.'.str_replace('.', '_', $this->type).'.subject', $this->payload),
+                : trans('notiser.'.str_replace('.', '_', $this->type).'.subject', $this->textPayload()),
         );
     }
 
@@ -100,7 +101,8 @@ class NotificationMail extends Mailable
             markdown: 'mail.notification',
             with: [
                 'type' => $this->type,
-                'payload' => $this->payload,
+                'payload' => $this->textPayload(),
+                'tasks' => $this->payload['tasks'] ?? [],
                 'unsubscribeUrl' => $this->unsubscribeUrl(),
                 'actionUrl' => $this->actionUrl(),
                 'disconnectUrl' => $this->disconnectUrl(),
@@ -139,7 +141,12 @@ class NotificationMail extends Mailable
         return $this->actionUrl ??= match ($this->type) {
             'agent.connected', 'agent.access_lost' => url('/settings/agents'),
             'agent.deleted' => url('/trash'),
-            'account.downgrade_warning' => url('/settings/plan'),
+            'account.downgrade_warning', 'account.containers_paused', 'account.containers_pausing' => url('/settings/plan'),
+            // Issue 882 · ADR-0138 § 7: en vilande container går att läsa, så
+            // knappen leder dit. Saknas ULID:n faller den på appens startsida.
+            'container.paused' => isset($this->payload['container_ulid'])
+                ? url('/containers/'.$this->payload['container_ulid'])
+                : (string) config('app.url'),
             // Issue 794 · ADR-0128 Pro+ Familj: familjeavsnittet på plansidan
             // (issue 862).
             'family.membership_ended' => url('/settings/plan').'#family',
@@ -156,6 +163,33 @@ class NotificationMail extends Mailable
                 : url('/settings/security').'#trusted-contacts',
             default => (string) config('app.url'),
         };
+    }
+
+    /**
+     * Payloaden som ersättningar i texten. Listorna (`containers`, `tasks`)
+     * kan inte gå in i `trans()` och skrivs som en uppräkning respektive
+     * lämnas ur; `ends_on` skrivs som ett datum på mottagarens språk
+     * (issue 882 · ADR-0138 § 7).
+     *
+     * @return array<string, mixed>
+     */
+    private function textPayload(): array
+    {
+        $payload = $this->payload;
+
+        if (isset($payload['containers']) && is_array($payload['containers'])) {
+            $payload['containers'] = implode(', ', $payload['containers']);
+        }
+
+        unset($payload['tasks']);
+
+        if (isset($payload['ends_on'])) {
+            $payload['date'] = Carbon::parse((string) $payload['ends_on'])
+                ->locale(app()->getLocale())
+                ->isoFormat('LL');
+        }
+
+        return $payload;
     }
 
     /** Issue 400 · den signerade bortkopplingen av en ny agent. */

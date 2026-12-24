@@ -645,7 +645,7 @@ it('har en mening åt varje notistyp klockan visar', function () {
     // issue 1457, tolv efter issue 412)))))). Räkningen är över KONSTANTERNA
     // och inte över klockans kanaler: en typ utan ord är en typ någon lägger
     // till `in_app` för utan att märka att texten saknas.
-    expect($typer)->toHaveCount(20);
+    expect($typer)->toHaveCount(23);
 
     foreach ($typer as $namn => $typ) {
         $mening = $lov["inbox.{$typ}"] ?? '';

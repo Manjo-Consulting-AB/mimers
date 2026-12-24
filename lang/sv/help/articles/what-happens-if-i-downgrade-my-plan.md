@@ -14,7 +14,9 @@ Om dina data ryms inom gränserna i den nya planen händer inget annat. Att gå 
 
 Om den nya planen sparar färre versioner per objekt visar Mimers bara så många som planen tillåter, och tar bort de äldre nästa gång objektet ändras. Om du lämnar Pro+ får dina AI-agenter direkt den nya planens lägre gränser för anrop.
 
-Om ditt konto går över gränserna i den nya planen blir det skrivskyddat i upp till tre månader.
+Om du har fler containrar än den nya planen tillåter raderas ingen av dem. Du väljer en som förblir aktiv, och du kan bara välja en gång. De andra vilar: du kan läsa, exportera och radera innehållet, men inte ändra det. De ger inga påminnelser och är inte med i översikterna eller sökningen. Uppgraderar du igen blir alla aktiva.
+
+Om ditt konto använder mer lagring än den nya planen tillåter blir det skrivskyddat i upp till tre månader.
 
 Under den tiden kan du:
 
@@ -32,6 +34,6 @@ Du har tre månader på dig att få ner kontot under gränserna i den nya planen
 
 En nedgradering raderar aldrig en container.
 
-Går du till exempel över till Free måste kontot rymmas inom 500 MB lagring och en container.
+Går du till exempel över till Free måste kontot rymmas inom 500 MB lagring.
 
 Vi påminner dig en månad och en vecka innan den automatiska raderingen börjar.

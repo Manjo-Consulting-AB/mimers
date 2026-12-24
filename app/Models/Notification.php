@@ -206,6 +206,31 @@ class Notification extends Model
     public const TYPE_FAMILY_MEMBERSHIP_ENDED = 'family.membership_ended';
 
     /**
+     * Ägarkontots ägare och administratörer får veta att containrar har
+     * börjat vila ([[ADR-0138 Vilande containrar]] § 7, issue 882). `payload`
+     * bär `containers` (namnen), `active` (den aktiva containerns namn),
+     * `has_choice` (har kontot redan valt) och högst fem `tasks`. Går i appen
+     * och som mejl, och ingen av kanalerna kan stängas av, som
+     * `account.downgrade_warning`.
+     */
+    public const TYPE_ACCOUNT_CONTAINERS_PAUSED = 'account.containers_paused';
+
+    /**
+     * Sju dagar innan en tidsbegränsad Pro (`voucher` eller `transfer_bonus`)
+     * tar slut och kontot skulle få vilande containrar på Free. `payload`
+     * bär `ends_on`. Samma kanaler och samma obligatoriska läge som
+     * `account.containers_paused`.
+     */
+    public const TYPE_ACCOUNT_CONTAINERS_PAUSING = 'account.containers_pausing';
+
+    /**
+     * De som delar en container får veta att den börjat vila. `payload` bär
+     * bara `container` (namnet): inget om ägarens plan eller betalning. Följer
+     * mottagarens inställningar.
+     */
+    public const TYPE_CONTAINER_PAUSED = 'container.paused';
+
+    /**
      * Get the attributes that should be cast.
      *
      * `payload` är JSON (i sqlite en TEXT-kolumn) och castas till array —

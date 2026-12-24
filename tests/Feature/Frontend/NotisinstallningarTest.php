@@ -123,7 +123,7 @@ it('renderar Settings/Notifications med varje typ i konstanternas ordning', func
             // växel; issue 677 gav `task.due` och `task.overdue` kanalen;
             // ADR-0123 § 13 gav `task.assigned` båda; issue 794 gav
             // `family.membership_ended` båda).
-            ->has('preferences', 21)
+            ->has('preferences', 23)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all()
                 === app(NotificationPreferences::class)->types())
@@ -174,6 +174,7 @@ it('bär kolumnen In app för typerna som har kanalen och ingen växel för de a
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('inAppTypes', fn ($typer) => collect($typer)->sort()->values()->all() === collect([
                 Notification::TYPE_CONTAINER_DELETED,
+                Notification::TYPE_CONTAINER_PAUSED,
                 Notification::TYPE_TRANSFER_REQUESTED,
                 Notification::TYPE_QUOTA_WARNING,
                 Notification::TYPE_RELEASE_PUBLISHED,
@@ -190,7 +191,7 @@ it('bär kolumnen In app för typerna som har kanalen och ingen växel för de a
                 ->where('channel', NotificationDelivery::CHANNEL_IN_APP)
                 ->every(fn (array $rad) => $rad['enabled'] === true && $rad['is_default'] === true))
             ->where('preferences', fn ($rader) => collect($rader)
-                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 9)
+                ->where('channel', NotificationDelivery::CHANNEL_IN_APP)->count() === 10)
             ->where('preferences', fn ($rader) => collect($rader)
                 ->where('type', Notification::TYPE_TASK_DUE)->pluck('channel')->all()
                 === [NotificationDelivery::CHANNEL_EMAIL, NotificationDelivery::CHANNEL_IN_APP])
@@ -658,7 +659,7 @@ it('lämnar /api-rutterna oförändrade', function () {
     // `versioning.skipped` är ingen mejltyp och har ingen växel; issue 677 gav
     // `task.due` och `task.overdue` kanalen; ADR-0123 § 13 gav
     // `task.assigned` båda; issue 794 gav `family.membership_ended` båda).
-    expect($svar->json('data'))->toHaveCount(21);
+    expect($svar->json('data'))->toHaveCount(23);
     expect(collect($svar->json('data'))->where('channel', NotificationDelivery::CHANNEL_EMAIL)->pluck('type')->all())
         ->toBe(app(NotificationPreferences::class)->types());
     expect(collect($svar->json('data'))->every(fn (array $rad) => $rad['is_default'] === true))->toBeTrue();

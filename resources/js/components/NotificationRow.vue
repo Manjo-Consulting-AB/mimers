@@ -70,6 +70,10 @@ const ICONS = {
     'agent.deleted': 'trash',
     'agent.access_lost': 'warning',
     'account.downgrade_warning': 'warning',
+    // Issue 882 · ADR-0138 § 7: containrar som vilar och Pro som snart slutar.
+    'account.containers_paused': 'warning',
+    'account.containers_pausing': 'warning',
+    'container.paused': 'warning',
     'binder.ready': 'export',
     'access.left': 'share',
     'release.published': 'notifications',
@@ -154,6 +158,24 @@ const message = computed(() => {
             : '';
 
         return [base, mcp].filter(Boolean).join(' ');
+    }
+
+    /*
+     * Issue 882 · ADR-0138 § 7. Ägarens två besked bär namnen i payloaden:
+     * `containers` är en lista och skrivs som en uppräkning, `ends_on` är
+     * en DATE-sträng och skrivs av datumregeln.
+     */
+    if (row.type === 'account.containers_paused') {
+        return t('notifications.list.type.account.containers_paused', {
+            active: payload.active,
+            containers: (payload.containers ?? []).join(', '),
+        });
+    }
+
+    if (row.type === 'account.containers_pausing') {
+        return t('notifications.list.type.account.containers_pausing', {
+            date: payload.ends_on ? dueDate(payload.ends_on).text : '',
+        });
     }
 
     /*

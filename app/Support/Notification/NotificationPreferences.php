@@ -79,6 +79,9 @@ final class NotificationPreferences
         // både som mejl och i appen, påslagen i båda och direkt: beskedet att
         // medlemskapet upphör ska inte ligga kvar till veckosammanfattningen.
         Notification::TYPE_FAMILY_MEMBERSHIP_ENDED => ['enabled' => true, 'digest' => false],
+        // Issue 882 · ADR-0138 § 7: den som delar en container får veta att
+        // den vilar. På i båda kanalerna och direkt; mottagaren kan stänga av.
+        Notification::TYPE_CONTAINER_PAUSED => ['enabled' => true, 'digest' => false],
     ];
 
     /**
@@ -135,6 +138,9 @@ final class NotificationPreferences
         // Issue 794 · ADR-0128 Pro+ Familj: beskedet att medlemskapet upphör
         // syns i appen och är påslaget som förval.
         Notification::TYPE_FAMILY_MEMBERSHIP_ENDED => ['enabled' => true, 'digest' => false],
+        // Issue 882 · ADR-0138 § 7: den som delar en container får veta att
+        // den vilar. På i båda kanalerna och direkt; mottagaren kan stänga av.
+        Notification::TYPE_CONTAINER_PAUSED => ['enabled' => true, 'digest' => false],
     ];
 
     /**
@@ -170,6 +176,10 @@ final class NotificationPreferences
         // innehållet kan raderas i steg 4, och en avstängd kanal hade gjort
         // raderingen tyst.
         Notification::TYPE_ACCOUNT_DOWNGRADE_WARNING,
+        // Issue 882 · ADR-0138 § 7: ägaren ska få veta att containrar vilar
+        // och att Pro snart tar slut; ingen av kanalerna går att välja bort.
+        Notification::TYPE_ACCOUNT_CONTAINERS_PAUSED,
+        Notification::TYPE_ACCOUNT_CONTAINERS_PAUSING,
         // `container.deletion_ahead` (issue 587): beskedet att containern
         // raderas om tre månader är det enda tillfället att be dödsboet om
         // ett ägarbyte, och det ska inte kunna väljas bort — samma fall som
@@ -215,6 +225,10 @@ final class NotificationPreferences
         // `account.downgrade_warning` (issue 1457) varnar för radering och
         // ska nå ägaren även om hon stängt av kanalen.
         Notification::TYPE_ACCOUNT_DOWNGRADE_WARNING,
+        // Issue 882 · ADR-0138 § 7: ägaren ska få veta att containrar vilar
+        // och att Pro snart tar slut; ingen av kanalerna går att välja bort.
+        Notification::TYPE_ACCOUNT_CONTAINERS_PAUSED,
+        Notification::TYPE_ACCOUNT_CONTAINERS_PAUSING,
         // `container.deletion_ahead` (issue 587) säger att containern raderas
         // och är sista chansen att begära ett ägarbyte; appkanalen får inte
         // kunna stängas av.

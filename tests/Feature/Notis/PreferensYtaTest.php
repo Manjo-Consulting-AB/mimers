@@ -74,7 +74,7 @@ it('listan bär varje typ med förvalet ifyllt', function () {
     // Tolv typer, alla med is_default true — inga rader finns, allt är
     // förval. `versioning.skipped` (issue 412) är ingen mejltyp och står
     // därför inte i listan.
-    expect($karta)->toHaveCount(12);
+    expect($karta)->toHaveCount(13);
     foreach ($karta as $typ => $rad) {
         expect($typ)->toBeString();
         expect($rad['channel'])->toBe(NotificationDelivery::CHANNEL_EMAIL);
@@ -95,7 +95,7 @@ it('listan bär inte kanalen webhook', function () {
 
     // Precis en e-postrad per typ — ingen webhook-rad som inte gör något
     // (31a § Beslut 4). Kanalerna som finns är `email` och `in_app`.
-    expect($karta)->toHaveCount(12);
+    expect($karta)->toHaveCount(13);
 
     $kanaler = collect(getJson('/api/me/notification-preferences', $headers)->json('data'))
         ->pluck('channel')->unique()->sort()->values()->all();
@@ -127,6 +127,8 @@ it('listan bär in_app för typerna med kanalen, påslagen som förval', functio
         Notification::TYPE_TASK_ASSIGNED,
         // Issue 794 · ADR-0128 Pro+ Familj: medlemskapet upphörde.
         Notification::TYPE_FAMILY_MEMBERSHIP_ENDED,
+        // Issue 882 · ADR-0138 § 7: en delad container börjar vila.
+        Notification::TYPE_CONTAINER_PAUSED,
     ]);
     foreach ($inApp as $rad) {
         expect($rad['enabled'])->toBeTrue();
