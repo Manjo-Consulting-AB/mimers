@@ -9,7 +9,6 @@ return [
     'trash-emptied' => 'Papperskorgen är tömd.',
     'trash-emptied-partly' => 'En del behölls eftersom borttagning är pausad på kontot.',
     'verification-link-sent' => 'Vi har skickat ett nytt verifieringsmejl.',
-    'registration-pending' => 'Vi har skickat ett mejl till adressen du angav. Du kan logga in när du har läst det.',
     'magic-link-sent' => 'Om adressen finns hos oss har vi skickat en länk till den.',
     'totp-confirmed' => 'Tvåfaktorsautentiseringen är på.',
     'totp-disabled' => 'Tvåfaktorsautentiseringen är av.',

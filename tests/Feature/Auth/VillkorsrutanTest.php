@@ -55,7 +55,8 @@ it('nekar ett falskt värde och ger felmeddelandet ur lang', function () {
 
 it('sätter terms_accepted_at när rutan är ikryssad, på båda ytorna', function () {
     post('/register', villkorsUppgifter('v-ok-webb@example.com', ['terms_accepted' => true]))
-        ->assertRedirect(route('login.create'));
+        ->assertRedirect('/register/confirm');
+    bekraftaWebbregistrering();
     postJson('/api/register', villkorsUppgifter('v-ok-api@example.com', ['terms_accepted' => true]))
         ->assertStatus(202);
 
@@ -79,6 +80,7 @@ it('sätter terms_accepted_at bara via registreringen, inte när actionen anropa
     expect($direkt->fresh()->terms_accepted_at)->toBeNull();
 
     post('/register', villkorsUppgifter('via-form-v@example.com', ['terms_accepted' => true]));
+    bekraftaWebbregistrering();
     expect(User::query()->where('email', 'via-form-v@example.com')->firstOrFail()->terms_accepted_at)->not->toBeNull();
 });
 

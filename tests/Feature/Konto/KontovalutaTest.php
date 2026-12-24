@@ -5,7 +5,6 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\ItemTransaction;
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
@@ -66,14 +65,15 @@ it('ger ett nyregistrerat konto en valuta utan att fråga efter den', function (
         'name' => 'Ny Person',
         'email' => 'valuta@example.com',
         'password' => 'giltigt-losenord',
-    ])->assertRedirect(route('login.create'));
+    ])->assertRedirect('/register/confirm');
+
+    bekraftaWebbregistrering();
 
     $anvandare = User::query()->where('email', 'valuta@example.com')->firstOrFail();
     $konto = $anvandare->accounts()->firstOrFail();
 
     expect($konto->currency)->toBe('SEK');
 
-    Notification::assertSentTo($anvandare, VerifyEmail::class);
 });
 
 it('bär valutan som en obligatorisk kolumn på kontot', function () {

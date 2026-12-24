@@ -296,6 +296,10 @@ class AppServiceProvider extends ServiceProvider
     private function configureRegistrationRateLimiting(): void
     {
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(10)->by('register-ip:'.$request->ip()));
+
+        // M190 · ADR-0137: de tre POST-rutterna under /register/confirm delar
+        // en spärr, tio per minut och IP.
+        RateLimiter::for('register-confirm', fn (Request $request) => Limit::perMinute(10)->by('register-confirm-ip:'.$request->ip()));
     }
 
     /**

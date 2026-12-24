@@ -68,7 +68,9 @@ it('webbregistrering sparar requestens IP på kontot', function () {
         'name' => 'Webb Person',
         'email' => 'webb-ip@example.com',
         'password' => 'giltigt-losenord',
-    ])->assertRedirect(route('login.create'));
+    ])->assertRedirect('/register/confirm');
+
+    bekraftaWebbregistrering();
 
     $user = User::query()->where('email', 'webb-ip@example.com')->firstOrFail();
 
@@ -103,6 +105,8 @@ it('en IPv6-adress i full längd lagras oavkortad', function () {
         'email' => 'ipv6@example.com',
         'password' => 'giltigt-losenord',
     ]);
+
+    bekraftaWebbregistrering();
 
     $user = User::query()->where('email', 'ipv6@example.com')->firstOrFail();
     $sparad = $user->accounts()->firstOrFail()->registration_ip;

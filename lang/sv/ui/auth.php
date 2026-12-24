@@ -25,6 +25,37 @@ return [
         'register_subheading' => 'Resten kommer efter hand.',
     ],
 
+    // M190 · Vägen in, ADR-0137 § 2.
+    'steps' => [
+        'label' => 'Steg',
+        'account' => 'Konto',
+        'email' => 'Mejl',
+        'first' => 'Första saken',
+    ],
+
+    'confirm' => [
+        'shell_heading' => 'Din plats är klar.',
+        'shell_subheading' => 'Ett klick så är du inne.',
+        'heading' => 'Titta i din mejl',
+        'body' => 'Vi har skickat ett mejl till :email. Klicka på knappen i det så är du inne.',
+        'code' => 'Läser du det på en annan enhet? Skriv koden från mejlet.',
+        'submit' => 'Bekräfta',
+        'code_wrong' => 'Koden stämmer inte.',
+        'code_locked' => 'För många försök. Skicka ett nytt mejl och använd koden i det.',
+        'missing_heading' => 'Kom det inget?',
+        'missing_body' => 'Kontrollera att adressen ovan stämmer och titta i skräpposten.',
+        'change' => 'Ändra adress',
+        'resend' => 'Skicka igen',
+        'resent' => 'Skickat. Använd det senaste mejlet.',
+        'wait' => 'Vänta en minut innan du skickar igen.',
+        'no_more' => 'Det går inte att skicka fler mejl. Börja om med Ändra adress.',
+        'link_heading' => 'Bekräfta din mejl',
+        'link_submit' => 'Bekräfta och fortsätt',
+        'invalid_heading' => 'Länken fungerar inte längre',
+        'invalid_body' => 'Den kan vara mer än en timme gammal eller redan använd.',
+        'again' => 'Börja om',
+    ],
+
     'landing' => [
         'links' => [
             'about' => 'Om Mimers',
@@ -47,7 +78,7 @@ return [
         'heading' => 'Skapa ditt gratiskonto',
         'intro' => 'Plats för din första container, med påminnelser och export. Inget kort behövs.',
         'voucher_toggle' => 'Jag har en inbjudningskod',
-        'submit' => 'Skapa ett konto',
+        'submit' => 'Fortsätt',
         'link' => 'Skapa ett konto',
         'password_hint' => 'Minst åtta tecken.',
         'login' => 'Har du redan ett konto? Logga in',

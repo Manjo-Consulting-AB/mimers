@@ -44,9 +44,11 @@ it('skapar en användare med ett eget personkonto som ägare vid webbregistrerin
         'password' => 'giltigt-losenord',
     ]);
 
-    // Issue 1057: registreringen loggar inte in.
-    $response->assertRedirect(route('login.create'));
-    $response->assertSessionHas('status', 'registration-pending');
+    // M190: registreringen skapar ingen användare; kontot skapas när adressen är bekräftad.
+    $response->assertRedirect('/register/confirm');
+    expect(User::query()->where('email', 'ny@example.com')->exists())->toBeFalse();
+
+    bekraftaWebbregistrering();
 
     $user = User::query()->where('email', 'ny@example.com')->firstOrFail();
     assertGuest();
@@ -60,8 +62,6 @@ it('skapar en användare med ett eget personkonto som ägare vid webbregistrerin
         ->value('role');
 
     expect($roll)->toBe('owner');
-
-    Notification::assertSentTo($user, VerifyEmail::class);
 });
 
 it('skapar en användare med ett eget personkonto som ägare vid API-registrering och returnerar 202 utan token', function () {
@@ -104,8 +104,7 @@ it('svarar webbregistrering med redan upptagen e-post som en ny adress — ingen
         'name' => 'Redan Registrerad',
         'email' => 'upptagen@example.com',
         'password' => 'giltigt-losenord',
-    ])->assertRedirect(route('login.create'))
-        ->assertSessionHas('status', 'registration-pending');
+    ])->assertRedirect('/register/confirm');
 });
 
 it('svarar API-registrering med redan upptagen e-post som en ny adress — 202 verification_pending', function () {
@@ -145,6 +144,8 @@ it('registrering sparar användarens namn', function () {
         'password' => 'giltigt-losenord',
     ]);
 
+    bekraftaWebbregistrering();
+
     $user = User::query()->where('email', 'anna@example.com')->firstOrFail();
 
     expect($user->name)->toBe('Anna Andersson');
@@ -159,6 +160,8 @@ it('registrering döper personkontot till användarens namn', function () {
         'email' => 'bertil@example.com',
         'password' => 'giltigt-losenord',
     ]);
+
+    bekraftaWebbregistrering();
 
     $user = User::query()->where('email', 'bertil@example.com')->firstOrFail();
     $account = $user->accounts()->firstOrFail();

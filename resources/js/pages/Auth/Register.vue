@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthSplitLayout from '../../components/AuthSplitLayout.vue';
 import FormField from '../../components/FormField.vue';
+import RegistrationSteps from '../../components/RegistrationSteps.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from './useErrorFocus.js';
 
@@ -51,6 +52,11 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    // M190 · «Change address»: namnet och adressen ur sessionens rad.
+    prefill: {
+        type: Object,
+        default: null,
+    },
 });
 
 const { t } = useTranslations();
@@ -78,8 +84,8 @@ const voucherHelp = computed(() => {
 });
 
 const form = useForm({
-    name: '',
-    email: '',
+    name: props.prefill?.name ?? '',
+    email: props.prefill?.email ?? '',
     voucher_code: '',
     password: '',
     terms_accepted: false,
@@ -126,6 +132,8 @@ function submit() {
         :subheading="t('auth.shell.register_subheading')"
         :show-links="false"
     >
+        <RegistrationSteps current="account" />
+
         <h1 class="font-serif text-4xl font-medium lg:text-[44px]">{{ t('auth.register.heading') }}</h1>
         <p class="mt-2 text-body text-ink-muted">{{ t('auth.register.intro') }}</p>
 

@@ -190,6 +190,14 @@ return [
         'not_you' => 'Om det inte var du har någon annan åtkomst till ditt konto. Logga in igen, ta bort passkeyn under Inställningar → Säkerhet och byt lösenord.',
     ],
 
+    'confirm_registration' => [
+        'subject' => 'Bekräfta din mejl',
+        'line' => 'Klicka på knappen för att öppna ditt konto i Mimers.',
+        'action' => 'Bekräfta och fortsätt',
+        'code' => 'Eller skriv den här koden där du registrerade dig: :code',
+        'not_you' => 'Det gäller i en timme. Var det inte du kan du bortse från mejlet. Inget konto skapas.',
+    ],
+
     'registration_attempt' => [
         'subject' => 'Någon försökte registrera sig med din e-postadress',
         'line' => 'Någon försökte skapa ett Mimers-konto med den här adressen, men du har redan ett. Ingenting har ändrats.',
