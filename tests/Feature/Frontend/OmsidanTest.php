@@ -62,13 +62,11 @@ it('visar varje avsnitt i berättelsen på /about', function () {
     $body = omsidanKropp('/about');
 
     $rubriker = [
-        'Structure on your terms.',
-        'Born out of a real need',
-        'One system. Many possibilities.',
-        'Information should have a life beyond ownership',
-        'Powerful, without the clutter',
-        'A name rooted in wisdom',
-        'Built by Manjo Consulting AB',
+        'It started on a boat',
+        'One place for what matters to you',
+        'What we believe',
+        'The name',
+        'Who we are',
     ];
 
     $senast = -1;
@@ -82,15 +80,15 @@ it('visar varje avsnitt i berättelsen på /about', function () {
         $senast = $position;
     }
 
-    expect($body)->toContain('Structure on your terms.</h2>')
-        ->and($body)->toContain('Mimers — Structure on your terms.');
+    expect($body)->toContain('It started on a boat</h2>')
+        ->and($body)->toContain('where on the boat did we put that?');
 });
 
 it('namnger Mímir och Mímisbrunnr i avsnittet om namnet', function () {
     $body = omsidanKropp('/about');
 
-    $start = strpos($body, 'A name rooted in wisdom');
-    $slut = strpos($body, 'Built by Manjo Consulting AB');
+    $start = strpos($body, 'The name');
+    $slut = strpos($body, 'Who we are');
 
     expect($start)->not->toBeFalse()->and($slut)->not->toBeFalse();
 
@@ -178,10 +176,9 @@ it('ritar body med v-html i Info.vue och bär ingen egen copy', function () {
     expect($kod)->toMatch('/v-else/');
 
     foreach ([
-        'Structure on your terms',
-        'Born out of a real need',
-        'Mimers brings it all together',
-        'Your information remains yours',
+        'It started on a boat',
+        'What we believe',
+        'Your information is yours',
         'Get in touch',
         'Mímir',
     ] as $mening) {
