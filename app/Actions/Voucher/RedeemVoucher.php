@@ -56,7 +56,7 @@ class RedeemVoucher
     {
         $locked = Voucher::query()->whereKey($voucher->getKey())->lockForUpdate()->firstOrFail();
 
-        if (! $locked->isRedeemable() || $this->alreadyRedeemed($locked, $account)) {
+        if (! $locked->isRedeemable() || $this->alreadyRedeemed($locked, $account) || $this->hasPaidSubscription($account)) {
             throw ValidationException::withMessages([
                 'voucher_code' => __('validation.redeemable_voucher'),
             ]);
@@ -72,6 +72,17 @@ class RedeemVoucher
         $redemption->save();
 
         $this->grantPlan($locked, $account);
+    }
+
+    /**
+     * Har kontot ett gällande betalt abonnemang? Då ger en kod ingenting, och
+     * den förbrukas inte — samma svar som en ogiltig kod.
+     */
+    private function hasPaidSubscription(Account $account): bool
+    {
+        $subscription = $account->subscription()->first();
+
+        return $subscription !== null && $subscription->source === 'paid' && $subscription->isCurrent();
     }
 
     /**
@@ -121,6 +132,8 @@ class RedeemVoucher
         $subscription->external_ref = 'voucher';
         $subscription->source = 'voucher';
         $subscription->grace_until = null;
+        $subscription->cancels_at = null;
+        $subscription->paddle_updated_at = null;
 
         $subscription->save();
     }

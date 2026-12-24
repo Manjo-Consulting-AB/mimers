@@ -287,6 +287,8 @@ class EnforcesDowngrades
 
             $subscription->status = 'cancelled';
             $subscription->grace_until = null;
+            // Märket som hindrar det nattliga jobbet från att frysa kontot igen.
+            $subscription->downgraded_at = now();
             $subscription->save();
 
             Log::info('downgrade.enforced', [

@@ -873,6 +873,11 @@ class AcceptOwnershipTransfer
         $subscription->current_period_end = now()->addYear();
         $subscription->grace_until = null;
         $subscription->source = 'transfer_bonus';
+        // En avslutad betald rad släpper Paddle-spåren: annars kunde en sen
+        // händelse om det gamla abonnemanget känna igen raden som sin.
+        $subscription->external_ref = null;
+        $subscription->cancels_at = null;
+        $subscription->paddle_updated_at = null;
         $subscription->save();
 
         return true;
