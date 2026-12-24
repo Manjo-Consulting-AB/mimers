@@ -67,6 +67,11 @@ use Illuminate\Support\Str;
  * Anropande kontroller svarar identiskt oavsett — se
  * App\Http\Controllers\Auth\MagicLinkRequestController och dess
  * API-motsvarighet, som aldrig grenar på returvärdet.
+ *
+ * **Bara bekräftad adress (ADR-0137 § 6).** `issue()` gör ingenting för en
+ * användare utan bekräftad adress, och `resolve()`/`consume()` nekar den som
+ * ogiltig — prövat före uppdateringen av `used_at`, så token förbrukas inte.
+ * Skälet: den som äger en felskriven adress ska inte kunna ta över kontot.
  */
 final class MagicLinkBroker
 {
@@ -95,7 +100,7 @@ final class MagicLinkBroker
 
         $user = User::query()->where('email', $email)->first();
 
-        if (! $user instanceof User) {
+        if (! $user instanceof User || ! $user->hasVerifiedEmail()) {
             return;
         }
 
@@ -142,7 +147,7 @@ final class MagicLinkBroker
 
         $user = User::query()->where('email', $email)->first();
 
-        if (! $user instanceof User) {
+        if (! $user instanceof User || ! $user->hasVerifiedEmail()) {
             // Användaren hann tas bort mellan utfärdande och inlösen.
             // Inget i dokumentationen beskriver kontoradering ännu — se
             // PR:ens "Frågor och antaganden".
@@ -166,6 +171,13 @@ final class MagicLinkBroker
         $email = self::normalise($email);
 
         $token = self::findToken($email, $rawToken);
+
+        // Obekräftad adress nekas före förbrukningen, så used_at förblir tomt.
+        $existing = User::query()->where('email', $email)->first();
+
+        if (! $existing instanceof User || ! $existing->hasVerifiedEmail()) {
+            throw new MagicLinkInvalidException;
+        }
 
         // Villkorad UPDATE, se klassens docblock om beslut 3 — förhindrar
         // att två samtidiga förfrågningar med samma token båda lyckas.
