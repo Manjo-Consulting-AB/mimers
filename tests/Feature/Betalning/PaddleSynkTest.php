@@ -480,12 +480,36 @@ it('sparar och loggar ingen e-postadress eller innehåll ur en händelse', funct
 
     $rad = json_encode(PaddleEvent::first()->getAttributes());
     expect($rad)->not->toContain('anna@example.com')->not->toContain('Hemligt innehåll');
-    $logg->shouldNotHaveReceived('warning', fn () => false);
     $logg->shouldHaveReceived('warning')->withArgs(function ($m, $c = []) {
         $text = $m.json_encode($c);
 
         return ! str_contains($text, 'anna@example.com') && ! str_contains($text, 'Hemligt innehåll');
     });
+
+    // SyncPaddleSubscription loggar på info när köpet är okänt: bara id:n.
+    paddleSynka('sub_99', 'txn_99');
+    $logg->shouldHaveReceived('info')->withArgs(function ($m, $c = []) {
+        $text = $m.json_encode($c);
+
+        return $m === 'paddle.sync.unknown_purchase'
+            && ! str_contains($text, 'anna@example.com') && ! str_contains($text, 'Hemligt innehåll');
+    })->once();
+});
+
+it('märker redan avslutade rader i migrationens backfill så jobbet inte fryser om dem', function () {
+    $konto = Account::factory()->create(['status' => 'active']);
+    $rad = paddleRad($konto, ['status' => 'cancelled', 'current_period_end' => now()->subMonths(4), 'downgraded_at' => null]);
+    $skrivskyddad = Account::factory()->create(['status' => 'read_only', 'read_only_reason' => 'over_quota']);
+    $annan = paddleRad($skrivskyddad, ['status' => 'cancelled', 'current_period_end' => now()->subDay(), 'downgraded_at' => null]);
+    UsageCounter::query()->updateOrCreate(['account_id' => $konto->id], ['storage_bytes' => 600 * 1024 * 1024, 'metadata_bytes' => 0]);
+
+    (require database_path('migrations/2026_12_24_000004_add_downgraded_at_to_subscription.php'))->backfill();
+
+    expect($rad->fresh()->downgraded_at)->not->toBeNull()
+        ->and($annan->fresh()->downgraded_at)->toBeNull();
+
+    expect(app(StartsDowngradeForLapsedPlans::class)->handle())->toBe(0)
+        ->and($konto->fresh()->status)->toBe('active');
 });
 
 it('kastar PaddleException vidare till anroparen när Paddle är nere', function () {
