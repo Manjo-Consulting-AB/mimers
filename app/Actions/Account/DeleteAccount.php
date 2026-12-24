@@ -60,7 +60,7 @@ use InvalidArgumentException;
  *    kvar är de på någon annans (ADR-0045 § Beslut 3),
  * 6. usage_counter-raden, webhook_endpoint-raderna (issue 37a § Beslut 8) och
  *    mallarna (issue 421) — på både `account_id` och `billed_account_id`,
- * 7. subscription-raden om den finns,
+ * 7. paddle_checkout-raderna och subscription-raden om den finns,
  * 8. account_user-raderna,
  * 9. account-raden.
  *
@@ -339,6 +339,9 @@ class DeleteAccount
                 ->delete();
             DB::table('trusted_contact')->where('account_id', $accountId)->delete();
 
+            // Köpen som kontot startat hos Paddle (ADR-0139). paddle_cancellation
+            // rörs inte: den har ingen koppling till kontot och ska överleva det.
+            DB::table('paddle_checkout')->where('account_id', $accountId)->delete();
             DB::table('subscription')->where('account_id', $accountId)->delete();
             DB::table('account_user')->where('account_id', $accountId)->delete();
 
