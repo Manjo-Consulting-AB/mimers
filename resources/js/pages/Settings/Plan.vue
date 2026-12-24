@@ -6,6 +6,7 @@ import SettingsLayout from '../../layouts/SettingsLayout.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import HelpLink from '../../components/HelpLink.vue';
 import FamilySection from '../../components/Settings/FamilySection.vue';
+import BillingSection from '../../components/Settings/BillingSection.vue';
 import UpgradeSection from '../../components/Settings/UpgradeSection.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { formatByteSize } from '../../components/attachmentPresentation.js';
@@ -94,6 +95,12 @@ const props = defineProps({
      * abonnemang.
      */
     upgrade: { type: Object, default: null },
+
+    /*
+     * Portalen och bytet (ADR-0139 § Byten och avslut): `{portal, state,
+     * planCode, dateLabel, canChange, downgradeHint}`, eller null.
+     */
+    billing: { type: Object, default: null },
 
     /* Transaktionen kassan öppnas för vid sidvisningen (`?_ptxn=`), eller null. */
     checkoutTransaction: { type: String, default: null },
@@ -248,6 +255,12 @@ function graceLabel(days) {
         :account-ulid="props.account.ulid"
         :current-plan-code="props.plan.code"
         :transaction="props.checkoutTransaction"
+    />
+
+    <BillingSection
+        v-if="props.billing"
+        :billing="props.billing"
+        :account-ulid="props.account.ulid"
     />
 
     <section v-if="props.activeContainer" class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6">

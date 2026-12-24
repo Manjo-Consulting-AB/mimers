@@ -3100,6 +3100,19 @@ return [
             'conflict' => "This email address is already used for another account's payments. Contact us and we will help you.",
         ],
 
+        // Portal, cancellation and Pro to Pro+ (issue 2813, ADR-0139).
+        'billing' => [
+            'manage' => 'Manage billing',
+            'manage_hint' => 'Change your card, download receipts or cancel. Opens at Paddle.',
+            'renews' => 'Renews on :date.',
+            'ends' => 'Cancelled. You keep :plan until :date.',
+            'past_due' => 'The last payment did not go through. Update your card to keep :plan.',
+            'change' => 'Upgrade to Pro+',
+            'change_body' => 'You pay :amount today for the rest of the current period. From :date, Pro+ costs :price per year.',
+            'change_failed' => 'The payment did not go through, so your plan has not changed.',
+            'downgrade_hint' => 'To go from Pro+ to Pro, cancel your subscription and choose Pro when the period ends.',
+        ],
+
         'active_container' => [
             'heading' => 'Your active container',
             'intro' => 'Your plan includes one container. Choose which one stays active. The others are paused: you can still read, export and delete what is in them, but not change it.',

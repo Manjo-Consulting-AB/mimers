@@ -25,6 +25,19 @@ return [
         'conflict' => 'E-postadressen används redan för ett annat kontos betalningar. Kontakta oss så hjälper vi dig.',
     ],
 
+    // Portalen, uppsägningen och bytet Pro till Pro+ (issue 2813, ADR-0139).
+    'billing' => [
+        'manage' => 'Hantera betalning',
+        'manage_hint' => 'Byt kort, hämta kvitton eller säg upp. Öppnas hos Paddle.',
+        'renews' => 'Förnyas :date.',
+        'ends' => 'Uppsagt. Du har kvar :plan till :date.',
+        'past_due' => 'Den senaste betalningen gick inte igenom. Uppdatera ditt kort för att behålla :plan.',
+        'change' => 'Uppgradera till Pro+',
+        'change_body' => 'Du betalar :amount i dag för resten av perioden. Från :date kostar Pro+ :price per år.',
+        'change_failed' => 'Betalningen gick inte igenom, så din plan är oförändrad.',
+        'downgrade_hint' => 'För att gå från Pro+ till Pro säger du upp abonnemanget och väljer Pro när perioden är slut.',
+    ],
+
     'active_container' => [
         'heading' => 'Din aktiva container',
         'intro' => 'Din plan har en container. Välj vilken som ska vara aktiv. De andra vilar: du kan läsa, exportera och radera innehållet, men inte ändra det.',
