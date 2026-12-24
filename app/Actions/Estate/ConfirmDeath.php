@@ -4,6 +4,7 @@ namespace App\Actions\Estate;
 
 use App\Actions\Agent\RevokeAgentTokens;
 use App\Actions\Audit\RecordAuditEvent;
+use App\Actions\Billing\QueuePaddleCancellation;
 use App\Actions\Notification\NotifyContainerLocked;
 use App\Actions\Security\RecordSecurityEvent;
 use App\Models\Account;
@@ -14,6 +15,7 @@ use App\Models\EstateCaseEvent;
 use App\Models\Notification;
 use App\Models\NotificationDelivery;
 use App\Models\OwnershipTransfer;
+use App\Models\PaddleCancellation;
 use App\Models\Subscription;
 use App\Models\WebhookDelivery;
 use App\Notifications\DeceasedConfirmedNotification;
@@ -200,6 +202,11 @@ class ConfirmDeath
                 ->where('account_id', $account->getKey())
                 ->lockForUpdate()
                 ->first();
+
+            // Uppsägningen hos Paddle köas innan raden ändras: kön ser på
+            // att raden ännu inte är avslutad, och SyncPaddleSubscription
+            // väcker aldrig raden så länge en kölagd uppsägning finns.
+            (new QueuePaddleCancellation)->forAccount((int) $account->getKey(), PaddleCancellation::REASON_DEATH);
 
             if ($subscription !== null && $subscription->isCurrent()) {
                 $subscription->status = 'cancelled';

@@ -42,6 +42,7 @@ defineOptions({ layout: AppLayout });
 const props = defineProps({
     token: { type: String, required: true },
     deletion: { type: Object, required: true },
+    paidSubscription: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -68,6 +69,10 @@ function submit() {
         <h1 class="text-2xl font-semibold">{{ t('settings.security.deletion_link.heading') }}</h1>
 
         <p class="text-sm text-slate-700">{{ t('settings.security.deletion_link.intro') }}</p>
+
+        <p v-if="props.paidSubscription" class="text-sm text-slate-700" data-test="delete-notice">
+            {{ t('plan.billing.delete_notice') }}
+        </p>
 
         <UserDeletionSummary
             :accounts-to-delete="props.deletion.accountsToDelete"

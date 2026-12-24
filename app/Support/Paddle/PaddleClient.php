@@ -62,6 +62,19 @@ class PaddleClient
     }
 
     /**
+     * Justeringen (återbetalning, bestridning, kredit) med ett id, eller null
+     * när ingen finns.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findAdjustment(string $id): ?array
+    {
+        $rows = $this->sendList('get', '/adjustments', ['id' => $id]);
+
+        return $rows[0] ?? null;
+    }
+
+    /**
      * Kunden med en e-postadress, eller null när ingen finns.
      *
      * @return array<string, mixed>|null

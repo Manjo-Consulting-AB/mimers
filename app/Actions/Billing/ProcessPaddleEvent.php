@@ -19,7 +19,10 @@ use Throwable;
  */
 class ProcessPaddleEvent
 {
-    public function __construct(private readonly SyncPaddleSubscription $sync) {}
+    public function __construct(
+        private readonly SyncPaddleSubscription $sync,
+        private readonly HandlePaddleAdjustment $adjustment,
+    ) {}
 
     /** @return bool Sant när raden är behandlad. */
     public function handle(PaddleEvent $event): bool
@@ -29,7 +32,9 @@ class ProcessPaddleEvent
         }
 
         try {
-            if ($this->touchesSubscription($event->event_type) && $event->subscription_id !== null) {
+            if ($this->isAdjustment($event->event_type) && $event->adjustment_id !== null) {
+                $this->adjustment->handle($event->adjustment_id);
+            } elseif ($this->touchesSubscription($event->event_type) && $event->subscription_id !== null) {
                 $this->sync->handle($event->subscription_id, $event->transaction_id);
             }
         } catch (Throwable $e) {
@@ -53,6 +58,11 @@ class ProcessPaddleEvent
         $event->save();
 
         return true;
+    }
+
+    private function isAdjustment(string $type): bool
+    {
+        return in_array($type, ['adjustment.created', 'adjustment.updated'], true);
     }
 
     private function touchesSubscription(string $type): bool

@@ -18,6 +18,7 @@ use App\Console\GeneratesLoanNotifications;
 use App\Console\GeneratesQuotaWarnings;
 use App\Console\GeneratesTaskNotifications;
 use App\Console\NotifiesDormantContainers;
+use App\Console\ProcessesPaddleCancellations;
 use App\Console\ProcessesPaddleEvents;
 use App\Console\PrunesExpiredAccountChanges;
 use App\Console\PrunesExpiredApiTokens;
@@ -794,6 +795,16 @@ Schedule::call(fn () => app(ProcessesPaddleEvents::class)->handle())
 Schedule::call(fn () => app(ProcessesPaddleEvents::class)->prune())
     ->daily()
     ->name('prune-paddle-events');
+
+// Uppsägningar Mimers själv gör (issue 2814): varje minut, gallring dagligen.
+Schedule::call(fn () => app(ProcessesPaddleCancellations::class)->handle())
+    ->everyMinute()
+    ->name('process-paddle-cancellations')
+    ->withoutOverlapping(10);
+
+Schedule::call(fn () => app(ProcessesPaddleCancellations::class)->prune())
+    ->daily()
+    ->name('prune-paddle-cancellations');
 
 Schedule::call(fn () => app(ReconcilesPaddleSubscriptions::class)->handle())
     ->dailyAt('02:30')

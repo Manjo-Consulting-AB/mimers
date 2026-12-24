@@ -7,6 +7,7 @@ use App\Actions\User\DeleteUser;
 use App\Actions\User\RequestUserDeletion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\RequestUserDeletionRequest;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\User\UserDeletionBlocked;
 use App\Support\User\UserDeletionNeedsConfirmation;
@@ -171,6 +172,15 @@ class UserDeletionController extends Controller
             // Samma form som säkerhetssidans prop, byggd av samma metod — en
             // avskrift här hade varit en andra sanning om vad raderingen gör.
             'deletion' => SecurityController::deletionSummary($person, $deleteUser),
+
+            // Issue 2814: ett betalt abonnemang på ett konto som raderas
+            // avslutas utan återbetalning, och sidan säger det (`delete_notice`).
+            'paidSubscription' => Subscription::query()
+                ->whereIn('account_id', $deleteUser->accountsToDelete($person)->pluck('id'))
+                ->where('source', 'paid')
+                ->where('status', '!=', 'cancelled')
+                ->pluck('external_ref')
+                ->contains(fn ($ref): bool => str_starts_with((string) $ref, 'sub_')),
         ]);
     }
 
