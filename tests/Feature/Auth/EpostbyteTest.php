@@ -362,6 +362,8 @@ it('tar bort magic link-token för den gamla adressen, och länken slutar funger
     Notification::fake();
 
     $user = epostKonto();
+    // Länk skickas bara till en bekräftad adress (ADR-0137 § 6).
+    $user->forceFill(['email_verified_at' => now()])->save();
     actingAs($user);
 
     MagicLinkBroker::issue('gammal@example.com');

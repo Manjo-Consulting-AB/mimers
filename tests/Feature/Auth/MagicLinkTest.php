@@ -5,6 +5,7 @@ use App\Models\SecurityLog;
 use App\Models\User;
 use App\Notifications\MagicLinkNotification;
 use App\Support\Auth\MagicLinkBroker;
+use App\Support\Auth\MagicLinkInvalidException;
 use App\Support\Security\DeviceCookie;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
@@ -487,4 +488,54 @@ it('sätter en remember-kaka när kodsidan skickar remember', function () {
 
     expect($response->getCookie($namn, false))->not->toBeNull()
         ->and($user->fresh()->remember_token)->not->toBeNull();
+});
+
+it('skapar inget token och skickar inget mejl till en obekräftad adress', function () {
+    Notification::fake();
+
+    $user = User::factory()->unverified()->create();
+
+    $obekräftad = postJson('/login/magic-link', ['email' => $user->email]);
+    $okänd = postJson('/login/magic-link', ['email' => 'finns-inte@example.com']);
+
+    expect($obekräftad->status())->toBe($okänd->status())
+        ->and($obekräftad->getContent())->toBe($okänd->getContent())
+        ->and(MagicLinkToken::query()->count())->toBe(0);
+
+    Notification::assertNothingSent();
+});
+
+it('skapar inget token och skickar inget mejl till en obekräftad adress på API:et', function () {
+    Notification::fake();
+
+    $user = User::factory()->unverified()->create();
+
+    $obekräftad = postJson('/api/login/magic-link', ['email' => $user->email]);
+    $okänd = postJson('/api/login/magic-link', ['email' => 'finns-inte@example.com']);
+
+    expect($obekräftad->status())->toBe($okänd->status())
+        ->and($obekräftad->getContent())->toBe($okänd->getContent())
+        ->and(MagicLinkToken::query()->count())->toBe(0);
+
+    Notification::assertNothingSent();
+});
+
+it('nekar ett giltigt token för en användare som blev obekräftad, utan att förbruka det', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+    $parametrar = länkParametrar(begärLänkOchFångaUrl($user->email));
+
+    $user->forceFill(['email_verified_at' => null])->save();
+
+    expect(fn () => MagicLinkBroker::resolve($user->email, $parametrar['token']))
+        ->toThrow(MagicLinkInvalidException::class);
+    expect(fn () => MagicLinkBroker::consume($user->email, $parametrar['token']))
+        ->toThrow(MagicLinkInvalidException::class);
+
+    postJson('/api/login/magic-link/consume', $parametrar)->assertStatus(422);
+    post('/login/magic-link/confirm', $parametrar)->assertForbidden();
+    assertGuest();
+
+    expect(MagicLinkToken::query()->whereNotNull('used_at')->count())->toBe(0);
 });
