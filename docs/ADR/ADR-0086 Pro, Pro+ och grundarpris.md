@@ -1,6 +1,6 @@
 # ADR-0086 Pro, Pro+ och grundarpris
 
-**Status:** Antagen 2026-11-18 · Ersätter konsumentnivåerna och ägarbytets bonus i [[ADR-0014 Prismodell]]; B2B-delen där gäller oförändrad · § 7 ersatt av [[ADR-0093 Ägarbytets bonus till nya kunder]] 2026-11-22 · § 6 upphävd 2026-11-25 · Grundarpriserna ändrade 2026-12-23 · [[ADR-index]]
+**Status:** Antagen 2026-11-18 · Ersätter konsumentnivåerna och ägarbytets bonus i [[ADR-0014 Prismodell]]; B2B-delen där gäller oförändrad · § 7 ersatt av [[ADR-0093 Ägarbytets bonus till nya kunder]] 2026-11-22 · § 6 upphävd 2026-11-25 · Grundarpriserna ändrade 2026-12-23 · Kampanjen på 19 € struken 2026-12-24 · [[ADR-index]]
 
 Tonys beslut 2026-11-18.
 
@@ -149,3 +149,17 @@ Beloppen ersätter raden *Grundarpris* i § 1. Reglerna i § 2 och löftet i § 
 - **Byggs i Paddle-milstolpen.** Den kräver en fungerande kassa. Att avgöra då: vad som händer med rabatten när kunden byter plan under det första året.
 
 Se [[M187 Grundarpriset 29 och 49 euro]].
+
+## Tillägg 2026-12-24: Ingen kampanj är beslutad
+
+Tonys beslut 2026-12-24.
+
+**Kampanjen med Pro för 19 € första året är struken.** Den ska inte byggas, och beloppet ska inte stå i koden, i texterna eller i Paddle-milstolpen. Grundarpriserna 29 € och 49 € gäller oförändrade.
+
+**Kampanjer kan komma längre fram, och Tony lägger upp dem själv** med rabatter och koder i Paddle. En ny kampanj ska inte kräva någon ändring i Mimers.
+
+*Utformat av Claude:*
+
+- **Paddle-milstolpen bygger bara det som behövs för att en rabatt ska fungera.** Kassan tar emot en rabatt från Paddle, genom en länk eller en kod som kunden skriver in. Mimers visar inga egna kampanjpriser och har ingen egen lista över kampanjer.
+- **Det ersätter i § Tillägg 2026-12-23** stycket om 19 € första året och punkterna *Rabatten följer med en länk*, *Priset efter första året står bredvid rabatten* och *Byggs i Paddle-milstolpen*. Var kunden skriver in koden avgörs när kassan byggs.
+- **Oförändrat:** en rabatt är en rabatt i Paddle och inte en egen planrad. Kunden får sin vanliga plan, och när rabatten är slut gäller planens pris.
