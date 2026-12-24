@@ -5,6 +5,7 @@ namespace App\Actions\Container;
 use App\Http\Resources\ContainerResource;
 use App\Models\Container;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 
 /**
@@ -55,7 +56,7 @@ use App\Support\Sort\NameOrder;
 final class ListShellContainers
 {
     /**
-     * @return list<array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon?: string|null, icon_color?: string|null, locked: bool}>}>
+     * @return list<array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon?: string|null, icon_color?: string|null, locked: bool, dormant: bool}>}>
      */
     public function handle(User $user): array
     {
@@ -69,9 +70,13 @@ final class ListShellContainers
             'name',
         )
             ->with('account:id,require_two_factor')
-            ->get(['ulid', 'name', 'kind', 'icon', 'icon_color', 'account_id', 'require_two_factor']);
+            ->get(['id', 'ulid', 'name', 'kind', 'icon', 'icon_color', 'account_id', 'require_two_factor']);
 
-        $row = function (Container $container) use ($user, $accountIds): array {
+        // Vilande containrar bland dem användaren når, ägarens plan avgör
+        // ([[ADR-0138 Vilande containrar]] § 6). En fråga för hela listan.
+        $dormant = app(DormantContainers::class)->idsForUser($user);
+
+        $row = function (Container $container) use ($user, $accountIds, $dormant): array {
             // En låst container bär ulid, namn och `locked` — ingen ikon
             // (ADR-0092, issue 449).
             if (ContainerResource::isLocked($container, $user, $accountIds)) {
@@ -84,6 +89,7 @@ final class ListShellContainers
                 'icon' => $container->icon,
                 'icon_color' => $container->icon_color,
                 'locked' => false,
+                'dormant' => in_array($container->id, $dormant, true),
             ];
         };
 
@@ -95,7 +101,7 @@ final class ListShellContainers
         $egna = $containers->filter($arEgen)->values();
         $delade = $containers->reject($arEgen)->values();
 
-        /** @var list<array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon?: string|null, icon_color?: string|null, locked: bool}>}> $grupper */
+        /** @var list<array{kind: string|null, shared: bool, containers: list<array{ulid: string, name: string, icon?: string|null, icon_color?: string|null, locked: bool, dormant: bool}>}> $grupper */
         $grupper = [];
 
         // Bara de egna räknas per art ([[ADR-0036 Containerns art]]): en egen

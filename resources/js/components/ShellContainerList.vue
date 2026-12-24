@@ -320,6 +320,11 @@ function isActive(container) {
                         />
 
                         {{ container.name }}
+
+                        <!-- Vilande (ADR-0138 § 5): märket i sidopanelens egen ton. -->
+                        <span v-if="container.dormant" class="ml-auto text-meta opacity-70">
+                            {{ t('container.dormant.badge') }}
+                        </span>
                     </Link>
                 </li>
             </ul>
@@ -421,6 +426,11 @@ function isActive(container) {
                         />
 
                         {{ container.name }}
+
+                        <!-- Vilande (ADR-0138 § 5): märket i sidopanelens egen ton. -->
+                        <span v-if="container.dormant" class="ml-auto text-meta opacity-70">
+                            {{ t('container.dormant.badge') }}
+                        </span>
                     </Link>
                 </li>
             </ul>

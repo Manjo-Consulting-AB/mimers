@@ -391,6 +391,7 @@ it('har samma svenska ord för samma korta engelska text', function () {
         'Link' => ['Länk', 'Koppla'], // i anteckningen, relationen
         'Note' => ['Anteckning', 'Obs'], // fält, rutan i hjälpen
         'Other' => ['Övrigt', 'Annat'], // grupp, slag av dokument
+        'Paused' => ['Pausad', 'Vilande'], // ett schema eller en agent, en container (M191, ordagrant ur issuen)
         'Updated :date' => ['Uppdaterad :date', 'Ändrat :date'], // hjälpartikel, objekt
     ];
 

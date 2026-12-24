@@ -479,9 +479,10 @@ it('gör en art med två containrar till en grupp och lägger en ensam art i hö
     expect(sidopanelNamn($grupper[0]))->toBe(['Traktorn', 'Utan art'])
         ->and(sidopanelNamn($grupper[1]))->toBe(['Båten', 'Jollen']);
 
-    // Raden bär namn, ULID och ikonval och ingenting mer: talen och bilden
-    // hör till dashboardens kort, och adressen byggs i klienten ur ULID:n.
-    expect(array_keys($grupper[0]['containers'][0]))->toBe(['ulid', 'name', 'icon', 'icon_color', 'locked'])
+    // Raden bär namn, ULID och ikonval, `locked` för tvåfaktorlåset och
+    // `dormant` för vilan (ADR-0138). Resten hör till dashboardens kort, och
+    // adressen byggs i klienten ur ULID:n.
+    expect(array_keys($grupper[0]['containers'][0]))->toBe(['ulid', 'name', 'icon', 'icon_color', 'locked', 'dormant'])
         ->and($grupper[0]['containers'][0]['ulid'])->toBe(
             Container::query()->where('name', 'Traktorn')->firstOrFail()->ulid
         );

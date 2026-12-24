@@ -186,7 +186,7 @@ class ListContainerSummaries
                 'inbox' => $this->listTodo->countList($user, ListTodo::LIST_INBOX),
                 'next' => $this->listTodo->countList($user, ScheduleOccurrence::GTD_NEXT),
             ],
-            'groups' => $this->group($containers, $itemCounts, $todoCounts, $locked),
+            'groups' => $this->group($containers, $itemCounts, $todoCounts, $locked, $dormant),
         ];
     }
 
@@ -291,6 +291,7 @@ class ListContainerSummaries
      * @param  array<int, int>  $itemCounts
      * @param  array<string, int>  $todoCounts
      * @param  list<int>  $locked  löpnummer för de låsta containrarna
+     * @param  list<int>  $dormant  löpnummer för de vilande containrarna
      * @return list<array{
      *     kind: string|null,
      *     containers: list<array{
@@ -304,7 +305,7 @@ class ListContainerSummaries
      *     }>
      * }>
      */
-    private function group(Collection $containers, array $itemCounts, array $todoCounts, array $locked = []): array
+    private function group(Collection $containers, array $itemCounts, array $todoCounts, array $locked = [], array $dormant = []): array
     {
         /** @var list<array{
          *     kind: string|null,
@@ -325,6 +326,9 @@ class ListContainerSummaries
                 ? ['ulid' => $container->ulid, 'name' => $container->name, 'locked' => true]
                 : [
                     'locked' => false,
+                    // Vilar containern (ADR-0138 § 5)? Kortet står kvar men
+                    // bär märket och inga uppgiftstal; `locked` är tvåfaktor.
+                    'dormant' => in_array($container->id, $dormant, true),
                     'ulid' => $container->ulid,
                     'name' => $container->name,
                     'items' => $itemCounts[$container->id] ?? 0,

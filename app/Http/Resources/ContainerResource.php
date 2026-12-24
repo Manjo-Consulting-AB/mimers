@@ -6,6 +6,7 @@ use App\Actions\Item\ResolveItemLinks;
 use App\Models\Container;
 use App\Models\User;
 use App\Support\Auth\TwoFactorRequirement;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -226,6 +227,10 @@ class ContainerResource extends JsonResource
             // tillåten, se App\Models\Container::permitsCurrency().
             'allowed_currencies' => $container->allowedCurrencyCodes(),
             'account' => $this->account->ulid,
+            // Vilar containern — ägarens plan rymmer inte alla (ADR-0138 § 3
+            // och 6)? Beräknad ur DormantContainers, som minns svaret under
+            // requesten. Skild från `locked`, som betyder tvåfaktor.
+            'dormant' => app(DormantContainers::class)->isDormant($container),
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];
