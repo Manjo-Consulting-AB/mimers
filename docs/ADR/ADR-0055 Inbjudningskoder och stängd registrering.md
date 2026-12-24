@@ -1,6 +1,6 @@
 # ADR-0055 Inbjudningskoder och stängd registrering
 
-**Status:** Antagen 2026-10-07 · Bygger på [[ADR-0011 Autentisering]], [[ADR-0014 Prismodell]] och [[ADR-0045 Radering av konto och person]] · [[ADR-index]]
+**Status:** Antagen 2026-10-07 · Bygger på [[ADR-0011 Autentisering]], [[ADR-0014 Prismodell]] och [[ADR-0045 Radering av konto och person]] · Koden löses in när adressen bekräftas, se [[ADR-0137 Vägen in]] · [[ADR-index]]
 
 ## Kontext
 
