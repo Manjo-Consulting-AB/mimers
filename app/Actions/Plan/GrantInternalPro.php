@@ -76,6 +76,11 @@ class GrantInternalPro
 
         $subscription = $account->subscription()->firstOrNew([]);
 
+        // Ett gällande betalt abonnemang skrivs aldrig över.
+        if ($subscription->exists && $subscription->source === 'paid' && $subscription->isCurrent()) {
+            return;
+        }
+
         $subscription->account_id = $account->getKey();
         $subscription->plan_id = $plan->id;
         $subscription->status = 'active';
@@ -83,6 +88,8 @@ class GrantInternalPro
         $subscription->external_ref = 'internal';
         $subscription->source = 'internal';
         $subscription->grace_until = null;
+        $subscription->cancels_at = null;
+        $subscription->paddle_updated_at = null;
 
         $subscription->save();
     }

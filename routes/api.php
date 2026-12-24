@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\NotificationPreferenceController;
 use App\Http\Controllers\Api\OccurrenceDependencyController;
 use App\Http\Controllers\Api\OwnershipTransferController;
+use App\Http\Controllers\Api\PaddleWebhookController;
 use App\Http\Controllers\Api\QuietHoursController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\ScheduleDependencyController;
@@ -100,6 +101,15 @@ Route::post('/login/magic-link/consume', [MagicLinkLoginController::class, 'stor
  */
 Route::post('/webhooks/mailgun', MailgunWebhookController::class)
     ->middleware('throttle:mailgun-webhook');
+
+/*
+ * Issue 2811 · Paddles webhook, se
+ * App\Http\Controllers\Api\PaddleWebhookController. Utanför auth:sanctum
+ * som Mailguns; signaturen i Paddle-Signature är autentiseringen, och rutten
+ * har en egen gräns för antal anrop.
+ */
+Route::post('/webhooks/paddle', PaddleWebhookController::class)
+    ->middleware('throttle:paddle-webhook');
 
 // scopeBindings(): issue 9b § Beslut 1 — {access} nedan måste slås upp
 // INOM {container}, annars går det att återkalla en åtkomst i fel

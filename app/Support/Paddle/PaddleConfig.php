@@ -71,6 +71,11 @@ final class PaddleConfig
         return $missing;
     }
 
+    public static function webhookSecret(): string
+    {
+        return (string) config('paddle.webhook_secret');
+    }
+
     public static function apiKey(): string
     {
         return (string) config('paddle.api_key');

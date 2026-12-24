@@ -61,6 +61,7 @@ class Subscription extends Model
             'grace_until' => 'datetime',
             'cancels_at' => 'datetime',
             'paddle_updated_at' => 'datetime',
+            'downgraded_at' => 'datetime',
         ];
     }
 

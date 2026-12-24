@@ -18,6 +18,7 @@ use App\Console\GeneratesLoanNotifications;
 use App\Console\GeneratesQuotaWarnings;
 use App\Console\GeneratesTaskNotifications;
 use App\Console\NotifiesDormantContainers;
+use App\Console\ProcessesPaddleEvents;
 use App\Console\PrunesExpiredAccountChanges;
 use App\Console\PrunesExpiredApiTokens;
 use App\Console\PrunesExpiredMagicLinkTokens;
@@ -32,11 +33,13 @@ use App\Console\PrunesRegistrationIps;
 use App\Console\PurgesExpiredExports;
 use App\Console\PurgesExpiredStoredFiles;
 use App\Console\PurgesExpiredTrash;
+use App\Console\ReconcilesPaddleSubscriptions;
 use App\Console\ReconcilesUsageCounters;
 use App\Console\ReleasesUnreachableAssignees;
 use App\Console\ReportsAbuseSignals;
 use App\Console\ReportsHelpUsage;
 use App\Console\SendsWeeklyDigest;
+use App\Console\StartsDowngradeForLapsedPlans;
 use App\Console\SummarizesPerformance;
 use App\Console\TransfersOrphanedBilling;
 use App\Console\WatchesDeliveryQueues;
@@ -770,6 +773,35 @@ foreach ((array) config('sentry.crons.monitors', []) as $name => $slug) {
         }
     }
 }
+
+/*
+ * Issue 2811 · Betalningen genom Paddle ([[ADR-0139 Betalningen genom
+ * Paddle]]). Tre jobb och en gallring, alla i vanliga klasser testade direkt i
+ * tests/Feature/Betalning/; det här är bara schemaläggningen.
+ *
+ * - Varje minut: händelser från Paddle som inte blev behandlade.
+ * - Varje natt: avstämning av varje betalt abonnemang, och konton som blivit
+ *   utan plan och ligger över Free:s utrymme.
+ *
+ * `Schedule::call(...)`, ALDRIG `Schedule::command(...)` eller
+ * `->runInBackground()` — se AGENTS.md § Subprocesser i driftmiljön.
+ */
+Schedule::call(fn () => app(ProcessesPaddleEvents::class)->handle())
+    ->everyMinute()
+    ->name('process-paddle-events')
+    ->withoutOverlapping(10);
+
+Schedule::call(fn () => app(ProcessesPaddleEvents::class)->prune())
+    ->daily()
+    ->name('prune-paddle-events');
+
+Schedule::call(fn () => app(ReconcilesPaddleSubscriptions::class)->handle())
+    ->dailyAt('02:30')
+    ->name('reconcile-paddle-subscriptions');
+
+Schedule::call(fn () => app(StartsDowngradeForLapsedPlans::class)->handle())
+    ->dailyAt('03:00')
+    ->name('start-downgrade-for-lapsed-plans');
 
 /*
  * Issue 237, omskriven i issue 347 · Köarbetaren: tömmer `jobs`-tabellen varje

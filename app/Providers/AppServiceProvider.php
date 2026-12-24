@@ -60,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureLoginRateLimiting();
         $this->configureUploadRateLimiting();
         $this->configureMailgunWebhookRateLimiting();
+        $this->configurePaddleWebhookRateLimiting();
         $this->configureCalendarFeedRateLimiting();
         $this->configureRegistrationRateLimiting();
         $this->configureHelpSearchRateLimiting();
@@ -259,6 +260,19 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('mailgun-webhook', function (Request $request) {
             return Limit::perMinute((int) config('notiser.mailgun.webhook_rate_limit_per_minute', 300))
+                ->by($request->ip());
+        });
+    }
+
+    /**
+     * Issue 2811 · Paddle-webhookens takt: en egen gräns per IP, skild från
+     * Mailguns. Taket ligger högt med flit — Paddle skickar om i skurar — och
+     * går att ändra med `paddle.webhook_rate_limit_per_minute`.
+     */
+    private function configurePaddleWebhookRateLimiting(): void
+    {
+        RateLimiter::for('paddle-webhook', function (Request $request) {
+            return Limit::perMinute((int) config('paddle.webhook_rate_limit_per_minute', 300))
                 ->by($request->ip());
         });
     }
