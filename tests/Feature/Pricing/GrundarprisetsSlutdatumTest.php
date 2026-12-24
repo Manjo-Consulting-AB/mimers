@@ -2,6 +2,7 @@
 
 use App\Support\Help\HelpCatalog;
 use App\Support\Help\HelpLibrary;
+use App\Support\Plan\PlanSummary;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -135,3 +136,12 @@ function artikelnFinns(string $id, string $sprak): bool
 
     return true;
 }
+
+it('låter en uttrycklig begäran om grundarpriset vinna över slutdatumet', function () {
+    config(['paddle.founder_until' => '2026-12-23']);
+
+    $summary = app(PlanSummary::class);
+
+    expect($summary->plans(true)[1]['founder_price']['amount'])->toBe(2900)
+        ->and($summary->plans()[1]['founder_price'])->toBeNull();
+});

@@ -119,8 +119,9 @@ final class PlanSummary
 
         // Plansidan ber om grundarraderna oavsett PRICING_SHOW_FOUNDER, som
         // bara styr de öppna sidorna; servern avgör själv vem som får dem.
-        // Efter slutdatumet visas inget grundarpris på de öppna sidorna.
-        return $this->fromRows($rows, ($showFounderPrice ?? (bool) config('pricing.show_founder_price', true)) && ! $this->founderPeriodOver());
+        // Efter slutdatumet visas inget grundarpris på de öppna sidorna, men en
+        // uttrycklig begäran vinner.
+        return $this->fromRows($rows, $showFounderPrice ?? ((bool) config('pricing.show_founder_price', true) && ! $this->founderPeriodOver()));
     }
 
     /**
