@@ -281,12 +281,16 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Issue 2812 · Köpet: högst 10 anrop i timmen per konto
      * ([[ADR-0139 Betalningen genom Paddle]] § Köpet). Nyckeln är kontots
-     * ULID ur kroppen, så att ett konto med flera användare delar taket.
+     * ULID ur kroppen tillsammans med användarens id. Throttlen körs före
+     * behörighetsprövningen, så en utomståendes anrop mot ett annat konto
+     * ska räknas mot den utomstående och inte förbruka ägarens tak.
      */
     private function configurePaddleCheckoutRateLimiting(): void
     {
         RateLimiter::for('paddle-checkout', function (Request $request) {
-            return Limit::perHour(10)->by('paddle-checkout:'.(string) $request->input('account'));
+            return Limit::perHour(10)->by(
+                'paddle-checkout:'.(string) $request->user()->id.':'.(string) $request->input('account')
+            );
         });
     }
 

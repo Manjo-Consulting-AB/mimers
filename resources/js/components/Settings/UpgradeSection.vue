@@ -23,6 +23,13 @@ const props = defineProps({
     /* Den nuvarande planen, `{code, ...}`; ändras när köpet är aktiverat. */
     currentPlanCode: { type: String, required: true },
 
+    /*
+     * Sant när servern slutat erbjuda köpet, det vill säga kontot har nu ett
+     * gällande betalt abonnemang. Plankoden räcker inte: Pro från en kod som
+     * köps som Pro har samma kod före och efter.
+     */
+    paid: { type: Boolean, default: false },
+
     /* En transaktion kassan ska öppnas för vid sidvisningen (`_ptxn`). */
     transaction: { type: String, default: null },
 
@@ -96,6 +103,13 @@ function startPolling() {
 
 watch(() => props.currentPlanCode, (code) => {
     if (props.phase !== 'idle' && isActive(code)) {
+        stopPolling();
+        emit('update:phase', 'done');
+    }
+});
+
+watch(() => props.paid, (paid) => {
+    if (paid && props.phase !== 'idle') {
         stopPolling();
         emit('update:phase', 'done');
     }

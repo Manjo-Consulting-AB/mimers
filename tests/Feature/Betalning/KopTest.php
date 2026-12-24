@@ -449,6 +449,24 @@ it('tillåter högst 10 anrop i timmen per konto', function () {
         ->and(PaddleCheckout::query()->count())->toBe(10);
 });
 
+it('låter inte en utomstående förbruka ägarens tak', function () {
+    kopFejka();
+    RateLimiter::clear('paddle-checkout');
+    [$k, $agare] = kopKonto('owner', ['paddle_customer_id' => 'ctm_egen']);
+    $utomstaende = User::factory()->create();
+
+    actingAs($utomstaende);
+    foreach (range(1, 10) as $i) {
+        kopKop($k)->assertForbidden();
+    }
+
+    // Den elfte stoppas av taket, men bara för den utomstående.
+    expect(kopKop($k)->getStatusCode())->not->toBe(403);
+
+    actingAs($agare);
+    kopKop($k)->assertOk();
+});
+
 it('öppnar kassan för en betalningslänk som hör till kontot', function () {
     kopFejka();
     [$k, $u] = kopKonto();

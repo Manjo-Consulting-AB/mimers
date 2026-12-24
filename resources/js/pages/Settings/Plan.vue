@@ -244,6 +244,7 @@ function graceLabel(days) {
         v-if="lastUpgrade && (props.upgrade || purchasePhase !== 'idle')"
         v-model:phase="purchasePhase"
         :upgrade="lastUpgrade"
+        :paid="props.upgrade === null"
         :account-ulid="props.account.ulid"
         :current-plan-code="props.plan.code"
         :transaction="props.checkoutTransaction"
