@@ -33,10 +33,10 @@ use Illuminate\Support\Facades\DB;
  * som har giltig åtkomst utanför ägarkontot får `container.paused` med
  * containerns namn och ingenting om ägarens plan eller betalning (§ 6).
  *
- * **Varningen före slutet** gäller bara `voucher` och `transfer_bonus`. En
- * betald prenumeration varnas inte: en förnyelse går inte att skilja från en
- * uppsägning förrän Paddle är kopplat. Avdubblingen bär prenumerationen,
- * mottagaren och slutdatumet.
+ * **Varningen före slutet** gäller `voucher` och `transfer_bonus` samt, sedan
+ * issue 2815, ett betalt abonnemang som är uppsagt (`cancels_at`). Ett betalt
+ * abonnemang utan uppsägning förnyas och varnas inte. Avdubblingen bär
+ * prenumerationen, mottagaren och slutdatumet.
  */
 class NotifyDormantContainers
 {
@@ -109,10 +109,17 @@ class NotifyDormantContainers
     {
         $subscription = $account->subscription;
 
-        if (! $subscription instanceof Subscription
-            || ! in_array($subscription->source, self::TIMED_SOURCES, true)
-            || ! $subscription->isCurrent()
-            || $subscription->current_period_end->greaterThan(now()->addDays(self::WARN_DAYS))) {
+        if (! $subscription instanceof Subscription || ! $subscription->isCurrent()) {
+            return 0;
+        }
+
+        // Issue 2815: ett uppsagt betalt abonnemang slutar när Paddle säger
+        // (`cancels_at`); en kod eller bonus när perioden tar slut.
+        $endsAt = $subscription->source === 'paid'
+            ? $subscription->cancels_at
+            : (in_array($subscription->source, self::TIMED_SOURCES, true) ? $subscription->current_period_end : null);
+
+        if ($endsAt === null || $endsAt->greaterThan(now()->addDays(self::WARN_DAYS))) {
             return 0;
         }
 
@@ -129,14 +136,14 @@ class NotifyDormantContainers
         }
 
         $payload = [
-            'ends_on' => $subscription->current_period_end->toDateString(),
+            'ends_on' => $endsAt->toDateString(),
             'has_choice' => $account->active_container_id !== null,
         ];
 
         $created = 0;
 
         foreach ($this->ownerRecipients($account) as $recipient) {
-            $key = "account.containers_pausing:{$subscription->ulid}:{$recipient->ulid}:{$subscription->current_period_end->getTimestamp()}";
+            $key = "account.containers_pausing:{$subscription->ulid}:{$recipient->ulid}:{$endsAt->getTimestamp()}";
             $before = Notification::query()->where('dedupe_key', $key)->exists();
 
             $this->createNotification->handle(

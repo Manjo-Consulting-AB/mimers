@@ -635,17 +635,18 @@ it('har en mening åt varje notistyp klockan visar', function () {
         }
     }
 
-    // Tjugo sedan issue 794 (ADR-0128 Pro+ Familj) lade till
+    // Tjugofem sedan issue 2815 lade till `subscription.renewing` och
+    // `subscription.payment_failed` (tjugotre sedan issue 794 (ADR-0128 Pro+ Familj) lade till
     // `family.membership_ended` (nitton sedan ADR-0123 § 13 lade till
     // `task.assigned` (arton sedan issue
     // 589 lade till `trusted_contact.requested` (sjutton sedan issue 1918 lade
     // till `release.published` (sexton sedan issue 1701 lade till
     // `account_export.ready` (femton sedan issue 1529 lade till `access.left`
     // (fjorton efter issue 1518, som lade till `binder.ready`; tretton efter
-    // issue 1457, tolv efter issue 412)))))). Räkningen är över KONSTANTERNA
+    // issue 1457, tolv efter issue 412))))))). Räkningen är över KONSTANTERNA
     // och inte över klockans kanaler: en typ utan ord är en typ någon lägger
     // till `in_app` för utan att märka att texten saknas.
-    expect($typer)->toHaveCount(23);
+    expect($typer)->toHaveCount(25);
 
     foreach ($typer as $namn => $typ) {
         $mening = $lov["inbox.{$typ}"] ?? '';

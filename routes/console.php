@@ -18,6 +18,7 @@ use App\Console\GeneratesLoanNotifications;
 use App\Console\GeneratesQuotaWarnings;
 use App\Console\GeneratesTaskNotifications;
 use App\Console\NotifiesDormantContainers;
+use App\Console\NotifiesSubscriptionRenewals;
 use App\Console\ProcessesPaddleCancellations;
 use App\Console\ProcessesPaddleEvents;
 use App\Console\PrunesExpiredAccountChanges;
@@ -346,6 +347,15 @@ Schedule::call(fn () => app(GeneratesDowngradeWarnings::class)->handle())
 Schedule::call(fn () => app(NotifiesDormantContainers::class)->handle())
     ->daily()
     ->name('notify-dormant-containers');
+
+/*
+ * Issue 2815 · M192: mejlet minst en månad före förnyelsen, se
+ * App\Console\NotifiesSubscriptionRenewals och [[ADR-0139 Betalningen genom
+ * Paddle]]. Efter avstämningen mot Paddle (02:30).
+ */
+Schedule::call(fn () => app(NotifiesSubscriptionRenewals::class)->handle())
+    ->dailyAt('04:30')
+    ->name('notify-subscription-renewals');
 
 /*
  * Issue 795 · Pro+ Familj: familjen upphör med betalarens plan. Betalare vars

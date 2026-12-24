@@ -224,6 +224,22 @@ class Notification extends Model
     public const TYPE_ACCOUNT_CONTAINERS_PAUSING = 'account.containers_pausing';
 
     /**
+     * Mejlet om förnyelsen ([[ADR-0139 Betalningen genom Paddle]], issue 2815)
+     * till ägarkontots ägare och administratörer, minst en månad före varje
+     * förnyelse (Villkoren § 7). `payload` bär `plan` (namnet), `renews_on`
+     * (DATE), `total` (minsta valutaenhet, inklusive moms) och `currency`.
+     * Går i appen och som mejl och kan inte stängas av.
+     */
+    public const TYPE_SUBSCRIPTION_RENEWING = 'subscription.renewing';
+
+    /**
+     * Betalningen gick inte igenom: synken satte abonnemanget till
+     * `past_due`. Samma mottagare och kanaler som `subscription.renewing`;
+     * `payload` bär `plan`.
+     */
+    public const TYPE_SUBSCRIPTION_PAYMENT_FAILED = 'subscription.payment_failed';
+
+    /**
      * De som delar en container får veta att den börjat vila. `payload` bär
      * bara `container` (namnet): inget om ägarens plan eller betalning. Följer
      * mottagarens inställningar.

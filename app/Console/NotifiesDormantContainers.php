@@ -52,8 +52,15 @@ class NotifiesDormantContainers
 
         Account::query()
             ->whereHas('subscription', fn ($subscription) => $subscription
-                ->whereIn('source', ['voucher', 'transfer_bonus'])
-                ->where('current_period_end', '<=', now()->addDays(NotifyDormantContainers::WARN_DAYS)))
+                ->where(fn ($ends) => $ends
+                    ->where(fn ($timed) => $timed
+                        ->whereIn('source', ['voucher', 'transfer_bonus'])
+                        ->where('current_period_end', '<=', now()->addDays(NotifyDormantContainers::WARN_DAYS)))
+                    // Issue 2815: ett uppsagt betalt abonnemang.
+                    ->orWhere(fn ($paid) => $paid
+                        ->where('source', 'paid')
+                        ->whereNotNull('cancels_at')
+                        ->where('cancels_at', '<=', now()->addDays(NotifyDormantContainers::WARN_DAYS)))))
             ->with('subscription')
             ->chunkById(100, function ($accounts) use ($action): void {
                 foreach ($accounts as $account) {

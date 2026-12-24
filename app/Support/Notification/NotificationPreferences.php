@@ -180,6 +180,10 @@ final class NotificationPreferences
         // och att Pro snart tar slut; ingen av kanalerna går att välja bort.
         Notification::TYPE_ACCOUNT_CONTAINERS_PAUSED,
         Notification::TYPE_ACCOUNT_CONTAINERS_PAUSING,
+        // Issue 2815 · ADR-0139: besked om förnyelse och misslyckad betalning
+        // ska nå betalaren; ingen av kanalerna går att välja bort.
+        Notification::TYPE_SUBSCRIPTION_RENEWING,
+        Notification::TYPE_SUBSCRIPTION_PAYMENT_FAILED,
         // `container.deletion_ahead` (issue 587): beskedet att containern
         // raderas om tre månader är det enda tillfället att be dödsboet om
         // ett ägarbyte, och det ska inte kunna väljas bort — samma fall som
@@ -229,6 +233,10 @@ final class NotificationPreferences
         // och att Pro snart tar slut; ingen av kanalerna går att välja bort.
         Notification::TYPE_ACCOUNT_CONTAINERS_PAUSED,
         Notification::TYPE_ACCOUNT_CONTAINERS_PAUSING,
+        // Issue 2815 · ADR-0139: besked om förnyelse och misslyckad betalning
+        // ska nå betalaren; ingen av kanalerna går att välja bort.
+        Notification::TYPE_SUBSCRIPTION_RENEWING,
+        Notification::TYPE_SUBSCRIPTION_PAYMENT_FAILED,
         // `container.deletion_ahead` (issue 587) säger att containern raderas
         // och är sista chansen att begära ett ägarbyte; appkanalen får inte
         // kunna stängas av.

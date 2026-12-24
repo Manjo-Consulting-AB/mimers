@@ -13,6 +13,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Number;
 
 /**
  * Mejlet App\Support\Notification\EmailChannel skickar för en notis, se issue
@@ -102,6 +103,9 @@ class NotificationMail extends Mailable
             with: [
                 'type' => $this->type,
                 'payload' => $this->textPayload(),
+                // `payload` är också en publik egenskap och skriver över raden
+                // ovan i vyn; ersättningarna bär därför ett eget namn.
+                'replacements' => $this->textPayload(),
                 'tasks' => $this->payload['tasks'] ?? [],
                 'unsubscribeUrl' => $this->unsubscribeUrl(),
                 'actionUrl' => $this->actionUrl(),
@@ -141,7 +145,8 @@ class NotificationMail extends Mailable
         return $this->actionUrl ??= match ($this->type) {
             'agent.connected', 'agent.access_lost' => url('/settings/agents'),
             'agent.deleted' => url('/trash'),
-            'account.downgrade_warning', 'account.containers_paused', 'account.containers_pausing' => url('/settings/plan'),
+            'account.downgrade_warning', 'account.containers_paused', 'account.containers_pausing',
+            'subscription.renewing', 'subscription.payment_failed' => url('/settings/plan'),
             // Issue 882 · ADR-0138 § 7: en vilande container går att läsa, så
             // knappen leder dit. Saknas ULID:n faller den på appens startsida.
             'container.paused' => isset($this->payload['container_ulid'])
@@ -187,6 +192,21 @@ class NotificationMail extends Mailable
             $payload['date'] = Carbon::parse((string) $payload['ends_on'])
                 ->locale(app()->getLocale())
                 ->isoFormat('LL');
+        }
+
+        // Issue 2815 · förnyelsen: datum och belopp på mottagarens språk.
+        if (isset($payload['renews_on'])) {
+            $payload['date'] = Carbon::parse((string) $payload['renews_on'])
+                ->locale(app()->getLocale())
+                ->isoFormat('LL');
+        }
+
+        if (isset($payload['total'], $payload['currency'])) {
+            $payload['amount'] = (string) Number::currency(
+                ((int) $payload['total']) / 100,
+                (string) $payload['currency'],
+                app()->getLocale(),
+            );
         }
 
         return $payload;

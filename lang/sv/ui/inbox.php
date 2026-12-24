@@ -54,6 +54,11 @@ return [
         'containers_pausing' => 'Din tid med Pro tar snart slut, och några containrar kommer att vila',
     ],
 
+    'subscription' => [
+        'renewing' => 'Ditt abonnemang på :plan förnyas :date',
+        'payment_failed' => 'Din betalning gick inte igenom',
+    ],
+
     'container' => [
         'deleted' => ':container har tagits bort',
         'paused' => ':container vilar',

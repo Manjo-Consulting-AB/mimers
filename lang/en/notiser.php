@@ -196,6 +196,22 @@ return [
         'action' => 'View your plan',
         'action_choose' => 'Choose your active container',
     ],
+    /*
+     * Issue 2815 · [[ADR-0139 Betalningen genom Paddle]]. Går till ägarkontots
+     * ägare och administratörer och kan inte stängas av.
+     */
+    'subscription_renewing' => [
+        'subject' => 'Your :plan subscription renews on :date',
+        'greeting' => 'Hello!',
+        'line' => 'We will charge :amount, including VAT, for another year. You do not need to do anything. If you do not want to renew, cancel before then under Settings → Plan.',
+        'action' => 'View your plan',
+    ],
+    'subscription_payment_failed' => [
+        'subject' => 'Your payment did not go through',
+        'greeting' => 'Hello!',
+        'line' => 'We could not charge your card for :plan. Paddle will try again over the next 30 days, and you keep :plan during that time. Update your card to be sure.',
+        'action' => 'Update your card',
+    ],
     'container_paused' => [
         'subject' => ':container is paused',
         'greeting' => 'Hello!',

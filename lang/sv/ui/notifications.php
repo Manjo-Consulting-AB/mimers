@@ -200,6 +200,10 @@ return [
             'account_export' => [
                 'ready' => 'Din kontoexport är klar. Filen tas bort efter 24 timmar.',
             ],
+            'subscription' => [
+                'renewing' => 'Ditt abonnemang på :plan förnyas :date',
+                'payment_failed' => 'Din betalning gick inte igenom',
+            ],
             'account' => [
                 'containers_paused' => 'Din plan har en container, och :active är den aktiva. De här vilar: :containers. Inget har raderats, men påminnelserna från dem har upphört.',
                 'containers_pausing' => 'Din tid med Pro slutar :date. Därefter har din plan en container. De andra vilar, och deras påminnelser upphör. Inget raderas.',
