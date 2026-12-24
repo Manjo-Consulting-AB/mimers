@@ -77,7 +77,7 @@ Punkterna nedan låg här som frågor och är besvarade. De står kvar som spår
 - Om `/privacy` ska publiceras i produktion innan `/contact` och betalflödet finns → ja. `/contact` finns ([[M89 Kontaktformuläret]]), och § 7 publiceras som den är skriven, se [[ADR-0014 Prismodell]] § Tillägg 2026-11-25.
 - Om *we do not knowingly allow* räcker för 18-årsgränsen → nej: rutan vid registreringen och rätten att stänga kontot, [[M91 Villkoren och den rättsliga spärren]].
 - Vilken grund vi har för att aldrig nämna den rättsliga spärren → ingen utan ett myndighetsåläggande om tystnad, [[ADR-0095 Integritetsbegäranden]] § 12.
-- Manage billing när Paddle kopplas på → Paddles kundportal, när avtalet är signerat; [[ADR-0014 Prismodell]] § Tillägg 2026-11-25.
+- Manage billing när Paddle kopplas på → Paddles kundportal; [[ADR-0139 Betalningen genom Paddle]] och [[ADR-0014 Prismodell]] § Tillägg 2026-11-25.
 - Om Mimers ska återbetala om tjänsten läggs ned → ja, proportionellt från dag ett, [[ADR-0014 Prismodell]] § Tillägg 2026-11-25.
 - Kontaktsidan och kontaktformuläret: vad det frågar efter, vart meddelandet går och skyddet mot skräp → [[ADR-0096 Kontaktformuläret]] och [[M89 Kontaktformuläret]]. Tio kategorier, mejl till `support@mimers.app` utan tabell, honeypot, tidsfälla och begränsare utan Turnstile, och Data & Privacy öppnar dessutom ett integritetsärende. Avgjort 2026-11-24.
 
