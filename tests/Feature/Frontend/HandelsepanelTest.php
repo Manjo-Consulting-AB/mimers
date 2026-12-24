@@ -519,6 +519,7 @@ it('kostar ett konstant antal frågor oberoende av antalet rader och containrar'
     withoutVite();
 
     [$konto, $ägare] = kontoMedMedlem();
+    viloGePro($konto);
     $första = Container::factory()->for($konto, 'account')->create();
 
     handelseRad($första, $konto, $ägare, AuditLog::ACTION_CONTAINER_CREATED);

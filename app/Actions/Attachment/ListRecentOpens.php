@@ -8,6 +8,7 @@ use App\Models\AttachmentOpen;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -92,6 +93,12 @@ class ListRecentOpens
      */
     public function handle(User $user, Container $container, int $limit = self::LIMIT): Collection
     {
+        // En vilande container är med i ingen sammanställning
+        // ([[ADR-0138 Vilande containrar]] § 5).
+        if (app(DormantContainers::class)->isDormant($container)) {
+            return new Collection;
+        }
+
         $itemIds = $this->resolveItemScope->handle($user, $container)->itemIds();
 
         return AttachmentOpen::query()

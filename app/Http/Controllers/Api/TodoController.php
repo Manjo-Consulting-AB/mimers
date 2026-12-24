@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Schedule\ExcludeDormantOccurrences;
 use App\Actions\Schedule\ListTodo;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TodoEntryResource;
 use App\Models\ScheduleOccurrence;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +66,10 @@ class TodoController extends Controller
             ->todoFor($user, $accountIds)
             ->when($listTodo->onlyCurrent($user), fn (Builder $query) => $query->dueTodayOrEarlier($user))
             ->with(['schedule.assignee', 'schedule.item.container']);
+
+        // En vilande container syns inte i någon sammanställning
+        // ([[ADR-0138 Vilande containrar]] § 5).
+        ExcludeDormantOccurrences::apply($query, app(DormantContainers::class)->idsForUser($user));
 
         // Ansvarigfiltret ([[ADR-0123 Ansvarig för en uppgift]] § 11) läses
         // och tillämpas med samma metoder som `/tasks`, så de två ytorna svarar

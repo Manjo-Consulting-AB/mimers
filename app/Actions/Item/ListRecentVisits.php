@@ -7,6 +7,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\RecentVisit;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -81,6 +82,9 @@ class ListRecentVisits
 
         $containerIds = Container::query()
             ->accessibleBy($user, $accountIds)
+            // En vilande container är med i ingen sammanställning
+            // ([[ADR-0138 Vilande containrar]] § 5).
+            ->whereNotIn('container.id', app(DormantContainers::class)->idsForUser($user))
             ->pluck('id')
             ->all();
 

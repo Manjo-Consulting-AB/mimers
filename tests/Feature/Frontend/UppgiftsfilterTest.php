@@ -140,6 +140,7 @@ it('filtret container avgränsar listan', function () {
     withoutVite();
 
     [$konto, $anvandare] = todovyKonto();
+    viloGePro($konto);
 
     $motorn = todovyPärm($konto);
     $seglet = todovyPärm($konto);

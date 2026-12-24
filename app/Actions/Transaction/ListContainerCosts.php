@@ -8,6 +8,7 @@ use App\Actions\Item\ResolveItemLinks;
 use App\Models\Container;
 use App\Models\ItemTransaction;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 use App\Support\Transaction\CostReport;
 use Illuminate\Database\Query\Builder;
@@ -131,7 +132,11 @@ final class ListContainerCosts
             ->whereNull('item_transaction.deleted_at')
             ->whereNull('item.deleted_at');
 
-        $itemIds = $this->resolveItemScope->handle($user, $container)->itemIds();
+        // En vilande container har inga rader (ADR-0138 § 5); en tom lista är
+        // "når ingenting".
+        $itemIds = app(DormantContainers::class)->isDormant($container)
+            ? []
+            : $this->resolveItemScope->handle($user, $container)->itemIds();
 
         if ($itemIds !== null) {
             $query->whereIn('item.id', $itemIds);

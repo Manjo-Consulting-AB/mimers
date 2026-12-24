@@ -497,6 +497,7 @@ it('kostar ett konstant antal frågor oberoende av antalet containrar', function
     withoutVite();
 
     [$konto, $anvandare, , $item] = panelvyKontext();
+    viloGePro($konto);
 
     panelvyUppgift($item, panelvyDatum(30), 'Byt impeller');
 

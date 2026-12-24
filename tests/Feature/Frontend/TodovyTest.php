@@ -664,6 +664,7 @@ it('kostar ett konstant antal frågor oavsett antal rader', function () {
     withoutVite();
 
     [$konto, $anvandare, , $item] = todovyKontext();
+    viloGePro($konto);
 
     todovyUppgift($item, todovyDatum(30), 'Byt impeller');
 

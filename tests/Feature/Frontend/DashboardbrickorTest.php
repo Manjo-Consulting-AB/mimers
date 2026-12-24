@@ -539,6 +539,7 @@ it('kostar ett konstant antal frågor oberoende av antalet containrar', function
     withoutVite();
 
     [$konto, $anvandare] = brickaKonto();
+    viloGePro($konto);
 
     $container = brickaPärm($konto, 'Projekt');
     brickaUppgift(brickaItem($container, 'Motorn'), brickaDatum(30), 'Byt impeller');

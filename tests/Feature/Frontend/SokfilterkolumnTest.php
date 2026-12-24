@@ -41,6 +41,10 @@ function sokfilterKonto(): array
     $anvandare = User::factory()->create();
     $konto->users()->attach($anvandare, ['role' => 'owner']);
 
+    // Free rymmer en aktiv container; utan Pro vilar den andra och är med i
+    // ingen sökning ([[ADR-0138 Vilande containrar]] § 5).
+    viloGePro($konto);
+
     return [$konto, $anvandare];
 }
 

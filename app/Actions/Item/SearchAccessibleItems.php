@@ -6,6 +6,7 @@ use App\Actions\Access\ResolveItemScope;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -162,6 +163,9 @@ class SearchAccessibleItems
 
         $containerIds = Container::query()
             ->accessibleBy($user, $accountIds)
+            // En vilande container är med i ingen sammanställning
+            // ([[ADR-0138 Vilande containrar]] § 5).
+            ->whereNotIn('container.id', app(DormantContainers::class)->idsForUser($user))
             ->listable()
             ->when($onlyContainerIds !== null, fn (Builder $query) => $query->whereIn('id', $onlyContainerIds))
             ->pluck('id')
@@ -241,6 +245,7 @@ class SearchAccessibleItems
         return NameOrder::orderBy(
             Container::query()
                 ->accessibleBy($user, $accountIds)
+                ->whereNotIn('container.id', app(DormantContainers::class)->idsForUser($user))
                 ->listable()
                 ->when($scope === self::SCOPE_OWNED, fn (Builder $query) => $query->whereIn('account_id', $accountIds))
                 ->when($scope === self::SCOPE_SHARED, fn (Builder $query) => $query->whereNotIn('account_id', $accountIds)),

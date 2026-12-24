@@ -61,6 +61,7 @@ function finScopes(User $user): array
 
 it('räknar två valutor över två containrar och nedbrytningen summerar till utgiftstotalen', function () {
     [$konto, $user] = kontoMedMedlem();
+    viloGePro($konto);
     $a = finContainer($konto, 'Alfa');
     $b = finContainer($konto, 'Beta');
     finRad($a, $user, ['kind' => 'expense', 'amount' => 1000, 'currency' => 'SEK']);
@@ -175,6 +176,7 @@ it('en container-ULID utanför omfången ger en tom rapport utan fel', function 
 
 it('ignorerar kategorifiltret med två containrar och group_by=category blir container', function () {
     [$konto, $user] = kontoMedMedlem();
+    viloGePro($konto);
     $a = finContainer($konto, 'Alfa');
     $b = finContainer($konto, 'Beta');
     $kategori = Category::factory()->for($a, 'container')->create();
@@ -201,6 +203,7 @@ it('ignorerar kategorifiltret med två containrar och group_by=category blir con
 
 it('comparisonForContainers jämför mot lika lång föregående period', function () {
     [$konto, $user] = kontoMedMedlem();
+    viloGePro($konto);
     $a = finContainer($konto);
     $b = finContainer($konto);
     finRad($a, $user, ['kind' => 'expense', 'amount' => 150, 'currency' => 'SEK', 'incurred_on' => '2026-04-10']);

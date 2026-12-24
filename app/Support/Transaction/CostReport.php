@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\ItemTransaction;
 use App\Models\Tag;
 use App\Support\Access\ItemScope;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -477,7 +478,11 @@ final class CostReport
      */
     public function forItem(Container $container, Item $item, ItemScope $scope): array
     {
-        $subtree = $this->resolveItemDescendants->handle($item);
+        // I en vilande container räknas objektets egna kostnader och inte
+        // underliggande objekts (ADR-0138 § 5).
+        $subtree = app(DormantContainers::class)->isDormant($container)
+            ? [$item->id]
+            : $this->resolveItemDescendants->handle($item);
 
         $query = $this->summaryQuery([$container->id => $scope])
             ->whereIn('item_transaction.item_id', $subtree);

@@ -276,6 +276,7 @@ it('containerkortet räknar öppna uppgifter per container', function () {
     withoutVite();
 
     [$konto, $anvandare] = todovyKonto();
+    viloGePro($konto);
 
     // Skapas i omvänd namnordning, så att svaret bevisar att servern sorterar.
     [$beta, $betaItem] = panelPärm($konto, 'Beta');
@@ -385,6 +386,7 @@ it('panelerna påverkas inte av filtren', function () {
     withoutVite();
 
     [$konto, $anvandare] = todovyKonto();
+    viloGePro($konto);
 
     [$alfa, $alfaItem] = panelPärm($konto, 'Alfa');
     [$beta, $betaItem] = panelPärm($konto, 'Beta');
@@ -434,6 +436,7 @@ it('antalet frågor är konstant', function () {
     withoutVite();
 
     [$konto, $anvandare] = todovyKonto();
+    viloGePro($konto);
 
     [$forsta, $forstaItem] = panelPärm($konto, 'Alfa');
     panelRader($forstaItem, todovyDatum(0), 1, 'Uppgift');

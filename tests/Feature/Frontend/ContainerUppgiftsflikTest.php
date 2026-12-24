@@ -760,6 +760,7 @@ it('en uppgift i en annan container visas inte', function () {
     withoutVite();
 
     [$konto, $anvandare] = uppgiftsflikKonto();
+    viloGePro($konto);
 
     $har = uppgiftsflikParm($konto, 'Havsörnen');
     $grannen = uppgiftsflikParm($konto, 'Vindilen');

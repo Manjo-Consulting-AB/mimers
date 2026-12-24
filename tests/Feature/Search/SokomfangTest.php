@@ -184,6 +184,7 @@ it('smalnar av till de valda containrarna och låter okända ULID:er falla bort'
     withoutVite();
 
     [$konto, $anvandare] = sokomfangKonto();
+    viloGePro($konto);
 
     $alfa = sokomfangParm($konto, 'Alfa');
     sokomfangItem($alfa, 'Impeller alfa');
@@ -269,6 +270,7 @@ it('räknar träffarna per container utan containerurvalet och totalen över urv
     withoutVite();
 
     [$konto, $anvandare] = sokomfangKonto();
+    viloGePro($konto);
 
     $alfa = sokomfangParm($konto, 'Alfa');
     sokomfangItem($alfa, 'Impeller alfa ett', $anvandare);
@@ -352,6 +354,7 @@ it('kostar samma antal frågor för 3 som för 60 träffar och för 2 som för 2
     withoutVite();
 
     [$konto, $anvandare] = sokomfangKonto();
+    viloGePro($konto);
 
     sokomfangParm($konto, 'Ett');
     sokomfangParm($konto, 'Två');
@@ -402,6 +405,7 @@ it('skickar containrar och filter i utgångsläget utan att köra en sökfråga'
     withoutVite();
 
     [$konto, $anvandare] = sokomfangKonto();
+    viloGePro($konto);
     sokomfangParm($konto, 'Beta');
     sokomfangParm($konto, 'Alfa');
     sokomfangItem(sokomfangParm($konto, 'Gamma'), 'Impeller', $anvandare);

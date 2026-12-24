@@ -8,6 +8,7 @@ use App\Models\Container;
 use App\Models\Item;
 use App\Models\ScheduleOccurrence;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -87,6 +88,11 @@ class ListItemTasks
         Item $item,
         bool $includeDescendants,
     ): array {
+        // Det som hör till underliggande objekt syns inte i en vilande
+        // container, bara objektets egna uppgifter (ADR-0138 § 5).
+        $includeDescendants = $includeDescendants
+            && ! app(DormantContainers::class)->isDormant($container);
+
         $itemIds = $includeDescendants
             ? $this->resolveItemDescendants->handle($item)
             : [$item->id];

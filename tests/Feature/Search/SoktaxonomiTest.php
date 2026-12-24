@@ -166,6 +166,7 @@ it('filtrerar på taggnamn i två containrar och kombinerar flera taggar med OCH
     withoutVite();
 
     [$konto, $anvandare] = soktaxonomiKonto();
+    viloGePro($konto);
 
     $alfa = soktaxonomiParm($konto, 'Alfa');
     $beta = soktaxonomiParm($konto, 'Beta');
@@ -217,6 +218,7 @@ it('filtrerar på kategorinamn med underkategorier i varje container', function 
     withoutVite();
 
     [$konto, $anvandare] = soktaxonomiKonto();
+    viloGePro($konto);
 
     $alfa = soktaxonomiParm($konto, 'Alfa');
     $motorAlfa = soktaxonomiKategori($alfa, 'Motor');
@@ -368,6 +370,7 @@ it('låter antalet per container och totalen följa kategori- och taggfiltret', 
     withoutVite();
 
     [$konto, $anvandare] = soktaxonomiKonto();
+    viloGePro($konto);
 
     $alfa = soktaxonomiParm($konto, 'Alfa');
     $garantiAlfa = soktaxonomiTagg($alfa, 'Garanti');
@@ -440,6 +443,7 @@ it('kostar samma antal frågor för 2 som för 20 containrar med taxonomifilter'
     withoutVite();
 
     [$konto, $anvandare] = soktaxonomiKonto();
+    viloGePro($konto);
 
     $bygg = function (string $prefix) use ($konto, $anvandare): void {
         $container = soktaxonomiParm($konto, $prefix);

@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Loan;
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -122,8 +123,13 @@ class GeneratesLoanNotifications
             ->whereDate('due_at', '<=', $deadline)
             ->get();
 
+        // En vilande container är tyst ([[ADR-0138 Vilande containrar]] § 4 och
+        // 8): notisen skapas utan leverans, så `dedupe_key` finns när den
+        // vaknar. Regeln hänger inte på att planen saknar påminnelser.
+        $dormant = app(DormantContainers::class)->idsForAccount($account);
+
         foreach ($loans as $loan) {
-            $this->notifyForLoan($loan, $user);
+            $this->notifyForLoan($loan, $user, in_array($loan->item->container_id, $dormant, true));
         }
     }
 
@@ -133,7 +139,7 @@ class GeneratesLoanNotifications
      * borrower och datum; `borrower` är borrower_name, aldrig borrower_email
      * (Beslut 5).
      */
-    private function notifyForLoan(Loan $loan, User $user): void
+    private function notifyForLoan(Loan $loan, User $user, bool $silent): void
     {
         $container = $loan->item->container;
 
@@ -150,6 +156,7 @@ class GeneratesLoanNotifications
                 'date' => $loan->due_at->toDateString(),
             ],
             dedupeKey: "loan.due:{$loan->ulid}:{$user->ulid}",
+            silent: $silent,
         );
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Access\ResolveItemScope;
 use App\Actions\Attachment\ListRecentImages;
 use App\Actions\Audit\ListAuditEvents;
 use App\Actions\Audit\PresentAuditEvents;
@@ -15,6 +14,7 @@ use App\Actions\Item\ResolveItemCover;
 use App\Actions\Schedule\ListTodo;
 use App\Actions\Storage\ReadContainerStorageShare;
 use App\Actions\Template\CreateContainerFromTemplate;
+use App\Actions\Transaction\ResolveCostScope;
 use App\Actions\User\ReadOverviewLayout;
 use App\Exceptions\Api\ApiException;
 use App\Http\Requests\Container\StoreContainerRequest;
@@ -379,7 +379,7 @@ class ContainerController extends Controller
         // DashboardController: memon på den `scoped`-bundna instansen finns
         // för ItemPolicy, och för en summering skulle den bara göra
         // frågekostnaden beroende av vad processen löst upp tidigare.
-        $scope = app()->build(ResolveItemScope::class)->handle($user, $container);
+        $scope = app(ResolveCostScope::class)->handle($user, $container);
 
         return Inertia::render('Containers/Overview', [
             'container' => ContainerResource::make($container)->resolve($request),

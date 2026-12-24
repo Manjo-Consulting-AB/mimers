@@ -450,6 +450,7 @@ it('kostar ett konstant antal frågor med panelen', function () {
     withoutVite();
 
     [$konto, $anvandare, , $item] = todovyKontext();
+    viloGePro($konto);
 
     foreach (range(1, 3) as $i) {
         gtdFlikOdaterad($item, "Uppgift $i", 'next');

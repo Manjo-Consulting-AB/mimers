@@ -235,6 +235,7 @@ it('listan bär rader ur flera containrar användaren når', function () {
     withoutVite();
 
     [$konto, $ägare, $pärm] = globalhistorikKontext();
+    viloGePro($konto);
     $vinden = Container::factory()->for($konto, 'account')->create(['name' => 'Vinden']);
 
     $äldst = globalhistorikRad($pärm, $konto, $ägare, när: now()->subMinutes(3));
@@ -522,6 +523,7 @@ it('topplistan bär varje items container', function () {
     withoutVite();
 
     [$konto, $ägare, $pärm] = globalhistorikKontext();
+    viloGePro($konto);
     $vinden = Container::factory()->for($konto, 'account')->create(['name' => 'Vinden']);
 
     $motorn = Item::factory()->for($pärm, 'container')->create(['name' => 'Motorn']);
@@ -648,6 +650,7 @@ it('options.containers markerar inboxen', function () {
  */
 it('dashboardens händelsepanel är oförändrad', function () {
     [$konto, $ägare, $pärm] = globalhistorikKontext();
+    viloGePro($konto);
     $vinden = Container::factory()->for($konto, 'account')->create(['name' => 'Vinden']);
 
     foreach (range(1, 3) as $i) {

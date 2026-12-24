@@ -6,6 +6,7 @@ use App\Actions\Access\ResolveItemScope;
 use App\Models\Container;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\Plan\DormantContainers;
 use App\Support\Sort\NameOrder;
 use Illuminate\Support\Facades\Gate;
 
@@ -61,6 +62,9 @@ final class ListCreatableItems
         $containers = NameOrder::orderBy(
             Container::query()
                 ->accessibleBy($user, $accountIds)
+                // En vilande container går inte att lägga till i
+                // ([[ADR-0138 Vilande containrar]] § 3 och 5).
+                ->whereNotIn('container.id', app(DormantContainers::class)->idsForUser($user))
                 ->listable()
                 ->with('account'),
             $user,

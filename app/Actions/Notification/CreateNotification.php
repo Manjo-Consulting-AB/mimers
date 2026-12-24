@@ -72,6 +72,13 @@ class CreateNotification
     ) {}
 
     /**
+     * @param  bool  $silent  Skapa notisen utan leverans: ingen rad i
+     *                        `notification_delivery` och ingen webhook. Raden
+     *                        står kvar som händelselogg och bär sin
+     *                        `dedupe_key`. Används för en vilande container
+     *                        ([[ADR-0138 Vilande containrar]] § 4 och 8): den
+     *                        är tyst, och när den vaknar finns nyckeln redan,
+     *                        så uppgiften ger inget meddelande i efterhand.
      * @param  list<string>|null  $channels  Kanalerna att leverera på, när
      *                                       typens val inte ska komma ur
      *                                       preferensmodellen. Null = det
@@ -86,8 +93,9 @@ class CreateNotification
         array $payload = [],
         ?string $dedupeKey = null,
         ?array $channels = null,
+        bool $silent = false,
     ): Notification {
-        return DB::transaction(function () use ($type, $account, $user, $container, $subject, $payload, $dedupeKey, $channels): Notification {
+        return DB::transaction(function () use ($type, $account, $user, $container, $subject, $payload, $dedupeKey, $channels, $silent): Notification {
             if ($dedupeKey !== null) {
                 $existing = $this->findByDedupeKey($dedupeKey);
 
@@ -118,7 +126,7 @@ class CreateNotification
                 // Frågan ställs på mottagaren, inte på kontot notisen
                 // adresseras till — se klassdocblocket. Saknas en mottagare
                 // finns ingen person att tysta, och då gäller kontot.
-                if (! $this->isDeliverySilenced($account, $user)) {
+                if (! $silent && ! $this->isDeliverySilenced($account, $user)) {
                     // Kanalerna kommer från preferenserna (Beslut 6), eller
                     // från anroparen när typen inte får en växel på
                     // inställningssidan (issue 586 · `container.locked`). En
@@ -174,7 +182,7 @@ class CreateNotification
                 // filtreras i PHP — ett konto har enstaka endpoints, och en
                 // JSON_CONTAINS skulle göra frågan omöjlig att köra i
                 // sqlite-testsviten.
-                if (! $account->isDeceasedConfirmed()) {
+                if (! $silent && ! $account->isDeceasedConfirmed()) {
                     foreach ($this->webhookEndpointsFor($account, $type) as $endpoint) {
                         $delivery = new WebhookDelivery;
                         $delivery->webhook_endpoint_id = $endpoint->getKey();

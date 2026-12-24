@@ -6,6 +6,7 @@ use App\Actions\Access\ResolveItemScope;
 use App\Models\Container;
 use App\Models\User;
 use App\Support\Access\ItemScope;
+use App\Support\Plan\DormantContainers;
 
 /**
  * Vilka containrar `/finances` räknar över, och vilka av dem rapporten får
@@ -36,6 +37,9 @@ final class ResolveFinanceScopes
 
         $containers = Container::query()
             ->accessibleBy($user, $accountIds)
+            // En vilande container är med i ingen sammanställning
+            // ([[ADR-0138 Vilande containrar]] § 5).
+            ->whereNotIn('container.id', app(DormantContainers::class)->idsForUser($user))
             ->listable()
             ->with('account.subscription.plan')
             ->get();
