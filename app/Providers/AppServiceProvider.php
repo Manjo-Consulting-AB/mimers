@@ -61,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureUploadRateLimiting();
         $this->configureMailgunWebhookRateLimiting();
         $this->configurePaddleWebhookRateLimiting();
+        $this->configurePaddleCheckoutRateLimiting();
         $this->configureCalendarFeedRateLimiting();
         $this->configureRegistrationRateLimiting();
         $this->configureHelpSearchRateLimiting();
@@ -274,6 +275,18 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('paddle-webhook', function (Request $request) {
             return Limit::perMinute((int) config('paddle.webhook_rate_limit_per_minute', 300))
                 ->by($request->ip());
+        });
+    }
+
+    /**
+     * Issue 2812 · Köpet: högst 10 anrop i timmen per konto
+     * ([[ADR-0139 Betalningen genom Paddle]] § Köpet). Nyckeln är kontots
+     * ULID ur kroppen, så att ett konto med flera användare delar taket.
+     */
+    private function configurePaddleCheckoutRateLimiting(): void
+    {
+        RateLimiter::for('paddle-checkout', function (Request $request) {
+            return Limit::perHour(10)->by('paddle-checkout:'.(string) $request->input('account'));
         });
     }
 

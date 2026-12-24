@@ -3,6 +3,7 @@
 namespace App\Support\Http;
 
 use App\Support\Files\FileOrigin;
+use App\Support\Paddle\PaddleConfig;
 
 /**
  * Värdet till `Content-Security-Policy-Report-Only` på appens HTML-sidor.
@@ -26,14 +27,18 @@ final class ContentSecurityPolicy
         $file = self::origin(FileOrigin::url());
         $sentry = self::origin(config('sentry.tracing.js_dsn'));
 
+        // Kassan ([[ADR-0139 Betalningen genom Paddle]] § Köpet): Paddles
+        // adresser läggs till bara när betalningen är på.
+        $paddle = PaddleConfig::enabled();
+
         $directives = [
             'default-src' => ["'self'"],
-            'script-src' => ["'self'"],
-            'style-src' => ["'self'", "'unsafe-inline'"],
+            'script-src' => ["'self'", $paddle ? 'https://cdn.paddle.com' : null],
+            'style-src' => ["'self'", "'unsafe-inline'", $paddle ? 'https://cdn.paddle.com' : null],
             'img-src' => ["'self'", 'data:', 'blob:', $file],
             'font-src' => ["'self'", 'data:'],
-            'connect-src' => ["'self'", $sentry],
-            'frame-src' => ["'self'", 'https://www.youtube-nocookie.com', $file],
+            'connect-src' => ["'self'", $sentry, ...($paddle ? self::paddleHosts() : [])],
+            'frame-src' => ["'self'", 'https://www.youtube-nocookie.com', $file, ...($paddle ? self::paddleHosts() : [])],
             'object-src' => ["'none'"],
             'base-uri' => ["'self'"],
         ];
@@ -41,6 +46,18 @@ final class ContentSecurityPolicy
         return collect($directives)
             ->map(fn (array $sources, string $name) => $name.' '.implode(' ', array_filter($sources)))
             ->implode('; ');
+    }
+
+    /**
+     * Paddles adresser för kassan, i miljön som gäller.
+     *
+     * @return list<string>
+     */
+    private static function paddleHosts(): array
+    {
+        return PaddleConfig::environment() === 'live'
+            ? ['https://checkout.paddle.com', 'https://buy.paddle.com', 'https://checkout-service.paddle.com']
+            : ['https://sandbox-checkout.paddle.com', 'https://sandbox-buy.paddle.com', 'https://sandbox-checkout-service.paddle.com'];
     }
 
     /**

@@ -11,6 +11,20 @@ return [
     'price_label' => 'Pris',
     'current_heading' => 'Nuvarande plan',
 
+    // Köpet genom Paddle (issue 2812, ADR-0139 § Köpet).
+    'upgrade' => [
+        'heading' => 'Uppgradera',
+        'intro' => 'Abonnemang per år. Momsen ingår, och du kan säga upp när som helst.',
+        'buy' => 'Uppgradera till :plan',
+        'replaces' => 'Du har :plan till :date. Om du tecknar ett abonnemang nu börjar det gälla i dag.',
+        'processing' => 'Betalningen är mottagen. Vi aktiverar din plan.',
+        'done' => ':plan är aktiv.',
+        'slow' => 'Det tar längre tid än vanligt. Din plan aktiveras så snart vi får besked från Paddle, och du kan lämna sidan.',
+        'unavailable' => 'Vi fick ingen kontakt med Paddle. Inget har dragits. Försök igen om en stund.',
+        'discount_unknown' => 'Rabattkoden gäller inte, så ordinarie pris visas.',
+        'conflict' => 'E-postadressen används redan för ett annat kontos betalningar. Kontakta oss så hjälper vi dig.',
+    ],
+
     'active_container' => [
         'heading' => 'Din aktiva container',
         'intro' => 'Din plan har en container. Välj vilken som ska vara aktiv. De andra vilar: du kan läsa, exportera och radera innehållet, men inte ändra det.',

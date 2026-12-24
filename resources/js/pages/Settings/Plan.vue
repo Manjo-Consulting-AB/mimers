@@ -1,11 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import SettingsLayout from '../../layouts/SettingsLayout.vue';
 import UiConfirmDialog from '../../components/UiConfirmDialog.vue';
 import HelpLink from '../../components/HelpLink.vue';
 import FamilySection from '../../components/Settings/FamilySection.vue';
+import UpgradeSection from '../../components/Settings/UpgradeSection.vue';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { formatByteSize } from '../../components/attachmentPresentation.js';
 
@@ -85,6 +86,30 @@ const props = defineProps({
      * null och `containers` är `[{ulid, name, active}]`.
      */
     activeContainer: { type: Object, default: null },
+
+    /*
+     * Köpet genom Paddle (ADR-0139 § Köpet): underlaget till UpgradeSection,
+     * eller null när köpet inte ska synas — betalningen är av, användaren får
+     * inte betala, kontot är med i en familj eller har redan ett betalt
+     * abonnemang.
+     */
+    upgrade: { type: Object, default: null },
+
+    /* Transaktionen kassan öppnas för vid sidvisningen (`?_ptxn=`), eller null. */
+    checkoutTransaction: { type: String, default: null },
+});
+
+/*
+ * Avsnittet försvinner när köpet är aktiverat och `upgrade` blir null. Det
+ * sista underlaget sparas så att *Plan active* hinner visas.
+ */
+const lastUpgrade = ref(props.upgrade);
+const purchasePhase = ref('idle');
+
+watch(() => props.upgrade, (upgrade) => {
+    if (upgrade) {
+        lastUpgrade.value = upgrade;
+    }
 });
 
 const { t } = useTranslations();
@@ -214,6 +239,15 @@ function graceLabel(days) {
             </div>
         </dl>
     </section>
+
+    <UpgradeSection
+        v-if="lastUpgrade && (props.upgrade || purchasePhase !== 'idle')"
+        v-model:phase="purchasePhase"
+        :upgrade="lastUpgrade"
+        :account-ulid="props.account.ulid"
+        :current-plan-code="props.plan.code"
+        :transaction="props.checkoutTransaction"
+    />
 
     <section v-if="props.activeContainer" class="mt-8 rounded border border-slate-200 bg-white p-4 md:p-6">
         <h3 class="text-lg font-semibold">{{ t('plan.active_container.heading') }}</h3>

@@ -115,6 +115,24 @@ class AccountPolicy
             ->exists();
     }
 
+    /**
+     * Får användaren köpa ett abonnemang åt kontot genom Paddle (POST
+     * /settings/plan/checkout, [[ADR-0139 Betalningen genom Paddle]] § Köpet)?
+     * `owner` eller `admin`. Ett `read_only`-konto får betala, för betalningen
+     * är vägen ut; ett `closed` konto får det inte.
+     */
+    public function manageBilling(User $user, Account $account): bool
+    {
+        if ($account->status === 'closed') {
+            return false;
+        }
+
+        return $account->users()
+            ->whereKey($user->id)
+            ->wherePivotIn('role', ['owner', 'admin'])
+            ->exists();
+    }
+
     private function isMember(User $user, Account $account): bool
     {
         return $account->users()->whereKey($user->id)->exists();

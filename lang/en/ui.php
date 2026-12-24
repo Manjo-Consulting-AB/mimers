@@ -3086,6 +3086,20 @@ return [
         'price_label' => 'Price',
         'current_heading' => 'Current plan',
 
+        // The purchase through Paddle (issue 2812, ADR-0139 § Köpet).
+        'upgrade' => [
+            'heading' => 'Upgrade',
+            'intro' => 'Yearly subscription. VAT is included, and you can cancel at any time.',
+            'buy' => 'Upgrade to :plan',
+            'replaces' => 'You have :plan until :date. If you subscribe now, the new subscription starts today.',
+            'processing' => 'Payment received. We are activating your plan.',
+            'done' => ':plan is active.',
+            'slow' => 'This is taking longer than usual. Your plan is activated as soon as we hear from Paddle, and you can leave this page.',
+            'unavailable' => 'We could not reach Paddle. You have not been charged. Try again in a moment.',
+            'discount_unknown' => 'The discount code is not valid, so the regular price is shown.',
+            'conflict' => "This email address is already used for another account's payments. Contact us and we will help you.",
+        ],
+
         'active_container' => [
             'heading' => 'Your active container',
             'intro' => 'Your plan includes one container. Choose which one stays active. The others are paused: you can still read, export and delete what is in them, but not change it.',
