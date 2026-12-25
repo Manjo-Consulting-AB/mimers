@@ -17,7 +17,10 @@ use Throwable;
  * minuter, högst sex timmar; efter {@see PaddleCancellation::ALARM_AFTER_ATTEMPTS}
  * misslyckade försök väntar jobbet ett dygn mellan försöken och larmar varje
  * gång. En rad ges aldrig upp: kunden skulle annars fortsätta betala.
- * Svarar Paddle att abonnemanget redan är avslutat är raden klar.
+ *
+ * Nekar Paddle uppsägningen (400–499, utom 429) avgör abonnemangets status hos
+ * Paddle om raden är klar: bara `canceled` räknas. Felkoden avgör ingenting, och
+ * ett pausat abonnemang är inte uppsagt. Allt annat är ett misslyckat försök.
  *
  * {@see self::prune()} raderar klara rader efter 90 dagar.
  *
@@ -30,13 +33,6 @@ class ProcessesPaddleCancellations
     private const MAX_WAIT_MINUTES = 360;
 
     private const DAILY_WAIT_MINUTES = 1440;
-
-    /** Paddles felkoder för ett abonnemang som redan är avslutat. */
-    private const ALREADY_CANCELLED_CODES = [
-        'subscription_update_when_canceled',
-        'subscription_already_canceled',
-        'subscription_not_active',
-    ];
 
     public function __construct(private readonly PaddleClient $client) {}
 
@@ -89,7 +85,7 @@ class ProcessesPaddleCancellations
         try {
             $this->client->cancelSubscription($row->subscription_id, 'immediately');
         } catch (PaddleException $e) {
-            if (in_array($e->paddleCode, self::ALREADY_CANCELLED_CODES, true)) {
+            if ($this->isRefusal($e) && $this->isCancelledAtPaddle($row->subscription_id)) {
                 return $this->finish($row);
             }
 
@@ -103,6 +99,22 @@ class ProcessesPaddleCancellations
         }
 
         return $this->finish($row);
+    }
+
+    /** Paddle har tagit emot anropet och nekat det. 429 säger inget om abonnemanget. */
+    private function isRefusal(PaddleException $e): bool
+    {
+        return $e->status >= 400 && $e->status < 500 && $e->status !== 429;
+    }
+
+    /** Misslyckas hämtningen vet vi inget, och då är raden inte klar. */
+    private function isCancelledAtPaddle(string $subscriptionId): bool
+    {
+        try {
+            return ($this->client->subscription($subscriptionId)['status'] ?? null) === 'canceled';
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function finish(PaddleCancellation $row): bool
