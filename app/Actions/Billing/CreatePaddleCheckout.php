@@ -63,7 +63,18 @@ class CreatePaddleCheckout
                 $body['discount_id'] = $discountId;
             }
 
-            $transaction = $this->client->createTransaction($body);
+            try {
+                $transaction = $this->client->createTransaction($body);
+            } catch (PaddleException $e) {
+                if ($discountId === null || ! $this->mayBeTheDiscount($e)) {
+                    throw $e;
+                }
+
+                // Ett enda nytt försök, utan rabatten.
+                unset($body['discount_id']);
+                $discountUnknown = true;
+                $transaction = $this->client->createTransaction($body);
+            }
         } catch (PaddleException) {
             throw ApiException::make('billing.unavailable', [], 503);
         }
@@ -146,6 +157,16 @@ class CreatePaddleCheckout
         }
 
         return $id;
+    }
+
+    /**
+     * En utgången kod, eller en som inte gäller planen, är fortfarande `active`
+     * hos Paddle och nekas först av transaktionen. Statusen avgör, inte en
+     * lista med felkoder. 401, 403 och 429 handlar om Mimers, inte om koden.
+     */
+    private function mayBeTheDiscount(PaddleException $e): bool
+    {
+        return $e->status >= 400 && $e->status < 500 && ! in_array($e->status, [401, 403, 429], true);
     }
 
     /**

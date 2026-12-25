@@ -52,13 +52,16 @@ afterEach(function () {
 /**
  * Fejkar Paddle. `$kund` är svaret på kundsökningen (null = ingen kund),
  * `$nere` får varje anrop att misslyckas, `$rabatt` är svaret på rabattsökningen.
+ * `$nekade` är statuskod och felkod för de första transaktionerna, i tur och
+ * ordning (status 0 = ingen kontakt); därefter lyckas de.
  *
  * @param  array<string, mixed>|null  $kund
  * @param  array<string, mixed>|null  $rabatt
+ * @param  list<array{0: int, 1: string}>  $nekade
  */
-function kopFejka(?array $kund = null, bool $nere = false, ?array $rabatt = null): void
+function kopFejka(?array $kund = null, bool $nere = false, ?array $rabatt = null, array $nekade = []): void
 {
-    Http::fake(function (Request $request) use ($kund, $nere, $rabatt) {
+    Http::fake(function (Request $request) use ($kund, $nere, $rabatt, $nekade) {
         $GLOBALS['kop_anrop'][] = $request;
 
         if ($nere) {
@@ -82,6 +85,14 @@ function kopFejka(?array $kund = null, bool $nere = false, ?array $rabatt = null
         }
         if (str_contains($url, '/transactions') && $metod === 'POST') {
             $n = count(kopAnrop('POST', '/transactions'));
+            [$status, $kod] = $nekade[$n - 1] ?? [null, null];
+
+            if ($status === 0) {
+                throw new ConnectionException('nere');
+            }
+            if ($status !== null) {
+                return Http::response(['error' => ['code' => $kod]], $status);
+            }
 
             return Http::response(['data' => ['id' => $n > 1 ? 'txn_01abc'.$n : 'txn_01abc']]);
         }
@@ -362,6 +373,69 @@ it('öppnar köpet utan en rabattkod som Paddle inte känner till', function () 
 
     expect(kopAnrop('POST', '/transactions')[0]->data())->not->toHaveKey('discount_id');
 });
+
+it('öppnar köpet utan en rabatt som transaktionen nekar', function (string $felkod) {
+    kopFejka(rabatt: ['id' => 'dsc_01', 'status' => 'active'], nekade: [[400, $felkod]]);
+    [$k, $u] = kopKonto();
+    actingAs($u);
+
+    kopKop($k, ['discount' => 'VINTER'])
+        ->assertOk()
+        ->assertExactJson(['transactionId' => 'txn_01abc2', 'discountUnknown' => true]);
+
+    $txn = kopAnrop('POST', '/transactions');
+    expect($txn)->toHaveCount(2)
+        ->and($txn[0]->data()['discount_id'])->toBe('dsc_01')
+        ->and($txn[1]->data())->toBe(array_diff_key($txn[0]->data(), ['discount_id' => null]))
+        ->and(PaddleCheckout::query()->pluck('transaction_id')->all())->toBe(['txn_01abc2'])
+        ->and($k->fresh()->paddle_customer_id)->toBe('ctm_ny');
+})->with([
+    'utgången kod' => 'discount_expired',
+    'felkod som koden aldrig sett' => 'nagot_helt_nytt',
+]);
+
+it('ger upp efter ett nytt försök utan rabatten', function () {
+    kopFejka(rabatt: ['id' => 'dsc_01', 'status' => 'active'], nekade: [[400, 'discount_expired'], [400, 'bad_request']]);
+    [$k, $u] = kopKonto();
+    actingAs($u);
+
+    kopKop($k, ['discount' => 'VINTER'])->assertStatus(503)->assertJsonPath('error.code', 'billing.unavailable');
+
+    expect(kopAnrop('POST', '/transactions'))->toHaveCount(2)
+        ->and(PaddleCheckout::query()->count())->toBe(0)
+        ->and($k->fresh()->paddle_customer_id)->toBeNull();
+});
+
+it('försöker inte igen när felet inte kan bero på rabatten', function (int $status) {
+    kopFejka(rabatt: ['id' => 'dsc_01', 'status' => 'active'], nekade: [[$status, 'fel']]);
+    [$k, $u] = kopKonto();
+    actingAs($u);
+
+    kopKop($k, ['discount' => 'VINTER'])->assertStatus(503)->assertJsonPath('error.code', 'billing.unavailable');
+
+    expect(kopAnrop('POST', '/transactions'))->toHaveCount(1)
+        ->and(PaddleCheckout::query()->count())->toBe(0);
+})->with([
+    '401' => 401,
+    '403' => 403,
+    '429' => 429,
+    '503' => 503,
+    'ingen kontakt' => 0,
+]);
+
+it('försöker inte igen när en transaktion utan rabatt nekas', function (?string $kod) {
+    kopFejka(nekade: [[400, 'bad_request']]);
+    [$k, $u] = kopKonto();
+    actingAs($u);
+
+    kopKop($k, ['discount' => $kod])->assertStatus(503)->assertJsonPath('error.code', 'billing.unavailable');
+
+    expect(kopAnrop('POST', '/transactions'))->toHaveCount(1)
+        ->and(PaddleCheckout::query()->count())->toBe(0);
+})->with([
+    'ingen kod' => null,
+    'okänd kod' => 'FINNSINTE',
+]);
 
 it('för med kampanjlänkens kod till köpet från den sidvisningen', function () {
     kopFejka();
