@@ -99,7 +99,14 @@ class PlanController extends Controller
 
         Gate::authorize('viewStorage', $account);
 
-        $upgrade = $readUpgradeOffer->handle($user, $account, $this->discountCode($request));
+        // En partiell omladdning är sidans fråga om planen efter köpet. Då
+        // ritas inga kort, så Paddle frågas inte om rabatten.
+        $upgrade = $readUpgradeOffer->handle(
+            $user,
+            $account,
+            $this->discountCode($request),
+            priceDiscount: ! $request->headers->has('X-Inertia-Partial-Data'),
+        );
 
         // Familjen gäller bara personens eget familjekonto (issue 862 ·
         // ADR-0135 § 2). Är ett annat konto valt är `family` null, så en

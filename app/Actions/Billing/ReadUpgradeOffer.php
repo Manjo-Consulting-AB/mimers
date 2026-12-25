@@ -24,7 +24,10 @@ class ReadUpgradeOffer
     /** Planerna som går att köpa, i visningsordning. */
     public const PLAN_CODES = ['pro', 'pro_plus'];
 
-    public function __construct(private readonly PlanSummary $summary) {}
+    public function __construct(
+        private readonly PlanSummary $summary,
+        private readonly ReadDiscountedPrices $discountedPrices,
+    ) {}
 
     /**
      * Får kontot köpa något alls? Delas med köpet själv, så att ett köp som
@@ -50,9 +53,12 @@ class ReadUpgradeOffer
     }
 
     /**
+     * `$priceDiscount` är falskt när svaret inte ska visa några kort, och då
+     * frågas Paddle inte om rabatten.
+     *
      * @return array<string, mixed>|null
      */
-    public function handle(User $user, Account $account, ?string $discount): ?array
+    public function handle(User $user, Account $account, ?string $discount, bool $priceDiscount = true): ?array
     {
         if (! $this->canPurchase($user, $account)) {
             return null;
@@ -61,6 +67,7 @@ class ReadUpgradeOffer
         $founder = FounderPrice::appliesTo($account);
         $locale = app()->getLocale();
         $plans = [];
+        $regular = [];
 
         foreach ($this->summary->plans(true) as $plan) {
             if (! in_array($plan['code'], self::PLAN_CODES, true)) {
@@ -69,22 +76,68 @@ class ReadUpgradeOffer
 
             $founderPrice = $founder ? $plan['founder_price'] : null;
 
+            $regular[$plan['code']] = $this->money($founderPrice ?? $plan['price'], $locale);
+
             $plans[] = [
                 'code' => $plan['code'],
                 'price' => $this->money($plan['price'], $locale),
                 'founderPrice' => $founderPrice === null ? null : $this->money($founderPrice, $locale),
                 'highlights' => $this->highlights($plan['limits']),
+                'discounted' => null,
             ];
+        }
+
+        $discountUnknown = false;
+
+        if ($discount !== null && $priceDiscount) {
+            $prices = $this->discountedPrices->handle($discount, $founder, array_column($plans, 'code'));
+
+            if ($prices !== null) {
+                $discountUnknown = $prices['amounts'] === [];
+
+                foreach ($plans as $i => $plan) {
+                    $amount = $prices['amounts'][$plan['code']] ?? null;
+
+                    if ($amount !== null) {
+                        $plans[$i]['discounted'] = [
+                            'price' => $this->money(['amount' => $amount, 'currency' => ReadDiscountedPrices::CURRENCY], $locale),
+                            'note' => $this->discountNote($prices['discount'], $regular[$plan['code']]),
+                        ];
+                    }
+                }
+            }
         }
 
         return [
             'plans' => $plans,
             'replaces' => $this->replaces($account->subscription),
             'discount' => $discount,
+            'discountUnknown' => $discountUnknown,
             'clientToken' => (string) config('paddle.client_token'),
             'environment' => PaddleConfig::environment(),
             'locale' => $locale,
         ];
+    }
+
+    /**
+     * Raden under det nedsatta priset: hur länge rabatten gäller och vad
+     * planen kostar utan den.
+     *
+     * @param  array{code: string, recurs: bool, intervals: int|null}  $discount
+     */
+    private function discountNote(array $discount, string $regularPrice): string
+    {
+        $key = match (true) {
+            ! $discount['recurs'], $discount['intervals'] === 1 => 'discount_first',
+            $discount['intervals'] !== null => 'discount_years',
+            default => 'discount_always',
+        };
+
+        return (string) trans("ui.plan.upgrade.{$key}", [
+            'code' => $discount['code'],
+            'price' => $regularPrice,
+            'count' => (string) $discount['intervals'],
+        ]);
     }
 
     /**
