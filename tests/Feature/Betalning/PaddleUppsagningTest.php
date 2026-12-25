@@ -319,13 +319,70 @@ it('larmar efter tio misslyckade försök, därefter varje dygn, och ger aldrig 
     expect($larm->antal)->toBe(2);
 });
 
-it('räknar raden som klar när Paddle säger att abonnemanget redan är avslutat', function () {
-    Http::fake(['*' => Http::response(['error' => ['code' => 'subscription_update_when_canceled']], 409)]);
+/**
+ * Paddle nekar uppsägningen; hämtningen av abonnemanget svarar som angivet.
+ */
+function uppsagningNekad(mixed $hamtning, int $status = 400, string $kod = 'subscription_not_active'): void
+{
+    Http::fake([
+        '*/subscriptions/sub_01/cancel' => Http::response(['error' => ['code' => $kod]], $status),
+        '*/subscriptions/sub_01?*' => $hamtning,
+    ]);
     uppsagningRadera(uppsagningKonto());
+}
+
+/** Antalet hämtningar av abonnemanget som gått till Paddle. */
+function uppsagningHamtningar(): int
+{
+    return Http::recorded(fn ($r) => $r->method() === 'GET')->count();
+}
+
+it('räknar raden som klar när Paddle nekar och abonnemanget är canceled, oavsett felkod', function (int $status, string $kod) {
+    uppsagningNekad(Http::response(['data' => uppsagningSvar(['status' => 'canceled'])]), $status, $kod);
 
     expect(app(ProcessesPaddleCancellations::class)->handle())->toBe(1)
-        ->and(PaddleCancellation::sole()->done_at)->not->toBeNull();
-});
+        ->and(PaddleCancellation::sole()->done_at)->not->toBeNull()
+        ->and(PaddleCancellation::sole()->attempts)->toBe(0)
+        ->and(uppsagningHamtningar())->toBe(1);
+})->with([
+    'okänd kod' => [400, 'en_kod_ingen_sett'],
+    'canceled_action_invalid' => [400, 'subscription_is_canceled_action_invalid'],
+    'annan 4xx' => [409, 'conflict'],
+]);
+
+it('räknar ett försök när Paddle nekar och abonnemanget inte är canceled', function (string $status) {
+    uppsagningNekad(Http::response(['data' => uppsagningSvar(['status' => $status])]));
+
+    expect(app(ProcessesPaddleCancellations::class)->handle())->toBe(0)
+        ->and(PaddleCancellation::sole()->done_at)->toBeNull()
+        ->and(PaddleCancellation::sole()->attempts)->toBe(1)
+        ->and(uppsagningHamtningar())->toBe(1);
+})->with(['paused', 'active', 'past_due', 'trialing']);
+
+it('räknar ett enda försök när hämtningen av abonnemanget misslyckas', function (int $status) {
+    uppsagningNekad($status === 0
+        ? Http::failedConnection()
+        : Http::response(['error' => ['code' => 'fel']], $status));
+
+    expect(app(ProcessesPaddleCancellations::class)->handle())->toBe(0)
+        ->and(PaddleCancellation::sole()->done_at)->toBeNull()
+        ->and(PaddleCancellation::sole()->attempts)->toBe(1);
+})->with(['uteblivet svar' => 0, 'saknas' => 404, 'för många anrop' => 429, 'serverfel' => 503]);
+
+it('hämtar inte abonnemanget vid 429, 5xx eller uteblivet svar på uppsägningen', function (int $status) {
+    Http::fake([
+        '*/subscriptions/sub_01/cancel' => $status === 0
+            ? Http::failedConnection()
+            : Http::response(['error' => ['code' => 'fel']], $status),
+        '*/subscriptions/sub_01?*' => Http::response(['data' => uppsagningSvar(['status' => 'canceled'])]),
+    ]);
+    uppsagningRadera(uppsagningKonto());
+
+    expect(app(ProcessesPaddleCancellations::class)->handle())->toBe(0)
+        ->and(PaddleCancellation::sole()->done_at)->toBeNull()
+        ->and(PaddleCancellation::sole()->attempts)->toBe(1)
+        ->and(uppsagningHamtningar())->toBe(0);
+})->with(['uteblivet svar' => 0, '429' => 429, '500' => 500, '503' => 503]);
 
 it('raderar klara rader efter 90 dagar och inga andra', function () {
     $nu = now();
