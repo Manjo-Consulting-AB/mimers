@@ -3108,6 +3108,9 @@ return [
             'slow' => 'This is taking longer than usual. Your plan is activated as soon as we hear from Paddle, and you can leave this page.',
             'unavailable' => 'We could not reach Paddle. You have not been charged. Try again in a moment.',
             'discount_unknown' => 'The discount code is not valid, so the regular price is shown.',
+            'discount_first' => 'First year with code :code. Then :price per year.',
+            'discount_years' => 'Per year for the first :count years with code :code. Then :price per year.',
+            'discount_always' => 'Per year with code :code.',
             'conflict' => "This email address is already used for another account's payments. Contact us and we will help you.",
         ],
 

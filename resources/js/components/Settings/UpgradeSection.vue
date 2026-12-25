@@ -14,7 +14,7 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * i högst en minut. Är planen aktiv visas `done`; annars `slow`.
  */
 const props = defineProps({
-    /* `{plans, replaces, discount, clientToken, environment, locale}`. */
+    /* `{plans, replaces, discount, discountUnknown, clientToken, environment, locale}`. */
     upgrade: { type: Object, required: true },
 
     /* Det valda kontots ULID. */
@@ -167,7 +167,7 @@ onBeforeUnmount(stopPolling);
         </p>
 
         <p v-if="error" role="alert" class="mt-4 text-sm text-red-700">{{ t(`plan.upgrade.${error}`) }}</p>
-        <p v-if="discountUnknown" role="status" class="mt-4 text-sm text-slate-700">
+        <p v-if="discountUnknown || props.upgrade.discountUnknown" role="status" class="mt-4 text-sm text-slate-700">
             {{ t('plan.upgrade.discount_unknown') }}
         </p>
 
@@ -179,7 +179,11 @@ onBeforeUnmount(stopPolling);
             >
                 <h4 class="text-base font-semibold">{{ t(`plan.names.${plan.code}`) }}</h4>
 
-                <p v-if="plan.founderPrice">
+                <p v-if="plan.discounted">
+                    <span class="text-2xl font-semibold">{{ plan.discounted.price }}</span>
+                    <span class="mt-1 block text-sm text-slate-600">{{ plan.discounted.note }}</span>
+                </p>
+                <p v-else-if="plan.founderPrice">
                     <span class="text-2xl font-semibold">{{ plan.founderPrice }}</span>
                     <span class="ml-1 text-sm text-slate-600">{{ t('plan.period.year') }}</span>
                     <span class="mt-1 block text-sm text-slate-600 line-through">{{ plan.price }}</span>

@@ -22,6 +22,9 @@ return [
         'slow' => 'Det tar längre tid än vanligt. Din plan aktiveras så snart vi får besked från Paddle, och du kan lämna sidan.',
         'unavailable' => 'Vi fick ingen kontakt med Paddle. Inget har dragits. Försök igen om en stund.',
         'discount_unknown' => 'Rabattkoden gäller inte, så ordinarie pris visas.',
+        'discount_first' => 'Första året med koden :code. Därefter :price per år.',
+        'discount_years' => 'Per år de första :count åren med koden :code. Därefter :price per år.',
+        'discount_always' => 'Per år med koden :code.',
         'conflict' => 'E-postadressen används redan för ett annat kontos betalningar. Kontakta oss så hjälper vi dig.',
     ],
 

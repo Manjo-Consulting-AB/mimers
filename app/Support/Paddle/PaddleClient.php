@@ -127,6 +127,17 @@ class PaddleClient
         return $rows[0] ?? null;
     }
 
+    /**
+     * Vad Paddle tar för priserna, med rabatt, utan att något skapas.
+     *
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
+     */
+    public function pricingPreview(array $body): array
+    {
+        return $this->send('post', '/pricing-preview', $body);
+    }
+
     /** @return array<string, mixed> */
     public function price(string $id): array
     {

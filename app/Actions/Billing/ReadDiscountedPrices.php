@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Actions\Billing;
+
+use App\Support\Paddle\PaddleClient;
+use App\Support\Paddle\PaddleConfig;
+use App\Support\Paddle\PaddleException;
+
+/**
+ * Vad planerna kostar med rabattkoden i en kampanjlänk —
+ * [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-25. Alla belopp
+ * kommer från Paddle; Mimers räknar inget. Bara för visningen: köpet avgör
+ * priset på nytt i CreatePaddleCheckout.
+ *
+ * Svaret `null` betyder att Paddle inte gick att fråga, och då säger sidan
+ * ingenting om koden. Tomma `amounts` betyder att koden inte gäller någon plan.
+ */
+class ReadDiscountedPrices
+{
+    /** Valutan Paddle frågas i, och därmed den beloppen visas i. */
+    public const CURRENCY = 'EUR';
+
+    public function __construct(private readonly PaddleClient $client) {}
+
+    /**
+     * @param  list<string>  $planCodes  planerna sidan visar, utan `_founder`
+     * @return array{discount: array{code: string, recurs: bool, intervals: int|null}, amounts: array<string, int>}|null
+     */
+    public function handle(string $code, bool $founder, array $planCodes): ?array
+    {
+        $priceIds = [];
+
+        foreach ($planCodes as $planCode) {
+            $priceId = PaddleConfig::priceIdFor($founder ? $planCode.'_founder' : $planCode);
+
+            if ($priceId !== null) {
+                $priceIds[$planCode] = $priceId;
+            }
+        }
+
+        if ($priceIds === []) {
+            return null;
+        }
+
+        $none = ['discount' => ['code' => $code, 'recurs' => false, 'intervals' => null], 'amounts' => []];
+
+        try {
+            $discount = $this->client->findDiscountByCode($code);
+            $id = $discount['id'] ?? null;
+
+            if ($discount === null || ! is_string($id) || ($discount['status'] ?? 'active') !== 'active') {
+                return $none;
+            }
+
+            $preview = $this->client->pricingPreview([
+                'items' => array_map(
+                    fn (string $priceId): array => ['price_id' => $priceId, 'quantity' => 1],
+                    array_values($priceIds),
+                ),
+                'currency_code' => self::CURRENCY,
+                'discount_id' => $id,
+            ]);
+        } catch (PaddleException) {
+            return null;
+        }
+
+        $lines = $this->totalsByPrice($preview);
+
+        // Ett svar utan någon av raderna är inget besked om koden.
+        if (array_intersect_key($lines, array_flip($priceIds)) === []) {
+            return null;
+        }
+
+        $amounts = [];
+
+        foreach ($priceIds as $planCode => $priceId) {
+            if (isset($lines[$priceId]) && $lines[$priceId]['discount'] > 0) {
+                $amounts[$planCode] = $lines[$priceId]['total'];
+            }
+        }
+
+        $intervals = $discount['maximum_recurring_intervals'] ?? null;
+        $written = $discount['code'] ?? null;
+
+        return [
+            'discount' => [
+                'code' => is_string($written) && $written !== '' ? $written : $code,
+                'recurs' => ($discount['recur'] ?? false) === true,
+                'intervals' => is_int($intervals) ? $intervals : null,
+            ],
+            'amounts' => $amounts,
+        ];
+    }
+
+    /**
+     * Radernas rabatt och summa i cent, nycklade på pris-id.
+     *
+     * @param  array<string, mixed>  $preview
+     * @return array<string, array{discount: int, total: int}>
+     */
+    private function totalsByPrice(array $preview): array
+    {
+        $lines = [];
+
+        foreach ((array) data_get($preview, 'details.line_items', []) as $line) {
+            $priceId = data_get($line, 'price.id');
+            $discount = data_get($line, 'totals.discount');
+            $total = data_get($line, 'totals.total');
+
+            if (is_string($priceId) && is_numeric($discount) && is_numeric($total)) {
+                $lines[$priceId] = ['discount' => (int) $discount, 'total' => (int) $total];
+            }
+        }
+
+        return $lines;
+    }
+}

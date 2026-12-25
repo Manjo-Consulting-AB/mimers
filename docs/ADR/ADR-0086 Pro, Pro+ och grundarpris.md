@@ -163,3 +163,15 @@ Tonys beslut 2026-12-24.
 - **Paddle-milstolpen bygger bara det som behövs för att en rabatt ska fungera.** Kassan tar emot en rabatt från Paddle, genom en länk eller en kod som kunden skriver in. Mimers visar inga egna kampanjpriser och har ingen egen lista över kampanjer.
 - **Det ersätter i § Tillägg 2026-12-23** stycket om 19 € första året och punkterna *Rabatten följer med en länk*, *Priset efter första året står bredvid rabatten* och *Byggs i Paddle-milstolpen*. Var kunden skriver in koden avgörs när kassan byggs.
 - **Oförändrat:** en rabatt är en rabatt i Paddle och inte en egen planrad. Kunden får sin vanliga plan, och när rabatten är slut gäller planens pris.
+
+## Tillägg 2026-12-25: En kampanjlänk visar det nedsatta priset
+
+Tonys beslut 2026-12-25, efter provet på staging.
+
+**Den som kommer genom en länk ser det nedsatta priset på plansidan**, redan innan kassan öppnas. Mimers visar och listar fortfarande inga kampanjer i allmänhet, och utan kod i länken ser sidan ut som förut. Det ersätter meningen *Mimers visar inga egna kampanjpriser* i § Tillägg 2026-12-24 för den som kommer genom en länk. Resten av det tillägget gäller, även att en ny kampanj inte ska kräva någon ändring i Mimers.
+
+*Utformat av Claude:*
+
+- **Priset kommer från Paddle, Mimers räknar inget.** Servern slår upp koden och frågar Paddle vad kontot skulle betala med den (`pricing-preview`), med grundarpriserna för den som har dem.
+- **Visningen ändrar inget i köpet.** Servern avgör fortfarande priset när transaktionen skapas. Svarar Paddle inte visas de vanliga priserna.
+
