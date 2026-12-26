@@ -22,7 +22,7 @@ function versionsnotisBibliotek(string $version): void
 {
     $rot = sys_get_temp_dir().'/mimers-versionsnotis-'.bin2hex(random_bytes(6));
     mkdir($rot, 0777, true);
-    file_put_contents($rot.'/v1.2.3.md', "---\nversion: v1.2.3\ndate: 2026-11-30\n---\n\n- Something new.\n");
+    file_put_contents($rot.'/v1.2.3.md', "---\nversion: v1.2.3\ndate: 2026-11-30\ntitle: \"Something new\"\n---\n\nSomething new.\n");
 
     app()->instance(ChangelogLibrary::class, new ChangelogLibrary($rot));
     config(['app.version' => $version]);
