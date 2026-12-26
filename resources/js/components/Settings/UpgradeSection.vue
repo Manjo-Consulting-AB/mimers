@@ -181,6 +181,7 @@ onBeforeUnmount(stopPolling);
 
                 <p v-if="plan.discounted">
                     <span class="text-2xl font-semibold">{{ plan.discounted.price }}</span>
+                    <span v-if="plan.discounted.size" class="ml-2 text-sm font-medium text-slate-900">{{ plan.discounted.size }}</span>
                     <span class="mt-1 block text-sm text-slate-600">{{ plan.discounted.note }}</span>
                 </p>
                 <p v-else-if="plan.founderPrice">

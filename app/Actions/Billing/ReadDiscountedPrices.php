@@ -12,6 +12,9 @@ use App\Support\Paddle\PaddleException;
  * kommer från Paddle; Mimers räknar inget. Bara för visningen: köpet avgör
  * priset på nytt i CreatePaddleCheckout.
  *
+ * `type` och `amount` är rabattens storlek som Paddle skriver den, och radens
+ * `discount` är det avdragna beloppet i cent.
+ *
  * Svaret `null` betyder att Paddle inte gick att fråga, och då säger sidan
  * ingenting om koden. Tomma `amounts` betyder att koden inte gäller någon plan.
  */
@@ -24,7 +27,7 @@ class ReadDiscountedPrices
 
     /**
      * @param  list<string>  $planCodes  planerna sidan visar, utan `_founder`
-     * @return array{discount: array{code: string, recurs: bool, intervals: int|null}, amounts: array<string, int>}|null
+     * @return array{discount: array{code: string, recurs: bool, intervals: int|null, type: string|null, amount: string|null}, amounts: array<string, array{discount: int, total: int}>}|null
      */
     public function handle(string $code, bool $founder, array $planCodes): ?array
     {
@@ -42,7 +45,7 @@ class ReadDiscountedPrices
             return null;
         }
 
-        $none = ['discount' => ['code' => $code, 'recurs' => false, 'intervals' => null], 'amounts' => []];
+        $none = ['discount' => ['code' => $code, 'recurs' => false, 'intervals' => null, 'type' => null, 'amount' => null], 'amounts' => []];
 
         try {
             $discount = $this->client->findDiscountByCode($code);
@@ -75,18 +78,22 @@ class ReadDiscountedPrices
 
         foreach ($priceIds as $planCode => $priceId) {
             if (isset($lines[$priceId]) && $lines[$priceId]['discount'] > 0) {
-                $amounts[$planCode] = $lines[$priceId]['total'];
+                $amounts[$planCode] = $lines[$priceId];
             }
         }
 
         $intervals = $discount['maximum_recurring_intervals'] ?? null;
         $written = $discount['code'] ?? null;
+        $type = $discount['type'] ?? null;
+        $amount = $discount['amount'] ?? null;
 
         return [
             'discount' => [
                 'code' => is_string($written) && $written !== '' ? $written : $code,
                 'recurs' => ($discount['recur'] ?? false) === true,
                 'intervals' => is_int($intervals) ? $intervals : null,
+                'type' => is_string($type) ? $type : null,
+                'amount' => is_string($amount) ? $amount : null,
             ],
             'amounts' => $amounts,
         ];

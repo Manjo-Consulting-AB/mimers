@@ -583,7 +583,7 @@ it('har texterna ordagrant på båda språken', function () {
         'done' => ':plan is active.',
         'slow' => 'This is taking longer than usual. Your plan is activated as soon as we hear from Paddle, and you can leave this page.',
         'unavailable' => 'We could not reach Paddle. You have not been charged. Try again in a moment.',
-        'discount_unknown' => 'The discount code is not valid, so the regular price is shown.',
+        'discount_unknown' => 'The discount code is not valid.',
         'conflict' => "This email address is already used for another account's payments. Contact us and we will help you.",
     ];
     $sv = [
@@ -595,7 +595,7 @@ it('har texterna ordagrant på båda språken', function () {
         'done' => ':plan är aktiv.',
         'slow' => 'Det tar längre tid än vanligt. Din plan aktiveras så snart vi får besked från Paddle, och du kan lämna sidan.',
         'unavailable' => 'Vi fick ingen kontakt med Paddle. Inget har dragits. Försök igen om en stund.',
-        'discount_unknown' => 'Rabattkoden gäller inte, så ordinarie pris visas.',
+        'discount_unknown' => 'Rabattkoden gäller inte.',
         'conflict' => 'E-postadressen används redan för ett annat kontos betalningar. Kontakta oss så hjälper vi dig.',
     ];
 
