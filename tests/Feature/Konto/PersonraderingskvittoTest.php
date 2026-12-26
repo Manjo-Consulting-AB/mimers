@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Inbox\ResolveInbox;
 use App\Models\Account;
 use App\Models\Attachment;
 use App\Models\Item;
@@ -105,6 +106,27 @@ it('visar bara account för ett tomt konto utan abonnemang', function () {
     kvittoRadera($person);
 
     kvittoSidan([]);
+});
+
+it('räknar inte inboxens dolda item som ett objekt', function () {
+    $person = User::factory()->create();
+    raderingsytaEgetKonto($person);
+    app(ResolveInbox::class)->handle($person);
+
+    kvittoRadera($person);
+
+    kvittoSidan([]);
+});
+
+it('ger attachments men inte items för en bilaga i inboxen', function () {
+    $person = User::factory()->create();
+    $konto = raderingsytaEgetKonto($person);
+    $item = app(ResolveInbox::class)->handle($person);
+    Attachment::factory()->create(['item_id' => $item->id, 'billed_account_id' => $konto->id]);
+
+    kvittoRadera($person);
+
+    kvittoSidan(['attachments' => true]);
 });
 
 it('ger ingen attachments-rad för bilagor i någon annans container', function () {

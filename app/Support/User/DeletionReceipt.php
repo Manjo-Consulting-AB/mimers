@@ -48,7 +48,11 @@ class DeletionReceipt
                     ->whereIn('container_id', $containerIds)
                     ->orWhereIn('item_id', (clone $items)->select('id')))
                 ->exists(),
-            'items' => $items->exists(),
+            // Inboxens dolda item räknas inte (ADR-0054 § 1): personen har
+            // aldrig sett det. Dess bilagor räknas däremot ovan.
+            'items' => (clone $items)
+                ->whereIn('container_id', $containers()->whereNull('inbox_user_id')->select('id'))
+                ->exists(),
             'containers' => $containers()->whereNull('inbox_user_id')->exists(),
             'account' => true,
             'subscription' => $this->hasPaidSubscription($accountIds),
