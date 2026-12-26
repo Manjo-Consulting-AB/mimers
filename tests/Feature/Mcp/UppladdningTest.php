@@ -182,7 +182,11 @@ it('lämnar en signerad adress som tar emot filen en gång', function () {
         ->and($adress['single_use'])->toBeTrue()
         ->and($adress['expires_in_minutes'])->toBe(15)
         ->and($adress['filename'])->toBe('manual.pdf')
-        ->and($adress['byte_size'])->toBe(100);
+        ->and($adress['byte_size'])->toBe(100)
+        ->and(array_keys($adress))->toBe([
+            'upload_url', 'method', 'headers', 'expires_in_minutes', 'single_use', 'filename', 'byte_size', 'on_failure',
+        ])
+        ->and($adress['on_failure'])->toBe('Only a 201 response with the attachment ULID means the file was saved. If the PUT is answered with a bot check such as "One moment, please", or with 403 while the URL is still valid, the server\'s protection has probably stopped it before it reached Mimers. A 403 from your own sandbox or network proxy, for example a message that the host is not allowed, never reached Mimers either: tell the user it came from your environment, not from Mimers. Do not retry, and do not change headers to get past the check. If the file is small enough for you to send as base64, use attachments_upload instead. Otherwise tell the user that the upload was stopped and that they can add the file in the app. Never shrink or convert the file without asking the user.');
 
     $svar = laddaUpp($adress['upload_url'], 'filens byten');
 
@@ -229,7 +233,17 @@ it('säger i beskrivningen av uppladdningsadressen att formulärtyper avvisas', 
     expect($verktyg['attachments_upload_url']['description'])
         ->toContain('application/x-www-form-urlencoded')
         ->toContain('multipart/form-data')
-        ->toContain('are rejected');
+        ->toContain('are rejected')
+        ->toEndWith('Use attachments_upload only for a file small enough to write out as base64 yourself; a file you have on disk goes here, whatever its size. If the PUT is stopped by a bot check or answered with 403, follow on_failure in the result.');
+});
+
+it('säger i beskrivningen av attachments_upload att bara små filer passar base64', function () {
+    [$agent, $token] = uppladdningsMiljo();
+
+    $verktyg = collect(mcpAnropa($token, 'tools/list', ['per_page' => 100])->json('result.tools'))->keyBy('name');
+
+    expect($verktyg['attachments_upload']['description'])
+        ->toContain('may be at most 20 MB after decoding. You write content_base64 out yourself, so in practice this suits only small files: for a file you have on disk, or anything larger than a few hundred kB, use attachments_upload_url.');
 });
 
 it('avvisar en formulärtyp med 415 och lämnar adressen användbar', function (string $typ) {
