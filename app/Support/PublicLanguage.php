@@ -26,6 +26,9 @@ final class PublicLanguage
 
     private const SWEDISH_SUFFIX = '.sv';
 
+    /** Sidan bakom knappen i mejlet som bekräftar en registrering. */
+    private const CONFIRM_LINK = 'register.confirm.link';
+
     public function swedishEnabled(): bool
     {
         return config('pricing.landing_enabled') && config('pricing.landing_swedish');
@@ -33,7 +36,9 @@ final class PublicLanguage
 
     /**
      * Språket för en gästs anrop. En svensk adress sparar valet, en engelsk
-     * glömmer det och övriga sidor följer det sparade.
+     * glömmer det och övriga sidor följer det sparade. Knappen i
+     * bekräftelsemejlet öppnas ofta utan session, så dess sida väljer svenska
+     * med `?lang=sv` (issue #2870); andra värden ignoreras.
      */
     public function forGuest(Request $request): string
     {
@@ -53,6 +58,10 @@ final class PublicLanguage
 
                 return 'en';
             }
+        }
+
+        if ($request->routeIs(self::CONFIRM_LINK) && $request->query('lang') === 'sv') {
+            $request->session()->put(self::SESSION_KEY, 'sv');
         }
 
         return $request->session()->get(self::SESSION_KEY) === 'sv' ? 'sv' : 'en';

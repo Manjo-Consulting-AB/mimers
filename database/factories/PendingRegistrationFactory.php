@@ -28,6 +28,7 @@ class PendingRegistrationFactory extends Factory
             'invitation_token' => null,
             'terms_accepted_at' => now(),
             'registration_ip' => '203.0.113.7',
+            'locale' => null,
             'token_hash' => hash('sha256', Str::random(64)),
             'code_hash' => Hash::make('123456'),
             'attempts' => 0,
