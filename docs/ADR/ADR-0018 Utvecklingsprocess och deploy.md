@@ -142,7 +142,7 @@ Ritualen — kommandona och vad som ska stämma före publiceringen — står i 
 
 - **En vanlig release** taggas på fredagen om något mergats sedan förra. En tom vecka ger ingen release.
 - **Releasen väntar in påbörjade milstolpar.** På fredagen sätts inte Build på någon ny milstolpe förrän taggen är satt. Kön bygger färdigt det som redan har Build, och taggen sätts på `main` när ingen påbörjad milstolpe har öppna issues kvar. Taggen innehåller alltså aldrig en halvbyggd milstolpe.
-- **Ändringsloggen** får en post per vecka, med en rubrik per milstolpe ([[ADR-0106 Ändringsloggen]]). En patchrelease får en egen post.
+- **Ändringsloggen** får en post per release, också en patchrelease. Hur posten skrivs, och när den är tyst, står i [[ADR-0106 Ändringsloggen]] § Tillägg 2026-12-26.
 - **MariaDB-sviten** körs varje natt och på taggen, som sedan [[M176 MariaDB-sviten per natt och per release]]. Ingen ändring.
 - **Måndagens genomgång**, alltså miljöskillnaderna, `retro-fakta` och publiceringen, är steg 4–6 i [[Pipeline]] § Releaseritualen.
 - **En patchrelease** släpps när en rättning inte kan vänta: en kritisk sårbarhet enligt [[ADR-0104 Säkerhetslöften]] § 3 (72 timmar), ett fel som stoppar användare, eller ett fel som Tony hittar under helgen och vill ha rättat före måndagen. En hög sårbarhet (7 dagar) följer med veckans release.
