@@ -1396,6 +1396,9 @@ return [
         '404' => 'This page does not exist.',
         '429' => 'Too many attempts. Wait a moment and try again.',
         '500' => 'Something went wrong on our side. Try again in a moment.',
+        '503' => 'Mimers is busy right now. Try again in a minute.',
+        '503_saved' => 'Nothing you have saved is lost.',
+        '503_retry' => 'Try again',
 
         'generic' => 'Something went wrong. Try again in a moment.',
 

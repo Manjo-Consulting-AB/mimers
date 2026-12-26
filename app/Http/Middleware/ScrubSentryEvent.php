@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Exceptions\Api\ApiException;
+use App\Support\Database\ConnectionLimit;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -101,6 +102,14 @@ final class ScrubSentryEvent
 
         if ($exception !== null && self::isClientError($exception)) {
             return null;
+        }
+
+        // Issue 2838: en full databasserver fäller vilken fråga som helst, så
+        // utan fast fingeravtryck blir det ett ärende per fråga. Miljön ingår
+        // därför att ett Sentry-ärende annars delas mellan staging och
+        // produktion.
+        if ($exception !== null && ConnectionLimit::matches($exception)) {
+            $event->setFingerprint(['database-connection-limit', (string) config('sentry.environment')]);
         }
 
         $event->setRelease((string) config('app.version'));

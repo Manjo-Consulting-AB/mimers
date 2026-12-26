@@ -6,6 +6,9 @@ return [
     '404' => 'Sidan finns inte.',
     '429' => 'För många försök. Vänta en stund och försök igen.',
     '500' => 'Något gick fel hos oss. Försök igen om en stund.',
+    '503' => 'Mimers är överbelastat just nu. Försök igen om en minut.',
+    '503_saved' => 'Inget du har sparat har försvunnit.',
+    '503_retry' => 'Försök igen',
 
     'generic' => 'Något gick fel. Försök igen om en stund.',
 
