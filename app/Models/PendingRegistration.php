@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Fillable([
     'email', 'name', 'password_hash', 'voucher_code', 'invitation_token',
-    'terms_accepted_at', 'registration_ip', 'token_hash', 'code_hash',
+    'terms_accepted_at', 'registration_ip', 'locale', 'token_hash', 'code_hash',
     'attempts', 'sent_count', 'last_sent_at', 'expires_at',
 ])]
 #[Hidden(['password_hash', 'voucher_code', 'invitation_token', 'token_hash', 'code_hash'])]

@@ -103,7 +103,8 @@ class RegistrationConfirmationController extends Controller
     /**
      * GET /register/confirm/{token} — knappens sida. Ingen databasläsning utom
      * sessionens egen rad, ingen skrivning. `sameBrowser` är sann när tokenet
-     * hör till sessionens rad; då bekräftar sidan av sig själv.
+     * hör till sessionens rad; då bekräftar sidan av sig själv. `?lang=sv`
+     * väljer svenska, se App\Support\PublicLanguage.
      */
     public function link(Request $request, string $token): SymfonyResponse
     {
@@ -174,7 +175,7 @@ class RegistrationConfirmationController extends Controller
             'last_sent_at' => now(),
         ])->save();
 
-        $this->starts->send($row->email, $token, $code);
+        $this->starts->send($row, $token, $code);
 
         return redirect()->route('register.confirm')->with('registration_resent', true);
     }

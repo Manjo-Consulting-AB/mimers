@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\InvitationResponseController;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\PendingRegistration;
+use App\Support\PublicLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,6 +29,7 @@ class RegisteredUserController extends Controller
 {
     public function __construct(
         private readonly StartsRegistration $starts,
+        private readonly PublicLanguage $language,
     ) {}
 
     /**
@@ -69,6 +71,7 @@ class RegisteredUserController extends Controller
      * registrerad adress (§ 3). Flödet står i App\Actions\Auth\StartsRegistration.
      * Inbjudningstokenet läses ur sessionen och lämnas kvar där. Radens id
      * läggs i sessionen; en ny registrering ersätter den gamla raden.
+     * Språket tas ur `PublicLanguage`, aldrig ur formuläret.
      */
     public function store(RegisterRequest $request): RedirectResponse
     {
@@ -84,6 +87,7 @@ class RegisteredUserController extends Controller
             is_string($invitationToken) ? $invitationToken : null,
             $request->ip(),
             is_int($previous) ? $previous : null,
+            $this->language->forGuest($request) === 'sv' ? 'sv_SE' : null,
         );
 
         $request->session()->put(PendingRegistration::SESSION_KEY, $pending->id);

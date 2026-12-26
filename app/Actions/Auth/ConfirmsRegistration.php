@@ -56,6 +56,11 @@ class ConfirmsRegistration
                 $user = $this->creator->handle($row->name, $row->email, $row->password_hash, $row->registration_ip, $row->terms_accepted_at);
 
                 $user->email_verified_at = now();
+
+                if ($row->locale !== null) {
+                    $user->locale = $row->locale;
+                }
+
                 $user->save();
 
                 if ($voucher !== null) {

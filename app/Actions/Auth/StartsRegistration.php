@@ -33,10 +33,11 @@ class StartsRegistration
 
     /**
      * @param  int|null  $replaces  Id på sessionens tidigare rad; den raderas, så att dess länk slutar fungera.
+     * @param  string|null  $locale  `sv_SE` för en gäst som registrerar sig på svenska, annars `null`.
      *
      * @throws ValidationException från AdmitRegistration.
      */
-    public function handle(string $name, string $email, string $password, ?string $voucherCode, ?string $invitationToken, ?string $ip, ?int $replaces = null): PendingRegistration
+    public function handle(string $name, string $email, string $password, ?string $voucherCode, ?string $invitationToken, ?string $ip, ?int $replaces = null, ?string $locale = null): PendingRegistration
     {
         $voucherCode = $voucherCode !== null && $voucherCode !== '' ? $voucherCode : null;
         $invitationToken = $invitationToken !== null && $invitationToken !== '' ? $invitationToken : null;
@@ -54,6 +55,7 @@ class StartsRegistration
             'invitation_token' => $invitationToken,
             'terms_accepted_at' => now(),
             'registration_ip' => $ip,
+            'locale' => $locale,
             'token_hash' => hash('sha256', $token),
             'code_hash' => Hash::make($code),
             'attempts' => 0,
@@ -68,7 +70,7 @@ class StartsRegistration
 
         $pending->save();
 
-        $this->send($email, $token, $code);
+        $this->send($pending, $token, $code);
 
         return $pending;
     }
@@ -76,15 +78,28 @@ class StartsRegistration
     /**
      * Skickar rätt sorts mejl. Delas med nytt-mejl-rutten, så att de två vägarna
      * inte glider isär.
+     *
+     * Till en adress utan konto skrivs mejlet på radens språk, och en svensk
+     * rads länk bär `?lang=sv`: den öppnas ofta utan session
+     * ([[ADR-0133 Svenska som andra språk]] § Tillägg 2026-12-26). En befintlig
+     * användare får sitt på kontots språk, aldrig på besökarens.
      */
-    public function send(string $email, string $token, string $code): void
+    public function send(PendingRegistration $pending, string $token, string $code): void
     {
+        $email = $pending->email;
         $existing = User::query()->where('email', $email)->first();
 
         if ($existing === null) {
+            $url = url('/register/confirm/'.$token);
+            $locale = $this->locales->forAddress($email);
+
+            if ($pending->locale !== null) {
+                $locale = substr($pending->locale, 0, 2);
+                $url .= '?lang='.$locale;
+            }
+
             Notification::route('mail', $email)
-                ->notify((new ConfirmRegistrationNotification(url('/register/confirm/'.$token), $code))
-                    ->locale($this->locales->forAddress($email)));
+                ->notify((new ConfirmRegistrationNotification($url, $code))->locale($locale));
 
             return;
         }
