@@ -42,9 +42,16 @@ use Laravel\Mcp\Server\Attributes\Name;
  * ut.
  */
 #[Name('attachments_upload_url')]
-#[Description('Returns a short-lived signed URL for uploading one file to an item. PUT the raw file bytes to the URL with the Content-Type in headers, or the file\'s own type, never as form data: application/x-www-form-urlencoded and multipart/form-data are rejected. curl defaults to a form type, so use curl -T file, or --data-binary @file, with -H "Content-Type: application/octet-stream". The URL is valid for 15 minutes, usable once, and bound to this agent, this item, the file name and byte_size. byte_size is an upper bound and may not exceed the plan limit. The PUT response contains the attachment ULID. Use attachments_upload for files up to 20 MB.')]
+#[Description('Returns a short-lived signed URL for uploading one file to an item. PUT the raw file bytes to the URL with the Content-Type in headers, or the file\'s own type, never as form data: application/x-www-form-urlencoded and multipart/form-data are rejected. curl defaults to a form type, so use curl -T file, or --data-binary @file, with -H "Content-Type: application/octet-stream". The URL is valid for 15 minutes, usable once, and bound to this agent, this item, the file name and byte_size. byte_size is an upper bound and may not exceed the plan limit. The PUT response contains the attachment ULID. Use attachments_upload only for a file small enough to write out as base64 yourself; a file you have on disk goes here, whatever its size. If the PUT is stopped by a bot check or answered with 403, follow on_failure in the result.')]
 class AttachmentsUploadUrl extends McpTool
 {
+    /**
+     * Rådet när `PUT` stoppas före appen, se [[ADR-0087 MCP-server för
+     * agenter]] § Tillägg 2026-12-26. Det lämnas i förväg, eftersom
+     * serverns botkontroll svarar innan anropet når Mimers.
+     */
+    private const ON_FAILURE = 'Only a 201 response with the attachment ULID means the file was saved. If the PUT is answered with a bot check such as "One moment, please", or with 403 while the URL is still valid, the server\'s protection has probably stopped it before it reached Mimers. A 403 from your own sandbox or network proxy, for example a message that the host is not allowed, never reached Mimers either: tell the user it came from your environment, not from Mimers. Do not retry, and do not change headers to get past the check. If the file is small enough for you to send as base64, use attachments_upload instead. Otherwise tell the user that the upload was stopped and that they can add the file in the app. Never shrink or convert the file without asking the user.';
+
     protected ?ToolKind $kind = ToolKind::Upload;
 
     protected ?AgentGroup $group = AgentGroup::Files;
@@ -90,6 +97,7 @@ class AttachmentsUploadUrl extends McpTool
             'single_use' => true,
             'filename' => $args['filename'],
             'byte_size' => $byteSize,
+            'on_failure' => self::ON_FAILURE,
         ]);
     }
 }
