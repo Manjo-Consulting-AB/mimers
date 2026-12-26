@@ -43,24 +43,25 @@ Varje rad ska sluta på `CLOSED`. En öppen issue som inte står i någon av fil
 
 - **Issues i en milstolpe:** raden `**Användartext:**` under varje issue i filen (`grep -n '^### \|Användartext' "docs/Backlog/FIL.md"`).
 - **PR:er utan `Issue NNN` i rubriken** finns bara på GitHub. Läs issuen med `gh issue view NN --json body,comments` och leta efter `Användartext`. Saknas raden och märks ändringen för användaren: skriv en rad i samma form och säg det i PR-kroppen. Annars är ändringen intern.
-- `—` betyder internt arbete och ger ingen rad.
+- `—` betyder internt arbete och är inget råmaterial till posten.
 
-Slaget avgör rubriken. Rubrikerna kommer i den här ordningen, och en rubrik utan rader utelämnas:
-
-| Slag | Rubrik |
-|---|---|
-| `new` | `## New` |
-| `improved` | `## Improved` |
-| `fixed` | `## Fixed` |
-| `mcp` | `## For AI agents` |
-
-Raderna får jämkas så att de läses som en helhet, men de får inte skrivas om till något nytt.
+Hur texterna blir en post står i [ADR-0106](docs/ADR/ADR-0106%20%C3%84ndringsloggen.md) § Tillägg 2026-12-26, hur en post skrivs. Skriv ner varje användartext med sitt slag; versionen och posten utgår från listan.
 
 ## 4. Versionen
 
-Minor om posten har en rad under *New* (`v0.73.1` → `v0.74.0`), annars patch (`v0.73.1` → `v0.73.2`).
+Minor om någon användartext i releasen har slaget `new` (`v0.73.1` → `v0.74.0`), annars patch (`v0.73.1` → `v0.73.2`). Det gäller även när texten utelämnas ur posten. Slaget går inte att läsa ur postens rubriker.
 
 ## 5. Posten
+
+**STOPP** om sessionen körs med Sonnet eller Haiku. Skriv inte posten; be Tony byta till den starkaste tillgängliga modellen och fortsätt härifrån.
+
+Läs tillägget, och bara det:
+
+```bash
+F="docs/ADR/ADR-0106 Ändringsloggen.md"
+grep -n '^## ' "$F"                                    # radnumren för tillägget och nästa rubrik
+sed -n 'START,SLUTp' "$F"
+```
 
 ```bash
 V=vX.Y.Z
@@ -68,22 +69,10 @@ git switch -c "changelog-$V" origin/main
 date -u +%F                                             # datumet i posten
 ```
 
-Skriv `resources/changelog/$V.md`:
-
-```markdown
----
-version: vX.Y.Z
-date: ÅÅÅÅ-MM-DD
----
-
-## New
-
-- En rad per användartext.
-```
-
-Har ingen issue en text blir brödtexten bara raden `Maintenance and behind-the-scenes improvements.`
+Skriv `resources/changelog/$V.md` efter tilläggets regler och format. Varje release har en fil, också en tyst.
 
 ```bash
+php artisan test --filter=AndringsloggTest              # prövar det som går att räkna
 git add "resources/changelog/$V.md"
 git commit -m "Ändringslogg $V"
 git push -u origin "changelog-$V"
@@ -91,7 +80,7 @@ gh pr create --base main --title "Ändringslogg $V" --body-file KROPP.md
 gh pr checks --watch
 ```
 
-Skriv i PR-kroppen vilka milstolpar och GitHub-issues som ingår, och varje rad du skrivit eller jämkat själv. Lägg ingen `Closes`-rad.
+Skriv i PR-kroppen vilka milstolpar och GitHub-issues som ingår, vilka användartexter som utelämnats ur posten (så att Tony ser urvalet när hen mergar) och varje användartext du själv skrivit. Lägg ingen `Closes`-rad.
 
 **STOPP** när CI är grön. Säg till Tony att PR:en väntar på merge, och merga inte själv. Fortsätt först när `gh pr view --json state -q .state` ger `MERGED`.
 

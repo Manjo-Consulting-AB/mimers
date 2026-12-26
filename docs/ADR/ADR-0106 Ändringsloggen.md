@@ -1,6 +1,6 @@
 # ADR-0106 Ändringsloggen
 
-**Status:** Antagen 2026-11-29 · Kompletterad 2026-11-30 (notis i klockan) · Bygger på [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt och [[ADR-0034 Engelska vid lansering]], som båda gäller oförändrat · [[ADR-index]]
+**Status:** Antagen 2026-11-29 · Kompletterad 2026-11-30 (notis i klockan) · Kompletterad 2026-12-26 (hur en post skrivs) · Bygger på [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt och [[ADR-0034 Engelska vid lansering]], som båda gäller oförändrat · [[ADR-index]]
 
 Tonys beslut 2026-11-29: sidan är publik, bara på engelska, och texten skrivs i issuen.
 
@@ -112,6 +112,70 @@ Tonys beslut 2026-11-30: en ny version ska synas i klockan, med en länk till si
 - **Varje release.** Varje release med en post ger en notis, också en patchrelease.
 - **Utlösaren** är ett steg i `deploy/deploy.sh` efter `artisan up`: `php "$APP/current/artisan" changelog:announce || true`. Kommandot gör ingenting när versionen saknar en post. En notis som inte kan skapas får aldrig fälla en utrullning som redan är live. `dedupe_key` `release.published:{version}:{user-ulid}` gör kommandot ofarligt att köra om. Steget körs på staging också, eftersom `deploy.sh` är gemensam ([[Pipeline]] § `deploy/deploy.sh`).
 - **Inget tillstånd utöver notisen.** Notisen är inte en markering för *nytt sedan senaste besöket* och inte en dialog. Tillståndet per användare är notisens egen rad och dess `read_at` ([[ADR-0077 Notislistan i appen]]). Därför krävs ingen ny kolumn. Typen beskrivs i [[Notiser]] § notification.
+
+## Tillägg 2026-12-26, hur en post skrivs
+
+Tonys beslut 2026-12-26: loggen säger för mycket och är för torr. Varje användartext blev en egen rad, och v0.75.0 fick 35. Tonen nedan är Tonys beslut samma dag.
+
+Tillägget ersätter Riktning 3:s gruppering efter slag (och dess fasta underhållsrad), Riktning 6 punkt 2 (*får inte skrivas om till något nytt*) och *Varje release* i Tillägg 2026-11-30. Därmed ersätts också rubrikerna i Riktning 5 och 7.
+
+### Reglerna
+
+1. **Välj, räkna inte upp.** Högst fem punkter. Resten utelämnas eller samlas i sista raden *Plus smaller fixes and polish.*
+2. **Rubriken** säger vad det största är för läsaren, högst 60 tecken och utan punkt. **Ingressen** är några korta meningar om nyttan, högst 300 tecken.
+3. **Tilltala läsaren med *you*.** Säg vad som går att göra nu, inte vad som ändrats på en sida. En punkt är högst 170 tecken och får börja med några ord i fetstil.
+4. **Skriv som en person, med en gnutta humor.** Rösten är torr underdrift, lite självironi och vardagsbilder: saker får ha en egen vilja, en bisats får stå inom parentes och läsaren tilltalas som en vän. Ungefär ett leende per post räcker.
+   - **Informationen kommer först.** Stryks skämtet ska meningen fortfarande säga vad som är nytt.
+   - **Vi skämtar om oss själva och om vardagen**, aldrig om läsaren, om andra företag eller om någons data.
+   - **Inga skämt** om dödsfall, radering, säkerhet, integritet, förlorad data eller pengar vi har dragit fel.
+   - Inga utropstecken, inga säljord, inga emojier, inget internt språk och inga skämt som bara fungerar på svenska.
+5. **Inget internt.** Inte startsidan, layoutdetaljer, texter i villkoren eller hur en säkerhetsbrist såg ut.
+6. **Bara det som går att använda i produktionen.** Det som är avstängt där, till exempel köp när `PADDLE_ENABLED` är av, nämns först i posten för den release då det slås på.
+7. **Varje påstående kommer ur en användartext.** Texterna är råmaterialet. De får skrivas om och slås ihop, men inget får läggas till eller lovas.
+8. **En release utan något av värde för läsaren är tyst.** Den har en fil men syns inte på sidan och ger ingen notis.
+9. **AI-agenter** har kvar avsnittet `## For AI agents`, högst tre punkter. Där får det vara tekniskt, och där aviseras ändringar i MCP ([[ADR-0087 MCP-server för agenter]] Riktning 15).
+10. **En publicerad post får rättas i efterhand** genom en PR. Version och datum ändras aldrig.
+11. **Posten skrivs aldrig av byggkön.** Den skrivs i leveranssessionen av den starkaste tillgängliga modellen (i dag Opus, aldrig Sonnet eller Haiku), och Tony godkänner texten genom att merga. En issue som rör gamla poster bär de färdiga texterna, och den som bygger klistrar in dem ordagrant.
+
+Exempel på rösten:
+
+| Så här inte | Så här |
+|---|---|
+| *Files can be dragged straight onto an item's Documents tab.* | *Drop it like it's a PDF* |
+| *A task can have an assignee: someone with edit access to the item.* | *Somebody should really do that. Now you can say who.* |
+| *Fixed an issue where search used an outdated term.* | *Search now searches for what you typed. We agree, it should have done that all along.* |
+
+Issuernas `**Användartext:**` är oförändrad, med samma fyra slag.
+
+### Formatet
+
+Front matter får `title` eller `quiet: true`, aldrig båda:
+
+```markdown
+---
+version: v0.77.0
+date: 2027-01-04
+title: "Where did it all go?"
+---
+
+See one currency and one period at a time, and how it compares with the one before.
+
+- **Settings, sorted.** The menu is grouped, and your plan and family are on the same page.
+
+Plus smaller fixes and polish.
+
+## For AI agents
+
+- Agents can …
+```
+
+- Validatorn prövar reglerna som går att räkna: `title` och dess längd, ingressen först, antalet punkter, punkternas längd, och att `## For AI agents` är enda rubriken.
+- En tyst post prövas bara på version och datum. Brödtexten får vara tom eller vad som helst.
+- **Övergång:** en fil utan både `title` och `quiet` prövas och visas som före tillägget, så att sidan fungerar tills de gamla posterna är omskrivna. Den issue som skriver om dem tar bort övergången.
+
+### Sidan och notisen
+
+Rubriken är `title`, med version och datum på en mindre rad under. `id` är fortfarande versionen, så att gamla länkar fungerar. Tysta poster visas inte, och en länk till en tyst version visar sidan från början. `changelog:announce` skapar ingenting för en tyst version.
 
 ## Medvetet utanför
 

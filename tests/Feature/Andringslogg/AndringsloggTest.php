@@ -11,7 +11,8 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\withoutVite;
 
 /*
- * M105 · ändringsloggen, [[ADR-0106 Ändringsloggen]] § 1, 2, 3, 5 och 8.
+ * M105 · ändringsloggen, [[ADR-0106 Ändringsloggen]] § 1, 2, 3, 5 och 8 samt
+ * Tillägg 2026-12-26 (hur en post skrivs).
  * Hjälparna har prefixet `andringslogg` (Pest delar namnrymd).
  */
 
@@ -30,6 +31,27 @@ function andringsloggKatalog(array $filer = []): string
 function andringsloggPost(string $version, string $body = "## New\n- Something\n", string $date = '2026-12-03'): string
 {
     return "---\nversion: {$version}\ndate: {$date}\n---\n\n{$body}";
+}
+
+function andringsloggSkriven(
+    string $version,
+    string $title = 'Where did it all go?',
+    string $body = "See one currency at a time.\n\n- **Settings, sorted.** The menu is grouped.\n",
+    string $extra = '',
+): string {
+    return "---\nversion: {$version}\ndate: 2027-01-04\ntitle: \"{$title}\"\n{$extra}---\n\n{$body}";
+}
+
+function andringsloggFel(string $innehall): array
+{
+    $rot = andringsloggKatalog(['v1.0.0.md' => $innehall]);
+
+    return (new ChangelogValidator)->validateFile($rot.'/v1.0.0.md');
+}
+
+function andringsloggPunkter(int $antal): string
+{
+    return str_repeat("- A point\n", $antal);
 }
 
 it('answers 200 for a guest and a signed-in user and renders Changelog', function () {
@@ -113,4 +135,85 @@ it('shows the empty view without error when there are no entries', function () {
 
     expect($page)->toContain("t('changelog.empty')")->toContain(':id="entry.version"')->toContain('v-html');
     expect(__('ui.changelog.empty'))->not->toBe('ui.changelog.empty');
+});
+
+it('accepts a written post and shows its title, version and date', function () {
+    withoutVite();
+
+    $body = "See one currency at a time.\n\n".andringsloggPunkter(5)
+        ."\nPlus smaller fixes and polish.\n\n## For AI agents\n\n".andringsloggPunkter(3);
+    $rot = andringsloggKatalog(['v1.0.0.md' => andringsloggSkriven('v1.0.0', body: $body)]);
+
+    expect((new ChangelogValidator)->validate($rot))->toBe([]);
+
+    app()->instance(ChangelogLibrary::class, new ChangelogLibrary($rot));
+
+    get('/changelog')->assertOk()->assertInertia(
+        fn (AssertableInertia $p) => $p->has('entries', 1)
+            ->where('entries.0.version', 'v1.0.0')
+            ->where('entries.0.date', '2027-01-04')
+            ->where('entries.0.title', 'Where did it all go?')
+            ->where('entries.0.html', fn (string $html) => str_contains($html, '<h3')
+                && ! str_contains($html, '<h2')),
+    );
+
+    $page = file_get_contents(resource_path('js/pages/Changelog.vue'));
+
+    expect($page)->toContain('<template v-if="entry.title">')
+        ->toContain('{{ entry.title }}</h2>')
+        ->toContain("{{ entry.version }} · {{ formatDateOnly(entry.date, formatLocale) ?? '' }}");
+});
+
+it('accepts the limits exactly', function () {
+    $body = str_repeat('a', 300)."\n\n- **".str_repeat('b', 10).'** '.str_repeat('c', 159)."\n";
+
+    expect(andringsloggFel(andringsloggSkriven('v1.0.0', str_repeat('t', 60), $body)))->toBe([]);
+});
+
+it('fails a written post that breaks a countable rule', function (string $innehall, string $fel) {
+    expect(implode(' ', andringsloggFel($innehall)))->toContain($fel);
+})->with([
+    'both title and quiet' => fn () => [andringsloggSkriven('v1.0.0', extra: "quiet: true\n"), 'aldrig båda'],
+    'quiet false' => fn () => ["---\nversion: v1.0.0\ndate: 2027-01-04\nquiet: false\n---\n", 'bara vara true'],
+    'empty title' => fn () => [andringsloggSkriven('v1.0.0', ''), 'title är tom'],
+    'long title' => fn () => [andringsloggSkriven('v1.0.0', str_repeat('t', 61)), '60 tecken'],
+    'title with period' => fn () => [andringsloggSkriven('v1.0.0', 'All done.'), 'punkt'],
+    'no lead' => fn () => [andringsloggSkriven('v1.0.0', body: "- A point\n"), 'ingressen saknas'],
+    'empty body' => fn () => [andringsloggSkriven('v1.0.0', body: ''), 'ingressen saknas'],
+    'long lead' => fn () => [andringsloggSkriven('v1.0.0', body: str_repeat('a', 301)."\n"), '300 tecken'],
+    'six points' => fn () => [andringsloggSkriven('v1.0.0', body: "Lead.\n\n".andringsloggPunkter(6)), 'fler än 5'],
+    'long point' => fn () => [andringsloggSkriven('v1.0.0', body: "Lead.\n\n- ".str_repeat('p', 171)."\n"), '170 tecken'],
+    'four agent points' => fn () => [andringsloggSkriven('v1.0.0', body: "Lead.\n\n## For AI agents\n\n".andringsloggPunkter(4)), 'fler än 3'],
+    'another heading' => fn () => [andringsloggSkriven('v1.0.0', body: "Lead.\n\n## New\n\n- x\n"), 'inte tillåten'],
+    'deeper heading' => fn () => [andringsloggSkriven('v1.0.0', body: "Lead.\n\n### For AI agents\n\n- x\n"), 'inte tillåten'],
+]);
+
+it('hides a quiet post and checks only its version and date', function () {
+    $tyst = "---\nversion: v1.1.0\ndate: 2027-01-04\nquiet: true\n---\n";
+    $rot = andringsloggKatalog([
+        'v1.0.0.md' => andringsloggSkriven('v1.0.0'),
+        'v1.1.0.md' => $tyst,
+        'v1.2.0.md' => str_replace('v1.1.0', 'v1.2.0', $tyst)."\n## Anything\n",
+    ]);
+
+    expect((new ChangelogValidator)->validate($rot))->toBe([])
+        ->and(array_map(fn ($e) => $e->version, (new ChangelogLibrary($rot))->entries()))->toBe(['v1.0.0'])
+        ->and(andringsloggFel($tyst))->not->toBeEmpty();
+});
+
+it('shows a file in the old format as before, with the version as id', function () {
+    $rot = andringsloggKatalog(['v1.0.0.md' => andringsloggPost('v1.0.0')]);
+    $post = (new ChangelogLibrary($rot))->entries()[0];
+
+    expect($post->title)->toBeNull()
+        ->and($post->version)->toBe('v1.0.0')
+        ->and($post->html)->toContain('<h2');
+
+    foreach ((new ChangelogLibrary)->entries() as $publicerad) {
+        expect($publicerad->version)->toMatch('/^v\d+\.\d+\.\d+$/');
+    }
+
+    expect(file_get_contents(resource_path('js/pages/Changelog.vue')))
+        ->toContain(':id="entry.version"')
+        ->toContain('<h2 v-else');
 });

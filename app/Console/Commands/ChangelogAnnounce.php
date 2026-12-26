@@ -16,6 +16,8 @@ use Illuminate\Console\Command;
  *
  * Saknar `app.version` en post i `resources/changelog/` (`dev`, en otaggad
  * commit, en version utan fil) skapas ingenting och kommandot avslutar med 0.
+ * Detsamma gäller en tyst version (`quiet: true`, Tillägg 2026-12-26):
+ * ChangelogLibrary lämnar den inte ifrån sig.
  * Mottagare är användare med verifierad adress som är medlem i minst ett konto
  * med status `active`; notisen hör till det första sådana kontot (lägsta id).
  * `dedupe_key` gör ett omkörningsanrop ofarligt.

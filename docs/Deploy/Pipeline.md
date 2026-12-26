@@ -717,7 +717,7 @@ gh issue list --state open -L 100
 
 Det är milstolparna i releasen som ska vara stängda, inte alla issues. En milstolpe är en fil under `docs/Backlog/`, och den ingår när en PR sedan förra taggen bär ett av dess `Issue NNN` i rubriken. En öppen issue som inte står i någon sådan fil hindrar inte taggen. Handgreppen står i `/staging` (`.claude/commands/staging.md`).
 
-**1b. Ändringsloggens post är mergad.** Den publika sidan `/changelog` visar en post per release ([[ADR-0106 Ändringsloggen]]). Samla `**Användartext:**`-raderna från varje issue sedan förra taggen. Det är varje milstolpe i releasen plus issuer som bara finns i GitHub, där raden står i en kommentar. Skriv `resources/changelog/vX.Y.Z.md`, grupperad under *New*, *Improved*, *Fixed* och *For AI agents*. Raderna får jämkas så att de läses som en helhet, men de får inte skrivas om till något nytt. Har ingen issue en text blir posten den fasta raden *Maintenance and behind-the-scenes improvements.* Lägg posten i en PR från grenen `changelog-vX.Y.Z` och merga den före steg 2. PR:en behöver ingen issue och ingen `Closes`-rad: omfångsgrinden räknar inte `resources/changelog/` som kod. `staging.yml` fäller bygget på en tagg som saknar sin post.
+**1b. Ändringsloggens post är mergad.** Den publika sidan `/changelog` hämtar en post per release ur `resources/changelog/` ([[ADR-0106 Ändringsloggen]]). Samla `**Användartext:**`-raderna från varje issue sedan förra taggen. Det är varje milstolpe i releasen plus issuer som bara finns i GitHub, där raden står i en kommentar. Skriv `resources/changelog/vX.Y.Z.md` enligt [[ADR-0106 Ändringsloggen]] § Tillägg 2026-12-26, hur en post skrivs. Där står reglerna, formatet, vem som skriver och när releasen är tyst. Varje release har en fil, också en tyst. Lägg posten i en PR från grenen `changelog-vX.Y.Z`, lista i PR-kroppen vilka användartexter som utelämnats, och merga den före steg 2. PR:en behöver ingen issue och ingen `Closes`-rad: omfångsgrinden räknar inte `resources/changelog/` som kod. `staging.yml` fäller bygget på en tagg som saknar sin post.
 
 ```bash
 git log --oneline v0.1.0..origin/main -- resources/changelog/
@@ -725,7 +725,7 @@ git log --oneline v0.1.0..origin/main -- resources/changelog/
 
 **2. Pusha taggen — det är den som bygger staging.** Sedan 2026-09-07 kör `staging.yml` på taggen, inte på merge till `main`. Taggen skapas alltså här, utan release, och releasen publiceras först i steg 5.
 
-**Versionen** är en minor när posten från steg 1b har en rad under *New*, och annars en patch. Förra taggen ger `git tag -l 'v*' --sort=-v:refname | head -1`.
+**Versionen** är en minor när någon användartext i releasen har slaget `new`, och annars en patch. Den kan inte läsas ur postens rubriker. Förra taggen ger `git tag -l 'v*' --sort=-v:refname | head -1`.
 
 ```bash
 SHA=$(git rev-parse origin/main)

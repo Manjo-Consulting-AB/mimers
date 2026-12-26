@@ -15,7 +15,10 @@ use Symfony\Component\Yaml\Yaml;
 final class ChangelogFile
 {
     /**
-     * @return array{version: string, date: string, body: string}|null null när front mattern saknas eller inte är en mappning
+     * `title` och `quiet` är null när nyckeln saknas. Finns `title` men inte som
+     * sträng blir den tom, och `quiet` är sann bara för `quiet: true`.
+     *
+     * @return array{version: string, date: string, title: ?string, quiet: ?bool, body: string}|null null när front mattern saknas eller inte är en mappning
      */
     public static function read(string $file): ?array
     {
@@ -49,7 +52,15 @@ final class ChangelogFile
 
         $version = $data['version'] ?? '';
 
+        $title = null;
+
+        if (array_key_exists('title', $data)) {
+            $title = is_string($data['title']) ? trim($data['title']) : '';
+        }
+
         return [
+            'title' => $title,
+            'quiet' => array_key_exists('quiet', $data) ? $data['quiet'] === true : null,
             'version' => is_string($version) ? $version : '',
             'date' => is_string($date) ? $date : '',
             'body' => $parts[1],
