@@ -28,9 +28,9 @@ function andringsloggKatalog(array $filer = []): string
     return $rot;
 }
 
-function andringsloggPost(string $version, string $body = "## New\n- Something\n", string $date = '2026-12-03'): string
+function andringsloggPost(string $version, string $body = "Lead.\n\n- Something\n", string $date = '2026-12-03'): string
 {
-    return "---\nversion: {$version}\ndate: {$date}\n---\n\n{$body}";
+    return "---\nversion: {$version}\ndate: {$date}\ntitle: \"A title\"\n---\n\n{$body}";
 }
 
 function andringsloggSkriven(
@@ -92,7 +92,7 @@ it('sorts newest first by version, not by file name', function () {
 
 it('renders markdown with html_input strip', function () {
     $rot = andringsloggKatalog([
-        'v1.0.0.md' => andringsloggPost('v1.0.0', "## New\n- Hello <script>alert(1)</script> **bold**\n"),
+        'v1.0.0.md' => andringsloggPost('v1.0.0', "Lead.\n\n- Hello <script>alert(1)</script> **bold**\n"),
     ]);
 
     $html = (new ChangelogLibrary($rot))->entries()[0]->html;
@@ -105,9 +105,9 @@ it('fails a file with mismatching name, bad date and unknown heading, and skips 
     $rot = andringsloggKatalog([
         'v1.0.0.md' => andringsloggPost('v1.0.1'),
         'v1.1.0.md' => andringsloggPost('v1.1.0', date: '2026-13-40'),
-        'v1.2.0.md' => andringsloggPost('v1.2.0', "## Misc\n- x\n"),
-        'v1.3.0.md' => andringsloggPost('v1.3.0', "## Fixed\n- x\n\n## New\n- y\n"),
-        'v1.4.0.md' => andringsloggPost('v1.4.0', "## New\n- x\n\n## New\n- y\n"),
+        'v1.2.0.md' => andringsloggPost('v1.2.0', "Lead.\n\n## Misc\n\n- x\n"),
+        'v1.3.0.md' => andringsloggPost('v1.3.0', "- x\n\nLead.\n"),
+        'v1.4.0.md' => andringsloggPost('v1.4.0', "Lead.\n\n## For AI agents\n\n- x\n\n## For AI agents\n\n- y\n"),
         'v1.5.0.md' => andringsloggPost('v1.5.0'),
     ]);
 
@@ -201,19 +201,21 @@ it('hides a quiet post and checks only its version and date', function () {
         ->and(andringsloggFel($tyst))->not->toBeEmpty();
 });
 
-it('shows a file in the old format as before, with the version as id', function () {
-    $rot = andringsloggKatalog(['v1.0.0.md' => andringsloggPost('v1.0.0')]);
-    $post = (new ChangelogLibrary($rot))->entries()[0];
+it('fails a file with neither title nor quiet, and skips it', function () {
+    $utan = "---\nversion: v1.0.0\ndate: 2027-01-04\n---\n\n## New\n- Something\n";
+    $rot = andringsloggKatalog(['v1.0.0.md' => $utan]);
 
-    expect($post->title)->toBeNull()
-        ->and($post->version)->toBe('v1.0.0')
-        ->and($post->html)->toContain('<h2');
+    expect(implode(' ', andringsloggFel($utan)))->toContain('ingetdera finns')
+        ->and((new ChangelogLibrary($rot))->entries())->toBe([]);
+});
 
-    foreach ((new ChangelogLibrary)->entries() as $publicerad) {
-        expect($publicerad->version)->toMatch('/^v\d+\.\d+\.\d+$/');
-    }
+it('shows 29 of the rewritten releases and hides the 16 quiet ones', function () {
+    $versions = array_map(fn ($e) => $e->version, (new ChangelogLibrary)->entries());
+    $skrivna = array_filter($versions, fn (string $v) => version_compare(ltrim($v, 'v'), '0.76.2', '<='));
 
-    expect(file_get_contents(resource_path('js/pages/Changelog.vue')))
-        ->toContain(':id="entry.version"')
-        ->toContain('<h2 v-else');
+    expect($skrivna)->toHaveCount(29)
+        ->and(array_values(array_intersect($versions, [
+            'v0.49.0', 'v0.50.1', 'v0.56.1', 'v0.58.1', 'v0.63.1', 'v0.64.1', 'v0.64.2', 'v0.64.4',
+            'v0.68.0', 'v0.69.1', 'v0.69.2', 'v0.70.2', 'v0.72.1', 'v0.73.0', 'v0.73.1', 'v0.76.2',
+        ])))->toBe([]);
 });

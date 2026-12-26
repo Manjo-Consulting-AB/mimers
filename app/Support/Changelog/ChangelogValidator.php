@@ -12,17 +12,13 @@ use Illuminate\Support\Str;
  * samt Tillägg 2026-12-26.
  *
  * En post med `title` prövas mot tilläggets räknebara regler, en tyst post bara
- * på version och datum. En post utan både `title` och `quiet` är i det gamla
- * formatet och prövas på rubrikerna; den övergången tas bort när de gamla
- * posterna är omskrivna.
+ * på version och datum. En post utan både `title` och `quiet` är ogiltig.
  *
  * Returnerar en lista med felmeddelanden; tom lista betyder att katalogen är
  * i ordning.
  */
 final class ChangelogValidator
 {
-    public const HEADINGS = ['New', 'Improved', 'Fixed', 'For AI agents'];
-
     public const AGENT_HEADING = 'For AI agents';
 
     public const TITLE_MAX = 60;
@@ -86,7 +82,7 @@ final class ChangelogValidator
         }
 
         if ($title === null) {
-            return $this->headings($name, $body);
+            return ["{$name}: en post har title eller quiet, ingetdera finns."];
         }
 
         return [...$this->title($name, $title), ...$this->written($name, $body)];
@@ -198,45 +194,5 @@ final class ChangelogValidator
         }
 
         return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
-    }
-
-    /** @return list<string> */
-    private function headings(string $name, string $body): array
-    {
-        $errors = [];
-        $last = -1;
-        $seen = [];
-        $fenced = false;
-
-        foreach (preg_split('/\R/', $body) ?: [] as $line) {
-            if (preg_match('/^\s*(```|~~~)/', $line) === 1) {
-                $fenced = ! $fenced;
-
-                continue;
-            }
-
-            if ($fenced || preg_match('/^##\s+(.*?)\s*#*\s*$/', $line, $m) !== 1 || str_starts_with($line, '###')) {
-                continue;
-            }
-
-            $index = array_search($m[1], self::HEADINGS, true);
-
-            if ($index === false) {
-                $errors[] = "{$name}: okänd rubrik '## {$m[1]}'.";
-
-                continue;
-            }
-
-            if (isset($seen[$index])) {
-                $errors[] = "{$name}: rubriken '## {$m[1]}' förekommer mer än en gång.";
-            } elseif ($index < $last) {
-                $errors[] = "{$name}: rubriken '## {$m[1]}' står i fel ordning.";
-            }
-
-            $seen[$index] = true;
-            $last = max($last, $index);
-        }
-
-        return $errors;
     }
 }

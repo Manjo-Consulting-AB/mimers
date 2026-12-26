@@ -41,16 +41,14 @@ final class ChangelogLibrary
 
             $parsed = ChangelogFile::read($file);
 
-            if ($parsed === null || $parsed['quiet'] === true) {
+            if ($parsed === null || $parsed['title'] === null) {
                 continue;
             }
 
             $html = $this->markdown->toHtml($parsed['body']) ?? '';
 
             // Rubriken är postens <h2>, så avsnittet under den ligger en nivå ner.
-            if ($parsed['title'] !== null) {
-                $html = (string) preg_replace('/<(\/?)h2\b/', '<$1h3', $html);
-            }
+            $html = (string) preg_replace('/<(\/?)h2\b/', '<$1h3', $html);
 
             $entries[] = new ChangelogEntry(
                 $parsed['version'],
