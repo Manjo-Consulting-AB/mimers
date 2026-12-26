@@ -44,7 +44,7 @@ Frågor **utan svar**. Så fort en punkt här är besvarad flyttar den till rät
 
   Alternativ att väga in samtidigt: varna eller blockera körbara filer och Office-filer med makron vid delning, vilket fångar mer av den faktiska risken utan tredje part, och ClamAV på en liten separat VPS. Hashuppslagningen ersätter aldrig de tre kraven i [[Filer och lagring]] § Säkerhet vid leverans. Ett beslut ändrar ADR-0007 och blir en egen ADR. Restes av Tony 2026-12-17.
 
-- **Hur hanterar vi säkerhetsfel utan att beskriva dem öppet innan de är lagade?** Repot är publikt, och det är också issuerna, grenarna, PR:erna, proven och ändringsloggen. Den vanliga gången passar därför inte ett fel som går att utnyttja. Det som behöver lösas: (1) var issuen, koden, granskningen och CI ska ligga, där huvudförslaget är en privat kopia av repot; (2) hur byggkön arbetar mot kopian, eftersom `GH_REPO` i `.github/scripts/ko/konfig.py` är en konstant; (3) att kopian saknar deploynycklar och inte kör flödena för staging och produktion; (4) hur ändringen förs över till det publika repot och når produktion samma dag, utanför veckoreleasen; (5) vem som avgör att ett fel ska gå den vägen, och efter vilka kriterier; (6) när valvet och ändringsloggen får beskriva felet; (7) hur en utomstående rapporterar, med `SECURITY.md` och GitHubs privata sårbarhetsrapportering, som är avstängd i dag. GitHubs egna säkerhetsutkast övervägdes, men CI körs inte i deras privata kopior. Restes 2026-12-21.
+- **Hur hanterar vi säkerhetsfel utan att beskriva dem öppet innan de är lagade?** Repot är publikt, och det är också issuerna, grenarna, PR:erna, proven och ändringsloggen. Den vanliga gången passar därför inte ett fel som går att utnyttja. Det som behöver lösas: (1) var issuen, koden, granskningen och CI ska ligga, där huvudförslaget är en privat kopia av repot; (2) hur byggkön arbetar mot kopian, eftersom `GH_REPO` i `.github/scripts/ko/konfig.py` är en konstant; (3) att kopian saknar deploynycklar och inte kör flödena för staging och produktion; (4) hur ändringen förs över till det publika repot och når produktion samma dag, utanför veckoreleasen; (5) vem som avgör att ett fel ska gå den vägen, och efter vilka kriterier; (6) när valvet och ändringsloggen får beskriva felet; (7) hur en utomstående rapporterar, med `SECURITY.md` och GitHubs privata sårbarhetsrapportering, som är avstängd i dag. GitHubs egna säkerhetsutkast övervägdes, men CI körs inte i deras privata kopior. Restes 2026-12-21. Stängs repot blir frågan mindre, se *Vad måste vara klart innan repot stängs?* nedan.
 
 ### Hur skyddar vi användarens information när vi blir hackade?
 
@@ -59,6 +59,33 @@ Det saknas en hotmodell, alltså ett beslut om vad vi skyddar, mot vem och vad v
 Efter [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-17 skiljer sig Pro+ från Pro i utrymme (50 GB mot 5 GB), versionstak (20 mot 10), agentgränser (dubbla) och prioriterad support. Det är en liten skillnad mot ett pris som är 30 € högre per år, och dubbla gränser märks först den dag någon slår i dem. Tony tror att många köper Pro+ ändå, för att de kan. Claude är inte lika säker.
 
 Att pröva efter lansering: hur stor andel av de betalande som väljer Pro+, och vad de som väljer det säger att de köpte. Köper nästan ingen det är nästa steg att ge Pro+ något som en aktiv användare märker, till exempel en större högsta filstorlek (serverns tak är 64 MB, se [[Pipeline]] § Uppladdningsgränser) eller längre historik för loggarna, innan något byggs.
+
+### Vad måste vara klart innan repot stängs?
+
+Tony vill göra repot privat igen och sänka takten så att Actions ryms i 2 000 minuter i månaden. Arbetet väntar tills det behövs (Tony 2026-12-26). Underlaget nedan är från samma dag och ska läsas av igen.
+
+- **Free eller GitHub Team?** Nycklarna till staging och produktionen, 35 stycken, ligger i GitHubs miljöer. GitHubs dokumentation säger att miljöhemligheter och regler ignoreras när ett repo blir privat på Free. [[Pipeline]] § Kontoplanen tar bort tre av spärrarna säger att hemligheterna fungerar. Det måste prövas före stängningen, annars kan utrullningen sluta fungera. Claude föreslår Team: miljöerna, deras hemligheter och grenskyddet går då att använda på ett privat repo, och 3 000 minuter ingår. Vilka regler som ingår, och priset, ska kontrolleras hos GitHub. Alternativet är att flytta hemligheterna till repot, vilket ger svagare skydd än [[ADR-0129 Hemligheterna och tredjepartskoden]] beslutar.
+- **Räcker minuterna?** Mätt 23–26 december: ungefär 7,6 minuter CI per mergad PR och 14 minuter per körning av MariaDB-sviten, alltså omkring 420 i månaden för natten. Det lämnar plats för ungefär 190 PR:er i månaden, sex om dagen, när CodeQL inte längre körs. December låg på omkring 20 om dagen. Körs MariaDB-sviten bara de nätter något har mergats räcker minuterna till fler.
+- **Vad ersätter det som försvinner?** CodeQL, hemlighetsskanningen och larmlistan ingår inte på ett privat repo utan ett betalt tillägg. Semgrep och Psalm kan köras vidare, men deras fynd visas i dag bara i larmlistan, och stegen har `continue-on-error`. Utan en ändring försvinner fynden utan att någon märker det.
+- **Hur hanteras säkerhetsfel då?** Ett privat repo behöver ingen hemlig kopia, så det mesta i punkten om säkerhetsfel ovan faller bort. Claudes förslag, inte beslutat: (1) ett fel som går att utnyttja får en egen etikett, går först i kön och släpps samma dag, utanför veckoreleasen; (2) Tony eller Claude avgör vad som räknas dit, och vid tvekan gäller den snabba vägen; (3) ändringsloggen nämner felet först när rättningen är i produktionen, utan att säga hur det utnyttjas; (4) en utomstående rapporterar enligt säkerhetssidan. Det som redan har varit publikt kan någon ha kopierat.
+
+### Ska användaren kunna bygga egna paneler och moduler?
+
+Tony 2026-12-26, med Grafana som förebild: Mimers är öppet och användaren bygger redan ganska fritt. Kan vi gå längre och låta användaren skapa egna moduler och funktioner med egna skript? Stegen nedan är Claudes förslag, inte beslutade. Varje steg går att göra utan nästa.
+
+1. **Egna paneler utan kod.** Användaren väljer data (seriefält, kostnader, uppgifter), diagramtyp och period, och lägger panelen på dashboarden eller i en container. Seriefälten ([[ADR-0115 Seriefält]]) och deras linjediagram finns redan. Summor över flera items stöter på samma frågor som punkten om serierna ovan. [[ADR-0038 Gränsen för Pro i kostnaderna]] avgör vad som får visas utan Pro. Panelerna kan vara ett svar på *Vad får någon att köpa Pro+?* ovan.
+2. **Beräknade fält och larm.** Till exempel liter delat med timmar, eller en varning när ett värde går över 80. Det blir ett litet formelspråk som Mimers tolkar själv, så ingen främmande kod körs.
+3. **Koden körs hos användaren.** En agent kan redan läsa och skriva genom MCP ([[ADR-0087 MCP-server för agenter]]), och webhooks finns för notiserna ([[ADR-0010 Notisarkitektur]]). Frågan är om webhooks ska bära fler händelser, och om Mimers ska gå att använda som datakälla i Grafana.
+4. **Egna moduler med skript.** De behöver köras i en isolerad ruta på en egen domän, utan inloggning och utan fri nätåtkomst, och bara få den data användaren har godkänt.
+
+Det som talar mot att börja med steg 4:
+
+- *Containrar delas.* Utan isolering kan ett skript som en person lägger in köras i en annan persons inloggade webbläsare och göra allt den personen får göra.
+- *Skyddet mot främmande skript är inte skarpt.* `Content-Security-Policy` på appens sidor rapporterar bara. Den måste blockera först.
+- *Data kan lämna Mimers.* [[ADR-0087 MCP-server för agenter]] stänger agentens vägar ut, och en modul behöver samma gräns.
+- *Underhållet.* Det modulerna bygger på får inte ändras utan förvarning, och en trasig modul blir vår supportfråga.
+
+Att avgöra: om steg 1 ska byggas och på vilken plan, och vad som skulle visa att steg 4 behövs. Claude föreslår att vänta med steg 4 tills flera användare har slagit i taket för de tre första.
 
 ## Avgjort och flyttat
 
