@@ -340,6 +340,24 @@ Tonys beslut 2026-12-17. Det som står som *utformat av Claude* har Tony inte go
 
 *Byggs som issue 778 i [[M171 Planerna får nya gränser]].*
 
+## Tillägg 2026-12-26: när serverns skydd stoppar uppladdningen
+
+En agent (Claude Sonnet) laddade 2026-12-26 upp bilder till adressen från `attachments_upload_url` med `Content-Type: application/octet-stream`, som verktyget säger. Enligt agenten gick det första av tre försök igenom, och de två senare fick serverns botkontroll i stället för ett svar från appen. Rätt header räcker alltså inte alltid. Varför kontrollen slog till är inte utrett: den kan gälla avsändarens IP, som en agent i molnet inte styr över.
+
+Botkontrollen svarar innan anropet når Mimers. Rådet till agenten kan därför inte stå i felsvaret, utan måste lämnas i förväg.
+
+**Tonys beslut (2026-12-26):** verktyget säger åt agenten att `attachments_upload` kan användas när uppladdningen till adressen stoppas.
+
+**Utformat av Claude:**
+
+- *Svaret* från `attachments_upload_url` får fältet `on_failure`, en text på engelska som säger vad agenten ska göra. Fältet bara läggs till (Riktning 15). Beskrivningen hänvisar till det.
+- *Bara 201 med bilagans ULID betyder att filen är sparad.* En botkontroll kan se ut som en vanlig sida, och agenten ska inte ta den för ett lyckat svar.
+- *Agenten försöker inte igen och byter inte header för att ta sig förbi kontrollen.* Fler försök hjälper knappast, och ett skydd ska inte kringgås.
+- *Reservvägen gäller små filer.* `attachments_upload` tar 20 MB, men modellen skriver själv ut filen som base64, så ett vanligt mobilfoto är i praktiken för stort. Då säger agenten till användaren, som kan lägga till filen i appen.
+- *Agenten förminskar eller konverterar aldrig en fil utan att fråga.* Annars sparas en sämre kopia utan att användaren vet om det.
+- *Ett 403 går inte att skilja åt säkert.* Det kan komma från serverns skydd, men också från appen när adressen gått ut eller åtkomsten tagits bort. `attachments_upload` prövar samma åtkomst och svarar med ett tydligt fel, så rådet är detsamma.
+- *Det löser inte uppladdningen av stora filer.* Ett undantag från botkontrollen för `/mcp-uploads/` är fortfarande inte beslutat. Skälet mot det i tillägget 2026-12-13 utgick från att rätt header räckte, så frågan prövas på nytt när loggen i inleeds WAF-panel har lästs.
+
 ## Frågorna från diskussionen och var de besvaras
 
 Alla är besvarade 2026-11-18. 1b besvaras i [[ADR-0088 Versionshistorik för items]], utom relationer som tas bort.
