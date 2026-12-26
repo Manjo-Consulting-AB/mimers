@@ -209,3 +209,14 @@ it('säger det också till en inloggad med svenska', function () {
 
     expect(svenskaSidanSvar('/privacy')['props']['english_only'])->toBeTrue();
 });
+
+/* M193 · issue #2880: menyn ska rymmas på en rad från md:, också på svenska. */
+it('har 16 px mellan menyns delar från md: och 24 px från lg:', function () {
+    $meny = File::get(resource_path('js/components/landing/PublicHeader.vue'));
+
+    // Raden, <nav> och gruppen till höger. Klasserna före md: är desamma som förut.
+    expect($meny)->toContain('flex-wrap items-center gap-x-3 gap-y-2 px-4 md:gap-x-4 lg:gap-x-6"')
+        ->toContain('class="hidden items-center gap-x-6 md:flex md:gap-x-4 lg:gap-x-6"')
+        ->toContain('class="ml-auto flex items-center gap-x-3 md:gap-x-4 lg:gap-x-6"')
+        ->not->toContain('md:gap-x-6');
+});
