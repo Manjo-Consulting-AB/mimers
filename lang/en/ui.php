@@ -3124,6 +3124,7 @@ return [
             'change' => 'Upgrade to Pro+',
             'change_body' => 'You pay :amount today for the rest of the current period. From :date, Pro+ costs :price per year.',
             'change_failed' => 'The payment did not go through, so your plan has not changed.',
+            'change_unknown' => 'We did not get an answer from Paddle, so we do not know yet if the change went through. Reload this page in a minute before you try again.',
             'downgrade_hint' => 'To go from Pro+ to Pro, cancel your subscription and choose Pro when the period ends.',
             'delete_notice' => 'Your subscription ends when the account is deleted, without a refund. If you want your money back, ask for the refund first.',
         ],

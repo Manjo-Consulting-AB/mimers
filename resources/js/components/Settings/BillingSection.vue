@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import UiButton from '../UiButton.vue';
 import UiConfirmDialog from '../UiConfirmDialog.vue';
@@ -23,8 +23,17 @@ const { t } = useTranslations();
 
 const open = ref(false);
 const pending = ref(false);
-const failed = ref(false);
+/* `null`, `'failed'` (nekad betalning), `'unknown'` eller `'preview'`. */
+const error = ref(null);
 const preview = ref(null);
+
+const errorText = computed(() => {
+    if (error.value === 'failed') {
+        return t('plan.billing.change_failed');
+    }
+
+    return error.value === 'preview' ? t('plan.upgrade.unavailable') : t('plan.billing.change_unknown');
+});
 
 function xsrfToken() {
     const cookie = document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='));
@@ -55,7 +64,7 @@ function openPortal() {
 }
 
 async function startChange() {
-    failed.value = false;
+    error.value = null;
     pending.value = true;
 
     try {
@@ -64,27 +73,36 @@ async function startChange() {
         if (ok) {
             preview.value = body;
             open.value = true;
+        } else {
+            error.value = 'preview';
         }
+    } catch {
+        error.value = 'preview';
     } finally {
         pending.value = false;
     }
 }
 
 async function confirmChange() {
+    error.value = null;
     pending.value = true;
 
     try {
-        const { ok } = await post('/settings/plan/change');
+        const { ok, body } = await post('/settings/plan/change');
 
         open.value = false;
-        failed.value = !ok;
 
-        if (ok) {
+        if (!ok) {
+            error.value = body?.error?.code === 'billing.change_failed' ? 'failed' : 'unknown';
+        } else {
             router.reload({
                 onStart: () => { pending.value = true; },
                 onFinish: () => { pending.value = false; },
             });
         }
+    } catch {
+        open.value = false;
+        error.value = 'unknown';
     } finally {
         pending.value = false;
     }
@@ -104,7 +122,7 @@ async function confirmChange() {
             {{ t('plan.billing.downgrade_hint') }}
         </p>
 
-        <p v-if="failed" role="alert" class="mt-3 text-sm text-red-700">{{ t('plan.billing.change_failed') }}</p>
+        <p v-if="error" role="alert" class="mt-3 text-sm text-red-700">{{ errorText }}</p>
 
         <div class="mt-4 flex flex-col gap-3 md:flex-row md:items-center">
             <UiButton v-if="props.billing.portal" type="button" variant="secondary" :disabled="pending" @click="openPortal">

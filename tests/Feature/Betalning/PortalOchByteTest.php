@@ -4,6 +4,7 @@ use App\Models\Account;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Carbon;
@@ -241,6 +242,114 @@ it('lämnar planen oförändrad och svarar change_failed när betalningen nekas'
         ->toContain("t('plan.billing.change_failed')");
 });
 
+/**
+ * PATCH får uteblivet svar (0) eller en felstatus; GET svarar med priset, eller
+ * misslyckas när $hamtning inte är 200. Tidsgränsen för varje anrop sparas.
+ */
+function pobTappatSvar(int $uppdatering, string $pris, int $hamtning = 200): void
+{
+    $GLOBALS['pob_granser'] = [];
+    Http::fake(function (Request $request, array $options) use ($uppdatering, $pris, $hamtning) {
+        $GLOBALS['pob_anrop'][] = $request;
+        $GLOBALS['pob_granser'][] = [$request->method(), $options['timeout']];
+
+        if ($request->method() === 'PATCH') {
+            if ($uppdatering === 0) {
+                throw new ConnectionException('timeout');
+            }
+
+            return Http::response(['error' => ['code' => 'internal_error']], $uppdatering);
+        }
+        if ($hamtning === 0) {
+            throw new ConnectionException('timeout');
+        }
+
+        return Http::response(['data' => [
+            'id' => 'sub_01',
+            'customer_id' => 'ctm_01',
+            'status' => 'active',
+            'updated_at' => '2026-12-24T12:00:00Z',
+            'items' => [['price' => ['id' => $pris]]],
+            'current_billing_period' => ['ends_at' => '2027-06-01T00:00:00Z'],
+            'scheduled_change' => null,
+        ]], $hamtning);
+    });
+}
+
+it('väntar högst 30 sekunder på bytet och 4 på övriga anrop', function () {
+    pobTappatSvar(0, 'pri_plus');
+    [$k, $u] = pobKonto('pro');
+
+    actingAs($u);
+    postJson('/settings/plan/change', ['account' => $k->ulid])->assertOk();
+
+    // PATCH, kontrollhämtningen och synkens hämtning.
+    expect($GLOBALS['pob_granser'])->toBe([['PATCH', 30], ['GET', 4], ['GET', 4]]);
+});
+
+it('räknar bytet som lyckat när svaret uteblir men abonnemanget har det nya priset', function (int $status) {
+    pobTappatSvar($status, 'pri_plus');
+    [$k, $u] = pobKonto('pro');
+
+    actingAs($u);
+    postJson('/settings/plan/change', ['account' => $k->ulid])->assertOk();
+
+    expect($k->fresh()->subscription->plan->code)->toBe('pro_plus')
+        ->and(pobAnrop('PATCH'))->toHaveCount(1);
+})->with(['uteblivet svar' => 0, '500' => 500, '503' => 503]);
+
+it('svarar unavailable när svaret uteblir och abonnemanget har det gamla priset', function (int $status) {
+    pobTappatSvar($status, 'pri_pro');
+    [$k, $u] = pobKonto('pro');
+
+    actingAs($u);
+    postJson('/settings/plan/change', ['account' => $k->ulid])
+        ->assertStatus(503)
+        ->assertJsonPath('error.code', 'billing.unavailable');
+
+    expect($k->fresh()->subscription->plan->code)->toBe('pro')
+        ->and(pobAnrop('PATCH'))->toHaveCount(1)
+        ->and(pobAnrop('GET'))->toHaveCount(1);
+})->with(['uteblivet svar' => 0, '500' => 500]);
+
+it('svarar unavailable när även hämtningen misslyckas', function (int $hamtning) {
+    pobTappatSvar(0, 'pri_plus', $hamtning);
+    [$k, $u] = pobKonto('pro');
+
+    actingAs($u);
+    postJson('/settings/plan/change', ['account' => $k->ulid])
+        ->assertStatus(503)
+        ->assertJsonPath('error.code', 'billing.unavailable');
+
+    expect($k->fresh()->subscription->plan->code)->toBe('pro')
+        ->and(pobAnrop('PATCH'))->toHaveCount(1)
+        ->and(pobAnrop('GET'))->toHaveCount(1);
+})->with(['uteblivet svar' => 0, '500' => 500]);
+
+it('svarar change_failed på ett nekat kort utan att hämta abonnemanget', function () {
+    pobFejka(400);
+    [$k, $u] = pobKonto('pro');
+
+    actingAs($u);
+    postJson('/settings/plan/change', ['account' => $k->ulid])
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'billing.change_failed');
+
+    expect(pobAnrop('PATCH'))->toHaveCount(1)
+        ->and(pobAnrop('GET'))->toBe([]);
+});
+
+it('skiljer på felen på sidan', function () {
+    $vue = (string) file_get_contents(base_path('resources/js/components/Settings/BillingSection.vue'));
+
+    expect($vue)->toContain("body?.error?.code === 'billing.change_failed' ? 'failed' : 'unknown'")
+        ->toContain("t('plan.billing.change_failed')")
+        ->toContain("t('plan.billing.change_unknown')")
+        ->toContain("error.value === 'preview' ? t('plan.upgrade.unavailable')")
+        ->toContain("error.value = 'preview';")
+        ->toContain('{{ errorText }}');
+});
+
 it('visar ends och ingen bytesknapp för ett uppsagt abonnemang, och nekar bytet', function () {
     pobFejka();
     [$k, $u] = pobKonto('pro', ['cancels_at' => now()->addMonths(2)]);
@@ -316,6 +425,7 @@ it('har texterna ordagrant på båda språken', function () {
         'change' => 'Upgrade to Pro+',
         'change_body' => 'You pay :amount today for the rest of the current period. From :date, Pro+ costs :price per year.',
         'change_failed' => 'The payment did not go through, so your plan has not changed.',
+        'change_unknown' => 'We did not get an answer from Paddle, so we do not know yet if the change went through. Reload this page in a minute before you try again.',
         'downgrade_hint' => 'To go from Pro+ to Pro, cancel your subscription and choose Pro when the period ends.',
     ];
     $sv = [
@@ -327,6 +437,7 @@ it('har texterna ordagrant på båda språken', function () {
         'change' => 'Uppgradera till Pro+',
         'change_body' => 'Du betalar :amount i dag för resten av perioden. Från :date kostar Pro+ :price per år.',
         'change_failed' => 'Betalningen gick inte igenom, så din plan är oförändrad.',
+        'change_unknown' => 'Vi fick inget svar från Paddle och vet därför inte än om bytet gick igenom. Ladda om sidan om en minut innan du försöker igen.',
         'downgrade_hint' => 'För att gå från Pro+ till Pro säger du upp abonnemanget och väljer Pro när perioden är slut.',
     ];
 
