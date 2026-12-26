@@ -1100,20 +1100,18 @@ return [
         'password-change-requested' => 'We have sent a confirmation link to your email address. Nothing changes until you open it.',
 
         /*
-         * Issue 145. Three codes, one per half of the deletion flow and one
+         * Issue 145. Two codes, one for the request and one
          * for the brake. `user-deletion-requested` is the security page right
          * after the form was sent — nothing is deleted yet, and the copy says
          * so, because a user who believes the form already deleted her would
          * close the mail and still be here. `user-deletion-blocked` is the
          * security page after a link was opened and something turned out to
          * be in the way: nothing was deleted, and the page below the message
-         * shows exactly what it was. `user-deleted` is the receipt, and the
-         * only one of the three a guest ever sees — she lands on the front
-         * page with no session.
+         * shows exactly what it was. The receipt for a completed deletion is a
+         * page of its own (`settings.security.deleted`).
          */
         'user-deletion-requested' => 'We have sent a confirmation link to your email address. Nothing is deleted until you open it.',
         'user-deletion-blocked' => 'Nothing was deleted — something is in the way. The page below shows what, and the link in the email still works for a while.',
-        'user-deleted' => 'You have been deleted, along with every account where you were the only member. Accounts you shared with others are still there, without you.',
 
         /*
          * Issue 130. Two codes and not one, because the two halves of the
@@ -2441,6 +2439,24 @@ return [
 
                 'invalid_heading' => 'This link no longer works',
                 'invalid' => 'The link has expired, or it has already been used. You can request a new one under Settings → Profile.',
+            ],
+
+            /*
+             * The page after a completed deletion (issue 2837), see
+             * resources/js/pages/Settings/UserDeleted.vue. Everything is
+             * already done when it is drawn, so the rows are in the past.
+             */
+            'deleted' => [
+                'heading' => 'Your account has been deleted',
+                'attachments' => 'Attachments deleted',
+                'items' => 'Items deleted',
+                'containers' => 'Containers deleted',
+                'account' => 'Account closed',
+                'subscription' => 'Your subscription is being cancelled. You will not be charged again.',
+                'left_accounts' => 'Accounts you shared with others are still there, without you.',
+                'shared_content' => 'Anything you added to containers that others shared with you stays with them.',
+                'thanks' => 'Thank you for the time together.',
+                'home' => 'Go to the start page',
             ],
         ],
     ],

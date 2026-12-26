@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\File;
  */
 
 /**
- * De arton sidorna i rutan, relativa `resources/js/pages/`. `Auth/Register.vue`
+ * Sidorna i rutan, relativa `resources/js/pages/`. `Auth/Register.vue`
  * stod här som den tjugonde tills issue 1671: sidan ritas nu i
  * `components/AuthSplitLayout.vue`, utan AppLayout, precis som `Auth/Login.vue`.
  *
@@ -64,6 +64,7 @@ function bestaendeSkalSidor(): array
         'Inbox/Index.vue',
         'Search.vue',
         'Settings/ConfirmUserDeletion.vue',
+        'Settings/UserDeleted.vue',
         'Settings/UserDeletionLinkInvalid.vue',
         'Tasks/Create.vue',
         'Tasks/Index.vue',
@@ -123,17 +124,17 @@ function bestaendeSkalInstallningssidor(): array
 }
 
 /*
- * Klart när: `de fjorton sidorna deklarerar AppLayout` — var och en av sidorna i
+ * Klart när: `de femton sidorna deklarerar AppLayout` — var och en av sidorna i
  * rutan innehåller `defineOptions(`, `layout:` och `AppLayout` (Beslut 1).
  *
  * Listan räknas och inte bara läsas: en sida som tappas ur rutan ska falla
- * här, och antalet är fjorton sedan M189 · issue #2770 (fyra sidor flyttade till publicLayout), arton sedan issue 1671 (issuens tjugo, minus Register)
+ * här, och antalet är femton sedan issue 2837 (plus UserDeleted), fjorton sedan M189 · issue #2770 (fyra sidor flyttade till publicLayout), arton sedan issue 1671 (issuens tjugo, minus Register)
  * och M131 · issue #2135 (minus Welcome).
  */
-it('de fjorton sidorna deklarerar AppLayout', function () {
+it('de femton sidorna deklarerar AppLayout', function () {
     $sidor = bestaendeSkalSidor();
 
-    expect($sidor)->toHaveCount(14);
+    expect($sidor)->toHaveCount(15);
 
     foreach ($sidor as $sida) {
         expect(bestaendeSkalKod("js/pages/{$sida}"))
@@ -144,14 +145,14 @@ it('de fjorton sidorna deklarerar AppLayout', function () {
 });
 
 /*
- * Klart när: `ingen av de fjorton sidorna bär AppLayout i mallen` (Beslut 1).
+ * Klart när: `ingen av de femton sidorna bär AppLayout i mallen` (Beslut 1).
  *
  * Regeln läser den KOMMENTARRENSADE koden: en sida får nämna `AppLayout` i
  * importen och i `defineOptions`, men taggen `<AppLayout>` ska vara borta ur
  * mallen. En mall med flera rotnoder är giltig i Vue 3, och `<Head>` står
  * kvar som första nod.
  */
-it('ingen av de fjorton sidorna bär AppLayout i mallen', function () {
+it('ingen av de femton sidorna bär AppLayout i mallen', function () {
     foreach (bestaendeSkalSidor() as $sida) {
         $kod = bestaendeSkalKod("js/pages/{$sida}");
 
@@ -174,7 +175,7 @@ it('Welcome.vue deklarerar ingen AppLayout', function () {
 
 /*
  * Klart när: `Register.vue` ritas i det delade gästskalet och inte i AppLayout
- * (issue 1671). Registreringen hör inte till de fjorton sidorna: den delar
+ * (issue 1671). Registreringen hör inte till de femton sidorna: den delar
  * tvåkolumnsskalet med inloggningen.
  */
 it('Register.vue ritas i det delade gästskalet och inte i AppLayout', function () {

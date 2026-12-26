@@ -2961,6 +2961,13 @@ Route::post('/settings/delete-user/{token}', [UserDeletionController::class, 'de
     ->name('settings.delete-user.destroy');
 
 /*
+ * Issue 2837 · Sidan efter raderingen. Utanför `auth`: den raderade är en gäst.
+ * Utan underlag i sessionen går man vidare till `/`.
+ */
+Route::get('/account-deleted', [UserDeletionController::class, 'deleted'])
+    ->name('account-deleted');
+
+/*
  * Issue 55b § Beslut 1 och 2 · Mejlets landningssida, och den ENDA ytan i M10
  * där en utloggad besökare ska mötas av något annat än inloggningssidan.
  * Rutterna ligger därför medvetet UTANFÖR `auth`-gruppen — också den som
