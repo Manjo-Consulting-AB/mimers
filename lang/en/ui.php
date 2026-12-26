@@ -8144,6 +8144,7 @@ return [
             'contents' => 'Contents',
         ],
         'placeholder' => 'This page is coming soon.',
+        'english_only' => 'This page is only available in English.',
     ],
 
     /*

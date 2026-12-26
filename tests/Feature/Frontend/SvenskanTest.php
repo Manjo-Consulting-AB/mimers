@@ -189,11 +189,16 @@ it('visar en text på engelska när den bara finns på engelska', function () {
     withoutVite();
 
     $anvandare = svenskanAnvandare(['testare@example.com']);
-    $en = require lang_path('en/ui.php');
+
+    // All text i ui.php har svenska, så provet lägger till en rad bara på
+    // engelska. Katalogen läses in först, annars ersätter raden hela den.
+    __('ui.nav.dashboard', [], 'en');
+    app('translator')->addLines(['ui.prov.bara_engelska' => 'Only in English'], 'en');
 
     actingAs($anvandare)->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('locale', 'sv')
-        ->where('translations.pricing.title', $en['pricing']['title'])
+        ->where('translations.nav.dashboard', 'Start')
+        ->where('translations.prov.bara_engelska', 'Only in English')
     );
 });
 
@@ -386,6 +391,7 @@ it('har samma svenska ord för samma korta engelska text', function () {
         'Decline' => ['Tacka nej', 'Avslå'], // inbjudan, begäran
         'Email' => ['E-post', 'Mejl'], // fält, registreringens steg (M190, ordagrant ur issuen)
         'Filter' => ['Filtrera', 'Filter'], // knapp, rubrik
+        'Free' => ['Free', 'Gratis'], // plannamnet, priset
         'In progress' => ['Pågående', 'Pågår'], // flik och rubrik, raden
         'Income' => ['Intäkter', 'Intäkt'], // summa, en post
         'Link' => ['Länk', 'Koppla'], // i anteckningen, relationen
