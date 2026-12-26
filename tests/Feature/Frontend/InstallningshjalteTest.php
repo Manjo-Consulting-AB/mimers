@@ -223,7 +223,7 @@ it('stänger av layoutens hjälte på den sida som ritar en egen', function () {
  * ändras inte. Det gäller bekräftelsesidorna för radering."
  */
 it('lämnar bekräftelsesidorna för radering utanför layouten', function () {
-    foreach (['js/pages/Settings/ConfirmUserDeletion.vue', 'js/pages/Settings/UserDeletionLinkInvalid.vue'] as $fil) {
+    foreach (['js/pages/Settings/ConfirmUserDeletion.vue', 'js/pages/Settings/UserDeletionLinkInvalid.vue', 'js/pages/Settings/UserDeleted.vue'] as $fil) {
         $kod = insthjalteUtanKommentarer(File::get(resource_path($fil)));
 
         expect($kod)->toContain('<h1');

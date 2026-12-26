@@ -18,7 +18,6 @@ return [
 
     'user-deletion-requested' => 'Vi har skickat en bekräftelselänk till din e-postadress. Ingenting tas bort förrän du öppnar den.',
     'user-deletion-blocked' => 'Ingenting togs bort eftersom något står i vägen. Sidan nedan visar vad, och länken i mejlet fungerar fortfarande en stund.',
-    'user-deleted' => 'Du är borttagen, tillsammans med alla konton där du var ensam medlem. Konton du delade med andra finns kvar, utan dig.',
 
     'email-change-requested' => 'Vi har skickat en bekräftelselänk till den nya adressen och meddelat den gamla adressen att ett byte har begärts. Ingenting ändras förrän länken öppnas.',
     'email-changed' => 'Din e-postadress är bytt och verifierad.',

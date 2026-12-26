@@ -327,5 +327,19 @@ return [
             'invalid_heading' => 'Länken fungerar inte längre',
             'invalid' => 'Länken har gått ut, eller så har den redan använts. Du kan begära en ny under Inställningar → Profil.',
         ],
+
+        // Sidan efter en genomförd radering.
+        'deleted' => [
+            'heading' => 'Ditt konto är raderat',
+            'attachments' => 'Bilagor raderade',
+            'items' => 'Objekt raderade',
+            'containers' => 'Containrar raderade',
+            'account' => 'Kontot stängt',
+            'subscription' => 'Ditt abonnemang avslutas. Inget mer dras.',
+            'left_accounts' => 'Konton du delade med andra finns kvar, utan dig.',
+            'shared_content' => 'Det du har lagt till i containrar som andra delat med dig finns kvar hos dem.',
+            'thanks' => 'Tack för tiden tillsammans.',
+            'home' => 'Till startsidan',
+        ],
     ],
 ];

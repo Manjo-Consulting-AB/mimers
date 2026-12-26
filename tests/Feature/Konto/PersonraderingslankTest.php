@@ -130,8 +130,7 @@ it('raderar personen när en gäst skickar bekräftelsen', function () {
     raderingslankSomGäst();
 
     post($länk)
-        ->assertRedirect('/')
-        ->assertSessionHas('status', 'user-deleted');
+        ->assertRedirect('/account-deleted');
 
     // Personen, kontot där hon var ensam, och raden som bar bekräftelsen.
     expect(User::query()->whereKey($person->id)->exists())->toBeFalse()
@@ -150,8 +149,7 @@ it('loggar ut den som raderar sig själv', function () {
     $länk = raderingsytaBegär($person);
 
     post($länk)
-        ->assertRedirect('/')
-        ->assertSessionHas('status', 'user-deleted');
+        ->assertRedirect('/account-deleted');
 
     // Sessionen pekade på en person som inte finns; den ska inte leva vidare.
     assertGuest();
@@ -179,8 +177,7 @@ it('raderar tokenets person när någon annan är inloggad, och lämnar den inlo
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Settings/ConfirmUserDeletion'));
 
     post($länk)
-        ->assertRedirect('/')
-        ->assertSessionHas('status', 'user-deleted');
+        ->assertRedirect('/account-deleted');
 
     expect(User::query()->whereKey($person->id)->exists())->toBeFalse()
         ->and(User::query()->whereKey($annan->id)->exists())->toBeTrue();
@@ -232,7 +229,7 @@ it('visar spärren på bekräftelsesidan och stoppar raderingen', function () {
     // Hävs spärren går samma länk igenom.
     DB::table('legal_hold')->where('account_id', $konto->id)->update(['lifted_at' => now()]);
 
-    post($länk)->assertRedirect('/');
+    post($länk)->assertRedirect('/account-deleted');
 
     expect(User::query()->whereKey($person->id)->exists())->toBeFalse();
 });
@@ -292,8 +289,7 @@ it('visar upplysningen på bekräftelsesidan, kräver bekräftelse och förbruka
 
     // Med rutan går SAMMA länk igenom.
     post($länk, ['confirm_warnings' => true])
-        ->assertRedirect('/')
-        ->assertSessionHas('status', 'user-deleted');
+        ->assertRedirect('/account-deleted');
 
     expect(User::query()->whereKey($person->id)->exists())->toBeFalse();
 });
@@ -393,7 +389,7 @@ it('ogiltigförklarar den tidigare länken när en ny begäran görs', function 
 
     get($andra)->assertOk();
 
-    post($andra)->assertRedirect('/');
+    post($andra)->assertRedirect('/account-deleted');
 
     expect(User::query()->whereKey($person->id)->exists())->toBeFalse();
 });

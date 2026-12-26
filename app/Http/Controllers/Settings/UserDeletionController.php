@@ -7,8 +7,8 @@ use App\Actions\User\DeleteUser;
 use App\Actions\User\RequestUserDeletion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\RequestUserDeletionRequest;
-use App\Models\Subscription;
 use App\Models\User;
+use App\Support\User\DeletionReceipt;
 use App\Support\User\UserDeletionBlocked;
 use App\Support\User\UserDeletionNeedsConfirmation;
 use Illuminate\Http\RedirectResponse;
@@ -89,6 +89,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class UserDeletionController extends Controller
 {
+    /** Sessionsnyckeln för kvittosidans underlag. */
+    private const RECEIPT = 'user_deletion_receipt';
+
     /**
      * POST /settings/delete-user — begäran.
      *
@@ -154,6 +157,7 @@ class UserDeletionController extends Controller
         string $token,
         ConfirmUserDeletion $confirmUserDeletion,
         DeleteUser $deleteUser,
+        DeletionReceipt $deletionReceipt,
     ): InertiaResponse|Response {
         $person = $confirmUserDeletion->pending($token);
 
@@ -175,12 +179,9 @@ class UserDeletionController extends Controller
 
             // Issue 2814: ett betalt abonnemang på ett konto som raderas
             // avslutas utan återbetalning, och sidan säger det (`delete_notice`).
-            'paidSubscription' => Subscription::query()
-                ->whereIn('account_id', $deleteUser->accountsToDelete($person)->pluck('id'))
-                ->where('source', 'paid')
-                ->where('status', '!=', 'cancelled')
-                ->pluck('external_ref')
-                ->contains(fn ($ref): bool => str_starts_with((string) $ref, 'sub_')),
+            'paidSubscription' => $deletionReceipt->hasPaidSubscription(
+                $deleteUser->accountsToDelete($person)->pluck('id'),
+            ),
         ]);
     }
 
@@ -196,19 +197,25 @@ class UserDeletionController extends Controller
      *
      * **Kvittot sätts efter `invalidate()`.** `invalidate()` tömmer sessionen,
      * och en flash som skrevs före den hade försvunnit med resten.
-     * Omdirigeringen går till startsidan och inte till `back()`:
+     * Omdirigeringen går till `/account-deleted` och inte till `back()`:
      * webbläsarens `Referer` är mejlklienten, och den som just raderat sitt
-     * konto är en gäst — startsidan är den enda yta som tar emot en sådan.
-     * Kvittot visas för en gäst också, och för en annan inloggad person.
+     * konto är en gäst. Underlaget räknas före raderingen, medan raderna
+     * finns, och läggs i flash bara när den lyckades (issue 2837).
      */
     public function destroy(
         Request $request,
         string $token,
         ConfirmUserDeletion $confirmUserDeletion,
+        DeletionReceipt $deletionReceipt,
     ): RedirectResponse {
         // Läs den inloggade FÖRE raderingen. Sessionen pekar på en `user`-rad
         // som strax inte finns, och efteråt går den inte att slå upp igen.
         $current = $request->user();
+
+        // Samma sak för underlaget till kvittosidan. En ogiltig länk ger ingen
+        // person här, och `handle()` nedan svarar då 404.
+        $pending = $confirmUserDeletion->pending($token);
+        $receipt = $pending instanceof User ? $deletionReceipt->for($pending) : null;
 
         try {
             $person = $confirmUserDeletion->handle($token, $request->boolean('confirm_warnings'));
@@ -238,7 +245,39 @@ class UserDeletionController extends Controller
         }
 
         return redirect()
-            ->route('welcome')
-            ->with('status', 'user-deleted');
+            ->route('account-deleted')
+            ->with(self::RECEIPT, $receipt);
+    }
+
+    /**
+     * GET /account-deleted — sidan efter en genomförd radering (issue 2837).
+     *
+     * **Ingen inloggning**, och är någon annan inloggad förblir hon det.
+     * Underlaget är flash: vid en omladdning eller en direkt länk finns det
+     * inte, och då går man till startsidan.
+     *
+     * **`noindex` och `no-store`**: sidan hör till ett enda ögonblick.
+     * `noindex` står både i huvudet och som `X-Robots-Tag`, eftersom ett
+     * Inertia-svar saknar HTML-huvud.
+     */
+    public function deleted(Request $request): RedirectResponse|Response
+    {
+        $receipt = $request->session()->get(self::RECEIPT);
+
+        if (! is_array($receipt)) {
+            return redirect()->route('welcome');
+        }
+
+        $response = Inertia::render('Settings/UserDeleted', ['receipt' => $receipt])
+            ->withViewData(['meta' => [
+                'title' => (string) __('ui.settings.security.deleted.heading'),
+                'robots' => 'noindex',
+            ]])
+            ->toResponse($request);
+
+        $response->headers->set('Cache-Control', 'no-store');
+        $response->headers->set('X-Robots-Tag', 'noindex');
+
+        return $response;
     }
 }

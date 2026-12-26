@@ -1555,7 +1555,6 @@ it('hämtar raderingsformulärets strängar ur ui.php', function () {
     foreach ([
         'ui.flash.user-deletion-requested',
         'ui.flash.user-deletion-blocked',
-        'ui.flash.user-deleted',
     ] as $nyckel) {
         expect(Lang::get($nyckel, [], 'en'))->not->toBe($nyckel);
     }
