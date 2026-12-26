@@ -1,6 +1,6 @@
 # ADR-0133 Svenska som andra språk
 
-**Status:** Antagen 2026-12-22 · Lägger till ett språk enligt [[ADR-0034 Engelska vid lansering]], kompletterar [[ADR-0032 Produktens ord]] och [[ADR-0035 Relationen mellan objekt]] med svenska ord · [[ADR-index]]
+**Status:** Antagen 2026-12-22 · Lägger till ett språk enligt [[ADR-0034 Engelska vid lansering]], kompletterar [[ADR-0032 Produktens ord]] och [[ADR-0035 Relationen mellan objekt]] med svenska ord · Tillägg 2026-12-26: startsidan och prissidan på svenska · [[ADR-index]]
 
 ## Kontext
 
@@ -18,7 +18,7 @@ Orden, spärren och ordningen är Tonys beslut 2026-12-22. Tekniken är utformad
 
 ### 1. Omfånget
 
-Svenskan gäller appen, mejlen, exporten, mallarna och hjälpen. **Startsidan och prissidan översätts inte** förrän startsidan är helt klar och testad. Informationssidorna under `lang/en/pages/` är också kvar på engelska. Flera av dem är juridiska texter, och en översättning av dem är ett eget beslut.
+Svenskan gäller appen, mejlen, exporten, mallarna och hjälpen. **Startsidan och prissidan översätts inte** förrän startsidan är helt klar och testad. *Ändrat 2026-12-26, se § Tillägg 2026-12-26.* Informationssidorna under `lang/en/pages/` är också kvar på engelska. Flera av dem är juridiska texter, och en översättning av dem är ett eget beslut.
 
 ### 2. Orden
 
@@ -112,3 +112,18 @@ Tony testar först, sedan testarna stegvis genom listan. När Tony säger till t
 **Vänta med reserven och översätta allt på en gång.** Ger en enda PR med 20 000 ord som ingen kan granska.
 
 ***Sak* för item.** Fungerar för en bil men inte för en person eller en kund. [[ADR-0032 Produktens ord]] valde redan *objekt*.
+
+## Tillägg 2026-12-26: startsidan och prissidan på svenska
+
+Startsidan är klar och ligger i produktionen. Tony bad 2026-12-26 om svenska texter på startsidan och prissidan. Tekniken är utformad av Claude.
+
+1. **Egna adresser.** Startsidan finns på `/sv` och prissidan på `/sv/pricing`. Då kan de delas, länkas och hittas i en sökmotor. `/` och `/pricing` förblir engelska för en gäst.
+2. **Besökaren väljer själv.** De fyra sidorna har en länk till samma sida på det andra språket. Ingen skickas vidare utifrån webbläsarens språk eller sin plats.
+3. **Valet följer med.** Den som har varit på en svensk sida får svenska också på inloggningen, registreringen, hjälpen och de andra öppna sidorna, tills hen öppnar en av de engelska. Det sparas i sessionen, inte i en egen kaka.
+4. **Ett konto som skapas på svenska får svenska.** Språket följer med till `user.locale`, och mejlet som bekräftar adressen skrivs på svenska. Mottagaren är den som fyllde i formuläret, så § 7 gäller fortfarande.
+5. **Informationssidornas texter förblir på engelska**, också de juridiska. En svensk läsare ser en rad som säger det. Ändringsloggen är också på engelska.
+6. **Allt ligger bakom `LANDING_SWEDISH`**, som är av från början. Den slås på i produktionen först när Paddle har granskat domänen, så att sidan inte ändras under granskningen, och samtidigt som svenskan släpps till alla (§ 8). Annars hade den som registrerar sig på svenska mött en engelsk app.
+7. **En inloggad har redan ett språk.** `/sv` leder till dashboarden och `/sv/pricing` till `/pricing`, som följer profilen.
+8. **Priserna är i euro på båda språken.** Exemplen på startsidan är samma exempel som på engelska.
+
+**Valdes bort:** att byta språk på samma adress efter webbläsaren. Då kan ingen dela en svensk länk, och en sökmotor ser bara engelskan.
