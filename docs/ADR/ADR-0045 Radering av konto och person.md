@@ -1,6 +1,6 @@
 # ADR-0045 Radering av konto och person
 
-**Status:** Antagen 2026-09-26 · Besvarar tre frågor i [[Tankar]] från granskningen av issue 29b · Bygger vidare på [[ADR-0009 Kvoter och livscykel]] och [[ADR-0043 Tre loggar]] · Uppföljning 2026-09-27 om nyligen besökta och containerns bild · Uppföljning 2026-09-28 om länken som bär sig själv · Uppföljning 2026-11-14 om att delade containrar inte spärrar (§ 3 och Konsekvenser justerade 2026-11-14) · Uppföljning 2026-11-15 om att räknade rader följer samma flytt som bilagor · Platsen i inställningarna ändrad av [[ADR-0135 Inställningarnas indelning]] · [[ADR-index]]
+**Status:** Antagen 2026-09-26 · Besvarar tre frågor i [[Tankar]] från granskningen av issue 29b · Bygger vidare på [[ADR-0009 Kvoter och livscykel]] och [[ADR-0043 Tre loggar]] · Uppföljning 2026-09-27 om nyligen besökta och containerns bild · Uppföljning 2026-09-28 om länken som bär sig själv · Uppföljning 2026-11-14 om att delade containrar inte spärrar (§ 3 och Konsekvenser justerade 2026-11-14) · Uppföljning 2026-11-15 om att räknade rader följer samma flytt som bilagor · Uppföljning 2026-12-26 om sidan efter raderingen · Platsen i inställningarna ändrad av [[ADR-0135 Inställningarnas indelning]] · [[ADR-index]]
 
 Tonys beslut 2026-09-26, vid planeringen av [[M22 Redo för testare]].
 
@@ -117,7 +117,7 @@ Mellansteget behövs av två skäl: en mejlskanner som förhandshämtar länkar 
 
 `POST /settings/delete-user/{token}` raderar. Spärrarna prövas igen i `DeleteUser::handle()`. Vid en spärr: tillbaka till `GET`-sidan för samma token med `status` = `user-deletion-blocked`. Tokenet är då **inte** förbrukat, eftersom `confirmed_at` rullas tillbaka med transaktionen som i dag.
 
-Vid lyckad radering: tillhör den aktuella sessionen den raderade personen loggas den ut (`logout`, `invalidate`, `regenerateToken`). Sedan redirect till `/` med `status` = `user-deleted`. Kvittensen visas för en gäst också — den som raderat sig har ingen session kvar, och den som var inloggad som någon annan är fortfarande inloggad.
+Vid lyckad radering: tillhör den aktuella sessionen den raderade personen loggas den ut (`logout`, `invalidate`, `regenerateToken`). ~~Sedan redirect till `/` med `status` = `user-deleted`.~~ *Ersatt 2026-12-26, se § Uppföljning 2026-12-26.* Kvittensen visas för en gäst också — den som raderat sig har ingen session kvar, och den som var inloggad som någon annan är fortfarande inloggad.
 
 ### 4. En ogiltig länk ger `404`
 
@@ -166,3 +166,12 @@ En upplysning är ingen spärr. Säkerhetssidan ritar dem i två olika rutor, oc
 ## Uppföljning 2026-11-15
 
 Regeln i § Beslut 1, att främmande bilagor flyttar till containerns ägarkonto, gäller nu också de rader som räknas mot kvoten (items, kategorier, taggar, scheman, kostnadsrader, utlåningar och anteckningar på förekomster). Den gäller inte bara vid kontoradering utan också vid nedgradering och när ett konto förlorar sin sista giltiga åtkomst till containern. Flytten sker utan kvotprövning, som förut. Se [[ADR-0081 All lagrad data räknas mot kvoten]] § 4.
+
+## Uppföljning 2026-12-26 — en egen sida efter raderingen
+
+Tonys beslut 2026-12-25 (#2837). Det ersätter redirecten till `/` med `status` = `user-deleted` i § Uppföljning 2026-09-28, beslut 3.
+
+- Efter en lyckad radering går man till `/account-deleted`. Sidan är öppen för gäster och säger vad som har raderats, bara som ja och nej, utan namn, antal eller id:n.
+- Underlaget räknas före raderingen och ligger som flash i sessionen. Vid en omladdning eller en direkt länk går man till startsidan.
+- Sidan skickar ingen vidare av sig själv, och den har `noindex` och `no-store`.
+- Utloggningen och övriga beslut är oförändrade.
