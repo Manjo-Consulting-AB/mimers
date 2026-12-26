@@ -18,6 +18,9 @@ use Throwable;
  * § Byten och avslut. Förhandsvisningen hämtar beloppet från Paddle; bytet
  * debiteras direkt och ändras inget om betalningen nekas. Slaget av pris
  * behålls: `pro_founder` blir `pro_plus_founder`.
+ *
+ * Uteblir svaret på bytet, eller blir det 5xx, kan betalningen ändå ha gått
+ * igenom. Då avgör abonnemanget hos Paddle; bytet skickas aldrig om.
  */
 class ChangePaddlePlan
 {
@@ -70,7 +73,11 @@ class ChangePaddlePlan
                 throw ApiException::make('billing.change_failed', [], 422);
             }
 
-            throw ApiException::make('billing.unavailable', [], 503);
+            $unknown = $status === 0 || $status >= 500;
+
+            if (! $unknown || ! $this->hasPrice($subscriptionId, $priceId)) {
+                throw ApiException::make('billing.unavailable', [], 503);
+            }
         }
 
         try {
@@ -79,6 +86,18 @@ class ChangePaddlePlan
             // Betalningen har gått igenom; händelsen från Paddle och nattens
             // avstämning skriver planen om synken inte nådde fram nu.
         }
+    }
+
+    /** Har abonnemanget priset? Går det inte att hämta vet Mimers inte, och svaret är nej. */
+    private function hasPrice(string $subscriptionId, string $priceId): bool
+    {
+        try {
+            $remote = $this->client->subscription($subscriptionId);
+        } catch (PaddleException) {
+            return false;
+        }
+
+        return in_array($priceId, (array) data_get($remote, 'items.*.price.id'), true);
     }
 
     /**

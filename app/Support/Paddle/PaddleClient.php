@@ -16,6 +16,9 @@ class PaddleClient
 {
     private const TIMEOUT_SECONDS = 4;
 
+    /** Bytet drar kortet innan Paddle svarar, och får därför vänta längre. */
+    private const UPDATE_TIMEOUT_SECONDS = 30;
+
     /** @return array<string, mixed> */
     public function subscription(string $id): array
     {
@@ -28,7 +31,7 @@ class PaddleClient
      */
     public function updateSubscription(string $id, array $changes): array
     {
-        return $this->send('patch', "/subscriptions/{$id}", $changes);
+        return $this->send('patch', "/subscriptions/{$id}", $changes, self::UPDATE_TIMEOUT_SECONDS);
     }
 
     /**
@@ -148,9 +151,9 @@ class PaddleClient
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function send(string $method, string $path, array $data = []): array
+    private function send(string $method, string $path, array $data = [], int $timeout = self::TIMEOUT_SECONDS): array
     {
-        $body = $this->response($method, $path, $data);
+        $body = $this->response($method, $path, $data, $timeout);
         $result = $body['data'] ?? [];
 
         return is_array($result) ? $result : [];
@@ -172,10 +175,10 @@ class PaddleClient
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function response(string $method, string $path, array $data): array
+    private function response(string $method, string $path, array $data, int $timeout = self::TIMEOUT_SECONDS): array
     {
         try {
-            $response = $this->request()->{$method}($path, $data === [] ? null : $data);
+            $response = $this->request($timeout)->{$method}($path, $data === [] ? null : $data);
         } catch (ConnectionException) {
             Log::warning('paddle.unreachable', ['method' => $method, 'path' => $this->logPath($path)]);
 
@@ -201,14 +204,14 @@ class PaddleClient
         return is_array($json) ? $json : [];
     }
 
-    private function request(): PendingRequest
+    private function request(int $timeout): PendingRequest
     {
         return Http::baseUrl(PaddleConfig::baseUrl())
             ->withToken(PaddleConfig::apiKey())
             ->withHeaders(['Paddle-Version' => '1'])
             ->acceptJson()
             ->asJson()
-            ->timeout(self::TIMEOUT_SECONDS);
+            ->timeout($timeout);
     }
 
     /** Vägen utan id:n som kan peka ut en kund; id:n av Paddles slag är inte personuppgifter, men håll loggen kort. */
