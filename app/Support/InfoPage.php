@@ -63,11 +63,11 @@ final class InfoPage
      * `null` när ingen fil finns eller texten är tom.
      *
      * @param  ?string  $locale  Språket; standard `app()->getLocale()`.
-     * @return ?array{html: string, headings: list<array{id: string, title: string}>}
+     * @return ?array{html: string, headings: list<array{id: string, title: string}>, language: string}
      */
     public function rendered(string $page, ?string $locale = null): ?array
     {
-        $file = $this->file($page, $locale ?? app()->getLocale());
+        [$file, $language] = $this->file($page, $locale ?? app()->getLocale()) ?? [null, null];
 
         if ($file === null) {
             return null;
@@ -88,13 +88,16 @@ final class InfoPage
             }
         }
 
-        return ['html' => $rendered->html, 'headings' => $headings];
+        return ['html' => $rendered->html, 'headings' => $headings, 'language' => $language];
     }
 
     /**
-     * Filen för sidan: språkets först, engelskans annars.
+     * Filen för sidan och språket den lästes ur: språkets först, engelskans
+     * annars.
+     *
+     * @return ?array{string, string}
      */
-    private function file(string $page, string $locale): ?string
+    private function file(string $page, string $locale): ?array
     {
         if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $page) !== 1) {
             return null;
@@ -108,7 +111,7 @@ final class InfoPage
             $file = $this->root.'/'.$language.'/pages/'.$page.'.md';
 
             if (is_file($file)) {
-                return $file;
+                return [$file, $language];
             }
         }
 

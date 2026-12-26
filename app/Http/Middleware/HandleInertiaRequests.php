@@ -34,6 +34,7 @@ use App\Support\Invitation\PendingInvitation;
 use App\Support\Notification\NotificationTarget;
 use App\Support\Plan\DormantContainers;
 use App\Support\Plan\FamilyPool;
+use App\Support\PublicLanguage;
 use App\Support\Transaction\Currencies;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -298,6 +299,9 @@ class HandleInertiaRequests extends Middleware
             // M189 · issue #2770: menyn och sidfoten ritar inga länkar till
             // startsidans avsnitt eller prissidan när startsidan är avstängd.
             'landingEnabled' => fn (): bool => (bool) config('pricing.landing_enabled'),
+            // M193 · issue #2869: start- och prissidans adresser på sidans
+            // språk, och länken till det andra språket.
+            'publicPaths' => fn (): array => app(PublicLanguage::class)->paths($request),
             // Issue 407: ritar menyn länken till /settings/agents? Pro eller Pro+
             // och `mcp.enabled`, samma regel som sidan själv (AgentController).
             'mcpAvailable' => fn (): bool => AgentController::available($request->user()),

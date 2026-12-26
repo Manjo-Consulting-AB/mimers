@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Support\Plan\PlanSummary;
+use App\Support\PublicLanguage;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,32 +24,62 @@ use Inertia\Response;
  * **De juridiska länkarna** (§ 7) skickas som relativa adresser ur ruttnamnen,
  * så att vyn inte bär en egen avskrift av dem.
  *
+ * **`/sv/pricing`** ([[ADR-0133 Svenska som andra språk]] § Tillägg
+ * 2026-12-26) är samma sida med samma propar. En inloggad skickas till
+ * `/pricing`, som följer profilens språk.
+ *
  * **Flaggan** (§ 11, M132 · issue #2179): utan `pricing.landing_enabled` svarar
  * sidan 404 för gäst och inloggad. Startsidan och prissidan har samma flagga,
  * eftersom den ena länkar till den andra.
  */
 class PricingController extends Controller
 {
-    public function index(PlanSummary $summary): Response
+    public function __construct(
+        private readonly PlanSummary $summary,
+        private readonly PublicLanguage $language,
+    ) {}
+
+    public function index(): Response
     {
         abort_unless(config('pricing.landing_enabled'), 404);
 
+        return $this->page('pricing');
+    }
+
+    public function swedish(): Response|RedirectResponse
+    {
+        abort_unless($this->language->swedishEnabled(), 404);
+
+        if (auth()->check()) {
+            return redirect()->route('pricing');
+        }
+
+        return $this->page('pricing.sv');
+    }
+
+    private function page(string $route): Response
+    {
         $plans = array_map(
             static fn (array $plan): array => [
                 ...$plan,
                 'register_url' => route('register', absolute: false),
             ],
-            $summary->plans(),
+            $this->summary->plans(),
         );
 
         return Inertia::render('Pricing', [
             'plans' => $plans,
-            'founder_until' => $summary->founderUntil(),
+            'founder_until' => $this->summary->founderUntil(),
             'links' => [
                 'terms' => route('info.terms', absolute: false),
                 'refund' => route('info.refund-policy', absolute: false),
                 'privacy' => route('info.privacy', absolute: false),
             ],
-        ]);
+        ])->withViewData(['meta' => [
+            'title' => (string) __('ui.pricing.title'),
+            'description' => (string) __('ui.pricing.intro'),
+            'canonical' => route($route),
+            'alternates' => $this->language->alternates('pricing'),
+        ]]);
     }
 }

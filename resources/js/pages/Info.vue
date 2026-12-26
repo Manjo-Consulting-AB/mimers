@@ -53,12 +53,18 @@ defineOptions({ layout: publicPageLayout });
  * tar bort tabellen för en skärmläsare, så rollerna sätts här och varje cell
  * får `data-label` ur sin kolumnrubrik när texten har ritats.
  *
+ * **Texten finns bara på engelska** (M193 · issue #2869): när sidan visas på
+ * ett annat språk säger en rad det, och texten och förteckningen märks
+ * `lang="en"`.
+ *
  * Sidan är publik — både en gäst och en inloggad når den.
  */
 const props = defineProps({
     page: { type: String, required: true },
     body: { type: String, default: null },
     headings: { type: Array, default: () => [] },
+    // Sidan är inte engelsk men texten är det.
+    english_only: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -112,9 +118,11 @@ const hasContents = computed(() => props.headings.length >= MIN_HEADINGS);
     </Head>
 
     <PublicPage :title="t(`info.${page}.title`)">
+        <p v-if="english_only" class="mb-6 text-ink-muted">{{ t('info.english_only') }}</p>
+
         <div :class="hasContents ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-12' : ''">
             <template v-if="hasContents">
-                <details class="mb-8 rounded-card border border-border bg-surface lg:hidden">
+                <details class="mb-8 rounded-card border border-border bg-surface lg:hidden" :lang="english_only ? 'en' : undefined">
                     <summary class="flex min-h-11 cursor-pointer items-center px-4 font-semibold">
                         {{ t('help.contents') }}
                     </summary>
@@ -132,6 +140,7 @@ const hasContents = computed(() => props.headings.length >= MIN_HEADINGS);
 
                 <nav
                     :aria-label="t('help.contents')"
+                    :lang="english_only ? 'en' : undefined"
                     class="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
                 >
                     <p class="mb-2 font-semibold">{{ t('help.contents') }}</p>
@@ -149,6 +158,7 @@ const hasContents = computed(() => props.headings.length >= MIN_HEADINGS);
             <div
                 v-if="body"
                 ref="content"
+                :lang="english_only ? 'en' : undefined"
                 class="help-content help-content--wide min-w-0 text-left"
                 v-html="body"
             />

@@ -244,8 +244,13 @@ it('har menyns och sidfotens länkar', function () {
 
     expect($meny)->not->toBe('');
 
-    foreach (['#use-cases', '#product', '/#use-cases', '/#product', '/security', '/pricing', '/login', '/register'] as $mål) {
+    foreach (['#use-cases', '#product', '/security', '/login', '/register'] as $mål) {
         expect(str_contains($meny, 'href="'.$mål.'"'))->toBeTrue("menyn saknar {$mål}");
+    }
+
+    // M193 · issue #2869: start- och prissidans adresser följer språket.
+    foreach (['`${home}#use-cases`', '`${home}#product`', 'pricing'] as $mål) {
+        expect(str_contains($meny, ':href="'.$mål.'"'))->toBeTrue("menyn saknar {$mål}");
     }
 
     $sidfot = (string) strstr(landningsKod('components/landing/PublicFooter.vue'), '<footer');
@@ -254,9 +259,11 @@ it('har menyns och sidfotens länkar', function () {
 
     expect($sidfot)->toContain('justify-center');
 
-    foreach (['/about', '/security', '/privacy', '/terms', '/refund-policy', '/subprocessors', '/contact', '/pricing', '/help', '/changelog'] as $mål) {
+    foreach (['/about', '/security', '/privacy', '/terms', '/refund-policy', '/subprocessors', '/contact', '/help', '/changelog'] as $mål) {
         expect(str_contains($sidfot, 'href="'.$mål.'"'))->toBeTrue("sidfoten saknar {$mål}");
     }
+
+    expect($sidfot)->toContain(':href="pricing"');
 });
 
 /*
@@ -321,7 +328,8 @@ it('sammanfattar planerna utan köpknappar och länkar till prissidan', function
 
     expect($welcome)->toContain('<PricingSummary :plans="props.plans" :founder-until="props.founder_until" />');
 
-    expect($summering)->toContain('href="/pricing"');
+    expect($summering)->toContain(':href="pricing"')
+        ->toContain("page.props.publicPaths?.pricing ?? '/pricing'");
     expect($summering)->toContain("t('landing.pricing.see_plans')");
     expect($summering)->not->toContain('/register');
     expect($summering)->not->toContain('pricing.cta');

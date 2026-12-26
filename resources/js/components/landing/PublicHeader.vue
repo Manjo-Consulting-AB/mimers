@@ -15,6 +15,8 @@ import { useTranslations } from '../../composables/useTranslations.js';
  *
  * Är startsidan avstängd (`landingEnabled`) finns varken startsidans avsnitt
  * eller prissidan, så de tre länkarna ritas inte.
+ *
+ * Språklänken är en vanlig `<a>`: en full sidladdning tar med `<html lang>`.
  */
 defineProps({
     overlay: { type: Boolean, default: false },
@@ -23,6 +25,10 @@ defineProps({
 const { t } = useTranslations();
 const page = usePage();
 const landingEnabled = computed(() => Boolean(page.props.landingEnabled));
+const home = computed(() => page.props.publicPaths?.home ?? '/');
+const pricing = computed(() => page.props.publicPaths?.pricing ?? '/pricing');
+/* Samma sida på det andra språket, eller null. */
+const alternate = computed(() => page.props.publicPaths?.alternate ?? null);
 
 const linkClass = 'inline-flex min-h-11 items-center text-title text-ink hover:underline';
 </script>
@@ -33,7 +39,7 @@ const linkClass = 'inline-flex min-h-11 items-center text-title text-ink hover:u
         :class="overlay ? 'absolute inset-x-0 top-0' : 'bg-landing-pine'"
     >
         <div class="mx-auto flex min-h-19 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 md:gap-x-6">
-            <Link href="/" class="inline-flex min-h-11 items-center text-lg font-semibold text-ink md:text-xl">
+            <Link :href="home" class="inline-flex min-h-11 items-center text-lg font-semibold text-ink md:text-xl">
                 <BrandMark tone="light" />
             </Link>
 
@@ -42,25 +48,35 @@ const linkClass = 'inline-flex min-h-11 items-center text-title text-ink hover:u
                     <a v-if="overlay" href="#use-cases" :class="linkClass">
                         {{ t('landing.nav.use_cases') }}
                     </a>
-                    <Link v-else href="/#use-cases" :class="linkClass">
+                    <Link v-else :href="`${home}#use-cases`" :class="linkClass">
                         {{ t('landing.nav.use_cases') }}
                     </Link>
                     <a v-if="overlay" href="#product" :class="linkClass">
                         {{ t('landing.nav.product') }}
                     </a>
-                    <Link v-else href="/#product" :class="linkClass">
+                    <Link v-else :href="`${home}#product`" :class="linkClass">
                         {{ t('landing.nav.product') }}
                     </Link>
                 </template>
                 <Link href="/security" :class="linkClass">
                     {{ t('landing.nav.security') }}
                 </Link>
-                <Link v-if="landingEnabled" href="/pricing" :class="linkClass">
+                <Link v-if="landingEnabled" :href="pricing" :class="linkClass">
                     {{ t('landing.nav.pricing') }}
                 </Link>
             </nav>
 
             <div class="ml-auto flex items-center gap-x-3 md:gap-x-6">
+                <a
+                    v-if="alternate"
+                    :href="alternate.url"
+                    :lang="alternate.locale"
+                    :hreflang="alternate.locale"
+                    :class="linkClass"
+                    class="whitespace-nowrap max-md:hidden"
+                >
+                    {{ alternate.label }}
+                </a>
                 <Link href="/login" class="inline-flex min-h-11 items-center whitespace-nowrap text-title text-ink hover:underline">
                     {{ t('landing.nav.login') }}
                 </Link>

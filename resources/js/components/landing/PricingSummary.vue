@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { formatByteSize } from '../attachmentPresentation.js';
 import { useFormat } from '../../composables/useFormat.js';
 import { useTranslations } from '../../composables/useTranslations.js';
@@ -41,6 +41,8 @@ const props = defineProps({
 
 const { t } = useTranslations();
 const { formatAmount, formatLocale } = useFormat();
+const page = usePage();
+const pricing = computed(() => page.props.publicPaths?.pricing ?? '/pricing');
 
 const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
 
@@ -155,7 +157,7 @@ function familyLabel(plan) {
 
         <p class="mt-6">
             <Link
-                href="/pricing"
+                :href="pricing"
                 class="inline-flex min-h-11 items-center font-medium text-success hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
                 {{ t('landing.pricing.see_plans') }}

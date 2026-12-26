@@ -22,7 +22,7 @@ import { useTranslations } from '../composables/useTranslations.js';
  * sann. På en smal skärm ersätts vänsterhalvan av en rad överst.
  *
  * **Slotten är högerhalvans innehåll.** Rubriken, formuläret och länkarna är
- * sidans. Texten är engelsk och kommer ur `lang/en/ui.php` under `auth`.
+ * sidans. Texten kommer ur språkkatalogen under `auth`.
  */
 defineProps({
     heading: { type: String, default: '' },
@@ -35,20 +35,21 @@ defineProps({
 const { t } = useTranslations();
 const page = usePage();
 const landingEnabled = computed(() => Boolean(page.props.landingEnabled));
+const home = computed(() => page.props.publicPaths?.home ?? '/');
 </script>
 
 <template>
     <div class="landing-page public-page flex min-h-screen flex-col lg:flex-row">
         <!-- Smal skärm: en rad överst i stället för vänsterhalvan. -->
         <div class="landing-dark flex items-center justify-between bg-landing-pine px-4 py-3 text-ink lg:hidden">
-            <Link href="/" class="inline-flex min-h-11 items-center text-lg font-semibold"><BrandMark tone="light" /></Link>
-            <Link v-if="landingEnabled && showBack" href="/" class="inline-flex min-h-11 items-center text-body underline">{{ t('auth.shell.back_short') }}</Link>
+            <Link :href="home" class="inline-flex min-h-11 items-center text-lg font-semibold"><BrandMark tone="light" /></Link>
+            <Link v-if="landingEnabled && showBack" :href="home" class="inline-flex min-h-11 items-center text-body underline">{{ t('auth.shell.back_short') }}</Link>
         </div>
 
         <div class="landing-dark landing-hero hidden lg:flex lg:w-1/2 flex-col justify-between gap-8 p-12 text-ink">
             <div class="flex items-center justify-between gap-4">
-                <Link href="/" class="inline-flex text-lg font-semibold"><BrandMark tone="light" /></Link>
-                <Link v-if="landingEnabled && showBack" href="/" class="text-body underline">{{ t('auth.shell.back') }}</Link>
+                <Link :href="home" class="inline-flex text-lg font-semibold"><BrandMark tone="light" /></Link>
+                <Link v-if="landingEnabled && showBack" :href="home" class="text-body underline">{{ t('auth.shell.back') }}</Link>
             </div>
 
             <EmptyMap>
