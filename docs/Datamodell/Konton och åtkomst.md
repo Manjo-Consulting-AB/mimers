@@ -125,6 +125,7 @@ En webbregistrering som väntar på att adressen bekräftas. Se [[ADR-0137 Väge
 | invitation_token | TEXT NULL | Krypterad. Bär inbjudan till en annan webbläsare |
 | terms_accepted_at | TIMESTAMP | När rutan kryssades i |
 | registration_ip | VARCHAR(45) NULL | Flyttas till `account` när kontot skapas |
+| locale | VARCHAR(10) NULL | Språket sidan visades på när det var ett annat än engelska. Blir användarens `locale` när kontot skapas ([[ADR-0133 Svenska som andra språk]] § Tillägg 2026-12-26) |
 | token_hash | CHAR(64) UNIQUE | SHA-256 av slumpen i knappens länk |
 | code_hash | VARCHAR(255) | `Hash::make()` av den sexsiffriga koden |
 | attempts | TINYINT UNSIGNED, förval 0 | Felaktiga koder. Vid fem gäller koden inte längre |
