@@ -96,11 +96,12 @@ class ReadUpgradeOffer
                 $discountUnknown = $prices['amounts'] === [];
 
                 foreach ($plans as $i => $plan) {
-                    $amount = $prices['amounts'][$plan['code']] ?? null;
+                    $line = $prices['amounts'][$plan['code']] ?? null;
 
-                    if ($amount !== null) {
+                    if ($line !== null) {
                         $plans[$i]['discounted'] = [
-                            'price' => $this->money(['amount' => $amount, 'currency' => ReadDiscountedPrices::CURRENCY], $locale),
+                            'price' => $this->money(['amount' => $line['total'], 'currency' => ReadDiscountedPrices::CURRENCY], $locale),
+                            'size' => $this->discountSize($prices['discount'], $line['discount'], $locale),
                             'note' => $this->discountNote($prices['discount'], $regular[$plan['code']]),
                         ];
                     }
@@ -123,7 +124,7 @@ class ReadUpgradeOffer
      * Raden under det nedsatta priset: hur länge rabatten gäller och vad
      * planen kostar utan den.
      *
-     * @param  array{code: string, recurs: bool, intervals: int|null}  $discount
+     * @param  array{code: string, recurs: bool, intervals: int|null, type: string|null, amount: string|null}  $discount
      */
     private function discountNote(array $discount, string $regularPrice): string
     {
@@ -138,6 +139,26 @@ class ReadUpgradeOffer
             'price' => $regularPrice,
             'count' => (string) $discount['intervals'],
         ]);
+    }
+
+    /**
+     * Hur stor rabatten är: Paddles procentsats, eller radens avdragna belopp
+     * för en rabatt på ett fast belopp. `null` när typen är okänd eller
+     * procentsatsen inte går att läsa; någon procent räknas aldrig ur priserna.
+     *
+     * @param  array{type: string|null, amount: string|null}  $discount
+     */
+    private function discountSize(array $discount, int $deducted, string $locale): ?string
+    {
+        $size = match ($discount['type']) {
+            'percentage' => is_numeric($discount['amount'])
+                ? (string) Number::percentage((float) $discount['amount'], maxPrecision: 2, locale: $locale)
+                : null,
+            'flat', 'flat_per_seat' => $this->money(['amount' => $deducted, 'currency' => ReadDiscountedPrices::CURRENCY], $locale),
+            default => null,
+        };
+
+        return $size === null ? null : (string) trans('ui.plan.upgrade.discount_size', ['discount' => $size]);
     }
 
     /**

@@ -248,11 +248,82 @@ it('väljer raden efter recur och maximum_recurring_intervals, på båda språke
     ['sv', true, null, 'Per år med koden VINTER.'],
 ]);
 
+/** Kontot läser sidan på `$sprak`. */
+function rabattprisSprak(User $u, string $sprak): void
+{
+    $u->forceFill(['locale' => $sprak === 'sv' ? 'sv_SE' : 'en_GB'])->save();
+    config(['languages.swedish_testers' => [mb_strtolower($u->email)]]);
+}
+
+it('visar procentsatsen på varje kort med nedsatt pris', function (string $sprak, string $amount, string $text) {
+    rabattprisFejka(['pri_prof' => [290, 2610], 'pri_plusf' => [490, 4410]], ['type' => 'percentage', 'amount' => $amount]);
+    [, $u] = rabattprisKonto();
+    rabattprisSprak($u, $sprak);
+
+    $plans = rabattprisUpgrade($u)['plans'];
+
+    // Svenskan har ett hårt mellanslag före procenttecknet.
+    $storlekar = array_map(
+        fn (array $plan): string => str_replace("\u{A0}", ' ', $plan['discounted']['size']),
+        $plans,
+    );
+
+    expect($storlekar)->toBe([$text, $text]);
+})->with([
+    ['en', '10', '10% off'],
+    ['en', '12.5', '12.5% off'],
+    ['en', '10.00', '10% off'],
+    ['en', '33.333', '33.33% off'],
+    ['sv', '10', '10 % rabatt'],
+    ['sv', '12.5', '12,5 % rabatt'],
+]);
+
+it('visar radens belopp för en rabatt på ett fast belopp', function (string $sprak, string $type, string $text) {
+    rabattprisFejka(['pri_prof' => [500, 2400], 'pri_plusf' => [750, 4150]], ['type' => $type, 'amount' => '500']);
+    [, $u] = rabattprisKonto();
+    rabattprisSprak($u, $sprak);
+
+    $plans = rabattprisUpgrade($u)['plans'];
+    App::setLocale($sprak);
+
+    expect($plans[0]['discounted']['size'])->toBe(str_replace(':discount', rabattprisEur(500), $text))
+        ->and($plans[1]['discounted']['size'])->toBe(str_replace(':discount', rabattprisEur(750), $text));
+})->with([
+    ['en', 'flat', ':discount off'],
+    ['en', 'flat_per_seat', ':discount off'],
+    ['sv', 'flat', ':discount rabatt'],
+]);
+
+it('visar priset utan storlek när rabatten inte går att läsa', function (array $rabatt) {
+    rabattprisFejka(['pri_prof' => [290, 2610]], $rabatt);
+    [, $u] = rabattprisKonto();
+
+    $discounted = rabattprisUpgrade($u)['plans'][0]['discounted'];
+
+    expect($discounted['price'])->toBe(rabattprisEur(2610))
+        ->and($discounted['size'])->toBeNull();
+})->with([
+    'utan type' => [['amount' => '10']],
+    'okänd type' => [['type' => 'bogof', 'amount' => '10']],
+    'utan amount' => [['type' => 'percentage']],
+    'oläslig amount' => [['type' => 'percentage', 'amount' => 'tio']],
+]);
+
+it('har de nya texterna ordagrant på båda språken', function (string $sprak, string $size, string $unknown) {
+    App::setLocale($sprak);
+
+    expect(trans('ui.plan.upgrade.discount_size'))->toBe($size)
+        ->and(trans('ui.plan.upgrade.discount_unknown'))->toBe($unknown);
+})->with([
+    ['en', ':discount off', 'The discount code is not valid.'],
+    ['sv', ':discount rabatt', 'Rabattkoden gäller inte.'],
+]);
+
 it('ritar det nedsatta priset utan överstruket pris, och meddelandet direkt', function () {
     $vy = (string) file_get_contents(base_path('resources/js/components/Settings/UpgradeSection.vue'));
     preg_match('/<p v-if="plan\.discounted">(.*?)<\/p>/s', $vy, $kort);
 
-    expect($kort[1] ?? '')->toContain('plan.discounted.price', 'plan.discounted.note')
+    expect($kort[1] ?? '')->toContain('plan.discounted.price', 'plan.discounted.size', 'plan.discounted.note')
         ->not->toContain('line-through');
     expect($vy)->toContain('v-else-if="plan.founderPrice"', 'discountUnknown || props.upgrade.discountUnknown');
 });
