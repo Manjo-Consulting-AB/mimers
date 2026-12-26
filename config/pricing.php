@@ -37,4 +37,21 @@ return [
 
     'landing_enabled' => env('LANDING_ENABLED', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Startsidan och prissidan på svenska
+    |--------------------------------------------------------------------------
+    |
+    | True visar `/sv` och `/sv/pricing`, länken mellan språken och svenska för
+    | en gäst som valt den. Kräver att `landing_enabled` också är true. False
+    | gör de två adresserna till 404. Se [[ADR-0133 Svenska som andra språk]]
+    | § Tillägg 2026-12-26.
+    |
+    | Sätts i shared/.env. Förvalet är false; produktionen slår på den först när
+    | Paddle har granskat domänen.
+    |
+    */
+
+    'landing_swedish' => env('LANDING_SWEDISH', false),
+
 ];

@@ -62,10 +62,10 @@ it('döljer startsidans länkar när flaggan är av', function () {
     $sidfot = oppnaKod('js/components/landing/PublicFooter.vue');
 
     expect($meny)->toContain('v-if="landingEnabled"')
-        ->toContain('<Link v-else href="/#use-cases"')
-        ->toContain('<Link v-else href="/#product"')
-        ->toContain('<Link v-if="landingEnabled" href="/pricing"');
-    expect($sidfot)->toContain('<Link v-if="landingEnabled" href="/pricing"');
+        ->toContain('<Link v-else :href="`${home}#use-cases`"')
+        ->toContain('<Link v-else :href="`${home}#product`"')
+        ->toContain('<Link v-if="landingEnabled" :href="pricing"');
+    expect($sidfot)->toContain('<Link v-if="landingEnabled" :href="pricing"');
 
     expect(trans('ui.landing.footer.help', [], 'en'))->toBe('Help')
         ->and(trans('ui.landing.footer.changelog', [], 'en'))->toBe("What's new");

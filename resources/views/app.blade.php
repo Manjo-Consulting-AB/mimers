@@ -20,6 +20,10 @@
         @if (! empty($meta['canonical']))
             <link rel="canonical" href="{{ $meta['canonical'] }}">
         @endif
+        {{-- Samma sida på de andra språken; tom när svenskan är av. --}}
+        @foreach ($meta['alternates'] ?? [] as $hreflang => $url)
+            <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $url }}">
+        @endforeach
         {{-- Delningskort: bara när sidan skickar `meta.image` (startsidan). --}}
         @if (! empty($meta['image']))
             <meta property="og:type" content="website">

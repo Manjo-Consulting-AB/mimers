@@ -101,6 +101,7 @@ use App\Http\Controllers\TrashOverviewController;
 use App\Http\Controllers\TrustedContactDecisionController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\WebhookEndpointController;
+use App\Http\Controllers\WelcomeController;
 use App\Http\Middleware\CountRouteView;
 use App\Http\Middleware\EnsureAccountNotClosed;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -113,7 +114,6 @@ use App\Support\Auth\BindsPasswordChangeThrottleToUser;
 use App\Support\Auth\LoginRateLimiter;
 use App\Support\Files\FileOrigin;
 use App\Support\InfoPage;
-use App\Support\Plan\PlanSummary;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -411,29 +411,13 @@ Route::delete('/settings/overview-layout', [OverviewLayoutController::class, 'de
  *
  * **Flaggan** (§ 11, M132 · issue #2179): utan `pricing.landing_enabled` beter
  * sig `/` som före M131. En gäst skickas med 302 till `/login` och en inloggad
- * till dashboarden. Kontrollen ligger i rutten och inte vid registreringen, så
+ * till dashboarden. Kontrollen ligger i WelcomeController och inte vid registreringen, så
  * att den följer konfigurationen även när rutterna är cachade.
  */
-Route::get('/', function (PlanSummary $summary) {
-    if (auth()->check()) {
-        return redirect()->route('dashboard');
-    }
+Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
 
-    if (! config('pricing.landing_enabled')) {
-        return redirect()->route('login');
-    }
-
-    return Inertia::render('Welcome', [
-        'plans' => $summary->plans(),
-        'founder_until' => $summary->founderUntil(),
-    ])->withViewData(['meta' => [
-        'title' => (string) __('ui.landing.meta.title'),
-        'description' => (string) __('ui.landing.meta.description'),
-        'canonical' => route('welcome'),
-        'image' => asset('images/landing/share.png'),
-        'image_alt' => (string) __('ui.landing.meta.image_alt'),
-    ]]);
-})->name('welcome');
+// M193 · issue #2869: samma sida på svenska, bakom `LANDING_SWEDISH`.
+Route::get('/sv', [WelcomeController::class, 'swedish'])->name('welcome.sv');
 
 /*
  * Issue 202 · Informationssidorna — /about, /privacy, /terms, /subprocessors och
@@ -464,6 +448,9 @@ foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refu
             'page' => $infoPage,
             'body' => $rendered['html'] ?? null,
             'headings' => $rendered['headings'] ?? [],
+            // Texten föll tillbaka på engelskan trots att sidan inte är
+            // engelsk (M193 · issue #2869).
+            'english_only' => $rendered !== null && app()->getLocale() !== 'en' && $rendered['language'] === 'en',
         ]);
     })->name('info.'.$infoPage);
 }
@@ -481,6 +468,7 @@ foreach (['about', 'privacy', 'terms', 'subprocessors', 'dpa', 'security', 'refu
  * `pricing.landing_enabled` svarar sidan 404 för både gäst och inloggad.
  */
 Route::get('/pricing', [PricingController::class, 'index'])->name('pricing');
+Route::get('/sv/pricing', [PricingController::class, 'swedish'])->name('pricing.sv');
 
 /*
  * M89 · Kontaktformuläret, se App\Http\Controllers\ContactController och

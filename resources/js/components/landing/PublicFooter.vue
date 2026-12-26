@@ -13,6 +13,9 @@ import { useTranslations } from '../../composables/useTranslations.js';
 const { t } = useTranslations();
 const page = usePage();
 const landingEnabled = computed(() => Boolean(page.props.landingEnabled));
+const pricing = computed(() => page.props.publicPaths?.pricing ?? '/pricing');
+/* Samma sida på det andra språket, eller null. Vanlig `<a>`, se PublicHeader. */
+const alternate = computed(() => page.props.publicPaths?.alternate ?? null);
 
 const linkClass = 'inline-flex min-h-11 items-center text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 </script>
@@ -44,7 +47,7 @@ const linkClass = 'inline-flex min-h-11 items-center text-ink-muted hover:text-i
             <Link href="/contact" :class="linkClass">
                 {{ t('landing.footer.contact') }}
             </Link>
-            <Link v-if="landingEnabled" href="/pricing" :class="linkClass">
+            <Link v-if="landingEnabled" :href="pricing" :class="linkClass">
                 {{ t('landing.footer.pricing') }}
             </Link>
             <Link href="/help" :class="linkClass">
@@ -53,6 +56,15 @@ const linkClass = 'inline-flex min-h-11 items-center text-ink-muted hover:text-i
             <Link href="/changelog" :class="linkClass">
                 {{ t('landing.footer.changelog') }}
             </Link>
+            <a
+                v-if="alternate"
+                :href="alternate.url"
+                :lang="alternate.locale"
+                :hreflang="alternate.locale"
+                :class="linkClass"
+            >
+                {{ alternate.label }}
+            </a>
         </nav>
     </footer>
 </template>
