@@ -69,6 +69,24 @@ Tony vill göra repot privat igen och sänka takten så att Actions ryms i 2 000
 - **Vad ersätter det som försvinner?** CodeQL, hemlighetsskanningen och larmlistan ingår inte på ett privat repo utan ett betalt tillägg. Semgrep och Psalm kan köras vidare, men deras fynd visas i dag bara i larmlistan, och stegen har `continue-on-error`. Utan en ändring försvinner fynden utan att någon märker det.
 - **Hur hanteras säkerhetsfel då?** Ett privat repo behöver ingen hemlig kopia, så det mesta i punkten om säkerhetsfel ovan faller bort. Claudes förslag, inte beslutat: (1) ett fel som går att utnyttja får en egen etikett, går först i kön och släpps samma dag, utanför veckoreleasen; (2) Tony eller Claude avgör vad som räknas dit, och vid tvekan gäller den snabba vägen; (3) ändringsloggen nämner felet först när rättningen är i produktionen, utan att säga hur det utnyttjas; (4) en utomstående rapporterar enligt säkerhetssidan. Det som redan har varit publikt kan någon ha kopierat.
 
+### Ska användaren kunna bygga egna paneler och moduler?
+
+Tony 2026-12-26, med Grafana som förebild: Mimers är öppet och användaren bygger redan ganska fritt. Kan vi gå längre och låta användaren skapa egna moduler och funktioner med egna skript? Stegen nedan är Claudes förslag, inte beslutade. Varje steg går att göra utan nästa.
+
+1. **Egna paneler utan kod.** Användaren väljer data (seriefält, kostnader, uppgifter), diagramtyp och period, och lägger panelen på dashboarden eller i en container. Seriefälten ([[ADR-0115 Seriefält]]) och deras linjediagram finns redan. Summor över flera items stöter på samma frågor som punkten om serierna ovan. [[ADR-0038 Gränsen för Pro i kostnaderna]] avgör vad som får visas utan Pro. Panelerna kan vara ett svar på *Vad får någon att köpa Pro+?* ovan.
+2. **Beräknade fält och larm.** Till exempel liter delat med timmar, eller en varning när ett värde går över 80. Det blir ett litet formelspråk som Mimers tolkar själv, så ingen främmande kod körs.
+3. **Koden körs hos användaren.** En agent kan redan läsa och skriva genom MCP ([[ADR-0087 MCP-server för agenter]]), och webhooks finns för notiserna ([[ADR-0010 Notisarkitektur]]). Frågan är om webhooks ska bära fler händelser, och om Mimers ska gå att använda som datakälla i Grafana.
+4. **Egna moduler med skript.** De behöver köras i en isolerad ruta på en egen domän, utan inloggning och utan fri nätåtkomst, och bara få den data användaren har godkänt.
+
+Det som talar mot att börja med steg 4:
+
+- *Containrar delas.* Utan isolering kan ett skript som en person lägger in köras i en annan persons inloggade webbläsare och göra allt den personen får göra.
+- *Skyddet mot främmande skript är inte skarpt.* `Content-Security-Policy` på appens sidor rapporterar bara. Den måste blockera först.
+- *Data kan lämna Mimers.* [[ADR-0087 MCP-server för agenter]] stänger agentens vägar ut, och en modul behöver samma gräns.
+- *Underhållet.* Det modulerna bygger på får inte ändras utan förvarning, och en trasig modul blir vår supportfråga.
+
+Att avgöra: om steg 1 ska byggas och på vilken plan, och vad som skulle visa att steg 4 behövs. Claude föreslår att vänta med steg 4 tills flera användare har slagit i taket för de tre första.
+
 ## Avgjort och flyttat
 
 - Vad Pro+ Familj ska kosta → samma som Pro+, eftersom det är samma plan; [[ADR-0128 Pro+ Familj]] § 9.
