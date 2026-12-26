@@ -13,6 +13,9 @@ use App\Http\Middleware\UpdateLastActiveAt;
 use App\Mcp\Middleware\EnsureMcpEnabled;
 use App\Support\Api\ApiError;
 use App\Support\Api\ValidationErrorMapper;
+use App\Support\Database\AnswerUnavailableMcp;
+use App\Support\Database\ConnectionLimit;
+use App\Support\Database\UnavailableResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -125,6 +128,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // `oauth/authorize` ägs av paketen, och en grind per rutt hade varit
         // fem ställen att glömma. Den läser bara config och svarar 404.
         $middleware->append(EnsureMcpEnabled::class);
+
+        // Issue 2838: ett MCP-anrop vars databasfel fångats inne i servern
+        // svarar ändå 503, se App\Support\Database\AnswerUnavailableMcp.
+        // Global av samma skäl som ovan: `/mcp` ligger inte i en grupp.
+        $middleware->append(AnswerUnavailableMcp::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Issue 387 · Felrapportering till Sentry, ADR-0079 § 1. Utan DSN gör
@@ -135,6 +143,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontReport(ScrubSentryEvent::CLIENT_ERRORS);
         $exceptions->dontReportWhen(ScrubSentryEvent::isClientError(...));
         Integration::handles($exceptions);
+        $exceptions->reportable(fn (Throwable $e) => AnswerUnavailableMcp::remember($e));
+
+        // Issue 2838 · En databas utan lediga anslutningar ger 503, inte 500,
+        // på alla ytor. Registrerad FÖRE alla andra render()-closurer, och
+        // oberoende av app.debug: svaret är en del av kontraktet.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            return ConnectionLimit::matches($e) ? UnavailableResponse::for($request) : null;
+        });
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
