@@ -3,6 +3,7 @@
 use App\Models\Account;
 use App\Models\FamilyMember;
 use App\Models\User;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -48,7 +49,8 @@ afterEach(function () {
  * Fejkar rabattsökningen och prisförhandsvisningen. `$rader` är
  * `[pris-id => [rabatt, summa]]` och skickas i den ordningen. Svaret bär som
  * Paddles en rad för varje pris frågan gäller och inga andra; ett pris utan
- * uppgift i `$rader` får ingen rabatt.
+ * uppgift i `$rader` får ingen rabatt. Gäller rabatten inget av priserna i
+ * frågan svarar fejken som Paddle, med felet rabattprisEjGiltig().
  *
  * @param  array<string, array{0: int, 1: int}>  $rader
  * @param  array<string, mixed>|null  $rabatt
@@ -77,8 +79,18 @@ function rabattprisFejka(array $rader = [], ?array $rabatt = [], int $status = 2
             $rows[] = ['price' => ['id' => $id], 'totals' => ['discount' => (string) $minus, 'total' => (string) $summa, 'tax' => '0']];
         }
 
+        if ($status === 200 && array_sum(array_column($svar, 0)) === 0) {
+            return rabattprisEjGiltig();
+        }
+
         return Http::response(['data' => ['details' => ['line_items' => $rows]]], $status);
     });
+}
+
+/** Paddles svar när rabatten inte gäller något av priserna i frågan. */
+function rabattprisEjGiltig(): PromiseInterface
+{
+    return Http::response(['error' => ['code' => 'transaction_discount_not_eligible']], 400);
 }
 
 /** @return array{0: Account, 1: User} */
@@ -190,8 +202,8 @@ it('frågar en gång per plan för en rabatt på ett fast belopp', function (str
         ->and($upgrade['plans'][1]['discounted']['price'])->toBe(rabattprisEur(4400));
 })->with(['flat', 'flat_per_seat']);
 
-it('visar vanliga priser på båda korten när en av två frågor faller', function (string $faller) {
-    Http::fake(function (Request $request) use ($faller) {
+it('visar vanliga priser på båda korten när en av två frågor faller', function (string $faller, int $status, array $svar) {
+    Http::fake(function (Request $request) use ($faller, $status, $svar) {
         if (str_contains($request->url(), '/discounts')) {
             return Http::response(['data' => [['id' => 'dsc_01', 'code' => 'VINTER', 'status' => 'active', 'type' => 'flat', 'amount' => '500']]]);
         }
@@ -199,7 +211,7 @@ it('visar vanliga priser på båda korten när en av två frågor faller', funct
         $id = $request->data()['items'][0]['price_id'];
 
         return $id === $faller
-            ? Http::response([], 500)
+            ? Http::response($svar, $status)
             : Http::response(['data' => ['details' => ['line_items' => [
                 ['price' => ['id' => $id], 'totals' => ['discount' => '500', 'total' => '2400']],
             ]]]]);
@@ -210,16 +222,35 @@ it('visar vanliga priser på båda korten när en av två frågor faller', funct
 
     expect(array_column($upgrade['plans'], 'discounted'))->toBe([null, null])
         ->and($upgrade['discountUnknown'])->toBeFalse();
-})->with(['pri_prof', 'pri_plusf']);
+})->with(['pri_prof', 'pri_plusf'])->with([
+    'serverfel' => [500, []],
+    'annan felkod med samma status' => [400, ['error' => ['code' => 'transaction_discount_not_found']]],
+]);
+
+it('säger att koden inte gäller när Paddle nekar den för båda planerna', function (string $type, int $fragor) {
+    rabattprisFejka(rabatt: ['type' => $type, 'amount' => '500']);
+    [, $u] = rabattprisKonto();
+
+    $upgrade = rabattprisUpgrade($u);
+
+    expect(array_column($upgrade['plans'], 'discounted'))->toBe([null, null])
+        ->and($upgrade['discountUnknown'])->toBeTrue()
+        ->and(rabattprisAnrop('/pricing-preview'))->toBe($fragor);
+})->with([
+    ['flat', 2],
+    ['percentage', 1],
+]);
 
 it('ändrar bara Pro-kortet när en kod på fast belopp bara gäller Pro', function () {
-    rabattprisFejka(['pri_prof' => [500, 2400], 'pri_plusf' => [0, 4900]], ['type' => 'flat', 'amount' => '500']);
+    // Pro+ får felet från Paddle: koden gäller inte priset i frågan.
+    rabattprisFejka(['pri_prof' => [500, 2400]], ['type' => 'flat', 'amount' => '500']);
     [, $u] = rabattprisKonto();
 
     $upgrade = rabattprisUpgrade($u);
 
     expect($upgrade['plans'][0]['discounted']['price'])->toBe(rabattprisEur(2400))
         ->and($upgrade['plans'][1]['discounted'])->toBeNull()
+        ->and($upgrade['plans'][1]['founderPrice'])->not->toBeNull()
         ->and($upgrade['discountUnknown'])->toBeFalse()
         ->and(rabattprisAnrop('/pricing-preview'))->toBe(2);
 });

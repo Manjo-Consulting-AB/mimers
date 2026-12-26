@@ -65,7 +65,17 @@ class ReadDiscountedPrices
             $lines = [];
 
             foreach ($groups as $group) {
-                $answer = $this->previewLines($group, $id);
+                try {
+                    $answer = $this->previewLines($group, $id);
+                } catch (PaddleException $e) {
+                    // Gäller koden inget av priserna i frågan svarar Paddle
+                    // med ett fel, inte med noll.
+                    if ($e->paddleCode === 'transaction_discount_not_eligible') {
+                        continue;
+                    }
+
+                    throw $e;
+                }
 
                 // Ett svar utan någon av raderna är inget besked om koden.
                 if (array_intersect_key($answer, array_flip($group)) === []) {
