@@ -38,12 +38,12 @@ const linkClass = 'inline-flex min-h-11 items-center text-title text-ink hover:u
         class="landing-dark z-30 text-ink print:hidden"
         :class="overlay ? 'absolute inset-x-0 top-0' : 'bg-landing-pine'"
     >
-        <div class="mx-auto flex min-h-19 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 md:gap-x-6">
+        <div class="mx-auto flex min-h-19 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 md:gap-x-4 lg:gap-x-6">
             <Link :href="home" class="inline-flex min-h-11 items-center text-lg font-semibold text-ink md:text-xl">
                 <BrandMark tone="light" />
             </Link>
 
-            <nav :aria-label="t('landing.nav.label')" class="hidden items-center gap-x-6 md:flex">
+            <nav :aria-label="t('landing.nav.label')" class="hidden items-center gap-x-6 md:flex md:gap-x-4 lg:gap-x-6">
                 <template v-if="landingEnabled">
                     <a v-if="overlay" href="#use-cases" :class="linkClass">
                         {{ t('landing.nav.use_cases') }}
@@ -66,7 +66,7 @@ const linkClass = 'inline-flex min-h-11 items-center text-title text-ink hover:u
                 </Link>
             </nav>
 
-            <div class="ml-auto flex items-center gap-x-3 md:gap-x-6">
+            <div class="ml-auto flex items-center gap-x-3 md:gap-x-4 lg:gap-x-6">
                 <a
                     v-if="alternate"
                     :href="alternate.url"
