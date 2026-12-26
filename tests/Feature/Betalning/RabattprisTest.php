@@ -46,7 +46,9 @@ afterEach(function () {
 
 /**
  * Fejkar rabattsökningen och prisförhandsvisningen. `$rader` är
- * `[pris-id => [rabatt, summa]]` och skickas i den ordningen.
+ * `[pris-id => [rabatt, summa]]` och skickas i den ordningen. Svaret bär som
+ * Paddles en rad för varje pris frågan gäller och inga andra; ett pris utan
+ * uppgift i `$rader` får ingen rabatt.
  *
  * @param  array<string, array{0: int, 1: int}>  $rader
  * @param  array<string, mixed>|null  $rabatt
@@ -67,8 +69,11 @@ function rabattprisFejka(array $rader = [], ?array $rabatt = [], int $status = 2
         }
 
         $rows = [];
+        $fragade = array_column($request->data()['items'], 'price_id');
 
-        foreach ($rader as $id => [$minus, $summa]) {
+        $svar = array_intersect_key($rader, array_flip($fragade)) + array_fill_keys($fragade, [0, 9900]);
+
+        foreach ($svar as $id => [$minus, $summa]) {
             $rows[] = ['price' => ['id' => $id], 'totals' => ['discount' => (string) $minus, 'total' => (string) $summa, 'tax' => '0']];
         }
 
@@ -135,11 +140,12 @@ it('visar Paddles belopp även när raderna kommer i omvänd ordning', function 
 
 it('frågar om grundarpriserna för den som har dem och annars om de ordinarie', function (?string $until, array $priser) {
     config(['paddle.founder_until' => $until]);
-    rabattprisFejka();
+    rabattprisFejka(rabatt: ['type' => 'percentage', 'amount' => '10']);
     [, $u] = rabattprisKonto();
 
     rabattprisUpgrade($u);
 
+    expect(rabattprisAnrop('/pricing-preview'))->toBe(1);
     Http::assertSent(fn (Request $r) => $r->method() === 'POST'
         && str_ends_with($r->url(), '/pricing-preview')
         && $r->data() === [
@@ -161,6 +167,61 @@ it('ändrar bara Pro-kortet när koden bara gäller Pro, utan meddelande', funct
     expect($upgrade['plans'][0]['discounted']['price'])->toBe(rabattprisEur(2400))
         ->and($upgrade['plans'][1]['discounted'])->toBeNull()
         ->and($upgrade['discountUnknown'])->toBeFalse();
+});
+
+it('frågar en gång per plan för en rabatt på ett fast belopp', function (string $type) {
+    rabattprisFejka(['pri_prof' => [500, 2400], 'pri_plusf' => [500, 4400]], ['type' => $type, 'amount' => '500']);
+    [, $u] = rabattprisKonto();
+
+    $upgrade = rabattprisUpgrade($u);
+
+    $fragor = Http::recorded(fn (Request $r) => str_ends_with($r->url(), '/pricing-preview'))
+        ->map(fn (array $par): array => $par[0]->data())
+        ->values()
+        ->all();
+    $fraga = fn (string $pris): array => [
+        'items' => [['price_id' => $pris, 'quantity' => 1]],
+        'currency_code' => 'EUR',
+        'discount_id' => 'dsc_01',
+    ];
+
+    expect($fragor)->toBe([$fraga('pri_prof'), $fraga('pri_plusf')])
+        ->and($upgrade['plans'][0]['discounted']['price'])->toBe(rabattprisEur(2400))
+        ->and($upgrade['plans'][1]['discounted']['price'])->toBe(rabattprisEur(4400));
+})->with(['flat', 'flat_per_seat']);
+
+it('visar vanliga priser på båda korten när en av två frågor faller', function (string $faller) {
+    Http::fake(function (Request $request) use ($faller) {
+        if (str_contains($request->url(), '/discounts')) {
+            return Http::response(['data' => [['id' => 'dsc_01', 'code' => 'VINTER', 'status' => 'active', 'type' => 'flat', 'amount' => '500']]]);
+        }
+
+        $id = $request->data()['items'][0]['price_id'];
+
+        return $id === $faller
+            ? Http::response([], 500)
+            : Http::response(['data' => ['details' => ['line_items' => [
+                ['price' => ['id' => $id], 'totals' => ['discount' => '500', 'total' => '2400']],
+            ]]]]);
+    });
+    [, $u] = rabattprisKonto();
+
+    $upgrade = rabattprisUpgrade($u);
+
+    expect(array_column($upgrade['plans'], 'discounted'))->toBe([null, null])
+        ->and($upgrade['discountUnknown'])->toBeFalse();
+})->with(['pri_prof', 'pri_plusf']);
+
+it('ändrar bara Pro-kortet när en kod på fast belopp bara gäller Pro', function () {
+    rabattprisFejka(['pri_prof' => [500, 2400], 'pri_plusf' => [0, 4900]], ['type' => 'flat', 'amount' => '500']);
+    [, $u] = rabattprisKonto();
+
+    $upgrade = rabattprisUpgrade($u);
+
+    expect($upgrade['plans'][0]['discounted']['price'])->toBe(rabattprisEur(2400))
+        ->and($upgrade['plans'][1]['discounted'])->toBeNull()
+        ->and($upgrade['discountUnknown'])->toBeFalse()
+        ->and(rabattprisAnrop('/pricing-preview'))->toBe(2);
 });
 
 it('säger att koden inte gäller och visar vanliga priser', function (?array $rabatt) {

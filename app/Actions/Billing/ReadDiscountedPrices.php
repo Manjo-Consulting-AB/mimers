@@ -55,22 +55,26 @@ class ReadDiscountedPrices
                 return $none;
             }
 
-            $preview = $this->client->pricingPreview([
-                'items' => array_map(
-                    fn (string $priceId): array => ['price_id' => $priceId, 'quantity' => 1],
-                    array_values($priceIds),
-                ),
-                'currency_code' => self::CURRENCY,
-                'discount_id' => $id,
-            ]);
+            // Paddle delar ett fast belopp mellan raderna i samma fråga, och
+            // kunden köper bara en plan. En procentsats ger samma svar hur man
+            // än frågar, så då räcker en fråga.
+            $groups = ($discount['type'] ?? null) === 'percentage'
+                ? [array_values($priceIds)]
+                : array_map(fn (string $priceId): array => [$priceId], array_values($priceIds));
+
+            $lines = [];
+
+            foreach ($groups as $group) {
+                $answer = $this->previewLines($group, $id);
+
+                // Ett svar utan någon av raderna är inget besked om koden.
+                if (array_intersect_key($answer, array_flip($group)) === []) {
+                    return null;
+                }
+
+                $lines += $answer;
+            }
         } catch (PaddleException) {
-            return null;
-        }
-
-        $lines = $this->totalsByPrice($preview);
-
-        // Ett svar utan någon av raderna är inget besked om koden.
-        if (array_intersect_key($lines, array_flip($priceIds)) === []) {
             return null;
         }
 
@@ -97,6 +101,28 @@ class ReadDiscountedPrices
             ],
             'amounts' => $amounts,
         ];
+    }
+
+    /**
+     * En `pricing-preview` för priserna. Ingen adress skickas med: med en svensk
+     * adress drar Paddle av momsen ur `totals.discount`, och utan adress är
+     * beloppet det kunden ser.
+     *
+     * @param  list<string>  $priceIds
+     * @return array<string, array{discount: int, total: int}>
+     *
+     * @throws PaddleException
+     */
+    private function previewLines(array $priceIds, string $discountId): array
+    {
+        return $this->totalsByPrice($this->client->pricingPreview([
+            'items' => array_map(
+                fn (string $priceId): array => ['price_id' => $priceId, 'quantity' => 1],
+                $priceIds,
+            ),
+            'currency_code' => self::CURRENCY,
+            'discount_id' => $discountId,
+        ]));
     }
 
     /**
