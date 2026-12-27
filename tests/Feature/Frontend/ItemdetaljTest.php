@@ -25,9 +25,8 @@ use function Pest\Laravel\withoutVite;
  *
  * Den viktigaste gränsen i filen är AUKTORISERINGEN (Beslut 5): grinden är
  * ITEMETS egen, inte containerns, och ett item i containern men utanför
- * mottagarens omfång ger 403 — inte 404. "Känd men utanför omfånget" har en
- * kod över tio kontrollrar (issue 73 § Beslut 3), och webben uppfinner inte en
- * elfte regel.
+ * mottagarens omfång ger 404 på sidan (issue 2887), så att svaret inte avslöjar
+ * att objektet finns. `/api` svarar fortfarande 403 (issue 73 § Beslut 3).
  *
  * Den andra är att flaggorna är PRESENTATION (Beslut 6 och 7). Sedan issue 57b
  * ritar vyn skrivytor — redigera-länken och radera-knappen — och de sitter
@@ -225,13 +224,13 @@ it('visar itemets fält, kategorin och taggarna för den som når itemet', funct
 });
 
 /*
- * Klart när: ett item i containern men utanför mottagarens omfång ger 403 på
- * detaljvyn, inte 404.
+ * Klart när (issue 2887): ett item i containern men utanför mottagarens omfång
+ * ger 404 på detaljvyn.
  *
- * Samma item som mottagaren NÅR svarar 200 i samma test — annars hade 403:an
+ * Samma item som mottagaren NÅR svarar 200 i samma test — annars hade 404:an
  * kunnat vara en trasig rutt.
  */
-it('ger 403 och inte 404 för ett item i containern men utanför omfånget', function () {
+it('ger 404 för ett item i containern men utanför omfånget', function () {
     withoutVite();
 
     [, , $container] = itemdetaljKontext();
@@ -247,7 +246,7 @@ it('ger 403 och inte 404 för ett item i containern men utanför omfånget', fun
 
     actingAs($mottagare)
         ->get("/containers/{$container->ulid}/items/{$masten->ulid}")
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 /*

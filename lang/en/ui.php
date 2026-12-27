@@ -1410,6 +1410,17 @@ return [
             'help' => 'Help',
         ],
 
+        // Issue 2887 · objektets sida i webben, när objektet inte går att visa.
+        'missing_item' => [
+            'heading' => 'We can\'t find this item.',
+            'body' => 'It no longer exists, or you don\'t have access to it.',
+            'trashed_heading' => ':name is in the trash.',
+            'trashed_body' => 'It was deleted on :date. Restore it and everything is back where it was.',
+            'restore' => 'Restore',
+            'to_container' => 'Go to :name',
+            'to_dashboard' => 'Go to the dashboard',
+        ],
+
         'generic' => 'Something went wrong. Try again in a moment.',
 
         // Issue 1689 · ADR-0054 § 2: the inbox does not carry items, with or without a parent.

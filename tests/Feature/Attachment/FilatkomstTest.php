@@ -464,7 +464,7 @@ it('A7 · ingen av listorna tar med en bilaga på ett item utanför omfånget', 
     getJson("/api/containers/{$container->ulid}/items/{$mast->ulid}/attachments", $headers)
         ->assertForbidden();
 
-    actingAs($mottagare)->get("/containers/{$container->ulid}/items/{$mast->ulid}")->assertForbidden();
+    actingAs($mottagare)->get("/containers/{$container->ulid}/items/{$mast->ulid}")->assertNotFound();
 
     // Exporten. Grinden är containerns `view`, och en itemgrant passerar den
     // (ContainerPolicy::view sätter aldrig ett item_id-filter) — beställningen
