@@ -19,7 +19,7 @@ gren "issue-11"
    │
    ├─ PR ──────────► ci.yml            lint, analys, tester, processgrindar
    │                 migreringar.yml   bara när en migrering ändras
-   │                 audit.yml         bara när en låsfil ändras, + varje måndag
+   │                 audit.yml         bara när en låsfil ändras, + varje dag
    │
    └─ merge till main                  (ingenting körs här)
         │
@@ -320,7 +320,7 @@ Beroendegranskningen (issue 1046). Kör `composer audit --locked --no-interactio
 ```yaml
 on:
   schedule:
-    - cron: '17 5 * * 1'
+    - cron: '17 5 * * *'
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -330,13 +330,13 @@ on:
       - '.github/workflows/audit.yml'
 ```
 
-**Granskningen ligger medvetet utanför `ci.yml`.** En sårbarhet publiceras när den publiceras, inte när någon ändrar koden. Låg granskningen i `ci.yml` skulle varje PR fällas från den dagen en ny CVE dyker upp i ett paket vi inte rört, och kön skulle stå still tills någon lyft versionen. Här fäller granskningen bara en PR som själv ändrar en låsfil, och schemakörningen varje måndag fångar det som publicerats sedan dess. Tony bekräftade beslutet 2026-11-12, när M51 (issue 1117) bad om motsatsen. M51 hade skrivits utan vetskap om flödet.
+**Granskningen ligger medvetet utanför `ci.yml`.** En sårbarhet publiceras när den publiceras, inte när någon ändrar koden. Låg granskningen i `ci.yml` skulle varje PR fällas från den dagen en ny CVE dyker upp i ett paket vi inte rört, och kön skulle stå still tills någon lyft versionen. Här fäller granskningen bara en PR som själv ändrar en låsfil, och schemakörningen varje dag fångar det som publicerats sedan dess. Tony bekräftade beslutet 2026-11-12, när M51 (issue 1117) bad om motsatsen. M51 hade skrivits utan vetskap om flödet.
 
 `tests/Feature/Drift/BeroendegranskningTest.php` vaktar beslutet med provet `lämnar ci.yml fri från beroendegranskning`. Det provet ska inte rivas för att en issue ber om audit i `ci.yml`. Frågan går tillbaka till Tony.
 
-**Dependabot** (`.github/dependabot.yml`, issue 1117) bevakar `composer`, `npm` och `github-actions` varje vecka, med högst två öppna PR:er per ekosystem. Dess PR:er bär ingen `review:approved` och mergas inte av kön.
+**Dependabot** (`.github/dependabot.yml`, issue 1117) bevakar `composer`, `npm` och `github-actions` varje dag ([[ADR-0104 Säkerhetslöften]] § 3), med högst fem öppna PR:er per ekosystem. Minor och patch samlas i en PR per ekosystem, medan major och säkerhetsuppdateringar kommer var för sig. Dess PR:er bär ingen `review:approved` och mergas inte av kön.
 
-**`npm audit --omit=dev` granskar inte appens paket.** Vue, Inertia och de andra paketen som byggs in i `public/build/` står bland `devDependencies`, så `--omit=dev` hoppar över dem. Issue 1134 byter flaggan mot `--audit-level=high`.
+**`npm audit` körs med `--audit-level=high`, utan `--omit=dev`.** Vue, Inertia och de andra paketen som byggs in i `public/build/` står bland `devDependencies`, så `--omit=dev` hade hoppat över dem (issue 1134). Flödet fälls bara av *high* och *critical* i npm. `composer audit` fäller på alla nivåer.
 
 ## `.github/workflows/staging.yml`
 
