@@ -3,12 +3,21 @@
 return [
     'title' => 'Fel :status',
     '403' => 'Du har inte åtkomst till den här sidan.',
-    '404' => 'Sidan finns inte.',
     '429' => 'För många försök. Vänta en stund och försök igen.',
     '500' => 'Något gick fel hos oss. Försök igen om en stund.',
     '503' => 'Mimers är överbelastat just nu. Försök igen om en minut.',
     '503_saved' => 'Inget du har sparat har försvunnit.',
     '503_retry' => 'Försök igen',
+
+    'not_found' => [
+        'heading' => 'Den här sidan finns inte i inventariet.',
+        'guest_body' => 'Vi har letat i garaget, på vinden och i båten. Mimers håller reda på det du äger. Den här sidan hörde aldrig dit.',
+        'body' => 'Den kan ha tagits bort, eller så är länken fel.',
+        'cta' => 'Kom igång gratis',
+        'home' => 'Startsidan',
+        'pricing' => 'Priser',
+        'help' => 'Hjälp',
+    ],
 
     'generic' => 'Något gick fel. Försök igen om en stund.',
 

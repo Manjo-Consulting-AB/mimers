@@ -35,9 +35,10 @@ it('låter bara publicLayout.js välja mellan skalen', function () {
             ->not->toContain('import AppLayout');
     }
 
-    foreach (['Error', 'Auth/VerifyEmail'] as $sida) {
-        expect(oppnaKod("js/pages/{$sida}.vue"))->toContain('layout: AppLayout');
-    }
+    expect(oppnaKod('js/pages/Auth/VerifyEmail.vue'))->toContain('layout: AppLayout');
+
+    // Issue 2884: felsidan väljer själv, på status och inloggning.
+    expect(oppnaKod('js/pages/Error.vue'))->toContain('PublicLayout : AppLayout');
 });
 
 it('ger gästen meny och sidfot i PublicLayout', function () {

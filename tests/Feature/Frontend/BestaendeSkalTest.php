@@ -59,7 +59,6 @@ function bestaendeSkalSidor(): array
         'Containers/Index.vue',
         'Dashboard.vue',
         'Documents/Index.vue',
-        'Error.vue',
         'History/Index.vue',
         'Inbox/Index.vue',
         'Search.vue',
@@ -124,17 +123,17 @@ function bestaendeSkalInstallningssidor(): array
 }
 
 /*
- * Klart när: `de femton sidorna deklarerar AppLayout` — var och en av sidorna i
+ * Klart när: `de fjorton sidorna deklarerar AppLayout` — var och en av sidorna i
  * rutan innehåller `defineOptions(`, `layout:` och `AppLayout` (Beslut 1).
  *
  * Listan räknas och inte bara läsas: en sida som tappas ur rutan ska falla
- * här, och antalet är femton sedan issue 2837 (plus UserDeleted), fjorton sedan M189 · issue #2770 (fyra sidor flyttade till publicLayout), arton sedan issue 1671 (issuens tjugo, minus Register)
+ * här, och antalet är fjorton sedan issue 2884 (minus Error, som väljer skal efter status), femton sedan issue 2837 (plus UserDeleted), fjorton sedan M189 · issue #2770 (fyra sidor flyttade till publicLayout), arton sedan issue 1671 (issuens tjugo, minus Register)
  * och M131 · issue #2135 (minus Welcome).
  */
-it('de femton sidorna deklarerar AppLayout', function () {
+it('de fjorton sidorna deklarerar AppLayout', function () {
     $sidor = bestaendeSkalSidor();
 
-    expect($sidor)->toHaveCount(15);
+    expect($sidor)->toHaveCount(14);
 
     foreach ($sidor as $sida) {
         expect(bestaendeSkalKod("js/pages/{$sida}"))
@@ -145,14 +144,26 @@ it('de femton sidorna deklarerar AppLayout', function () {
 });
 
 /*
- * Klart när: `ingen av de femton sidorna bär AppLayout i mallen` (Beslut 1).
+ * Klart när (issue 2884): `Error.vue` väljer PublicLayout bara för 404 utan
+ * inloggad användare, och har annars AppLayout. Pilfunktionen har exakt en
+ * parameter.
+ */
+it('felsidan väljer PublicLayout bara för en gästs 404 och annars AppLayout', function () {
+    expect(bestaendeSkalKod('js/pages/Error.vue'))
+        ->toContain('defineOptions({ layout: (props) => (props.status === 404 && !props.auth?.user ? PublicLayout : AppLayout) });')
+        ->not->toContain('<AppLayout')
+        ->not->toContain('<PublicLayout');
+});
+
+/*
+ * Klart när: `ingen av de fjorton sidorna bär AppLayout i mallen` (Beslut 1).
  *
  * Regeln läser den KOMMENTARRENSADE koden: en sida får nämna `AppLayout` i
  * importen och i `defineOptions`, men taggen `<AppLayout>` ska vara borta ur
  * mallen. En mall med flera rotnoder är giltig i Vue 3, och `<Head>` står
  * kvar som första nod.
  */
-it('ingen av de femton sidorna bär AppLayout i mallen', function () {
+it('ingen av de fjorton sidorna bär AppLayout i mallen', function () {
     foreach (bestaendeSkalSidor() as $sida) {
         $kod = bestaendeSkalKod("js/pages/{$sida}");
 
@@ -175,7 +186,7 @@ it('Welcome.vue deklarerar ingen AppLayout', function () {
 
 /*
  * Klart när: `Register.vue` ritas i det delade gästskalet och inte i AppLayout
- * (issue 1671). Registreringen hör inte till de femton sidorna: den delar
+ * (issue 1671). Registreringen hör inte till de fjorton sidorna: den delar
  * tvåkolumnsskalet med inloggningen.
  */
 it('Register.vue ritas i det delade gästskalet och inte i AppLayout', function () {
@@ -192,7 +203,7 @@ it('Register.vue ritas i det delade gästskalet och inte i AppLayout', function 
  * `Containers/Index.vue` bär målet i en pilfunktion med exakt en parameter
  * (Beslut 2).
  *
- * De sjutton andra skickar ingen `create` i dag och gör det inte heller efteråt:
+ * De andra skickar ingen `create` i dag och gör det inte heller efteråt:
  * de deklarerar layouten utan proppar. Skillnaden är hela poängen — en sida
  * vars knapp ska ha ett mål bär det, och en sida utan mål får ingen knapp
  * (PlusknappTest prövar serverns sida av samma kontrakt).
