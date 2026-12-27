@@ -351,8 +351,23 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response;
             }
 
-            return Inertia::render('Error', ['status' => $status])
+            $render = fn (Request $request) => Inertia::render('Error', ['status' => $status])
                 ->toResponse($request)
                 ->setStatusCode($status);
+
+            // Issue 2884: kastar routbindningen 404 har SetLocale och
+            // HandleInertiaRequests aldrig körts, och felsidan saknar språk,
+            // `auth` och `translations`. Då körs de här. Inte för 500: ligger
+            // databasen nere ska felsidan inte ställa nya frågor. Och inte
+            // utan session (en global middleware som svarar före gruppen),
+            // för share() läser den.
+            if ($status !== 500 && $request->hasSession() && Inertia::getShared('auth') === null) {
+                return app(SetLocale::class)->handle(
+                    $request,
+                    fn (Request $request) => app(HandleInertiaRequests::class)->handle($request, $render),
+                );
+            }
+
+            return $render($request);
         });
     })->create();

@@ -1393,12 +1393,22 @@ return [
     'error' => [
         'title' => 'Error :status',
         '403' => 'You do not have access to this page.',
-        '404' => 'This page does not exist.',
         '429' => 'Too many attempts. Wait a moment and try again.',
         '500' => 'Something went wrong on our side. Try again in a moment.',
         '503' => 'Mimers is busy right now. Try again in a minute.',
         '503_saved' => 'Nothing you have saved is lost.',
         '503_retry' => 'Try again',
+
+        // Issue 2884 · [[ADR-0136 De öppna sidornas uttryck]] § Tillägg 2026-12-27.
+        'not_found' => [
+            'heading' => 'This page isn\'t in the inventory.',
+            'guest_body' => 'We looked in the garage, the attic and the boat. Mimers keeps track of the things you own. This page was never one of them.',
+            'body' => 'It may have been removed, or the link may be wrong.',
+            'cta' => 'Get started for free',
+            'home' => 'Start page',
+            'pricing' => 'Pricing',
+            'help' => 'Help',
+        ],
 
         'generic' => 'Something went wrong. Try again in a moment.',
 

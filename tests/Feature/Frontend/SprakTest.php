@@ -1588,6 +1588,10 @@ it('hämtar raderingsformulärets strängar ur ui.php', function () {
  *
  * **`start.things.*` är det andra undantaget** (issue 875 · [[ADR-0137 Vägen
  * in]] § 4): valen på /start är etiketter, och ordet blir containerns `kind`.
+ *
+ * **`error.not_found.guest_body` är det tredje** (issue 2884 · [[ADR-0136 De
+ * öppna sidornas uttryck]] § Tillägg 2026-12-27): gästens 404 säljer i
+ * startsidans uttryck, och meningen är issuens ordagrant.
  */
 it('beskriver produkten generiskt, utan fordon i copyn', function () {
     $ui = sprakLov(sprakFil('en'));
@@ -1599,7 +1603,7 @@ it('beskriver produkten generiskt, utan fordon i copyn', function () {
             continue;
         }
 
-        if (str_starts_with($nyckel, 'landing.') || str_starts_with($nyckel, 'start.things.')) {
+        if (str_starts_with($nyckel, 'landing.') || str_starts_with($nyckel, 'start.things.') || $nyckel === 'error.not_found.guest_body') {
             continue;
         }
 
