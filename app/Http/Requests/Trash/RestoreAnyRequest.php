@@ -16,6 +16,9 @@ use Illuminate\Validation\Rules\Exists;
  * med de tre slag den samlade papperskorgen listar. Kategorier och taggar
  * finns inte här: de hör till containerns egen papperskorg.
  *
+ * Det valfria `open` (issue 2889) leder en återställd container till dess
+ * sida i stället för till `/trash`. För övriga slag gör det ingenting.
+ *
  * Valideringen bevisar att ULID:en finns i typens tabell och är
  * mjukraderad. En levande rad, en okänd ULID eller ett okänt `type` är ett
  * valideringsfel — på webben ett fältfel, som i de befintliga rutterna
@@ -85,6 +88,7 @@ class RestoreAnyRequest extends FormRequest
         return [
             'type' => ['required', 'string', Rule::in(self::TYPES)],
             'ulid' => ['required', 'string', $this->ulidExistsRule()],
+            'open' => ['sometimes', 'boolean'],
         ];
     }
 

@@ -328,7 +328,7 @@ it('är null för en gäst och utanför en container', function () {
 /*
  * Klart när: `containerMonthCosts` är `null` när `view` på containern nekas.
  *
- * Grinden finns för felsidan: en 403 på en främmande container får inte bära
+ * Grinden finns för felsidan: en 404 på en främmande container får inte bära
  * dess kostnader. Debug är av så svaret blir Inertias `Error` och inte
  * Laravels egen felsida.
  */
@@ -347,7 +347,7 @@ it('delar inga kostnader på felsidan för en främmande container', function ()
 
     actingAs($framling)
         ->get("/containers/{$container->ulid}")
-        ->assertForbidden()
+        ->assertNotFound()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Error')
             ->where('containerMonthCosts', null)

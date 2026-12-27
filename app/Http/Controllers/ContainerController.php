@@ -337,7 +337,7 @@ class ContainerController extends Controller
         // Den låsta medlemmen (ADR-0092, issue 449) får en sida och inte en
         // ren 403: namnet, raden om tvåfaktor och länken. Bara den som annars
         // hade nått containern genom en grant — ingen annan får veta att den
-        // finns. Alla andra containerrutter svarar 403 via policyn.
+        // finns. Containerns undersidor svarar 403 via policyn.
         $accountIds = $request->user()->accounts->pluck('id')->values()->all();
 
         if (ContainerResource::isLocked($container, $request->user(), $accountIds)
@@ -347,7 +347,9 @@ class ContainerController extends Controller
             ]);
         }
 
-        Gate::authorize('view', $container);
+        // 404 och inte 403 (issue 2889): koden ska inte avslöja att containern
+        // finns.
+        abort_unless(Gate::allows('view', $container), 404);
 
         // Ägarkontot OCH bilden: skalets topprad ritar miniatyren ur `cover`,
         // som resursen läser genom `coverAttachment` (issue 159), och

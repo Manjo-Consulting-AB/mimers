@@ -29,6 +29,14 @@ return [
         'to_dashboard' => 'Gå till Start',
     ],
 
+    'missing_container' => [
+        'heading' => 'Vi hittar inte den här containern.',
+        'body' => 'Den finns inte längre, eller så har du inte åtkomst till den.',
+        'trashed_heading' => ':name ligger i papperskorgen.',
+        'trashed_body' => 'Den togs bort :date. Återställ den, så kommer objekten i den också tillbaka.',
+        'restore' => 'Återställ',
+    ],
+
     'generic' => 'Något gick fel. Försök igen om en stund.',
 
     'item' => [
