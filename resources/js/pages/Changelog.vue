@@ -13,9 +13,10 @@ defineOptions({ layout: publicPageLayout });
  *
  * En <section> per release med versionen som `id`, så att
  * /changelog#v0.49.0 hoppar dit. Rubriken är postens `title`, med version och
- * datum på en mindre rad under; en post i det gamla formatet saknar `title` och
- * har versionen som rubrik (Tillägg 2026-12-26). Sidans egna strängar ligger under
- * `changelog.*`; posternas text är engelsk och översätts aldrig.
+ * datum på en mindre rad under. En tyst post saknar `title` och är en rad:
+ * versionen, datumet och `changelog.quiet` (Tillägg 2026-12-27). Sidans egna
+ * strängar ligger under `changelog.*`; posternas text är engelsk och översätts
+ * aldrig.
  *
  * **`v-html` på samma villkor som Info.vue**: HTML:en är ritad på servern ur
  * en fil i repot med `html_input: strip`, aldrig något användaren skickat.
@@ -54,12 +55,11 @@ const { formatLocale } = useFormat();
                 <p class="mt-1 text-sm text-ink-muted">
                     {{ entry.version }} · {{ formatDateOnly(entry.date, formatLocale) ?? '' }}
                 </p>
+                <div class="help-content mt-3 text-left" v-html="entry.html" />
             </template>
-            <h2 v-else class="text-xl font-semibold">
-                {{ entry.version }}
-                <span class="ml-2 text-sm font-normal text-ink-muted">{{ formatDateOnly(entry.date, formatLocale) ?? '' }}</span>
-            </h2>
-            <div class="help-content mt-3 text-left" v-html="entry.html" />
+            <p v-else class="text-sm text-ink-muted">
+                {{ entry.version }} · {{ formatDateOnly(entry.date, formatLocale) ?? '' }} · {{ t('changelog.quiet') }}
+            </p>
         </section>
     </PublicPage>
 </template>
