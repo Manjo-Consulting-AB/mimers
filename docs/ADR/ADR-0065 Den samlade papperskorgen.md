@@ -1,6 +1,6 @@
 # ADR-0065 Den samlade papperskorgen
 
-**Status:** Antagen 2026-10-18 · Ändrar issue 62b § Beslut 1 och 8: `/trash/containers` leder till `/trash`, och papperskorgen nås ur skalet och inte bara ur containerlistan · Containerns egen papperskorg (issue 62a) står kvar · [[ADR-index]] · Relationer, tillägg 2026-11-25 · Ett objekt kan också återställas från sin 404-sida, [[ADR-0136 De öppna sidornas uttryck]] § Tillägg 2026-12-27: 404-sidan för objekt
+**Status:** Antagen 2026-10-18 · Ändrar issue 62b § Beslut 1 och 8: `/trash/containers` leder till `/trash`, och papperskorgen nås ur skalet och inte bara ur containerlistan · Containerns egen papperskorg (issue 62a) står kvar · [[ADR-index]] · Relationer, tillägg 2026-11-25 · Ett objekt och en container kan också återställas från sin 404-sida, [[ADR-0136 De öppna sidornas uttryck]] § Tillägg 2026-12-27: 404-sidan för objekt
 
 Tonys beslut 2026-10-18, efter `docs/Design/findings/trash_20261018_170118.png`.
 
