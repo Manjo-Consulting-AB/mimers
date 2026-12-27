@@ -93,7 +93,8 @@ def omfangsnotis(issue, wt, byggare):
         text = omfangslint.rapport(mekaniska, modellfynd, lage,
                                    omfangslint.lasfynd(issue["kropp"], wt),
                                    omfangslint.foljande_prov(innanfor, wt),
-                                   omfangslint.vaktprov(innanfor, wt))
+                                   omfangslint.vaktprov(innanfor, wt),
+                                   omfangslint.riktade_prov(innanfor, wt))
         skal = omfangslint.stoppar(issue["kropp"], mekaniska, lage)
     except Exception as e:
         print(f"  ⚠ omfångslinten föll: {e}")
