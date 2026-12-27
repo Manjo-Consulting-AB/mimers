@@ -1,6 +1,6 @@
 # ADR-0136 De öppna sidornas uttryck
 
-**Status:** Antagen 2026-12-23 · Bygger på [[ADR-0132 Startsidans nya uttryck]] och ändrar dess § 1 för `/pricing` · Tillägg 2026-12-27: 404-sidan · [[ADR-index]]
+**Status:** Antagen 2026-12-23 · Bygger på [[ADR-0132 Startsidans nya uttryck]] och ändrar dess § 1 för `/pricing` · Tillägg 2026-12-27: 404-sidan · Tillägg 2026-12-27: 404-sidan för objekt · [[ADR-index]]
 
 ## Kontext
 
@@ -51,3 +51,13 @@ Tony bad 2026-12-27 om en 404-sida som följer den grafiska profilen och som ock
 5. **403, 429 och 500 ser ut som förut.** Den som möter ett serverfel ska inte få reklam.
 
 Skälet i § 1, att felsidan kan ritas utan uppgift om vem som är inloggad, gäller inte längre 404: uppgifterna delas innan sidan ritas.
+
+## Tillägg 2026-12-27: 404-sidan för objekt
+
+Tony bad 2026-12-27 om en egen 404-sida för ett objekt som inte kan hittas, till exempel genom ett gammalt bokmärke. Tekniken är utformad av Claude.
+
+1. **Ligger objektet i papperskorgen** och får användaren återställa det, visar sidan objektets namn, när det togs bort och en knapp som återställer det. Villkoret är detsamma som för knappen i papperskorgen: `ItemPolicy::delete`, och att tiden i papperskorgen inte har gått ut.
+2. **I alla andra fall är sidan densamma**: objektet är borta för gott, har aldrig funnits, eller är något användaren saknar åtkomst till eller inte får återställa. Texten säger att objektet inte finns längre eller att läsaren saknar åtkomst.
+3. **Saknad åtkomst svarar 404 och inte 403** på objektets sida i webben. Annars kan någon prova adresser och se på koden vad som finns. `/api` är oförändrat.
+4. **Vägen vidare** går till containern när användaren får se den, annars till dashboarden.
+5. Punkt 1 är det enda undantaget från punkt 3 i *Tillägg 2026-12-27: 404-sidan*, och avslöjar inget: den som får återställa objektet ser det redan i papperskorgen.
