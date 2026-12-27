@@ -353,6 +353,15 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response;
             }
 
+            // Issue 2892: den fristående sidan, när Error inte går att rita.
+            // Ingen Inertia, session, användare eller databasfråga. Länken
+            // utelämnas för ett Inertia-anrop av samma skäl som i
+            // UnavailableResponse::retryUrl().
+            $standalone = fn () => response()->view('errors.standalone', [
+                'status' => $status,
+                'homeUrl' => $request->headers->has('X-Inertia') ? null : url('/'),
+            ], $status);
+
             // Issue 2887: objektets sida får veta om objektet ligger i
             // papperskorgen. Uppslaget görs inuti closuren, så att språk och
             // användare är satta. En gäst har ingen användare och får null.
@@ -388,19 +397,36 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->setStatusCode($status);
             };
 
-            // Issue 2884: kastar routbindningen 404 har SetLocale och
-            // HandleInertiaRequests aldrig körts, och felsidan saknar språk,
-            // `auth` och `translations`. Då körs de här. Inte för 500: ligger
-            // databasen nere ska felsidan inte ställa nya frågor. Och inte
-            // utan session (en global middleware som svarar före gruppen),
-            // för share() läser den.
-            if ($status !== 500 && $request->hasSession() && Inertia::getShared('auth') === null) {
+            // Issue 2884 och 2892: kastar routbindningen har SetLocale och
+            // HandleInertiaRequests aldrig körts, och Error saknar språk,
+            // `auth` och `translations`. För 403, 404 och 429 med session
+            // körs de här. Ett 500 får den fristående sidan, för ligger
+            // databasen nere ska felsidan inte ställa nya frågor, och det får
+            // också ett svar utan session (en global middleware eller en rutt
+            // utanför web-gruppen), för share() läser den.
+            if (Inertia::getShared('auth') === null) {
+                if ($status === 500 || ! $request->hasSession()) {
+                    return $standalone();
+                }
+
                 return app(SetLocale::class)->handle(
                     $request,
                     fn (Request $request) => app(HandleInertiaRequests::class)->handle($request, $render),
                 );
             }
 
-            return $render($request);
+            if ($status !== 500) {
+                return $render($request);
+            }
+
+            // Kastar en delad propp medan Error ritas skulle respond() kasta
+            // samma fel igen, och då fanns ingen felsida alls.
+            try {
+                return $render($request);
+            } catch (Throwable $failure) {
+                report($failure);
+
+                return $standalone();
+            }
         });
     })->create();
