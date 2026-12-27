@@ -404,14 +404,22 @@ return Application::configure(basePath: dirname(__DIR__))
             // databasen nere ska felsidan inte ställa nya frågor, och det får
             // också ett svar utan session (en global middleware eller en rutt
             // utanför web-gruppen), för share() läser den.
+            //
+            // Issue 2895 · [[ADR-0112 Konto efter dödsfall]] § 9: spärren för
+            // ett bekräftat dödsfall har inte heller körts. Den står först,
+            // som i webbgruppen, så att en kvarvarande session loggas ut
+            // innan sidan ritar `auth` för den.
             if (Inertia::getShared('auth') === null) {
                 if ($status === 500 || ! $request->hasSession()) {
                     return $standalone();
                 }
 
-                return app(SetLocale::class)->handle(
+                return app(EnsureAccountNotClosed::class)->handle(
                     $request,
-                    fn (Request $request) => app(HandleInertiaRequests::class)->handle($request, $render),
+                    fn (Request $request) => app(SetLocale::class)->handle(
+                        $request,
+                        fn (Request $request) => app(HandleInertiaRequests::class)->handle($request, $render),
+                    ),
                 );
             }
 
