@@ -68,12 +68,12 @@ it('visar låssidan på direktlänken och 403 på alla andra containersidor', fu
     get("/containers/{$container->ulid}/items")->assertForbidden();
 });
 
-it('ger en utomstående 403 och inte låssidan', function () {
+it('ger en utomstående 404 och inte låssidan', function () {
     [$container] = lastBas();
     [, $annan] = kontoMedMedlem();
     actingAs($annan);
 
-    get("/containers/{$container->ulid}")->assertForbidden();
+    get("/containers/{$container->ulid}")->assertNotFound();
 });
 
 it('visar containern som vanligt när tvåfaktor är påslagen', function () {

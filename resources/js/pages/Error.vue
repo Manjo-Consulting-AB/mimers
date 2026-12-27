@@ -30,6 +30,11 @@ defineOptions({ layout: (props) => (props.status === 404 && !props.auth?.user ? 
  * objektet. Ligger det i papperskorgen och får användaren återställa det, går
  * det att göra här — `back()` i svaret leder till objektets sida.
  *
+ * Containerns sida har en egen 404 (issue 2889): `missingContainer` är satt
+ * för en inloggad på `containers.show` och `containers.items.show`. Ligger
+ * containern i papperskorgen och får användaren återställa den, går den före
+ * objektets sida. Med `open` leder svaret till containerns sida.
+ *
  * Ingen reservmening: `respond()` renderar bara 403, 404, 429 och 500. Skulle
  * en annan status nå hit ändå visar t() den råa nyckeln, vilket är precis vad
  * som ska hända med en saknad översättning.
@@ -37,6 +42,7 @@ defineOptions({ layout: (props) => (props.status === 404 && !props.auth?.user ? 
 const props = defineProps({
     status: { type: Number, required: true },
     missingItem: { type: Object, default: null },
+    missingContainer: { type: Object, default: null },
 });
 
 const { t } = useTranslations();
@@ -56,9 +62,19 @@ const itemHeading = computed(() => (trashed.value
     ? t('error.missing_item.trashed_heading', { name: trashed.value.name })
     : t('error.missing_item.heading')));
 
+const trashedContainer = computed(() => props.missingContainer?.trashed ?? null);
+
 const title = computed(() => {
+    if (trashedContainer.value) {
+        return t('error.missing_container.trashed_heading', { name: trashedContainer.value.name });
+    }
+
     if (props.missingItem) {
         return itemHeading.value;
+    }
+
+    if (props.missingContainer) {
+        return t('error.missing_container.heading');
     }
 
     return notFound.value ? t('error.not_found.heading') : t('error.title', { status: props.status });
@@ -76,6 +92,16 @@ function restore() {
     router.post(
         `/containers/${page.url.split('/')[2]}/trash/restore`,
         { type: 'item', ulid: trashed.value.ulid },
+        {
+            onStart: () => { restoring.value = true; },
+            onFinish: () => { restoring.value = false; },
+        },
+    );
+}
+function restoreContainer() {
+    router.post(
+        '/trash/restore',
+        { type: 'container', ulid: trashedContainer.value.ulid, open: true },
         {
             onStart: () => { restoring.value = true; },
             onFinish: () => { restoring.value = false; },
@@ -114,6 +140,28 @@ function restore() {
         </div>
     </div>
 
+    <div v-else-if="notFound && trashedContainer" class="py-12 text-center">
+        <p class="font-mono text-sm text-slate-600">{{ status }}</p>
+        <h1 class="mt-2 text-2xl font-semibold">{{ title }}</h1>
+        <p class="mt-2">{{ t('error.missing_container.trashed_body', { date: formatDate(trashedContainer.deleted_at, formatLocale) }) }}</p>
+
+        <p
+            v-if="page.props.errors?.trash || page.props.errors?.ulid"
+            role="alert"
+            class="mt-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+            {{ page.props.errors.trash ?? page.props.errors.ulid }}
+        </p>
+
+        <UiButton class="mt-6" :pending="restoring" @click="restoreContainer">
+            {{ t('error.missing_container.restore') }}
+        </UiButton>
+
+        <div class="mt-6">
+            <Link href="/dashboard" :class="appLinkClass">{{ t('error.missing_item.to_dashboard') }}</Link>
+        </div>
+    </div>
+
     <div v-else-if="notFound && missingItem" class="py-12 text-center">
         <p class="font-mono text-sm text-slate-600">{{ status }}</p>
         <h1 class="mt-2 text-2xl font-semibold">{{ itemHeading }}</h1>
@@ -141,6 +189,16 @@ function restore() {
                 {{ t('error.missing_item.to_container', { name: itemContainer.name }) }}
             </Link>
             <Link v-else href="/dashboard" :class="appLinkClass">{{ t('error.missing_item.to_dashboard') }}</Link>
+        </div>
+    </div>
+
+    <div v-else-if="notFound && missingContainer" class="py-12 text-center">
+        <p class="font-mono text-sm text-slate-600">{{ status }}</p>
+        <h1 class="mt-2 text-2xl font-semibold">{{ t('error.missing_container.heading') }}</h1>
+        <p class="mt-2">{{ t('error.missing_container.body') }}</p>
+
+        <div class="mt-6">
+            <Link href="/dashboard" :class="appLinkClass">{{ t('error.missing_item.to_dashboard') }}</Link>
         </div>
     </div>
 

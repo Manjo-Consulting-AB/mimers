@@ -266,7 +266,7 @@ it('delar inga tal utanför en container', function () {
 /*
  * Klart när: delar inga tal på felsidan för en främmande container.
  *
- * Grinden `view` i containerCounts() finns för just det här: en 403 på en
+ * Grinden `view` i containerCounts() finns för just det här: en 404 på en
  * container användaren inte når får inte bära dess tal. Debug är av så svaret
  * blir Inertias `Error` och inte Laravels egen felsida.
  */
@@ -282,7 +282,7 @@ it('delar inga tal på felsidan för en främmande container', function () {
 
     actingAs($främling)
         ->get("/containers/{$container->ulid}")
-        ->assertForbidden()
+        ->assertNotFound()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Error')
             ->where('containerCounts', null)

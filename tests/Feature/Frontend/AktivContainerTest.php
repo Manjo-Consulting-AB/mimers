@@ -121,7 +121,7 @@ it('utökar inte den delade propen med containerns namn eller typ', function () 
  * Klart när: att öppna en container användaren saknar åtkomst till lämnar
  * kontexten orörd. `Gate::authorize('view', …)` i ItemController::index()
  * faller innan `set()` nås, så en container användaren inte når rör aldrig
- * sessionen — och svaret blir 403. Både den som saknar kontext och den som
+ * sessionen — och svaret blir 404 (issue 2889). Både den som saknar kontext och den som
  * redan har en behåller sitt läge.
  */
 it('lämnar kontexten orörd när en container utan åtkomst öppnas', function () {
@@ -131,7 +131,7 @@ it('lämnar kontexten orörd när en container utan åtkomst öppnas', function 
 
     $utomstaende = User::factory()->create(['locale' => 'sv_SE']);
 
-    actingAs($utomstaende)->get("/containers/{$container->ulid}")->assertForbidden();
+    actingAs($utomstaende)->get("/containers/{$container->ulid}")->assertNotFound();
 
     expect(session(ActiveContainer::SESSION_KEY))->toBeNull();
 
@@ -141,7 +141,7 @@ it('lämnar kontexten orörd när en container utan åtkomst öppnas', function 
 
     actingAs($anvandare)->get("/containers/{$egen->ulid}")->assertOk();
 
-    actingAs($anvandare)->get("/containers/{$container->ulid}")->assertForbidden();
+    actingAs($anvandare)->get("/containers/{$container->ulid}")->assertNotFound();
 
     expect(session(ActiveContainer::SESSION_KEY))->toBe($egen->ulid);
 });

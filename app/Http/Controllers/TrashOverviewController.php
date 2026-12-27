@@ -187,7 +187,7 @@ class TrashOverviewController extends Controller
 
     /**
      * POST /trash/restore — 302 tillbaka till `/trash` med samma filter och
-     * en flashkod.
+     * en flashkod. Med `open` leder en container till sin egen sida.
      *
      * `type` väljer den av de två befintliga vägarna. Ingen ny
      * behörighetsregel: båda prövar samma grind som förut.
@@ -205,6 +205,12 @@ class TrashOverviewController extends Controller
         $status = $type === 'container'
             ? $this->restoreContainer($ulid, $user, $restoreTrashedContainer)
             : $this->restoreContent($type, $ulid, $user, $restoreContent, $translator);
+
+        // Issue 2889: containerns egen 404-sida öppnar det den återställde.
+        // Adressen byggs här, aldrig av klienten.
+        if ($type === 'container' && (bool) $request->validated('open')) {
+            return redirect()->route('containers.show', $ulid)->with('status', $status);
+        }
 
         return $this->backToTrash($request)->with('status', $status);
     }

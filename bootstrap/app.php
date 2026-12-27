@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Container\DescribeMissingContainer;
 use App\Actions\Item\DescribeMissingItem;
 use App\Http\Middleware\CountRouteView;
 use App\Http\Middleware\EnsureAccountNotClosed;
@@ -358,8 +359,10 @@ return Application::configure(basePath: dirname(__DIR__))
             $render = function (Request $request) use ($status) {
                 $user = $request->user();
                 $missingItem = null;
+                $missingContainer = null;
+                $route = $request->route()?->getName();
 
-                if ($status === 404 && $user !== null && $request->route()?->getName() === 'containers.items.show') {
+                if ($status === 404 && $user !== null && $route === 'containers.items.show') {
                     $missingItem = app(DescribeMissingItem::class)->handle(
                         $user,
                         $request->route('container'),
@@ -367,7 +370,20 @@ return Application::configure(basePath: dirname(__DIR__))
                     );
                 }
 
-                return Inertia::render('Error', ['status' => $status, 'missingItem' => $missingItem])
+                // Issue 2889: detsamma för en container, också på adressen
+                // till ett objekt i den.
+                if ($status === 404 && $user !== null && in_array($route, ['containers.show', 'containers.items.show'], true)) {
+                    $missingContainer = app(DescribeMissingContainer::class)->handle(
+                        $user,
+                        $request->route('container'),
+                    );
+                }
+
+                return Inertia::render('Error', [
+                    'status' => $status,
+                    'missingItem' => $missingItem,
+                    'missingContainer' => $missingContainer,
+                ])
                     ->toResponse($request)
                     ->setStatusCode($status);
             };

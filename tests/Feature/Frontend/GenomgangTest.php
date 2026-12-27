@@ -771,15 +771,17 @@ it('ger varje sida exakt en h1', function () {
             $antal += preg_match_all('/<h1\b/', $komponent);
         }
 
-        // Issue 2884 och 2887: felsidan har fyra grenar som utesluter
+        // Issue 2884, 2887 och 2889: felsidan har sex grenar som utesluter
         // varandra (`v-if`/`v-else-if`/`v-else`), var och en med sin rubrik.
         if ($sokvag === 'pages/Error.vue') {
             expect($kod)->toContain('v-if="notFound && guest"')
+                ->toContain('v-else-if="notFound && trashedContainer"')
                 ->toContain('v-else-if="notFound && missingItem"')
+                ->toContain('v-else-if="notFound && missingContainer"')
                 ->toContain('v-else-if="notFound"')
                 ->toContain('<div v-else ');
 
-            $antal -= 3;
+            $antal -= 5;
         }
 
         expect($antal)->toBe(1, "{$sokvag} har inte exakt en <h1>");

@@ -124,7 +124,7 @@ it('en annan medlem i personkontot når inte inboxen', function () {
 
     actingAs($medlem)
         ->get("/containers/{$item->container->ulid}")
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 it('en grant mot en inbox ger ingenting', function () {
