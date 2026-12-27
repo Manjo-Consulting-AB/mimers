@@ -1,6 +1,6 @@
 # ADR-0106 Ändringsloggen
 
-**Status:** Antagen 2026-11-29 · Kompletterad 2026-11-30 (notis i klockan) · Kompletterad 2026-12-26 (hur en post skrivs) · Bygger på [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt och [[ADR-0034 Engelska vid lansering]], som båda gäller oförändrat · [[ADR-index]]
+**Status:** Antagen 2026-11-29 · Kompletterad 2026-11-30 (notis i klockan) · Kompletterad 2026-12-26 (hur en post skrivs) · Kompletterad 2026-12-27 (tysta versioner syns som en rad) · Bygger på [[ADR-0018 Utvecklingsprocess och deploy]] § Befordranstakt och [[ADR-0034 Engelska vid lansering]], som båda gäller oförändrat · [[ADR-index]]
 
 Tonys beslut 2026-11-29: sidan är publik, bara på engelska, och texten skrivs i issuen.
 
@@ -132,7 +132,7 @@ Tillägget ersätter Riktning 3:s gruppering efter slag (och dess fasta underhå
 5. **Inget internt.** Inte startsidan, layoutdetaljer, texter i villkoren eller hur en säkerhetsbrist såg ut.
 6. **Bara det som går att använda i produktionen.** Det som är avstängt där, till exempel köp när `PADDLE_ENABLED` är av, nämns först i posten för den release då det slås på.
 7. **Varje påstående kommer ur en användartext.** Texterna är råmaterialet. De får skrivas om och slås ihop, men inget får läggas till eller lovas.
-8. **En release utan något av värde för läsaren är tyst.** Den har en fil men syns inte på sidan och ger ingen notis.
+8. **En release utan något av värde för läsaren är tyst.** Den har en fil, syns som en rad på sidan (Tillägg 2026-12-27) och ger ingen notis.
 9. **AI-agenter** har kvar avsnittet `## For AI agents`, högst tre punkter. Där får det vara tekniskt, och där aviseras ändringar i MCP ([[ADR-0087 MCP-server för agenter]] Riktning 15).
 10. **En publicerad post får rättas i efterhand** genom en PR. Version och datum ändras aldrig.
 11. **Posten skrivs aldrig av byggkön.** Den skrivs i leveranssessionen av den starkaste tillgängliga modellen (i dag Opus, aldrig Sonnet eller Haiku), och Tony godkänner texten genom att merga. En issue som rör gamla poster bär de färdiga texterna, och den som bygger klistrar in dem ordagrant.
@@ -175,7 +175,20 @@ Plus smaller fixes and polish.
 
 ### Sidan och notisen
 
-Rubriken är `title`, med version och datum på en mindre rad under. `id` är fortfarande versionen, så att gamla länkar fungerar. Tysta poster visas inte, och en länk till en tyst version visar sidan från början. `changelog:announce` skapar ingenting för en tyst version.
+Rubriken är `title`, med version och datum på en mindre rad under. `id` är fortfarande versionen, så att gamla länkar fungerar. En tyst post visas som en rad (Tillägg 2026-12-27). `changelog:announce` skapar ingenting för en tyst version.
+
+## Tillägg 2026-12-27, tysta versioner syns som en rad
+
+Tonys beslut 2026-12-27: versionen i sidfoten ska alltid finnas i ändringsloggen. Sedan tillägget 2026-12-26 länkade sidfoten till ett ankare som saknades när den utrullade versionen var tyst, och sidan öppnades från början med en äldre version överst. Läsaren kunde inte se om loggen var inaktuell.
+
+1. **En tyst version visas som en rad** på sin plats i ordningen: versionen, datumet och *Maintenance and behind-the-scenes improvements.*, i liten stil och utan rubrik. Versionen är `id`, så länken i sidfoten leder rätt.
+2. **Texten är sidans egen** och finns på båda språken. Brödtexten i en tyst fil visas aldrig, eftersom den inte är skriven eller prövad som en post.
+3. **Notisen är oförändrad.** En tyst version ger ingen notis.
+4. **Reglerna för när en release är tyst är oförändrade**, liksom filformatet.
+
+Tillägget ersätter *syns inte på sidan* i regel 8 och *Tysta poster visas inte* i tillägget 2026-12-26.
+
+Alternativet att bara förklara saken överst på sidan när den senaste versionen är tyst valdes bort: äldre länkar till tysta versioner hade fortfarande lett fel.
 
 ## Medvetet utanför
 
