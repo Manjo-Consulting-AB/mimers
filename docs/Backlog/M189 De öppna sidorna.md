@@ -2,7 +2,7 @@
 
 2026-12-23. Sidorna bakom startsidans sidfot får samma uttryck som startsidan. Besluten står i [[ADR-0136 De öppna sidornas uttryck]].
 
-**Körordning:** 866 → 867 → 868 → 869 → 870. 871 väntar på Tonys godkännande av texten. GitHub-issuerna är bindande.
+**Körordning:** 866 → 867 → 868 → 869 → 870. 871 väntar på Tonys godkännande av texten. 895 → 896 kom till 2026-12-27. GitHub-issuerna är bindande.
 
 ---
 
@@ -77,3 +77,27 @@ GitHub #2773. Ny text på `/about`. Byggs först när Tony har godkänt texten.
 **Användartext:** —
 
 **Beror på:** 869
+
+### 895. 404-sidan i valvet
+
+GitHub #2883. Docs-issue: tillägget i ADR-0136 och raderna i [[ADR-index]] och [[Backlog]]. Ingen kod ändras.
+
+**Läs:** —
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** Inget
+
+### 896. En egen 404-sida
+
+GitHub #2884. En gäst får en säljande sida i startsidans uttryck, en inloggad en kort och hjälpsam i appens skal. Ett borttaget objekt ger samma sida som en okänd adress.
+
+**Läs:** [[ADR-0136 De öppna sidornas uttryck]] § 2, 4 och Tillägg 2026-12-27
+
+**Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` none
+
+**Användartext:** `improved` A page that does not exist now helps you find your way back.
+
+**Beror på:** 895
