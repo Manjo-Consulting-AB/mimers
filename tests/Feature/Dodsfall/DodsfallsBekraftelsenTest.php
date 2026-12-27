@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
@@ -537,6 +538,139 @@ it('loggar ut en webbsession som skapats efter bekräftelsen med formulärfelet'
         ->assertSessionHasErrors(['email' => __('auth.account_closed')]);
 
     expect(DB::table(config('session.table'))->where('id', $id)->exists())->toBeFalse();
+});
+
+/*
+ * Issue 2895: en adress som ger 404 i routbindningen går förbi webbgruppens
+ * middleware, och spärren körs då i respond()-closurens reservväg.
+ */
+
+/**
+ * En databassession för personen, skapad efter bekräftelsen. Id:t är 40
+ * tecken, annars förkastas det tyst.
+ */
+function dodsfallWebbsession(User $person): string
+{
+    $id = str_repeat('s', 40);
+    DB::table(config('session.table'))->insert([
+        'id' => $id,
+        'user_id' => $person->id,
+        'payload' => base64_encode(json_encode([
+            'login_web_'.sha1(SessionGuard::class) => $person->getKey(),
+        ])),
+        'last_activity' => now()->timestamp,
+    ]);
+
+    return $id;
+}
+
+/**
+ * Adressen till något som inte går att binda i den givna containern.
+ */
+function dodsfallSaknadAdress(string $fall, Container $container): string
+{
+    if ($fall === 'container') {
+        return '/containers/'.Str::ulid();
+    }
+
+    if ($fall === 'objekt') {
+        return '/containers/'.$container->ulid.'/items/'.Str::ulid();
+    }
+
+    $item = Item::factory()->for($container, 'container')->create();
+    $item->delete();
+
+    return '/containers/'.$container->ulid.'/items/'.$item->ulid;
+}
+
+it('loggar ut en kvarvarande session också när adressen ger 404 i routbindningen', function (string $fall) {
+    withoutVite();
+    config(['app.debug' => false, 'session.driver' => 'database', 'session.encrypt' => false]);
+
+    [$konto, $person] = dodsfallKonto();
+    $container = Container::factory()->for($konto, 'account')->create();
+    $adress = dodsfallSaknadAdress($fall, $container);
+
+    [$utgang] = dodsfallBekrafta(dodsfallArende($konto, $person));
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    $id = dodsfallWebbsession($person);
+
+    withCookie(config('session.cookie'), $id)->get($adress)
+        ->assertRedirect(route('login.create'))
+        ->assertSessionHasErrors(['email' => __('auth.account_closed')]);
+
+    expect(DB::table(config('session.table'))->where('id', $id)->exists())->toBeFalse();
+})->with(['container', 'objekt', 'objekt i papperskorgen' => 'papperskorg']);
+
+// vakt: ett levande konto ska få 404-sidan också före ändringen
+it('ger en levande medlem 404-sidan i en container som ägs av ett låst konto', function (string $fall) {
+    withoutVite();
+    config(['app.debug' => false]);
+
+    [$konto, $person] = dodsfallKonto();
+    $container = Container::factory()->for($konto, 'account')->create();
+    [, $mottagare] = kontoMedMedlem();
+    beviljaAccess($container, $mottagare, 'write', 'guest');
+    $adress = dodsfallSaknadAdress($fall, $container);
+
+    [$utgang] = dodsfallBekrafta(dodsfallArende($konto, $person));
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    actingAs($mottagare)->get($adress)
+        ->assertNotFound()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Error')
+            ->where('status', 404)
+            ->where('auth.user.ulid', $mottagare->ulid)
+        );
+})->with(['container', 'objekt', 'objekt i papperskorgen' => 'papperskorg']);
+
+// vakt: en gästs svar ändras inte
+it('skickar en gäst till inloggningen utan fel på samma adresser', function (string $fall) {
+    withoutVite();
+    config(['app.debug' => false]);
+
+    [$konto, $person] = dodsfallKonto();
+    $container = Container::factory()->for($konto, 'account')->create();
+    $adress = dodsfallSaknadAdress($fall, $container);
+
+    [$utgang] = dodsfallBekrafta(dodsfallArende($konto, $person));
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    get($adress)
+        ->assertRedirect(route('login.create'))
+        ->assertSessionHasNoErrors();
+})->with(['container', 'objekt', 'objekt i papperskorgen' => 'papperskorg']);
+
+// vakt: JSON-anrop går inte genom reservvägen
+it('svarar ett JSON-anrop 404 som förut på en saknad adress', function () {
+    config(['app.debug' => false]);
+
+    [$konto, $person] = dodsfallKonto();
+
+    [$utgang] = dodsfallBekrafta(dodsfallArende($konto, $person));
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    actingAs($person->refresh())->getJson('/containers/'.Str::ulid())
+        ->assertNotFound();
+});
+
+// vakt: /api går inte genom reservvägen
+it('svarar /api resource.not_found som förut på en saknad adress', function () {
+    config(['app.debug' => false]);
+
+    [$konto, $person] = dodsfallKonto();
+
+    [$utgang] = dodsfallBekrafta(dodsfallArende($konto, $person));
+    expect($utgang)->toBe(Command::SUCCESS);
+
+    // Token skapas efter bekräftelsen, annars är den redan återkallad.
+    $token = $person->createToken('api')->plainTextToken;
+
+    getJson('/api/containers/'.Str::ulid(), ['Authorization' => "Bearer {$token}"])
+        ->assertNotFound()
+        ->assertJsonPath('error.code', 'resource.not_found');
 });
 
 it('en agent via MCP nekas efter bekräftelsen', function () {
