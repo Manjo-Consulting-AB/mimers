@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Item\DescribeMissingItem;
 use App\Http\Middleware\CountRouteView;
 use App\Http\Middleware\EnsureAccountNotClosed;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -351,9 +352,25 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response;
             }
 
-            $render = fn (Request $request) => Inertia::render('Error', ['status' => $status])
-                ->toResponse($request)
-                ->setStatusCode($status);
+            // Issue 2887: objektets sida får veta om objektet ligger i
+            // papperskorgen. Uppslaget görs inuti closuren, så att språk och
+            // användare är satta. En gäst har ingen användare och får null.
+            $render = function (Request $request) use ($status) {
+                $user = $request->user();
+                $missingItem = null;
+
+                if ($status === 404 && $user !== null && $request->route()?->getName() === 'containers.items.show') {
+                    $missingItem = app(DescribeMissingItem::class)->handle(
+                        $user,
+                        $request->route('container'),
+                        $request->route('item'),
+                    );
+                }
+
+                return Inertia::render('Error', ['status' => $status, 'missingItem' => $missingItem])
+                    ->toResponse($request)
+                    ->setStatusCode($status);
+            };
 
             // Issue 2884: kastar routbindningen 404 har SetLocale och
             // HandleInertiaRequests aldrig körts, och felsidan saknar språk,

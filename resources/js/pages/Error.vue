@@ -1,9 +1,12 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { formatDate } from '../components/accessPresentation.js';
+import UiButton from '../components/UiButton.vue';
 import EmptyMap from '../components/landing/EmptyMap.vue';
 import AppLayout from '../layouts/AppLayout.vue';
 import PublicLayout from '../layouts/PublicLayout.vue';
+import { useFormat } from '../composables/useFormat.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 defineOptions({ layout: (props) => (props.status === 404 && !props.auth?.user ? PublicLayout : AppLayout) });
@@ -22,15 +25,22 @@ defineOptions({ layout: (props) => (props.status === 404 && !props.auth?.user ? 
  * säljande sida i startsidans skal, en inloggad en kort sida i appens. Texten
  * är densamma vad som än saknas.
  *
+ * Objektets sida har en egen 404 (issue 2887): `missingItem` är satt för en
+ * inloggad på `containers.items.show`, och är det enda serverns svar säger om
+ * objektet. Ligger det i papperskorgen och får användaren återställa det, går
+ * det att göra här — `back()` i svaret leder till objektets sida.
+ *
  * Ingen reservmening: `respond()` renderar bara 403, 404, 429 och 500. Skulle
  * en annan status nå hit ändå visar t() den råa nyckeln, vilket är precis vad
  * som ska hända med en saknad översättning.
  */
 const props = defineProps({
     status: { type: Number, required: true },
+    missingItem: { type: Object, default: null },
 });
 
 const { t } = useTranslations();
+const { formatLocale } = useFormat();
 const page = usePage();
 
 const notFound = computed(() => props.status === 404);
@@ -39,11 +49,39 @@ const landingEnabled = computed(() => Boolean(page.props.landingEnabled));
 const home = computed(() => page.props.publicPaths?.home ?? '/');
 const pricing = computed(() => page.props.publicPaths?.pricing ?? '/pricing');
 
-const title = computed(() => (notFound.value ? t('error.not_found.heading') : t('error.title', { status: props.status })));
+const trashed = computed(() => props.missingItem?.trashed ?? null);
+const itemContainer = computed(() => props.missingItem?.container ?? null);
+
+const itemHeading = computed(() => (trashed.value
+    ? t('error.missing_item.trashed_heading', { name: trashed.value.name })
+    : t('error.missing_item.heading')));
+
+const title = computed(() => {
+    if (props.missingItem) {
+        return itemHeading.value;
+    }
+
+    return notFound.value ? t('error.not_found.heading') : t('error.title', { status: props.status });
+});
 const text = computed(() => t(`error.${props.status}`));
 
 const linkClass = 'inline-flex min-h-11 items-center text-ink underline';
 const appLinkClass = 'inline-flex min-h-11 items-center text-blue-700 hover:underline';
+
+const restoring = ref(false);
+
+function restore() {
+    // Containerns ULID ur adressen, `/containers/{container}/items/{item}`:
+    // `container` i proppen kan vara null.
+    router.post(
+        `/containers/${page.url.split('/')[2]}/trash/restore`,
+        { type: 'item', ulid: trashed.value.ulid },
+        {
+            onStart: () => { restoring.value = true; },
+            onFinish: () => { restoring.value = false; },
+        },
+    );
+}
 </script>
 
 <template>
@@ -73,6 +111,36 @@ const appLinkClass = 'inline-flex min-h-11 items-center text-blue-700 hover:unde
             <div class="mx-auto mt-10 w-full max-w-[280px] lg:mt-0 lg:max-w-none">
                 <EmptyMap />
             </div>
+        </div>
+    </div>
+
+    <div v-else-if="notFound && missingItem" class="py-12 text-center">
+        <p class="font-mono text-sm text-slate-600">{{ status }}</p>
+        <h1 class="mt-2 text-2xl font-semibold">{{ itemHeading }}</h1>
+
+        <template v-if="trashed">
+            <p class="mt-2">{{ t('error.missing_item.trashed_body', { date: formatDate(trashed.deleted_at, formatLocale) }) }}</p>
+
+            <p
+                v-if="page.props.errors?.trash"
+                role="alert"
+                class="mt-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            >
+                {{ page.props.errors.trash }}
+            </p>
+
+            <UiButton class="mt-6" :pending="restoring" @click="restore">
+                {{ t('error.missing_item.restore') }}
+            </UiButton>
+        </template>
+
+        <p v-else class="mt-2">{{ t('error.missing_item.body') }}</p>
+
+        <div class="mt-6">
+            <Link v-if="itemContainer" :href="`/containers/${itemContainer.ulid}`" :class="appLinkClass">
+                {{ t('error.missing_item.to_container', { name: itemContainer.name }) }}
+            </Link>
+            <Link v-else href="/dashboard" :class="appLinkClass">{{ t('error.missing_item.to_dashboard') }}</Link>
         </div>
     </div>
 

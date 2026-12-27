@@ -794,7 +794,9 @@ class ItemController extends Controller
      */
     public function show(Request $request, Container $container, Item $item, ListItemLinks $listItemLinks, RecordRecentVisit $recordRecentVisit, ResolveItemPaths $resolveItemPaths, ResolveItemTree $resolveItemTree, ListAuditEvents $listAuditEvents, PresentAuditEvents $presentAuditEvents, CreateTarget $createTarget, ListCostSuppliers $listCostSuppliers, ListItemTasks $listItemTasks, ResolveItemCover $resolveItemCover, ItemStatus $itemStatus, ResolveItemMap $resolveItemMap, RenderItemNotes $renderItemNotes, ResolveVisibleDescendants $resolveVisibleDescendants, ListTags $listTags, FindItemBacklinks $findItemBacklinks): Response
     {
-        Gate::authorize('view', $item);
+        // Issue 2887 · Saknad åtkomst är 404 på sidan, så att svaret inte
+        // avslöjar att objektet finns. `/api` svarar 403 som förut.
+        abort_unless(Gate::allows('view', $item), 404);
 
         $container->loadMissing(['account', 'coverAttachment.storedFile.derivatives']);
 

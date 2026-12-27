@@ -19,6 +19,16 @@ return [
         'help' => 'Hjälp',
     ],
 
+    'missing_item' => [
+        'heading' => 'Vi hittar inte det här objektet.',
+        'body' => 'Det finns inte längre, eller så har du inte åtkomst till det.',
+        'trashed_heading' => ':name ligger i papperskorgen.',
+        'trashed_body' => 'Det togs bort :date. Återställ det, så är allt tillbaka där det var.',
+        'restore' => 'Återställ',
+        'to_container' => 'Gå till :name',
+        'to_dashboard' => 'Gå till Start',
+    ],
+
     'generic' => 'Något gick fel. Försök igen om en stund.',
 
     'item' => [

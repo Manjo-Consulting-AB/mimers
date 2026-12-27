@@ -175,7 +175,7 @@ it('skriver ingenting när visningen nekas', function () {
 
     // Masten ligger utanför mottagarens omfång: grinden kastar, och anropet
     // till RecordRecentVisit ligger efter den.
-    actingAs($mottagare)->get(nyligenUrl($container, $masten))->assertForbidden();
+    actingAs($mottagare)->get(nyligenUrl($container, $masten))->assertNotFound();
 
     expect(RecentVisit::query()->where('user_id', $mottagare->id)->count())->toBe(0);
 
@@ -281,7 +281,7 @@ it('ett vanligt besök skriver fortfarande', function () {
     expect(RecentVisit::query()->where('user_id', $ägare->id)->count())->toBe(1);
 });
 
-it('en nekad förhämtning ger 403 och skriver ingenting', function () {
+it('en nekad förhämtning ger 404 och skriver ingenting', function () {
     withoutVite();
 
     [, , $container, $motorn, $masten] = nyligenKontext();
@@ -290,7 +290,7 @@ it('en nekad förhämtning ger 403 och skriver ingenting', function () {
 
     // Grinden ligger före skrivningen och prövas även för en förhämtning:
     // masten ligger utanför mottagarens omfång.
-    actingAs($mottagare)->get(nyligenUrl($container, $masten), nyligenFörhämtning())->assertForbidden();
+    actingAs($mottagare)->get(nyligenUrl($container, $masten), nyligenFörhämtning())->assertNotFound();
 
     expect(RecentVisit::query()->where('user_id', $mottagare->id)->count())->toBe(0);
 
