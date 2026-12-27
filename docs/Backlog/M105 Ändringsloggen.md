@@ -4,7 +4,7 @@ Del av [[Backlog]]. Konventionerna som varje issue förutsätter står i indexet
 
 Tillagd 2026-11-29. Efter milstolpen finns den publika sidan `/changelog`, *What's new*, med en post per release, och versionsnumret i sidfoten leder dit. Texten skrivs i issuerna som `**Användartext:**`, och releaseritualen samlar ihop den till en post före taggen. Besluten står i [[ADR-0106 Ändringsloggen]].
 
-**Ordningen:** en rak följd, 552, 553, 554. Docs-issuen är GitHub #1864. Issuerna är skapade i GitHub (#1865–#1867) och sammanfattade här. GitHub-issuerna är bindande.
+**Ordningen:** en rak följd, 552, 553, 554. Docs-issuen är GitHub #1864. Issuerna är skapade i GitHub (#1865–#1867) och sammanfattade här. GitHub-issuerna är bindande. Sedan 901 → 902, tillagda 2026-12-27.
 
 **Releasen av M105** är den första som behöver en post i `resources/changelog/` ([[Pipeline]] § Releaseritualen steg 1b), eftersom 554 får staging att vägra en tagg utan post.
 
@@ -45,3 +45,27 @@ GitHub #1867. Efteråt fäller sviten en issue från 552 och framåt som saknar 
 **Användartext:** —
 
 **Beror på:** 553
+
+### 901. Tysta versioner i ändringsloggen, i valvet
+
+GitHub #2905. Docs-issue: tillägget i [[ADR-0106 Ändringsloggen]] och raderna i [[ADR-index]] och [[Backlog]]. Ingen kod ändras.
+
+**Läs:** —
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 554
+
+### 902. Tysta versioner syns som en rad på /changelog
+
+GitHub #2906. Efteråt finns varje utrullad version på `/changelog`. En tyst version är en rad med version, datum och en fast text, så att versionen i sidfoten alltid leder till sin post. Den ger fortfarande ingen notis.
+
+**Läs:** [[ADR-0106 Ändringsloggen]] § Tillägg 2026-12-27, tysta versioner syns som en rad
+
+**Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` none
+
+**Användartext:** `fixed` The version number at the bottom of the page now always leads to its own entry in What's new.
+
+**Beror på:** 901
