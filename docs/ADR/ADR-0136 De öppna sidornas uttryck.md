@@ -1,6 +1,6 @@
 # ADR-0136 De öppna sidornas uttryck
 
-**Status:** Antagen 2026-12-23 · Bygger på [[ADR-0132 Startsidans nya uttryck]] och ändrar dess § 1 för `/pricing` · Tillägg 2026-12-27: 404-sidan · Tillägg 2026-12-27: 404-sidan för objekt · [[ADR-index]]
+**Status:** Antagen 2026-12-23 · Bygger på [[ADR-0132 Startsidans nya uttryck]] och ändrar dess § 1 för `/pricing` · Tillägg 2026-12-27: 404-sidan · Tillägg 2026-12-27: 404-sidan för objekt · Tillägg 2026-12-27: 404-sidan för containrar · [[ADR-index]]
 
 ## Kontext
 
@@ -61,3 +61,14 @@ Tony bad 2026-12-27 om en egen 404-sida för ett objekt som inte kan hittas, til
 3. **Saknad åtkomst svarar 404 och inte 403** på objektets sida i webben. Annars kan någon prova adresser och se på koden vad som finns. `/api` är oförändrat.
 4. **Vägen vidare** går till containern när användaren får se den, annars till dashboarden.
 5. Punkt 1 är det enda undantaget från punkt 3 i *Tillägg 2026-12-27: 404-sidan*, och avslöjar inget: den som får återställa objektet ser det redan i papperskorgen.
+
+## Tillägg 2026-12-27: 404-sidan för containrar
+
+Tony bad 2026-12-27 om samma lösning för borttagna containrar som för objekt. Tekniken är utformad av Claude.
+
+1. **Ligger containern i papperskorgen** och får användaren återställa den, visar sidan containerns namn, när den togs bort och en knapp som återställer den och öppnar den. Villkoret är detsamma som i papperskorgen: `ContainerPolicy::delete`, alltså ägarkontots medlemmar, och att tiden inte har gått ut.
+2. **Samma sida visas på adressen till ett objekt i en borttagen container.** Objektet kommer tillbaka med containern.
+3. **I alla andra fall är sidan densamma**, vad orsaken än är, också för den som containern var delad med.
+4. **Saknad åtkomst svarar 404 och inte 403** på containerns sida i webben. Sidan för en låst medlem ([[ADR-0092 Tvåfaktor som krav för delade containrar]]) och `/api` är oförändrade.
+5. **Containerns undersidor**, till exempel dokument och uppgifter, svarar som förut. De får den allmänna 404-sidan när containern är borttagen.
+6. **Planens tak prövas inte** vid återställningen. En container för mycket vilar ([[ADR-0138 Vilande containrar]]).

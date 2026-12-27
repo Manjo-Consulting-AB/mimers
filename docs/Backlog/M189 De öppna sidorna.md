@@ -2,7 +2,7 @@
 
 2026-12-23. Sidorna bakom startsidans sidfot får samma uttryck som startsidan. Besluten står i [[ADR-0136 De öppna sidornas uttryck]].
 
-**Körordning:** 866 → 867 → 868 → 869 → 870. 871 väntar på Tonys godkännande av texten. 895 → 896 kom till 2026-12-27. GitHub-issuerna är bindande. 897 → 898 följer efter 896.
+**Körordning:** 866 → 867 → 868 → 869 → 870. 871 väntar på Tonys godkännande av texten. 895 → 896 kom till 2026-12-27. GitHub-issuerna är bindande. 897 → 898 följer efter 896. 899 → 900 följer efter 898.
 
 ---
 
@@ -125,3 +125,27 @@ GitHub #2887. Ett objekt i papperskorgen kan återställas direkt från sin gaml
 **Användartext:** `improved` If you open an old link to an item in the trash, you can restore it right there.
 
 **Beror på:** 897
+
+### 899. 404-sidan för containrar i valvet
+
+GitHub #2888. Docs-issue: tillägget i ADR-0136 och raderna i ADR-0065, [[ADR-index]] och [[Backlog]]. Ingen kod ändras.
+
+**Läs:** —
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** 898
+
+### 900. En egen 404-sida för containrar
+
+GitHub #2889. En container i papperskorgen kan återställas direkt från sin gamla adress, och från adressen till ett objekt i den. I övriga fall är sidan densamma, vad orsaken än är.
+
+**Läs:** [[ADR-0136 De öppna sidornas uttryck]], tilläggen 2026-12-27 · [[ADR-0065 Den samlade papperskorgen]] § 3 och 8
+
+**Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` elevated
+
+**Användartext:** `improved` If you open an old link to a container in the trash, you can restore it right there.
+
+**Beror på:** 899
