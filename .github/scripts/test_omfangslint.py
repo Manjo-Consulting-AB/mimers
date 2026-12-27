@@ -572,7 +572,46 @@ def test_prov_som_namnger_en_fil_i_rutan_pekas_ut():
 def test_prov_som_redan_star_i_rutan_pekas_inte_ut():
     with _prov_rot({"tests/Feature/XTest.php": "resource_path('js/pages/X.vue')"}) as rot:
         assert l.foljande_prov(["resources/js/pages/X.vue", "tests/Feature/XTest.php"], rot) == []
-        assert l.foljande_prov(["resources/js/pages/X.vue", "tests/Feature/**"], rot) == []
+        # Globben: ingen rad att deklarera, men provet nämns att köra.
+        innanfor = ["resources/js/pages/X.vue", "tests/Feature/**"]
+        assert l.foljande_prov(innanfor, rot) == []
+        assert l.riktade_prov(innanfor, rot) == ["tests/Feature/XTest.php"]
+
+
+def test_glob_ger_en_rad_med_namngivande_prov_och_vaktprov():
+    filer = {"tests/Feature/XTest.php": "resource_path('js/pages/X.vue')",
+             "tests/Feature/ATest.php": "File::allFiles(resource_path('js'))",
+             "tests/Feature/AnnatTest.php": "annat"}
+    innanfor = ["resources/js/pages/X.vue", "tests/Feature/**"]
+    with _prov_rot(filer) as rot:
+        assert l.vaktprov(innanfor, rot) == []
+        riktade = l.riktade_prov(innanfor, rot)
+    text = l.rapport([], [], "fast", None, [], [], riktade)
+    assert ("- 2 prov som redan ryms i rutan och inte behöver deklareras läser dess filer: "
+            "XTest.php, ATest.php — kör dem riktat före hela sviten") in text, text
+    assert "Befintliga prov som namnger en fil i rutan" in text, text
+    assert "De följer med rutan" not in text and "Rutan verkar" not in text, text
+
+
+def test_utskrivet_prov_namns_inte_trots_glob():
+    with _prov_rot({"tests/Feature/XTest.php": "resource_path('js/pages/X.vue')"}) as rot:
+        innanfor = ["resources/js/pages/X.vue", "tests/Feature/XTest.php", "tests/Feature/**"]
+        assert l.riktade_prov(innanfor, rot) == []
+
+
+def test_fler_an_tio_prov_kapas_och_genomgang_star_forst():
+    filer = {f"tests/Feature/S{i:02d}Test.php": "resource_path('js/pages/X.vue')" for i in range(11)}
+    filer["tests/Feature/Frontend/GenomgangTest.php"] = "File::allFiles(resource_path('js'))"
+    with _prov_rot(filer) as rot:
+        riktade = l.riktade_prov(["resources/js/pages/X.vue", "tests/Feature/**"], rot)
+    rad = l.riktad_provrad(riktade)
+    tio = ", ".join(["GenomgangTest.php"] + [f"S{i:02d}Test.php" for i in range(9)])
+    assert rad.startswith("- 12 prov ") and f": {tio} och 2 till — " in rad, rad
+
+
+def test_cli_skriver_raden_for_prov_som_ryms_genom_glob():
+    ut = _kor_cli("### In scope\n\n```\nresources/js/components/CostTable.vue\ntests/Feature/**\n```\n")
+    assert "prov som redan ryms i rutan" in ut and "GenomgangTest.php" in ut, ut
 
 
 def test_prov_utan_namn_ur_rutan_pekas_inte_ut():

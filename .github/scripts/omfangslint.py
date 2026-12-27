@@ -791,6 +791,40 @@ def foljande_prov(innanfor: list[str], rot: str = REPO_ROOT) -> list[str]:
     return [rad for _, rad in sorted(rader)]
 
 
+PROV_PA_RADEN = 10
+ALLTID_FORST = "GenomgangTest.php"
+
+
+def riktade_prov(innanfor: list[str], rot: str = REPO_ROOT) -> list[str]:
+    """Prov som bara ryms i rutan genom en glob och läser en av dess filer.
+
+    `foljande_prov` och `vaktprov` svarar på vad som måste deklareras och hoppar
+    därför över allt rutan täcker. Vad som bör köras först är en annan fråga, och
+    med `tests/Feature/**` i rutan blev svaret tystnad: GenomgangTest fällde
+    #2784, #2891, #2894 och #2897. Ett prov som står utskrivet i `In scope`
+    hoppas över. Ordningen är GenomgangTest, proven som namnger en fil i rutan
+    och sist de som läser en hel katalog.
+    """
+    konkreta = [m for m in innanfor if not any(t in m for t in "*?[") and not m.endswith("/")]
+    namnger: list[str] = []
+    vakter: list[str] = []
+    for katalog, _, namn in os.walk(os.path.join(rot, o.PROVKATALOG)):
+        for n in namn:
+            if not n.endswith(".php"):
+                continue
+            fil = os.path.relpath(os.path.join(katalog, n), rot).replace(os.sep, "/")
+            if fil in innanfor or not any(o.matchar(fil, m) for m in innanfor):
+                continue
+            with open(os.path.join(katalog, n), encoding="utf-8", errors="replace") as f:
+                text = f.read()
+            if o.prov_foljer_rutan(fil, innanfor, text):
+                namnger.append(fil)
+            elif any(m.startswith(k + "/") for k in last_katalog(text) for m in konkreta):
+                vakter.append(fil)
+    return sorted(sorted(namnger) + sorted(vakter),
+                  key=lambda fil: os.path.basename(fil) != ALLTID_FORST)
+
+
 RUBRIK = "### Omfångslinten"
 
 
@@ -801,9 +835,19 @@ def vaktprovsrad(vakter: list[str]) -> str:
             "— kör dem riktat före hela sviten")
 
 
+def riktad_provrad(prov: list[str]) -> str:
+    """Proven rutan redan rymmer, på en rad med högst PROV_PA_RADEN filnamn."""
+    namn = ", ".join(os.path.basename(f) for f in prov[:PROV_PA_RADEN])
+    if len(prov) > PROV_PA_RADEN:
+        namn += f" och {len(prov) - PROV_PA_RADEN} till"
+    return (f"- {len(prov)} prov som redan ryms i rutan och inte behöver deklareras läser "
+            f"dess filer: {namn} — kör dem riktat före hela sviten")
+
+
 def rapport(mekaniska: list[str], modellfynd: list[str], lage: str,
             lasluckor: list[str] | None = None, prov: list[str] | None = None,
-            vakter: list[str] | None = None) -> str | None:
+            vakter: list[str] | None = None,
+           riktade: list[str] | None = None) -> str | None:
     """Kommentaren, eller None när det inte finns något att säga.
 
     Tyst när rutan ser hel ut. En lint som skriver en kommentar på varje issue
@@ -811,19 +855,22 @@ def rapport(mekaniska: list[str], modellfynd: list[str], lage: str,
     (se ci.yml om ordbudgeten). `vakter` skrivs som en enda rad — M119:s
     kommentarer hade tio till tjugo rader vaktprov, och signalen drunknade.
     """
-    if not mekaniska and not modellfynd and not lasluckor and not prov and not vakter:
+    if not any((mekaniska, modellfynd, lasluckor, prov, vakter, riktade)):
         return None
     rader = [RUBRIK, ""]
     if lasluckor:
         rader += ["**Läslistan pekar på något som inte finns på `main`:**", ""] + lasluckor + [
             "", "Ligger dokumentet på en gren som ännu inte är mergad — merga den först, "
             "annars bygger sessionen mot en plan den inte kan läsa.", ""]
-    if prov or vakter:
+    if prov or vakter or riktade:
         provrader = list(prov or [])
         if vakter:
             provrader.append(vaktprovsrad(vakter))
-        rader += ["**Befintliga prov som namnger en fil i rutan:**", ""] + provrader + [
-            "", "De följer med rutan i grinden och bör köras riktat innan hela sviten.", ""]
+        if riktade:
+            provrader.append(riktad_provrad(riktade))
+        rader += ["**Befintliga prov som namnger en fil i rutan:**", ""] + provrader + [""]
+        if prov or vakter:
+            rader += ["De följer med rutan i grinden och bör köras riktat innan hela sviten.", ""]
     if not mekaniska and not modellfynd:
         return "\n".join(rader).rstrip()
     rader += ["Rutan verkar sakna filer som bär det issuen beskriver. "
@@ -885,7 +932,7 @@ def main() -> int:
         return 0
 
     text = rapport(mekaniska, [], lage, lasfynd(kropp), foljande_prov(innanfor),
-                   vaktprov(innanfor))
+                   vaktprov(innanfor), riktade_prov(innanfor))
     print(text or "Rutan täcker varje rutt och notistyp issuen nämner. Den bedömande halvan körs av kön.")
     return 0
 
