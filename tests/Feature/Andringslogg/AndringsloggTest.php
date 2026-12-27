@@ -188,17 +188,43 @@ it('fails a written post that breaks a countable rule', function (string $inneha
     'deeper heading' => fn () => [andringsloggSkriven('v1.0.0', body: "Lead.\n\n### For AI agents\n\n- x\n"), 'inte tillåten'],
 ]);
 
-it('hides a quiet post and checks only its version and date', function () {
+it('lists a quiet post in version order without title or html and checks only its version and date', function () {
     $tyst = "---\nversion: v1.1.0\ndate: 2027-01-04\nquiet: true\n---\n";
     $rot = andringsloggKatalog([
         'v1.0.0.md' => andringsloggSkriven('v1.0.0'),
         'v1.1.0.md' => $tyst,
         'v1.2.0.md' => str_replace('v1.1.0', 'v1.2.0', $tyst)."\n## Anything\n",
+        'v1.3.0.md' => andringsloggSkriven('v1.3.0'),
     ]);
 
     expect((new ChangelogValidator)->validate($rot))->toBe([])
-        ->and(array_map(fn ($e) => $e->version, (new ChangelogLibrary($rot))->entries()))->toBe(['v1.0.0'])
         ->and(andringsloggFel($tyst))->not->toBeEmpty();
+
+    $entries = (new ChangelogLibrary($rot))->entries();
+
+    expect(array_map(fn ($e) => $e->version, $entries))->toBe(['v1.3.0', 'v1.2.0', 'v1.1.0', 'v1.0.0'])
+        ->and($entries[1]->title)->toBeNull()
+        ->and($entries[1]->html)->toBe('')
+        ->and($entries[2]->toArray())->toBe(['version' => 'v1.1.0', 'date' => '2027-01-04', 'title' => null, 'html' => '']);
+});
+
+it('draws a quiet post as one row and a titled post as before', function () {
+    $page = file_get_contents(resource_path('js/pages/Changelog.vue'));
+
+    expect(preg_match('#<template v-if="entry\.title">(.*?)</template>\s*<p v-else([^>]*)>(.*?)</p>\s*</section>#s', $page, $m))->toBe(1);
+
+    [, $titled, $attributes, $row] = $m;
+
+    expect($titled)->toContain('<h2 class="text-xl font-semibold">{{ entry.title }}</h2>')
+        ->toContain('<div class="help-content mt-3 text-left" v-html="entry.html" />')
+        ->and($attributes)->toContain('class="text-sm text-ink-muted"')
+        ->and($row)->toContain('{{ entry.version }}')
+        ->toContain('formatDateOnly(entry.date, formatLocale)')
+        ->toContain("{{ t('changelog.quiet') }}")
+        ->and(substr_count($page, '<h2'))->toBe(1)
+        ->and($page)->toContain(':id="entry.version"')
+        ->and(trans('ui.changelog.quiet', [], 'en'))->toBe('Maintenance and behind-the-scenes improvements.')
+        ->and(trans('ui.changelog.quiet', [], 'sv'))->toBe('Underhåll och förbättringar bakom kulisserna.');
 });
 
 it('fails a file with neither title nor quiet, and skips it', function () {
@@ -209,13 +235,19 @@ it('fails a file with neither title nor quiet, and skips it', function () {
         ->and((new ChangelogLibrary($rot))->entries())->toBe([]);
 });
 
-it('shows 29 of the rewritten releases and hides the 16 quiet ones', function () {
-    $versions = array_map(fn ($e) => $e->version, (new ChangelogLibrary)->entries());
-    $skrivna = array_filter($versions, fn (string $v) => version_compare(ltrim($v, 'v'), '0.76.2', '<='));
+it('lists every file, with 29 titled and 16 quiet among the rewritten releases', function () {
+    $entries = (new ChangelogLibrary)->entries();
+    $versions = array_map(fn ($e) => $e->version, $entries);
+    $filer = array_map(fn (string $f) => basename($f, '.md'), File::glob(resource_path('changelog/*.md')));
 
-    expect($skrivna)->toHaveCount(29)
-        ->and(array_values(array_intersect($versions, [
+    expect($versions)->toEqualCanonicalizing($filer);
+
+    $skrivna = array_filter($entries, fn ($e) => version_compare(ltrim($e->version, 'v'), '0.76.2', '<='));
+    $tysta = array_values(array_map(fn ($e) => $e->version, array_filter($skrivna, fn ($e) => $e->title === null)));
+
+    expect($skrivna)->toHaveCount(45)
+        ->and($tysta)->toEqualCanonicalizing([
             'v0.49.0', 'v0.50.1', 'v0.56.1', 'v0.58.1', 'v0.63.1', 'v0.64.1', 'v0.64.2', 'v0.64.4',
             'v0.68.0', 'v0.69.1', 'v0.69.2', 'v0.70.2', 'v0.72.1', 'v0.73.0', 'v0.73.1', 'v0.76.2',
-        ])))->toBe([]);
+        ]);
 });

@@ -9,10 +9,10 @@ use App\Support\Help\HelpMarkdown;
  *
  * Posterna är `resources/changelog/{version}.md`. Roten går att byta i
  * konstruktorn, som i App\Support\InfoPage. En fil som validatorn fäller hoppas
- * över: sidan visar aldrig en halv post. En tyst post (`quiet: true`) hoppas
- * också över, så att varken sidan eller `changelog:announce` ser den
- * (Tillägg 2026-12-26). Sorteringen är på version, nyast först, inte på
- * filnamnet som text.
+ * över: sidan visar aldrig en halv post. En tyst post (`quiet: true`) följer
+ * med utan rubrik och med tom HTML; brödtexten skickas aldrig till
+ * webbläsaren (Tillägg 2026-12-27). Sorteringen är på version, nyast först,
+ * inte på filnamnet som text.
  */
 final class ChangelogLibrary
 {
@@ -41,11 +41,12 @@ final class ChangelogLibrary
 
             $parsed = ChangelogFile::read($file);
 
-            if ($parsed === null || $parsed['title'] === null) {
+            if ($parsed === null) {
                 continue;
             }
 
-            $html = $this->markdown->toHtml($parsed['body']) ?? '';
+            // En giltig fil utan title är en tyst post.
+            $html = $parsed['title'] === null ? '' : ($this->markdown->toHtml($parsed['body']) ?? '');
 
             // Rubriken är postens <h2>, så avsnittet under den ligger en nivå ner.
             $html = (string) preg_replace('/<(\/?)h2\b/', '<$1h3', $html);

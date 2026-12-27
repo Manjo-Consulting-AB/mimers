@@ -83,6 +83,9 @@ it('skapar ingenting för en tyst version', function () {
     config(['app.version' => 'v1.2.3']);
     versionsnotisAnvandare();
 
+    // Biblioteket lämnar den tysta posten ifrån sig; kommandot prövar `title`.
+    expect(app(ChangelogLibrary::class)->entries())->toHaveCount(1);
+
     artisan('changelog:announce')->assertExitCode(0);
 
     expect(Notification::query()->count())->toBe(0);

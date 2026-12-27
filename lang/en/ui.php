@@ -8137,6 +8137,7 @@ return [
         'title' => "What's new",
         'description' => 'What has changed in each release of Mimers.',
         'empty' => 'No releases have been published yet.',
+        'quiet' => 'Maintenance and behind-the-scenes improvements.',
     ],
 
     'info' => [

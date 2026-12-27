@@ -17,7 +17,8 @@ use Illuminate\Console\Command;
  * Saknar `app.version` en post i `resources/changelog/` (`dev`, en otaggad
  * commit, en version utan fil) skapas ingenting och kommandot avslutar med 0.
  * Detsamma gäller en tyst version (`quiet: true`, Tillägg 2026-12-26):
- * ChangelogLibrary lämnar den inte ifrån sig.
+ * ChangelogLibrary lämnar den ifrån sig utan `title` (Tillägg 2026-12-27), och
+ * kommandot hoppar över den.
  * Mottagare är användare med verifierad adress som är medlem i minst ett konto
  * med status `active`; notisen hör till det första sådana kontot (lägsta id).
  * `dedupe_key` gör ett omkörningsanrop ofarligt.
@@ -35,7 +36,7 @@ class ChangelogAnnounce extends Command
         $found = false;
 
         foreach ($library->entries() as $entry) {
-            if (ltrim($entry->version, 'v') === ltrim($version, 'v')) {
+            if ($entry->title !== null && ltrim($entry->version, 'v') === ltrim($version, 'v')) {
                 $found = true;
                 break;
             }
