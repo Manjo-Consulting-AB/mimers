@@ -26,7 +26,9 @@ it('ritar PublicPage med band för gästen och dagens rubrik för en inloggad', 
         ->toContain('font-serif text-4xl md:text-5xl')
         ->toContain('mx-auto w-full max-w-7xl px-4 py-12 md:py-16')
         ->toContain('text-3xl font-semibold')
-        ->toContain('text-center');
+        ->toContain('mx-auto max-w-5xl pt-12')
+        ->toContain('mx-auto max-w-5xl pb-12 pt-6')
+        ->not->toContain('text-center');
 
     foreach (['Info', 'Changelog', 'Help'] as $sida) {
         expect(publicPageKod("js/pages/{$sida}.vue"))
@@ -35,6 +37,22 @@ it('ritar PublicPage med band för gästen och dagens rubrik för en inloggad', 
     }
 
     expect(publicPageKod('js/layouts/publicLayout.js'))->toContain('export const publicPageLayout');
+});
+
+it('skjuter in en inloggads rubrik förbi förteckningen bara när sidan har en', function () {
+    $kod = publicPageKod('js/components/PublicPage.vue');
+
+    expect($kod)
+        ->toContain('hasContents: { type: Boolean, default: false }')
+        ->toMatch("/isSignedIn\s*\?\s*\['mx-auto max-w-5xl pt-12', hasContents \? 'lg:pl-\[18rem\]' : ''\]\s*:\s*'landing-dark bg-landing-pine text-ink'/");
+
+    // En gång i kommentaren och en gång i klassen, ingen annanstans.
+    expect(substr_count($kod, 'lg:pl-[18rem]'))->toBe(2);
+
+    // De två måtten hör ihop: 15rem + gap-12 (3rem) = 18rem.
+    expect(publicPageKod('js/pages/Info.vue'))
+        ->toContain(':has-contents="hasContents"')
+        ->toContain('lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-12');
 });
 
 it('ger förteckning åt /terms, /privacy, /dpa och /security men inte åt de korta sidorna', function () {

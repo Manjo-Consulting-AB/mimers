@@ -117,9 +117,13 @@ const hasContents = computed(() => props.headings.length >= MIN_HEADINGS);
         >
     </Head>
 
-    <PublicPage :title="t(`info.${page}.title`)">
+    <PublicPage :title="t(`info.${page}.title`)" :has-contents="hasContents">
         <p v-if="english_only" class="mb-6 text-ink-muted">{{ t('info.english_only') }}</p>
 
+        <!--
+            Kolumnen (15rem) och mellanrummet (gap-12, 3rem) är tillsammans
+            lg:pl-[18rem] i PublicPage.vue. Ändras det ena måste det andra följa med.
+        -->
         <div :class="hasContents ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-12' : ''">
             <template v-if="hasContents">
                 <details class="mb-8 rounded-card border border-border bg-surface lg:hidden" :lang="english_only ? 'en' : undefined">
