@@ -607,3 +607,30 @@ it('har texterna ordagrant på båda språken', function () {
         }
     }
 });
+
+function kopAvsnittet(): string
+{
+    return (string) file_get_contents(base_path('resources/js/components/Settings/UpgradeSection.vue'));
+}
+
+it('hämtar hela sidan när köpet är klart', function () {
+    expect(kopAvsnittet())->toMatch('/function finish\(\) \{[^}]*emit\(\'update:phase\', \'done\'\);[^}]*router\.reload\(\);/');
+});
+
+it('går genom samma funktion från båda bevakarna och hämtar högst en gång per köp', function () {
+    $kod = kopAvsnittet();
+
+    expect($kod)->toMatch('/if \(!refreshed\) \{\s*refreshed = true;\s*router\.reload\(\);/')
+        ->toMatch('/function startPolling\(\) \{[^}]*refreshed = false;/')
+        ->toMatch('/watch\(\(\) => props\.currentPlanCode,[^}]*isActive\(code\)\) \{\s*finish\(\);/')
+        ->toMatch('/watch\(\(\) => props\.paid,[^}]*props\.phase !== \'idle\'\) \{\s*finish\(\);/')
+        ->and(substr_count($kod, 'router.reload()'))->toBe(1)
+        ->and(substr_count($kod, "emit('update:phase', 'done')"))->toBe(1);
+});
+
+// vakt: frågorna under väntan ska vara oförändrade.
+it('frågar under väntan bara efter plan, upgrade och status', function () {
+    expect(kopAvsnittet())->toContain("router.reload({ only: ['plan', 'upgrade', 'status'] });")
+        ->toContain('const POLL_MS = 2000;')
+        ->toContain('const MAX_POLLS = 30;');
+});
