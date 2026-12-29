@@ -11,7 +11,9 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * transaktion kassan öppnas för; den här filen räknar och formulerar inget.
  *
  * **Efter köpet** säger sidan `processing` och frågar servern varannan sekund
- * i högst en minut. Är planen aktiv visas `done`; annars `slow`.
+ * i högst en minut. Är planen aktiv visas `done`; annars `slow`. Vid `done`
+ * hämtas hela sidan en gång, så att förbrukning, gränser och portal hör till
+ * den nya planen.
  */
 const props = defineProps({
     /* `{plans, replaces, discount, discountUnknown, clientToken, environment, locale}`. */
@@ -52,6 +54,7 @@ const purchased = ref(null);
 let timer = null;
 let startCode = props.currentPlanCode;
 let polls = 0;
+let refreshed = false;
 
 const replaces = computed(() => {
     const row = props.upgrade.replaces;
@@ -85,6 +88,7 @@ function isActive(code) {
 function startPolling() {
     emit('update:phase', 'processing');
     polls = 0;
+    refreshed = false;
     stopPolling();
 
     timer = setInterval(() => {
@@ -101,17 +105,26 @@ function startPolling() {
     }, POLL_MS);
 }
 
+/* Båda bevakarna kan slå till för samma köp; sidan hämtas bara en gång. */
+function finish() {
+    stopPolling();
+    emit('update:phase', 'done');
+
+    if (!refreshed) {
+        refreshed = true;
+        router.reload();
+    }
+}
+
 watch(() => props.currentPlanCode, (code) => {
     if (props.phase !== 'idle' && isActive(code)) {
-        stopPolling();
-        emit('update:phase', 'done');
+        finish();
     }
 });
 
 watch(() => props.paid, (paid) => {
     if (paid && props.phase !== 'idle') {
-        stopPolling();
-        emit('update:phase', 'done');
+        finish();
     }
 });
 
