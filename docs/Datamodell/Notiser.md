@@ -121,7 +121,7 @@ Fyra händelsetyper prenumereras på, och `reason` faller ut ur dem:
 | `complained` | `spam_complaint` |
 | `unsubscribed` | `unsubscribe` |
 
-Mailgun skickar ingen händelse när en undertryckning **tas bort**. En adress som spärrats av misstag släpps därför manuellt: radera raden här och motsvarande rad i Mailguns egen spärrlista.
+Mailgun skickar ingen händelse när en undertryckning **tas bort**. En adress som spärrats av misstag släpps därför manuellt: kör `support:release-email` och ta bort adressen i Mailguns egen spärrlista ([[ADR-0140 Supportens kommandon]]).
 
 | Kolumn | Typ |
 |---|---|
