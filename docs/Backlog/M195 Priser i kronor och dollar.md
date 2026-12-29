@@ -42,7 +42,7 @@ GitHub #2946. Sidorna visar priset i besökarens valuta, med ett val och en för
 
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
 
-**Användartext:** `new` The start page and the pricing page now show prices in Swedish kronor, US dollars or euros.
+**Användartext:** `new` Prices are now shown in Swedish kronor in Sweden, US dollars in the United States and euros everywhere else.
 
 **Beror på:** 908
 
@@ -56,7 +56,7 @@ GitHub #2947. Korten och rabatten visas i köparens valuta. Köpet skickas till 
 
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` elevated
 
-**Användartext:** `new` The plan page now shows prices in Swedish kronor if you pay from Sweden and in US dollars if you pay from the United States.
+**Användartext:** `new` You now pay for Pro and Pro+ in Swedish kronor in Sweden and in US dollars in the United States.
 
 **Beror på:** 908, 909
 
@@ -70,6 +70,6 @@ GitHub #2948. Valutan sparas på abonnemanget och används på plansidan, vid by
 
 **Axlar:** `ambiguity` low · `blast_radius` cross-module · `risk_class` elevated
 
-**Användartext:** `improved` Your subscription's own currency is now used on the plan page and in the email before renewal.
+**Användartext:** `improved` Your plan and the renewal email now show the price in the currency you pay in.
 
 **Beror på:** 908
