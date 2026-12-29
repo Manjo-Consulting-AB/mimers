@@ -122,7 +122,7 @@ class RequestEmailChange
         // `$user->notify()` går till `user.email`, som fortfarande är den
         // gamla adressen — det är den som ska varnas.
         Notification::route('mail', $newEmail)
-            ->notify((new EmailChangeConfirmationNotification(self::url($raw), $user))
+            ->notify((new EmailChangeConfirmationNotification(self::url($raw)))
                 ->locale($this->locales->forUser($user)));
 
         $user->notify(new EmailChangeRequestedNotification);

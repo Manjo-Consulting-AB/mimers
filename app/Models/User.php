@@ -434,9 +434,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      * en regel ingen bett om. Returnerar i stället NULL, som
      * `LocaleResolver` gör till katalogen `en`.
      *
-     * Svaret är locale-strängen (`sv_SE`), inte en språkkatalog, och prövar
-     * inte vem som får svenska. Det läser App\Support\Notification\
-     * LocaleResolver och profilsidan.
+     * Svaret är locale-strängen (`sv_SE`), inte en språkkatalog. Det läser
+     * App\Support\Notification\LocaleResolver och profilsidan.
      */
     public function chosenLocale(): ?string
     {

@@ -62,7 +62,7 @@ class UserDeletionConfirmationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
+        return app(BilingualMail::class)->compose(fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.user_deletion.confirm.subject'))
             ->line(trans('notiser.user_deletion.confirm.line'))
             ->action(trans('notiser.user_deletion.confirm.action'), $this->url)

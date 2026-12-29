@@ -51,7 +51,7 @@ class DeceasedConfirmedNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
+        return app(BilingualMail::class)->compose(fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.deceased_confirmed.subject'))
             ->line(trans('notiser.deceased_confirmed.line'))
             ->action(trans('notiser.deceased_confirmed.action'), $this->url)

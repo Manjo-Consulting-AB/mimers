@@ -35,7 +35,7 @@ class ConfirmRegistrationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, null, function (): MailMessage {
+        return app(BilingualMail::class)->compose(function (): MailMessage {
             $line = e(trans('notiser.confirm_registration.code', ['code' => '@@CODE@@']));
             $big = '<strong style="font-size:28px;letter-spacing:4px;">'.e($this->code).'</strong>';
 

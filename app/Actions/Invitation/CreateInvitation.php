@@ -201,7 +201,7 @@ class CreateInvitation
         $url = rtrim((string) config('app.url'), '/').'/invitations/'.$rawToken;
 
         Notification::route('mail', $invitation->email)
-            ->notify((new InvitationNotification($url, $container, $inviter))
+            ->notify((new InvitationNotification($url, $container))
                 ->locale($this->locales->forAddress($invitation->email)));
 
         return $invitation;

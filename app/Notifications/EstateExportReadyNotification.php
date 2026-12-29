@@ -52,7 +52,7 @@ class EstateExportReadyNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
+        return app(BilingualMail::class)->compose(fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.estate_export_ready.subject'))
             ->line(trans('notiser.estate_export_ready.line'))
             ->action(trans('notiser.estate_export_ready.action'), $this->url)

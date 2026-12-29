@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Models\User;
 use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -37,7 +36,6 @@ class TrustedContactInvitationNotification extends Notification
         public readonly string $url,
         public readonly string $owner,
         public readonly string $account,
-        public readonly ?User $sender = null,
     ) {}
 
     /**
@@ -50,7 +48,7 @@ class TrustedContactInvitationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, $this->sender, fn (): MailMessage => (new MailMessage)
+        return app(BilingualMail::class)->compose(fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.trusted_contact_invitation.subject', ['owner' => $this->owner]))
             ->line(trans('notiser.trusted_contact_invitation.line', [
                 'owner' => $this->owner,

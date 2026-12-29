@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use App\Models\Container;
-use App\Models\User;
 use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -47,7 +46,6 @@ class OwnershipTransferNotification extends Notification
     public function __construct(
         public readonly string $url,
         public readonly Container $container,
-        public readonly ?User $sender = null,
     ) {}
 
     /**
@@ -60,7 +58,7 @@ class OwnershipTransferNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, $this->sender, fn (): MailMessage => (new MailMessage)
+        return app(BilingualMail::class)->compose(fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.ownership_transfer.subject', ['container' => $this->container->name]))
             ->line(trans('notiser.ownership_transfer.line', ['container' => $this->container->name]))
             ->line(trans('notiser.ownership_transfer.line_verify'))
