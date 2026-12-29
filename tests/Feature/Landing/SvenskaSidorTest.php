@@ -89,6 +89,13 @@ it('visar svenska texter för en gäst med samma planer som på engelska', funct
     'prissidan' => ['/pricing', '/sv/pricing', 'Pricing', 'pricing.heading'],
 ]);
 
+it('visar raden om assistentens åtkomst ordagrant på båda språken', function (string $url, string $text) {
+    expect(data_get(svenskaSidanSvar($url)['props']['translations'], 'landing.ai.body'))->toBe($text);
+})->with([
+    'engelska' => ['/', 'Assistant access is off by default and enabled per container. An assistant can never see or do more than you can.'],
+    'svenska' => ['/sv', 'Assistentens åtkomst är avstängd från början och slås på för en container i taget. En assistent kan aldrig se eller göra mer än du själv.'],
+]);
+
 it('behåller svenskan på de andra öppna sidorna tills en engelsk öppnas', function (string $engelsk) {
     get('/sv')->assertOk();
 
