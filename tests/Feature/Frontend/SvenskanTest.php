@@ -10,54 +10,17 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\withoutVite;
 
 /*
- * Issue 833 · Spärren, reserven och de första svenska texterna, se
+ * Issue 833 · Reserven och de första svenska texterna, se
  * [[ADR-0133 Svenska som andra språk]] § 2 till § 6.
  *
- * Filen har två delar. Den första prövar spärren (`SWEDISH_TESTERS`), reserven
- * och profilens språkval. Den andra prövar varje fil under lang/sv/ mot sin
+ * Filen har två delar. Den första prövar språkvalet, reserven och profilen. Den andra prövar varje fil under lang/sv/ mot sin
  * engelska motsvarighet, och gäller varje översättning som läggs till senare.
  */
 
-/**
- * En användare med svensk locale, och listan satt till de givna adresserna.
- *
- * @param  list<string>  $lista
- */
-function svenskanAnvandare(array $lista = [], ?string $locale = 'sv_SE'): User
+/** En användare med svensk locale, eller den givna. */
+function svenskanAnvandare(?string $locale = 'sv_SE'): User
 {
-    config(['languages.swedish_testers' => $lista]);
-
     return User::factory()->create(['email' => 'Testare@Example.com', 'locale' => $locale]);
-}
-
-/**
- * Läser config/languages.php på nytt med `SWEDISH_TESTERS` satt till $varde.
- *
- * @return list<string>
- */
-function svenskanLista(string $varde): array
-{
-    $fore = [$_ENV['SWEDISH_TESTERS'] ?? null, $_SERVER['SWEDISH_TESTERS'] ?? null];
-
-    $_ENV['SWEDISH_TESTERS'] = $_SERVER['SWEDISH_TESTERS'] = $varde;
-
-    try {
-        return (require config_path('languages.php'))['swedish_testers'];
-    } finally {
-        [$env, $server] = $fore;
-
-        if ($env === null) {
-            unset($_ENV['SWEDISH_TESTERS']);
-        } else {
-            $_ENV['SWEDISH_TESTERS'] = $env;
-        }
-
-        if ($server === null) {
-            unset($_SERVER['SWEDISH_TESTERS']);
-        } else {
-            $_SERVER['SWEDISH_TESTERS'] = $server;
-        }
-    }
 }
 
 /**
@@ -139,41 +102,10 @@ function svenskanStrangar(array $gren, string $prefix): array
     return $strangar;
 }
 
-it('gör listan till trimmade adresser i gemener utan tomma poster', function () {
-    expect(svenskanLista(' Testare@Example.com , ,annan@example.com,'))
-        ->toBe(['testare@example.com', 'annan@example.com']);
-    expect(svenskanLista(''))->toBe([]);
-});
-
-// vakt: tom lista ger engelska redan innan spärren fanns, och ska fortsätta göra det.
-it('ger engelska överallt åt en svensk användare när listan är tom', function () {
+it('ger svenska åt var och en som har valt den', function () {
     withoutVite();
 
-    $anvandare = svenskanAnvandare([]);
-
-    expect(app(LocaleResolver::class)->forUser($anvandare))->toBe('en');
-
-    actingAs($anvandare)->get('/dashboard')
-        ->assertSee('lang="en"', false)
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('locale', 'en')
-            ->where('translations.nav.dashboard', 'Dashboard')
-        );
-});
-
-it('matchar aldrig en tom adress', function () {
-    config(['languages.swedish_testers' => ['']]);
-
-    $resolver = new LocaleResolver;
-
-    expect($resolver->allowsSwedish(new User(['email' => ''])))->toBeFalse();
-    expect($resolver->allowsSwedish(null))->toBeFalse();
-});
-
-it('ger svenska åt den som står på listan, oavsett versaler och blanksteg', function () {
-    withoutVite();
-
-    $anvandare = svenskanAnvandare(svenskanLista('  TESTARE@example.COM  '));
+    $anvandare = svenskanAnvandare();
 
     expect((new LocaleResolver)->forUser($anvandare))->toBe('sv');
 
@@ -188,7 +120,7 @@ it('ger svenska åt den som står på listan, oavsett versaler och blanksteg', f
 it('visar en text på engelska när den bara finns på engelska', function () {
     withoutVite();
 
-    $anvandare = svenskanAnvandare(['testare@example.com']);
+    $anvandare = svenskanAnvandare();
 
     // All text i ui.php har svenska, så provet lägger till en rad bara på
     // engelska. Katalogen läses in först, annars ersätter raden hela den.
@@ -203,10 +135,10 @@ it('visar en text på engelska när den bara finns på engelska', function () {
 });
 
 // vakt: ett eget val av engelska gav engelska redan innan spärren fanns.
-it('ger engelska åt en användare på listan som har valt en_GB', function () {
+it('ger engelska åt en användare som har valt en_GB', function () {
     withoutVite();
 
-    $anvandare = svenskanAnvandare(['testare@example.com'], 'en_GB');
+    $anvandare = svenskanAnvandare('en_GB');
 
     actingAs($anvandare)->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('locale', 'en')
@@ -214,19 +146,18 @@ it('ger engelska åt en användare på listan som har valt en_GB', function () {
     );
 });
 
-it('erbjuder svenska i profilen bara åt den som står på listan', function (array $lista, ?string $locale, array $val, string $valt) {
+it('erbjuder båda språken i profilen för alla', function (?string $locale, string $valt) {
     withoutVite();
 
-    actingAs(svenskanAnvandare($lista, $locale))->get('/settings/profile')
+    actingAs(svenskanAnvandare($locale))->get('/settings/profile')
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('userLocales', $val)
+            ->where('userLocales', ['sv_SE', 'en_GB'])
             ->where('userLocale', $valt)
         );
 })->with([
-    'på listan' => [['testare@example.com'], 'sv_SE', ['sv_SE', 'en_GB'], 'sv_SE'],
-    'på listan, har valt engelska' => [['testare@example.com'], 'en_GB', ['sv_SE', 'en_GB'], 'en_GB'],
-    'inte på listan' => [[], 'sv_SE', ['en_GB'], 'en_GB'],
-    'utan språk' => [[], null, ['en_GB'], 'en_GB'],
+    'har valt svenska' => ['sv_SE', 'sv_SE'],
+    'har valt engelska' => ['en_GB', 'en_GB'],
+    'utan språk' => [null, 'en_GB'],
 ]);
 
 it('ritar profilens språkväljare ur serverns val', function () {
@@ -288,6 +219,36 @@ it('har svenska filer som svarar mot de engelska', function () {
     expect($fel)->toBe([], implode("\n", $fel));
 });
 
+it('har en svensk motsvarighet till varje engelsk fil och nyckel', function () {
+    $saknas = [];
+
+    foreach (File::allFiles(lang_path('en')) as $fil) {
+        $sokvag = str_replace('\\', '/', $fil->getRelativePathname());
+
+        // Informationssidorna är kvar på engelska (ADR-0133 § 1), och
+        // prestandamejlet går bara till driften. Hjälpen prövar SvenskHjalpTest.
+        if (str_starts_with($sokvag, 'pages/') || str_starts_with($sokvag, 'help/') || $sokvag === 'prestanda.php') {
+            continue;
+        }
+
+        if (! File::exists(lang_path("sv/{$sokvag}"))) {
+            $saknas[] = $sokvag;
+
+            continue;
+        }
+
+        if ($fil->getExtension() === 'php') {
+            $grupp = $fil->getFilenameWithoutExtension();
+            $saknas = [...$saknas, ...array_keys(array_diff_key(
+                svenskanStrangar(require $fil->getPathname(), $grupp),
+                svenskanStrangar(require lang_path("sv/{$sokvag}"), $grupp),
+            ))];
+        }
+    }
+
+    expect($saknas)->toBe([], 'saknar svensk text: '.implode(', ', $saknas));
+});
+
 it('har en svensk text för varje regel i Laravels validation.php', function () {
     foreach (['notiser', 'export', 'auth', 'validation'] as $grupp) {
         expect(lang_path("sv/{$grupp}.php"))->toBeFile();
@@ -308,7 +269,7 @@ it('har en svensk text för varje regel i Laravels validation.php', function () 
 });
 
 it('ger ett svenskt fel för ett tomt obligatoriskt fält', function () {
-    $anvandare = svenskanAnvandare(['testare@example.com']);
+    $anvandare = svenskanAnvandare();
     Account::factory()->create()->users()->attach($anvandare, ['role' => 'owner']);
 
     actingAs($anvandare)->post('/containers', ['name' => ''])

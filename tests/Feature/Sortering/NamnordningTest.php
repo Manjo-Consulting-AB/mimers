@@ -140,7 +140,6 @@ it('sorterar sökningen efter formatet', function (string $format) {
 it('ger svensk ordning utan valt format när appen är på svenska', function () {
     [$account, $user, $headers] = namnordningAnvandare(null);
     $user->forceFill(['locale' => 'sv_SE'])->save();
-    config(['languages.swedish_testers' => [mb_strtolower($user->email)]]);
 
     foreach (NAMNORDNING_BLANDAT as $namn) {
         Container::factory()->for($account)->create(['name' => $namn]);

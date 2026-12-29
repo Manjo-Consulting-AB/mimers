@@ -80,8 +80,8 @@ beforeEach(function () {
  */
 function bilagekoKontext(): array
 {
-    $konto = Account::factory()->create(['locale' => 'sv_SE']);
-    $anvandare = User::factory()->create(['locale' => 'sv_SE']);
+    $konto = Account::factory()->create(['locale' => 'en_GB']);
+    $anvandare = User::factory()->create(['locale' => 'en_GB']);
     $konto->users()->attach($anvandare, ['role' => 'owner']);
 
     $container = Container::factory()->for($konto, 'account')->create();

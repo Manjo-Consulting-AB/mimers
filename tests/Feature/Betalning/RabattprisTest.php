@@ -322,7 +322,6 @@ it('väljer raden efter recur och maximum_recurring_intervals, på båda språke
     rabattprisFejka(['pri_prof' => [290, 2610]], ['recur' => $recur, 'maximum_recurring_intervals' => $antal]);
     [, $u] = rabattprisKonto();
     $u->forceFill(['locale' => $sprak === 'sv' ? 'sv_SE' : 'en_GB'])->save();
-    config(['languages.swedish_testers' => [mb_strtolower($u->email)]]);
 
     $upgrade = rabattprisUpgrade($u);
     App::setLocale($sprak);
@@ -344,7 +343,6 @@ it('väljer raden efter recur och maximum_recurring_intervals, på båda språke
 function rabattprisSprak(User $u, string $sprak): void
 {
     $u->forceFill(['locale' => $sprak === 'sv' ? 'sv_SE' : 'en_GB'])->save();
-    config(['languages.swedish_testers' => [mb_strtolower($u->email)]]);
 }
 
 it('visar procentsatsen på varje kort med nedsatt pris', function (string $sprak, string $amount, string $text) {

@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\App;
  * svensk eller en engelsk adress, och valet ligger i sessionen.
  *
  * Svenskan är på bara när både `pricing.landing_enabled` och
- * `pricing.landing_swedish` är sanna. `SWEDISH_TESTERS` gäller användare och
- * rör inte den här regeln.
+ * `pricing.landing_swedish` är sanna.
  */
 final class PublicLanguage
 {

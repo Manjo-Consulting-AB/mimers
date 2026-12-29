@@ -550,7 +550,7 @@ it('ger ett läsbart kvotfel i stället för JSON när containertaket slår i', 
 
     // Gratisplanen har `containers => 1` (issue 27), så den andra containern
     // fyller kontot.
-    [$konto, $anvandare] = containerKontext('owner', 'sv_SE');
+    [$konto, $anvandare] = containerKontext('owner', 'en_GB');
 
     $förstaSvar = from('/containers/create')
         ->actingAs($anvandare)

@@ -46,8 +46,8 @@ use function Pest\Laravel\withoutVite;
  */
 function kostnadsvyKontext(string $valuta = 'SEK'): array
 {
-    $konto = Account::factory()->create(['locale' => 'sv_SE', 'currency' => 'SEK']);
-    $anvandare = User::factory()->create(['locale' => 'sv_SE']);
+    $konto = Account::factory()->create(['locale' => 'en_GB', 'currency' => 'SEK']);
+    $anvandare = User::factory()->create(['locale' => 'en_GB']);
     $konto->users()->attach($anvandare, ['role' => 'owner']);
 
     $container = Container::factory()->for($konto, 'account')->create(['currency' => $valuta]);
@@ -67,7 +67,7 @@ function kostnadsvyKontext(string $valuta = 'SEK'): array
  */
 function kostnadsvyMottagare(Container $container, Item $item, string $niva): array
 {
-    $mottagare = User::factory()->create(['locale' => 'sv_SE']);
+    $mottagare = User::factory()->create(['locale' => 'en_GB']);
 
     ContainerAccess::factory()->create([
         'container_id' => $container->id,

@@ -68,9 +68,9 @@ class WeeklyDigestMail extends Mailable
     {
         $locales = app(LocaleResolver::class);
         $other = $locales->other(app()->getLocale());
-        // Länken får bara den som får svenska ([[ADR-0133 Svenska som andra
-        // språk]] § 7). Webbsidan byggs utan mottagare och får ingen.
-        $link = $this->anchorUlid !== null && $locales->allowsSwedish($this->recipient)
+        // Varje mottagare får länken ([[ADR-0133 Svenska som andra språk]]
+        // § 7). Webbsidan byggs utan mottagare och får ingen.
+        $link = $this->recipient !== null && $this->anchorUlid !== null
             ? app(OtherLanguageLink::class)->for($this->anchorUlid, $other, $this->items, $this->moreCount, $this->totalCount)
             : null;
 

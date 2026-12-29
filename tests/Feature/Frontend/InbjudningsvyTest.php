@@ -44,9 +44,8 @@ use function Pest\Laravel\withoutVite;
  */
 
 /**
- * Ett konto med en medlem och en container ägd av kontot. Medlemmen får `sv_SE`, så
- * de översatta meningarna i felpåsen går att jämföra mot `lang/sv/ui.php` —
- * appens standardspråk är `en`, och en användare utan locale får den.
+ * Ett konto med en medlem och en container ägd av kontot. Medlemmen får `en_GB`, så
+ * de översatta meningarna i felpåsen går att jämföra mot `lang/en/ui.php`.
  *
  * @param  array<string, mixed>  $kontoAttribut
  * @return array{0: Account, 1: User, 2: Container}
@@ -54,7 +53,7 @@ use function Pest\Laravel\withoutVite;
 function inbjudningsKontext(array $kontoAttribut = []): array
 {
     $konto = Account::factory()->create($kontoAttribut);
-    $anvandare = User::factory()->create(['locale' => 'sv_SE']);
+    $anvandare = User::factory()->create(['locale' => 'en_GB']);
     $konto->users()->attach($anvandare, ['role' => 'owner']);
     $container = Container::factory()->for($konto, 'account')->create();
 
@@ -315,10 +314,10 @@ it('nekar en icke-medlem både POST, PATCH och DELETE', function () {
     [, , $container] = inbjudningsKontext();
     $inbjudan = bjudInRad($container, 'ny@exempel.se');
 
-    $innehavare = User::factory()->create(['locale' => 'sv_SE']);
+    $innehavare = User::factory()->create(['locale' => 'en_GB']);
     beviljaAccess($container, $innehavare, 'write', 'member');
 
-    $frammande = User::factory()->create(['locale' => 'sv_SE']);
+    $frammande = User::factory()->create(['locale' => 'en_GB']);
 
     foreach ([$innehavare, $frammande] as $nekad) {
         actingAs($nekad)
@@ -612,7 +611,7 @@ it('ger en icke-medlem ingen inbjudningslista och ingen adress i HTML:en', funct
     [, , $container] = inbjudningsKontext();
     bjudInRad($container, 'hemlig.adress@example.test');
 
-    $innehavare = User::factory()->create(['locale' => 'sv_SE']);
+    $innehavare = User::factory()->create(['locale' => 'en_GB']);
     beviljaAccess($container, $innehavare, 'write', 'member');
 
     $svar = actingAs($innehavare)->get(inbjudningsSida($container));

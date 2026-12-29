@@ -29,11 +29,10 @@ use Illuminate\Notifications\Notification;
  * adressen. Sökvägen `{app.url}/transfers` är kontraktet issue 67 (M10) ska
  * implementera.
  *
- * Texten ligger i `lang/en/notiser.php` ([[ADR-0034 Engelska vid lansering]]
- * § Beslut: ingen användarvänd sträng utanför `lang/`). Ingen locale sätts:
- * en on-demand-notifikation har ingen `locale` att välja från — mottagaren
- * finns inte som användare — och `en` är den enda katalogen. Se
- * App\Notifications\InvitationNotification.
+ * Texten ligger i `notiser.php` under `lang/` ([[ADR-0034 Engelska vid lansering]]
+ * § Beslut: ingen användarvänd sträng utanför `lang/`). Anroparen sätter
+ * språket med LocaleResolver::forAddress() (issue #2680), och mejlet bär båda
+ * språken (BilingualMail). Se App\Notifications\InvitationNotification.
  */
 class OwnershipTransferNotification extends Notification
 {

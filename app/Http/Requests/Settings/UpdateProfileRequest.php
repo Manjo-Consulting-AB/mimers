@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
  * inte "osatt" utan ett värde — "följ kontots inställning" för `locale`,
  * `timezone` och `unit_system` (se [[Konton och åtkomst]] § user
  * "Åsidosätter kontots värden för den här personen" och
- * App\Models\User::preferredLocale()), och "följ webbläsaren" för
+ * App\Models\User::chosenLocale()), och "följ webbläsaren" för
  * `format_locale` ([[ADR-0114 Format för tal och datum]] § 2). En användare
  * utan eget `locale` ärver kontots, och det valet måste gå att spara tillbaka
  * till.

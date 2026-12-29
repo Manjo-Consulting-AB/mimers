@@ -16,8 +16,9 @@ use Illuminate\Notifications\Notification;
  * **Mottagaren är dödsboets adress i ärendet**, aldrig kontots adress.
  * Notifikationen skickas on-demand (`Notification::route('mail', ...)`) av
  * App\Actions\Estate\RequestEstateExport, så `$notifiable` är en
- * `AnonymousNotifiable` och har ingen `locale` att välja från; texten ligger
- * därför i `lang/en/notiser.php`, som de andra transaktionella mejlen.
+ * `AnonymousNotifiable`. Anroparen sätter språket med
+ * LocaleResolver::forAddress() (issue #2680), och mejlet bär båda språken
+ * (BilingualMail); texten ligger i `notiser.php` under `lang/`.
  *
  * **Ett transaktionellt mejl och ingen rad i `notification`.** Det svarar
  * på en begäran från dödsboet, inte på något personen gjorde i appen.

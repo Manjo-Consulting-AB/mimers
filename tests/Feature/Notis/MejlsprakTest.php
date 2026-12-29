@@ -35,24 +35,16 @@ use function Pest\Laravel\get;
 
 /*
  * Issue 834 · Mejlen skrivs på mottagarens språk, aldrig på avsändarens, se
- * [[ADR-0133 Svenska som andra språk]] § 5 till § 7.
+ * [[ADR-0133 Svenska som andra språk]] § 7.
  *
  * Hjälparna har prefixet mejlsprak* — Pests funktioner är globala.
  */
 
 /**
- * En användare med ett eget konto. `$testare` sätter adressen på
- * `SWEDISH_TESTERS`-listan.
+ * En användare med ett eget konto.
  */
-function mejlsprakAnvandare(string $epost, string $locale, bool $testare = false): User
+function mejlsprakAnvandare(string $epost, string $locale): User
 {
-    if ($testare) {
-        config(['languages.swedish_testers' => [
-            ...(array) config('languages.swedish_testers', []),
-            mb_strtolower($epost),
-        ]]);
-    }
-
     $anvandare = User::factory()->create(['email' => $epost, 'locale' => $locale]);
     Account::factory()->create(['locale' => $locale])->users()->attach($anvandare, ['role' => 'owner']);
 
@@ -119,9 +111,9 @@ function mejlsprakLeverans(User $mottagare, string $typ, bool $digest): Notifica
     return NotificationDelivery::factory()->create(['notification_id' => $notis->id, 'digest' => $digest]);
 }
 
-it('skriver inbjudan från en svensk testare till en adress utan konto på engelska', function () {
+it('skriver inbjudan från en svensk avsändare till en adress utan konto på engelska', function () {
     Notification::fake();
-    $avsandare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $avsandare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     App::setLocale('sv');
 
     mejlsprakBjudIn($avsandare, 'utan-konto@example.com');
@@ -132,7 +124,7 @@ it('skriver inbjudan från en svensk testare till en adress utan konto på engel
 it('skriver inbjudan till en svensk mottagare på svenska fast avsändaren har engelska', function () {
     Notification::fake();
     $avsandare = mejlsprakAnvandare('sender@example.com', 'en_GB');
-    mejlsprakAnvandare('Testare@Example.com', 'sv_SE', testare: true);
+    mejlsprakAnvandare('Testare@Example.com', 'sv_SE');
     App::setLocale('en');
 
     mejlsprakBjudIn($avsandare, 'TESTARE@example.com');
@@ -141,19 +133,18 @@ it('skriver inbjudan till en svensk mottagare på svenska fast avsändaren har e
 });
 
 it('ger språket för den som har adressen, annars engelska', function () {
-    mejlsprakAnvandare('Testare@Example.com', 'sv_SE', testare: true);
-    // Svensk locale men inte på listan: spärren gäller även adressen.
-    mejlsprakAnvandare('utanfor@example.com', 'sv_SE');
+    mejlsprakAnvandare('Testare@Example.com', 'sv_SE');
+    mejlsprakAnvandare('english@example.com', 'en_GB');
 
     $resolver = app(LocaleResolver::class);
 
     expect($resolver->forAddress(' TESTARE@EXAMPLE.COM '))->toBe('sv')
-        ->and($resolver->forAddress('utanfor@example.com'))->toBe('en')
+        ->and($resolver->forAddress('english@example.com'))->toBe('en')
         ->and($resolver->forAddress('okand@example.com'))->toBe('en');
 });
 
 it('svarar Laravel med en språkkatalog och aldrig med locale-strängen eller null', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     $engelsk = mejlsprakAnvandare('english@example.com', 'en_GB');
     $utanKonto = User::factory()->create(['locale' => null]);
 
@@ -164,7 +155,7 @@ it('svarar Laravel med en språkkatalog och aldrig med locale-strängen eller nu
 
 it('skriver bekräftelsen vid adressbyte på den bytandes språk', function () {
     Notification::fake();
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
 
     app(RequestEmailChange::class)->handle($testare, 'ny-adress@example.com');
 
@@ -203,7 +194,7 @@ it('sätter språk på varje mejl till en adress under app/', function () {
 
 it('skickar en typ som bara finns på engelska till en svensk mottagare som sent', function () {
     Mail::fake();
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     $leverans = mejlsprakLeverans($testare, mejlsprakBaraEngelskTyp(), digest: false);
 
     app(DeliversNotifications::class)->handle();
@@ -218,7 +209,7 @@ it('skickar en typ som bara finns på engelska till en svensk mottagare som sent
 
 it('tar med en typ som bara finns på engelska i en svensk veckosammanfattning', function () {
     Mail::fake();
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     $leverans = mejlsprakLeverans($testare, mejlsprakBaraEngelskTyp(), digest: true);
 
     app(SendsWeeklyDigest::class)->handle();
@@ -232,7 +223,7 @@ it('tar med en typ som bara finns på engelska i en svensk veckosammanfattning',
 
 it('skriver kontaktmejlet till supporten på engelska när avsändaren har svenska', function () {
     Mail::fake();
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     App::setLocale('sv');
 
     app(SendContactMessage::class)->handle('other', 'Testare', 'testare@example.com', 'Hej.', $testare);
@@ -246,7 +237,7 @@ it('skriver kontaktmejlet till supporten på engelska när avsändaren har svens
 
 it('skickar ämne och text på svenska till en svensk mottagare', function () {
     Mail::fake();
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     mejlsprakLeverans($testare, 'task.due', digest: false);
 
     app(DeliversNotifications::class)->handle();
@@ -356,8 +347,8 @@ function mejlsprakSortering(): array
     ];
 }
 
-it('länkar en svensk testares notis till samma notis på engelska', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+it('länkar en svensk användares notis till samma notis på engelska', function () {
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     [$mejl, $notis] = mejlsprakSkickadNotis($testare);
     $html = $mejl->render();
 
@@ -388,8 +379,8 @@ it('länkar en svensk testares notis till samma notis på engelska', function ()
         ->and($testare->fresh()->notifications_read_at)->toBeNull();
 });
 
-it('skriver länken på svenska i en engelsk testares mejl', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'en_GB', testare: true);
+it('skriver länken på svenska i ett engelskt mejl', function () {
+    $testare = mejlsprakAnvandare('testare@example.com', 'en_GB');
     [$mejl] = mejlsprakSkickadNotis($testare);
     $html = $mejl->render();
 
@@ -399,7 +390,7 @@ it('skriver länken på svenska i en engelsk testares mejl', function () {
 });
 
 it('nekar en ändrad eller utgången signatur', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     [$mejl] = mejlsprakSkickadNotis($testare);
     $lank = mejlsprakLank($mejl->render());
 
@@ -412,7 +403,7 @@ it('nekar en ändrad eller utgången signatur', function () {
 });
 
 it('svarar likadant för ett okänt id, ett borttaget och ett ändrat underlag', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     [$mejl, $notis] = mejlsprakSkickadNotis($testare);
     $lank = mejlsprakLank($mejl->render());
 
@@ -435,7 +426,7 @@ it('svarar likadant för ett okänt id, ett borttaget och ett ändrat underlag',
 });
 
 it('visar i en sammanfattning bara det som gick ut', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     [$mejl, $leveranser] = mejlsprakSkickadSammanfattning($testare);
     $lank = mejlsprakLank($mejl->render());
 
@@ -453,7 +444,7 @@ it('visar i en sammanfattning bara det som gick ut', function () {
 });
 
 it('lägger varken adress, namn eller kod i länken', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     [$mejl, $notis] = mejlsprakSkickadNotis($testare);
     $lank = mejlsprakLank($mejl->render());
     parse_str((string) parse_url($lank, PHP_URL_QUERY), $fraga);
@@ -486,7 +477,7 @@ it('har sorterat varje klass som skickar mejl', function () {
 });
 
 it('ger varje mejl med engångslänk båda språken med samma adress och ingen webbsida', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
 
     foreach (mejlsprakSortering()['both'] as $klass => $bygg) {
         App::setLocale('sv');
@@ -508,52 +499,24 @@ it('ger varje mejl med engångslänk båda språken med samma adress och ingen w
     }
 });
 
-it('skriver engelskan först till en adress utan konto, och bara för en avsändare på listan', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
-    $annan = mejlsprakAnvandare('sender@example.com', 'sv_SE');
+it('skriver båda språken med engelskan först till en adress utan konto, oavsett avsändare', function () {
+    $svensk = mejlsprakAnvandare('testare@example.com', 'sv_SE');
+    $engelsk = mejlsprakAnvandare('sender@example.com', 'en_GB');
     $adress = (new AnonymousNotifiable)->route('mail', 'utan-konto@example.com');
-    $klasser = array_intersect_key(mejlsprakSortering()['both'], array_flip([
-        EmailChangeConfirmationNotification::class,
-        N\FamilyInvitationNotification::class,
-        InvitationNotification::class,
-        N\OwnershipTransferNotification::class,
-        N\TrustedContactInvitationNotification::class,
-    ]));
 
-    foreach ($klasser as $klass => $bygg) {
-        App::setLocale('en');
-        $html = (string) $bygg($testare)->toMail($adress)->render();
+    foreach (mejlsprakSortering()['both'] as $klass => $bygg) {
+        foreach ([$svensk, $engelsk, null] as $avsandare) {
+            App::setLocale('en');
+            $html = (string) $bygg($avsandare)->toMail($adress)->render();
 
-        expect($html)->toContain('Hello!', 'Hej!')
-            ->and(strpos($html, 'Hello!'))->toBeLessThan(strpos($html, 'Hej!'))
-            ->and($bygg($annan)->toMail($adress)->markdown)->toBe('notifications::email', $klass);
+            expect($html)->toContain('Hello!', 'Hej!')
+                ->and(strpos($html, 'Hello!'))->toBeLessThan(strpos($html, 'Hej!'));
+        }
     }
 });
 
-it('prövar mottagaren och inte avsändaren när adressen har ett konto', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
-    mejlsprakAnvandare('utanfor@example.com', 'sv_SE');
-    $adress = (new AnonymousNotifiable)->route('mail', 'UTANFOR@example.com');
-
-    $mejl = (new InvitationNotification('https://example.com/i/1', new Container(['name' => 'Vindil']), $testare))->toMail($adress);
-
-    expect($mejl->markdown)->toBe('notifications::email');
-});
-
-it('skickar med avsändaren från inbjudan så att spärren kan prövas', function () {
-    Notification::fake();
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
-
-    mejlsprakBjudIn($testare, 'utan-konto@example.com');
-
-    Notification::assertSentOnDemand(
-        InvitationNotification::class,
-        fn (InvitationNotification $notis, array $kanaler, object $mottagare): bool => $notis->toMail($mottagare)->markdown === 'mail.bilingual',
-    );
-});
-
-it('har båda språken i verifieringsmejlet till en testare', function () {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+it('har båda språken i verifieringsmejlet', function () {
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     App::setLocale('sv');
 
     $mejl = (new VerifyEmail)->toMail($testare);
@@ -567,7 +530,7 @@ it('har båda språken i verifieringsmejlet till en testare', function () {
 });
 
 it('ger en notis med en länk som handlar utan inloggning båda språken och ingen sida', function (string $typ, array $payload, string $monster) {
-    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
+    $testare = mejlsprakAnvandare('testare@example.com', 'sv_SE');
     $mejl = (new NotificationMail($testare, $typ, $payload, (string) Str::ulid()))->locale('sv');
 
     $html = $mejl->render();
@@ -586,34 +549,20 @@ it('ger en notis med en länk som handlar utan inloggning båda språken och ing
     'begäran från en betrodd kontakt' => ['trusted_contact.requested', ['account' => 'Vindil', 'contact' => 'Kim', 'request' => '01HZZZZZZZZZZZZZZZZZZZZZZ3'], '/decide'],
 ]);
 
-it('lämnar mejlen oförändrade för den som inte står på listan', function () {
-    mejlsprakAnvandare('testare@example.com', 'sv_SE', testare: true);
-    $annan = mejlsprakAnvandare('utanfor@example.com', 'sv_SE');
-    $ar = now()->year;
-    $app = config('app.url');
+it('ger en engelsk användare båda språken i ett mejl med engångslänk och länken i en notis', function () {
+    $engelsk = mejlsprakAnvandare('english@example.com', 'en_GB');
     App::setLocale('en');
 
-    // Texten ordagrant som före issue 845.
-    [$notis] = mejlsprakSkickadNotis($annan);
-    $notis->render();
-    $avregistrera = Str::between(mejlsprakText('mail.notification', $notis->buildViewData()), '[Unsubscribe](', ')');
+    $lank = (new N\MagicLinkNotification('https://example.com/engang/abc'))->toMail($engelsk);
 
-    expect(mejlsprakText('mail.notification', $notis->buildViewData()))->toBe(
-        "Mimers: {$app}\n\n# Hello!\n\nThe task \"Byt impeller\" on \"Drev\" in the container \"Vindil\" is due on 2026-09-20.\n\nOpen task: {$app}\n\nDo not want this kind of notification? [Unsubscribe]({$avregistrera})\n\n© {$ar} Mimers. All rights reserved.\n"
-    )->and($notis->render())->not->toContain('/emails/');
+    expect($lank->markdown)->toBe('mail.bilingual')
+        ->and((string) $lank->render())->toContain('Hello!', 'Hej!');
 
-    $lank = (new N\MagicLinkNotification('https://example.com/x/abc'))->toMail($annan);
+    [$notis] = mejlsprakSkickadNotis($engelsk);
+    expect($notis->render())->toContain('Läs mejlet på svenska');
 
-    expect($lank->markdown)->toBe('notifications::email')
-        ->and($lank->viewData)->toBe([])
-        ->and(mejlsprakText($lank->markdown, $lank->data()))->toBe(
-            "Mimers: {$app}\n\n# Hello!\n\nClick the link below to log in.\n\nLog in: https://example.com/x/abc\n\nThe link stops working in 15 minutes and can only be used once.\n\nRegards,\nMimers\n\nIf you're having trouble clicking the \"Log in\" button, copy and paste the URL below\ninto your web browser: [https://example.com/x/abc](https://example.com/x/abc)\n\n© {$ar} Mimers. All rights reserved.\n"
-        );
-
-    [$samman] = mejlsprakSkickadSammanfattning($annan);
-
-    expect($samman->render())->not->toContain('/emails/')
-        ->and((new VerifyEmail)->toMail($annan)->markdown)->toBe('notifications::email');
+    [$samman] = mejlsprakSkickadSammanfattning($engelsk);
+    expect($samman->render())->toContain('/emails/');
 });
 
 it('hastighetsbegränsar sidan', function () {

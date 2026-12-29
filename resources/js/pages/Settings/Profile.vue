@@ -60,8 +60,7 @@ const props = defineProps({
     // samma namn skuggar den. Se ProfileController::edit().
     userLocale: { type: String, default: null },
 
-    // Språken servern erbjuder just den här personen: `sv_SE` finns bara för
-    // den som får svenska (ADR-0133 § 5).
+    // Språken servern erbjuder.
     userLocales: { type: Array, default: () => ['en_GB'] },
     userTimezone: { type: String, default: null },
     userUnitSystem: { type: String, default: null },

@@ -16,10 +16,6 @@ use App\Models\User;
  * **Bara levererade kataloger väljs.** En locale utan katalog under `lang/` ger
  * `en` — samma svar som en användare utan locale.
  *
- * **Svenskan är dessutom spärrad** ([[ADR-0133 Svenska som andra språk]] § 5):
- * `sv` ges bara till den vars e-postadress står i `SWEDISH_TESTERS`, oavsett
- * vad `locale` säger. Spärren tas bort när svenskan släpps till alla (§ 8).
- *
  * Klassen äger BARA översättningen till en katalog. Ordningen mellan användare
  * och konto ägs av `User::chosenLocale()` (issue 3) — den här klassen
  * normaliserar bara resultatet. Klassen är en injicerbar stödklass, samma form
@@ -30,21 +26,8 @@ final class LocaleResolver
     /** Katalogen en användare utan levererad locale möts av. */
     private const STANDARD = 'en';
 
-    /** Katalogen som bara testarna på listan får. */
+    /** Det andra språket, se other(). */
     private const SWEDISH = 'sv';
-
-    /**
-     * Får användaren svenska? Sant bara när adressen står i
-     * `config('languages.swedish_testers')`, som redan är i gemener. En tom
-     * adress matchar aldrig. Regeln delas med profilens språkval.
-     */
-    public function allowsSwedish(?User $user): bool
-    {
-        $email = mb_strtolower((string) $user?->email);
-
-        return $email !== ''
-            && in_array($email, (array) config('languages.swedish_testers', []), true);
-    }
 
     /**
      * Katalognamnet för en användare. `chosenLocale()` först, sedan de två
@@ -61,10 +44,6 @@ final class LocaleResolver
         }
 
         $katalog = strtolower(substr($locale, 0, 2));
-
-        if ($katalog === self::SWEDISH && ! $this->allowsSwedish($user)) {
-            return self::STANDARD;
-        }
 
         return is_dir(lang_path($katalog)) ? $katalog : self::STANDARD;
     }

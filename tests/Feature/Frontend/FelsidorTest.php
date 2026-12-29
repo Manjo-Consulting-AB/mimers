@@ -128,8 +128,6 @@ it('ger rubriken på svenska till den som valt svenska', function () {
     config(['app.debug' => false]);
 
     $user = User::factory()->create(['locale' => 'sv']);
-    // Svenskan i appen ges bara till testarna, se LocaleResolver::allowsSwedish().
-    config(['languages.swedish_testers' => [mb_strtolower($user->email)]]);
 
     actingAs($user)->get('/containers/'.Str::ulid())
         ->assertNotFound()

@@ -25,7 +25,7 @@ class AccountFactory extends Factory
         return [
             'type' => 'personal',
             'name' => fake()->name(),
-            'locale' => 'sv_SE',
+            'locale' => 'en_GB',
             'timezone' => 'Europe/Stockholm',
             'unit_system' => 'metric',
             'currency' => 'SEK',

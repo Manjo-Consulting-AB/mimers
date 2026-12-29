@@ -62,8 +62,8 @@ use function Pest\Laravel\withoutVite;
  */
 function itemrelationKontext(): array
 {
-    $konto = Account::factory()->create(['locale' => 'sv_SE']);
-    $anvandare = User::factory()->create(['locale' => 'sv_SE']);
+    $konto = Account::factory()->create(['locale' => 'en_GB']);
+    $anvandare = User::factory()->create(['locale' => 'en_GB']);
     $konto->users()->attach($anvandare, ['role' => 'owner']);
     $container = Container::factory()->for($konto, 'account')->create();
 
@@ -91,7 +91,7 @@ function itemrelationItem(Container $container, string $namn, array $attribut = 
  */
 function itemrelationMottagare(Container $container, ?Item $item, string $niva, ?User $mottagare = null): User
 {
-    $mottagare ??= User::factory()->create(['locale' => 'sv_SE']);
+    $mottagare ??= User::factory()->create(['locale' => 'en_GB']);
 
     ContainerAccess::factory()->create([
         'container_id' => $container->id,

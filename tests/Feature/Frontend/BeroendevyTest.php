@@ -67,8 +67,8 @@ use function Pest\Laravel\withoutVite;
  */
 function beroendeKontext(): array
 {
-    $konto = Account::factory()->create(['locale' => 'sv_SE']);
-    $anvandare = User::factory()->create(['locale' => 'sv_SE']);
+    $konto = Account::factory()->create(['locale' => 'en_GB']);
+    $anvandare = User::factory()->create(['locale' => 'en_GB']);
     $konto->users()->attach($anvandare, ['role' => 'owner']);
 
     $container = Container::factory()->for($konto, 'account')->create();
@@ -99,7 +99,7 @@ function beroendeItem(Container $container, User $skapare, Account $konto, strin
  */
 function beroendeMottagare(Container $container, Item $item, string $niva): User
 {
-    $mottagare = User::factory()->create(['locale' => 'sv_SE']);
+    $mottagare = User::factory()->create(['locale' => 'en_GB']);
 
     ContainerAccess::factory()->create([
         'container_id' => $container->id,
@@ -590,7 +590,7 @@ it('visar bara motparter i samma container som användaren får ändra', functio
     $frammande = beroendeSchema($frammandeItem, ['title' => 'Besiktiga trailern']);
     beroendeRad($frammande, '2027-07-01');
 
-    $lasare = User::factory()->create(['locale' => 'sv_SE']);
+    $lasare = User::factory()->create(['locale' => 'en_GB']);
     ContainerAccess::factory()->create([
         'container_id' => $container->id,
         'item_id' => $item->id,

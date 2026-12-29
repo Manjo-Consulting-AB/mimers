@@ -3,6 +3,7 @@
 use App\Actions\Schedule\ListTodo;
 use App\Models\Account;
 use App\Models\Item;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
@@ -309,7 +310,8 @@ it('ger en omfångsbegränsad mottagare sina egna rader på varje sida', functio
     $mina = pagineringRader($mitt, todovyDatum(10), 55, 'Min uppgift');
     pagineringRader($dolt, todovyDatum(10), 55, 'Hemlig uppgift');
 
-    $mottagare = todovyMottagare($pärm, $mitt, 'read');
+    // Engelska: svenskans texter innehåller ordet *Hemlig*, som provet letar efter.
+    $mottagare = todovyMottagare($pärm, $mitt, 'read', User::factory()->create(['locale' => 'en_GB']));
 
     $sida1 = actingAs($mottagare)->get('/tasks')->assertOk();
     $sida2 = actingAs($mottagare)->get($sida1->inertiaProps()['nextUrl'])->assertOk();

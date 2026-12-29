@@ -289,8 +289,8 @@ it('formaterar efter användarens locale och aldrig efter Accept-Language', func
 
     withoutVite();
 
-    $konto = Account::factory()->create(['locale' => 'sv_SE']);
-    $anvandare = User::factory()->create(['locale' => 'sv_SE']);
+    $konto = Account::factory()->create(['locale' => 'en_GB']);
+    $anvandare = User::factory()->create(['locale' => 'en_GB']);
     $konto->users()->attach($anvandare, ['role' => 'member']);
 
     withHeaders(['Accept-Language' => 'sv-SE,sv;q=0.9'])

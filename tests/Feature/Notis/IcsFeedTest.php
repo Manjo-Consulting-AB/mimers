@@ -86,7 +86,7 @@ function kalenderuppgift(Container $container, array $attribut = []): ScheduleOc
 /**
  * @return array{0: Account, 1: User, 2: Container}
  */
-function kalenderkonto(string $locale = 'sv_SE', string $containerNamn = 'Vindil'): array
+function kalenderkonto(string $locale = 'en_GB', string $containerNamn = 'Vindil'): array
 {
     [$account, $user] = kontoMedMedlem();
     $user->forceFill(['locale' => $locale])->save();
@@ -127,7 +127,7 @@ it('en giltig token ger en kalender', function () {
  * och skiljetecknen blir bindestreck.
  */
 it('filnamnet är mimers- plus containerns slug', function () {
-    [, $user, $container] = kalenderkonto('sv_SE', 'Bårösund, S/Y');
+    [, $user, $container] = kalenderkonto('en_GB', 'Bårösund, S/Y');
     [, $token] = kalenderfeedMedToken($container, $user);
 
     get("/kalender/{$token}.ics")
@@ -140,7 +140,7 @@ it('filnamnet är mimers- plus containerns slug', function () {
  * (`mimers-.ics`) vore sämre än produktnamnet, så det är fallbacken.
  */
 it('filnamnet faller tillbaka på mimers.ics när sluggen blir tom', function () {
-    [, $user, $container] = kalenderkonto('sv_SE', '日本語');
+    [, $user, $container] = kalenderkonto('en_GB', '日本語');
     [, $token] = kalenderfeedMedToken($container, $user);
 
     get("/kalender/{$token}.ics")
@@ -310,7 +310,7 @@ it('kommatecken och semikolon i namn flyktas', function () {
  * 75-oktettsgränsen råkade hamna.
  */
 it('flyktar kommatecken, semikolon och å i namn och beskrivning', function () {
-    [, $user, $container] = kalenderkonto('sv_SE', 'Vega, S/Y; Båten');
+    [, $user, $container] = kalenderkonto('en_GB', 'Vega, S/Y; Båten');
     [, $token] = kalenderfeedMedToken($container, $user);
     kalenderuppgift($container, ['title' => 'Byt segel']);
 
@@ -367,7 +367,7 @@ it('UID är stabilt mellan två hämtningar', function () {
 });
 
 it('en försenad förekomst får prefix i SUMMARY', function () {
-    [, $user, $container] = kalenderkonto('sv_SE');
+    [, $user, $container] = kalenderkonto('en_GB');
     [, $token] = kalenderfeedMedToken($container, $user);
     kalenderuppgift($container, ['title' => 'Byt impeller', 'due_at' => '2026-09-01']);
 
@@ -385,7 +385,7 @@ it('en försenad förekomst får prefix i SUMMARY', function () {
 it('sätter försenad-prefixet mot feedens användares dag klockan 23:30 UTC', function () {
     Carbon::setTestNow('2026-09-24 23:30:00');
 
-    [, $user, $container] = kalenderkonto('sv_SE');
+    [, $user, $container] = kalenderkonto('en_GB');
 
     expect($user->today()->toDateString())->toBe('2026-09-25')
         ->and(Carbon::today()->toDateString())->toBe('2026-09-24');

@@ -204,7 +204,6 @@ it('säger på svenska att en informationssida bara finns på engelska', functio
 
 it('säger det också till en inloggad med svenska', function () {
     $user = User::factory()->create(['locale' => 'sv_SE']);
-    config(['languages.swedish_testers' => [mb_strtolower($user->email)]]);
     actingAs($user);
 
     expect(svenskaSidanSvar('/privacy')['props']['english_only'])->toBeTrue();
