@@ -22,11 +22,11 @@ use Illuminate\Notifications\Notification;
  * `AnonymousNotifiable`, aldrig en modell. Samma form som
  * App\Notifications\InvitationNotification.
  *
- * **Ingen locale sätts på mailet.** En on-demand-notifikation har ingen
- * `locale` att välja ur — mottagaren finns inte som användare — och `en` är
- * den enda katalogen ([[ADR-0034 Engelska vid lansering]]). Texten ligger i
- * `lang/en/notiser.php` och inte i klassen, samma regel som för
- * MagicLinkNotification.
+ * **Språket sätts av avsändaren av notisen** (issue #2680): den nya adressen
+ * har ingen egen `locale`, så RequestEmailChange skickar med den bytandes
+ * språk (LocaleResolver::forUser()) och mejlet bär båda språken
+ * (BilingualMail). Texten ligger i `notiser.php` under `lang/` och inte i
+ * klassen, samma regel som för MagicLinkNotification.
  *
  * **Ett transaktionellt mejl och ingen rad i `notification`.** Det svarar på
  * något användaren själv just gjorde, och det finns ingenting att läsa vidare

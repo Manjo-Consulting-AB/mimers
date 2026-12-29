@@ -389,9 +389,6 @@ it('svarar engelska på nästa anrop efter att locale sparats som en_GB', functi
 
     $anvandare = User::factory()->create(['locale' => 'sv_SE']);
 
-    // Bara den på listan får svenska (ADR-0133 § 5), så bytet syns för henne.
-    config(['languages.swedish_testers' => [mb_strtolower($anvandare->email)]]);
-
     actingAs($anvandare)->get('/settings/profile')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('locale', 'sv')
         ->where('userLocale', 'sv_SE')
@@ -412,7 +409,7 @@ it('svarar engelska på nästa anrop efter att locale sparats som en_GB', functi
 
 /*
  * Samma sak för kontot: en användare UTAN eget locale ärver kontots, och
- * `User::preferredLocale()` läser om kontot varje anrop. Att kontot byter
+ * `User::chosenLocale()` läser om kontot varje anrop. Att kontot byter
  * språk ska därför synas i användarens vyer utan att hon gjort något.
  */
 it('ger engelska vyer när kontot byter till en_GB och användaren saknar egen locale', function () {
@@ -421,7 +418,7 @@ it('ger engelska vyer när kontot byter till en_GB och användaren saknar egen l
     [$konto, $anvandare] = installningKonto('sv_SE', null, 'owner');
 
     actingAs($anvandare)->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('locale', 'en')
+        ->where('locale', 'sv')
     );
 
     // Kontot byter språk (kontosidan finns inte längre; registreringen och

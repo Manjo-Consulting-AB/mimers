@@ -71,7 +71,7 @@ class NotificationMail extends Mailable
 
     /**
      * Bär mejlet en länk som handlar utan inloggning? Då får det båda språken
-     * i samma mejl för den som får svenska, och ingen webbsida
+     * i samma mejl och ingen webbsida
      * ([[ADR-0133 Svenska som andra språk]] § 7).
      */
     public static function hasOneTimeLink(string $type, array $payload): bool
@@ -95,7 +95,7 @@ class NotificationMail extends Mailable
     {
         $locale = app()->getLocale();
         $locales = app(LocaleResolver::class);
-        $swedish = ! $this->webPage && $locales->allowsSwedish($this->user);
+        $email = ! $this->webPage;
         $oneTime = self::hasOneTimeLink($this->type, $this->payload);
 
         return new Content(
@@ -110,9 +110,9 @@ class NotificationMail extends Mailable
                 'unsubscribeUrl' => $this->unsubscribeUrl(),
                 'actionUrl' => $this->actionUrl(),
                 'disconnectUrl' => $this->disconnectUrl(),
-                'secondLocale' => $swedish && $oneTime ? $locales->other($locale) : null,
+                'secondLocale' => $email && $oneTime ? $locales->other($locale) : null,
                 'otherLocale' => $locales->other($locale),
-                'otherLanguageUrl' => $swedish && ! $oneTime ? $this->otherLanguageUrl($locales->other($locale)) : null,
+                'otherLanguageUrl' => $email && ! $oneTime ? $this->otherLanguageUrl($locales->other($locale)) : null,
             ],
         );
     }

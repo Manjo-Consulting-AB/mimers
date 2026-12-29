@@ -20,9 +20,8 @@ use Illuminate\Support\Traits\Localizable;
  * användare och `en` för en adress utan konto (LocaleResolver::forAddress()),
  * så ordningen behöver ingen egen regel.
  *
- * **Spärren** (§ 5) gäller tills svenskan släpps: en mottagare med konto
- * prövas själv, en adress utan konto prövas på avsändaren. Faller spärren
- * returneras `$build()` orörd — mejlet är då exakt som förut.
+ * **Alla mottagare** får båda språken. `$notifiable` och `$sender` styr därför
+ * inte längre något; signaturen står kvar så att anroparna är orörda.
  */
 final class BilingualMail
 {
@@ -39,10 +38,6 @@ final class BilingualMail
      */
     public function compose(object $notifiable, ?User $sender, Closure $build): MailMessage
     {
-        if (! $this->applies($notifiable, $sender)) {
-            return $build();
-        }
-
         $first = App::getLocale();
         $second = $this->locales->other($first);
 
@@ -55,21 +50,6 @@ final class BilingualMail
                 $this->part($translated, $second),
             ],
         ]);
-    }
-
-    private function applies(object $notifiable, ?User $sender): bool
-    {
-        if ($notifiable instanceof User) {
-            return $this->locales->allowsSwedish($notifiable);
-        }
-
-        $address = method_exists($notifiable, 'routeNotificationFor')
-            ? $notifiable->routeNotificationFor('mail')
-            : null;
-
-        $recipient = is_string($address) ? $this->locales->userForAddress($address) : null;
-
-        return $this->locales->allowsSwedish($recipient ?? $sender);
     }
 
     /**

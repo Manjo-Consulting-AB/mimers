@@ -46,7 +46,7 @@ function epostKontext(string $kontoLocale = 'sv_SE', ?string $anvandarLocale = '
     return [$account, $user];
 }
 
-it('en leverans till en svensk användare skickar ett engelskt mejl', function () {
+it('en leverans till en svensk användare skickar ett svenskt mejl', function () {
     Mail::fake();
 
     [$account, $user] = epostKontext('sv_SE', 'sv_SE');
@@ -56,7 +56,7 @@ it('en leverans till en svensk användare skickar ett engelskt mejl', function (
 
     $mail = Mail::sent(NotificationMail::class)->first();
     expect($mail)->not->toBeNull();
-    expect(mejletsÄmne($mail))->toBe('Byt impeller is due on 2026-09-20');
+    expect(mejletsÄmne($mail))->toBe('Byt impeller förfaller 2026-09-20');
 });
 
 it('en leverans till en engelsk användare skickar ett engelskt mejl', function () {
@@ -89,18 +89,18 @@ it('en användare utan eget språk får engelska', function () {
 it('en locale utan katalog ger engelska', function () {
     Mail::fake();
 
-    [$account, $user] = epostKontext('sv_SE', 'de_DE');
+    [$account, $user] = epostKontext('en_GB', 'de_DE');
     $delivery = epostLeverans($account, $user, Notification::TYPE_TASK_DUE, uppgiftsPayload());
 
     app(EmailChannel::class)->send($delivery);
 
-    // de_DE faller till `en`, precis som sv_SE gör: LocaleResolver väljer en
+    // de_DE faller till `en`: LocaleResolver väljer en
     // katalog som finns, inte en locale som är satt.
     $mail = Mail::sent(NotificationMail::class)->first();
     expect(mejletsÄmne($mail))->toBe('Byt impeller is due on 2026-09-20');
 });
 
-it('två mottagare med olika locale får samma text', function () {
+it('två mottagare med olika locale får var sitt språk', function () {
     Mail::fake();
 
     [$svKonto, $svAnvandare] = epostKontext('sv_SE', 'sv_SE');
@@ -113,7 +113,7 @@ it('två mottagare med olika locale får samma text', function () {
 
     $mejl = Mail::sent(NotificationMail::class);
     expect($mejl)->toHaveCount(2);
-    expect(mejletsÄmne($mejl->first()))->toBe('Byt impeller is due on 2026-09-20');
+    expect(mejletsÄmne($mejl->first()))->toBe('Byt impeller förfaller 2026-09-20');
     expect(mejletsÄmne($mejl->get(1)))->toBe('Byt impeller is due on 2026-09-20');
 
     // Renderingsspråket har inte läckt ut ur mailet — appens locale står kvar.
@@ -123,7 +123,7 @@ it('två mottagare med olika locale får samma text', function () {
 it('payloadens fält renderas in i texten', function () {
     Mail::fake();
 
-    [$account, $user] = epostKontext('sv_SE', 'sv_SE');
+    [$account, $user] = epostKontext('en_GB', 'en_GB');
     $delivery = epostLeverans($account, $user, Notification::TYPE_TASK_DUE, uppgiftsPayload());
 
     app(EmailChannel::class)->send($delivery);
@@ -152,7 +152,7 @@ it('alla fyra typerna har mallar', function () {
 it('en okänd typ kastar', function () {
     Mail::fake();
 
-    [$account, $user] = epostKontext('sv_SE', 'sv_SE');
+    [$account, $user] = epostKontext('en_GB', 'en_GB');
     $delivery = epostLeverans($account, $user, 'future.type', []);
 
     // Kastet fångas av leveransloopen (34a), som skriver det i last_error och
@@ -182,7 +182,7 @@ it('en notis utan mottagare kastar', function () {
 it('kanalen rör inte leveransens status', function () {
     Mail::fake();
 
-    [$account, $user] = epostKontext('sv_SE', 'sv_SE');
+    [$account, $user] = epostKontext('en_GB', 'en_GB');
     $delivery = epostLeverans($account, $user, Notification::TYPE_TASK_DUE, uppgiftsPayload());
 
     app(EmailChannel::class)->send($delivery);

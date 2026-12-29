@@ -219,7 +219,7 @@ it('bekräftar TOTP med rätt kod och visar läge 3', function () {
 it('visar fältfelet som en färdig mening när bekräftelsekoden är fel', function () {
     withoutVite();
 
-    $user = User::factory()->create(['locale' => 'sv_SE']);
+    $user = User::factory()->create(['locale' => 'en_GB']);
     actingAs($user);
 
     postJson('/totp');

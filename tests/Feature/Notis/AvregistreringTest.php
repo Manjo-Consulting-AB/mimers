@@ -88,7 +88,7 @@ function avregistreringsUrl(User $user, string $type): string
 it('notismejlet bär en avregistreringslänk i sidfoten', function () {
     Mail::fake();
 
-    [$account, $user] = avregistreringsKontext('sv_SE', 'sv_SE');
+    [$account, $user] = avregistreringsKontext('en_GB', 'en_GB');
     $delivery = avregistreringsLeverans($account, $user, Notification::TYPE_TASK_DUE, avregistreringsPayload());
 
     app(EmailChannel::class)->send($delivery);
@@ -102,7 +102,7 @@ it('notismejlet bär en avregistreringslänk i sidfoten', function () {
 });
 
 it('notismejlet bär List-Unsubscribe-headern', function () {
-    [$account, $user] = avregistreringsKontext('sv_SE', 'sv_SE');
+    [$account, $user] = avregistreringsKontext('en_GB', 'en_GB');
     $delivery = avregistreringsLeverans($account, $user, Notification::TYPE_TASK_DUE, avregistreringsPayload());
 
     // Riktig sändning (ingen Mail::fake) mot array-transporten — först då
@@ -136,7 +136,7 @@ it('notismejlet bär List-Unsubscribe-headern', function () {
     expect($listUnsubscribePost?->getBody())->toBe('List-Unsubscribe=One-Click');
 });
 
-it('sidfoten är engelsk för varje mottagare', function () {
+it('sidfoten följer mottagarens språk', function () {
     Mail::fake();
 
     [$svKonto, $svAnvandare] = avregistreringsKontext('sv_SE', 'sv_SE');
@@ -150,16 +150,13 @@ it('sidfoten är engelsk för varje mottagare', function () {
     $mejl = Mail::sent(NotificationMail::class);
     expect($mejl)->toHaveCount(2);
 
-    // `en` är den enda katalogen ([[ADR-0034 Engelska vid lansering]]): de
-    // två mottagarna får samma sidfot hur olika deras locale än är.
-    expect($mejl->get(0)->render())->toContain('Do not want this kind of notification?');
-    expect($mejl->get(0)->render())->toContain('>Unsubscribe</a>');
+    expect($mejl->get(0)->render())->toContain('Vill du inte få den här typen av notiser?');
     expect($mejl->get(1)->render())->toContain('Do not want this kind of notification?');
     expect($mejl->get(1)->render())->toContain('>Unsubscribe</a>');
 });
 
 it('en GET på länken ändrar ingenting', function () {
-    $user = User::factory()->create(['locale' => 'sv_SE']);
+    $user = User::factory()->create(['locale' => 'en_GB']);
 
     get(avregistreringsUrl($user, Notification::TYPE_TASK_DUE))
         ->assertOk()

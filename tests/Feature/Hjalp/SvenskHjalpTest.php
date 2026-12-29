@@ -49,7 +49,6 @@ function svenskHjalpTal(string $sprak, string $id): array
  */
 function svenskHjalpSok(string $fraga): array
 {
-    config(['languages.swedish_testers' => ['testare@example.com']]);
 
     $testare = User::query()->where('email', 'testare@example.com')->first()
         ?? User::factory()->create(['email' => 'testare@example.com', 'locale' => 'sv_SE']);

@@ -74,8 +74,8 @@ beforeEach(function () {
  */
 function bilagevyKontext(): array
 {
-    $konto = Account::factory()->create(['locale' => 'sv_SE']);
-    $anvandare = User::factory()->create(['locale' => 'sv_SE']);
+    $konto = Account::factory()->create(['locale' => 'en_GB']);
+    $anvandare = User::factory()->create(['locale' => 'en_GB']);
     $konto->users()->attach($anvandare, ['role' => 'owner']);
 
     $container = Container::factory()->for($konto, 'account')->create();
@@ -96,7 +96,7 @@ function bilagevyKontext(): array
  */
 function bilagevyMottagare(Container $container, Item $item, string $niva): array
 {
-    $mottagare = User::factory()->create(['locale' => 'sv_SE']);
+    $mottagare = User::factory()->create(['locale' => 'en_GB']);
 
     ContainerAccess::factory()->create([
         'container_id' => $container->id,

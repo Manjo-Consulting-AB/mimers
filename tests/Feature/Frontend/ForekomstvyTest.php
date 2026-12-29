@@ -71,8 +71,8 @@ use function Pest\Laravel\withoutVite;
  */
 function forekomstKontext(): array
 {
-    $konto = Account::factory()->create(['locale' => 'sv_SE']);
-    $anvandare = User::factory()->create(['locale' => 'sv_SE']);
+    $konto = Account::factory()->create(['locale' => 'en_GB']);
+    $anvandare = User::factory()->create(['locale' => 'en_GB']);
     $konto->users()->attach($anvandare, ['role' => 'owner']);
 
     $container = Container::factory()->for($konto, 'account')->create();
@@ -90,7 +90,7 @@ function forekomstKontext(): array
  */
 function forekomstMottagare(Container $container, Item $item, string $niva): User
 {
-    $mottagare = User::factory()->create(['locale' => 'sv_SE']);
+    $mottagare = User::factory()->create(['locale' => 'en_GB']);
 
     ContainerAccess::factory()->create([
         'container_id' => $container->id,
@@ -843,7 +843,7 @@ it('nekar en create-mottagare och släpper igenom en write-mottagare', function 
     // En `write`-mottagare klarar den. Kontot är containerns ägarkonto, som hon
     // inte är medlem i — därför skickas kontot hon ÄR medlem i, och det är
     // samma prövning som `/api` gör (403 för ett konto hon inte tillhör).
-    $hennesKonto = Account::factory()->create(['locale' => 'sv_SE']);
+    $hennesKonto = Account::factory()->create(['locale' => 'en_GB']);
     $hennesKonto->users()->attach($skrivare, ['role' => 'owner']);
 
     actingAs($skrivare)->from(forekomstSidaUrl($container, $item, $skrivarensSchema))
@@ -855,7 +855,7 @@ it('nekar en create-mottagare och släpper igenom en write-mottagare', function 
 
     // Och ett konto hon inte är medlem i är 403, inte 422 — samma svar som
     // `/api` ger (issue 22b § Beslut 2).
-    $frammandeKonto = Account::factory()->create(['locale' => 'sv_SE']);
+    $frammandeKonto = Account::factory()->create(['locale' => 'en_GB']);
 
     actingAs($skrivare)
         ->post(forekomstStängUrl($container, $item, $skaparensSchema, $skaparensRad, 'complete'), ['account' => $frammandeKonto->ulid])

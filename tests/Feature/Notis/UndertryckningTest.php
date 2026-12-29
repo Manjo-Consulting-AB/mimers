@@ -41,8 +41,8 @@ use Illuminate\Support\Facades\Mail;
  */
 function undertryckningKontext(array $userOverrides = [], array $kontoOverrides = []): array
 {
-    $account = Account::factory()->create(array_merge(['locale' => 'sv_SE'], $kontoOverrides));
-    $user = User::factory()->create(array_merge(['locale' => 'sv_SE'], $userOverrides));
+    $account = Account::factory()->create(array_merge(['locale' => 'en_GB'], $kontoOverrides));
+    $user = User::factory()->create(array_merge(['locale' => 'en_GB'], $userOverrides));
     $account->users()->attach($user, ['role' => 'owner']);
 
     return [$account, $user];

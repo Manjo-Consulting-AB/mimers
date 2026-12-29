@@ -47,7 +47,7 @@ afterEach(function () {
  *
  * @return array{0: Account, 1: User}
  */
-function veckoKontext(string $kontoLocale = 'sv_SE', ?string $anvandarLocale = 'sv_SE'): array
+function veckoKontext(string $kontoLocale = 'en_GB', ?string $anvandarLocale = 'en_GB'): array
 {
     $account = Account::factory()->create(['locale' => $kontoLocale]);
     $user = User::factory()->create(['locale' => $anvandarLocale]);
@@ -315,7 +315,7 @@ it('posterna renderas med typmallarna', function () {
     expect($html)->toContain('was due on');
 });
 
-it('sammanfattningen är engelsk för varje mottagare', function () {
+it('sammanfattningen följer mottagarens språk', function () {
     Mail::fake();
     [$svensktKonto, $svensk] = veckoKontext('sv_SE', 'sv_SE');
     [$engelsktKonto, $engelsk] = veckoKontext('en_GB', 'en_GB');
@@ -326,12 +326,11 @@ it('sammanfattningen är engelsk för varje mottagare', function () {
 
     Mail::assertSent(WeeklyDigestMail::class, 2);
 
-    // `en` är den enda katalogen ([[ADR-0034 Engelska vid lansering]]), så
-    // båda mottagarna får samma text hur olika deras locale än är.
     $ämnen = Mail::sent(WeeklyDigestMail::class)
-        ->map(fn (WeeklyDigestMail $mail): string => veckoÄmne($mail));
+        ->map(fn (WeeklyDigestMail $mail): string => veckoÄmne($mail))
+        ->sort()->values()->all();
 
-    expect($ämnen)->each->toBe('Your week in Mimers: 1 reminders');
+    expect($ämnen)->toBe(['Din vecka i Mimers: 1 påminnelser', 'Your week in Mimers: 1 reminders']);
 
     // Renderingsspråket har inte läckt ut ur jobbet — appens locale står kvar
     // efter att båda mottagarna behandlats.

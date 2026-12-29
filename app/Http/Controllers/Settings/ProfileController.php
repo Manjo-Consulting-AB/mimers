@@ -10,7 +10,6 @@ use App\Http\Resources\ExportResource;
 use App\Models\Account;
 use App\Models\Export;
 use App\Models\User;
-use App\Support\Notification\LocaleResolver;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,21 +69,13 @@ class ProfileController extends Controller
      * App\Support\Notification\LocaleResolver varnar för ("katalognamnen är
      * inte locale-strängarna"). Prefixet `user` håller de två isär.
      */
-    public function edit(Request $request, LocaleResolver $locales, DeleteUser $deleteUser): Response
+    public function edit(Request $request, DeleteUser $deleteUser): Response
     {
         $user = $request->user();
         $account = $this->personalAccount($user);
 
-        // Svenskan erbjuds bara den som får den (ADR-0133 § 5). För alla andra
-        // visas ett sparat `sv_SE` som `en_GB`, det hon faktiskt möter, och
-        // detsamma gäller när inget språk går att avgöra: väljaren är aldrig
-        // tom.
-        $swedish = $locales->allowsSwedish($user);
-        $locale = $user->chosenLocale();
-
-        if ($locale === null || (! $swedish && $locale === 'sv_SE')) {
-            $locale = 'en_GB';
-        }
+        // Går inget språk att avgöra visas engelskan: väljaren är aldrig tom.
+        $locale = $user->chosenLocale() ?? 'en_GB';
 
         return Inertia::render('Settings/Profile', [
             'name' => $user->name,
@@ -96,7 +87,7 @@ class ProfileController extends Controller
             // som själva faller tillbaka på kontot; enhetssystemet ur
             // `user.unit_system` med personkontots värde som reserv.
             'userLocale' => $locale,
-            'userLocales' => $swedish ? ['sv_SE', 'en_GB'] : ['en_GB'],
+            'userLocales' => ['sv_SE', 'en_GB'],
             'userTimezone' => $user->preferredTimezone(),
             'userUnitSystem' => $user->unit_system ?? $account?->unit_system,
 

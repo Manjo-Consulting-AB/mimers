@@ -26,11 +26,11 @@ use Illuminate\Notifications\Notification;
  * redan är konfigurerad (`MAIL_MAILER` i .env, `config/mail.php` rörs
  * inte här), Postmark och studshantering kopplas in i M5 (issue 32).
  *
- * Texten ligger i `lang/en/notiser.php` ([[ADR-0034 Engelska vid lansering]]
+ * Texten ligger i `notiser.php` under `lang/` ([[ADR-0034 Engelska vid lansering]]
  * § Beslut: ingen användarvänd sträng utanför `lang/`), se
- * App\Notifications\MagicLinkNotification. Ingen locale sätts: en
- * on-demand-notifikation har ingen `locale` att välja från — mottagaren finns
- * inte som användare — och `en` är den enda katalogen.
+ * App\Notifications\MagicLinkNotification. Anroparen sätter språket med
+ * LocaleResolver::forAddress() (issue #2680): det för den användare som har
+ * adressen, annars `en`. Mejlet bär båda språken (BilingualMail).
  */
 class InvitationNotification extends Notification
 {

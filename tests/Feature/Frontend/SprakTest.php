@@ -28,12 +28,10 @@ use function Pest\Laravel\withoutVite;
  * och frontenden får sin text ur `lang/`, bara ur ui.php — och de regler
  * [[ADR-0034 Engelska vid lansering]] ändrade: engelska är språket alla får,
  * och ett språk till läggs genom att lägga en katalog under `lang/`.
- * [[ADR-0133 Svenska som andra språk]] § 5 lade till `sv`, spärrad till
- * adresserna i `SWEDISH_TESTERS`.
+ * [[ADR-0133 Svenska som andra språk]] lade till `sv`, som väljs i profilen.
  *
- * Kontona och användarna i filen har svensk locale med flit. Det är hela
- * beviset: listan är tom i proven, så en svensk locale möts av engelska fast
- * katalogen finns. Den som står på listan prövas i SvenskanTest.
+ * Kontona och användarna i filen har svensk locale där provet inte säger
+ * annat.
  */
 
 /**
@@ -127,7 +125,7 @@ function korTranslate(string $anrop): string
 it('delar locale och översättningar på varje webbsida', function () {
     withoutVite();
 
-    [, $anvandare] = sprakKontext();
+    [, $anvandare] = sprakKontext('en_GB');
 
     // /login är en gästvy — `guest`-middlewaren skickar en inloggad vidare
     // till /dashboard — så den läses först, innan actingAs() sätter guardens
@@ -148,18 +146,12 @@ it('delar locale och översättningar på varje webbsida', function () {
     }
 });
 
-it('har katalogerna en och sv, och den som inte står på listan får engelska', function () {
+it('har katalogerna en och sv', function () {
     $kataloger = array_map(fn (string $sokvag): string => basename($sokvag), File::directories(lang_path()));
 
     sort($kataloger);
 
     expect($kataloger)->toBe(['en', 'sv']);
-
-    config(['languages.swedish_testers' => ['testare@example.com']]);
-
-    $annan = User::factory()->create(['email' => 'annan@example.com', 'locale' => 'sv_SE']);
-
-    expect(app(LocaleResolver::class)->forUser($annan))->toBe('en');
 });
 
 /*
@@ -172,32 +164,30 @@ it('har katalogerna en och sv, och den som inte står på listan får engelska',
 it('väljer aldrig en locale som saknar katalog', function () {
     $resolver = app(LocaleResolver::class);
 
-    $svensk = User::factory()->create(['locale' => 'sv_SE']);
-
-    expect($resolver->forUser($svensk))->toBe('en');
+    expect($resolver->forUser(User::factory()->create(['locale' => 'de_DE'])))->toBe('en');
     expect($resolver->forUser(null))->toBe('en');
     expect($resolver->forUser(User::factory()->create(['locale' => null])))->toBe('en');
 });
 
-it('ger engelska åt en medlem med svensk locale', function () {
+it('ger svenska åt en medlem med svensk locale', function () {
     withoutVite();
 
     [, $medlem] = sprakKontext('sv_SE', 'sv_SE');
 
     actingAs($medlem)->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('locale', 'en')
-        ->where('translations.nav.dashboard', 'Dashboard')
+        ->where('locale', 'sv')
+        ->where('translations.nav.dashboard', 'Start')
     );
 });
 
-it('ger engelska när användaren saknar egen locale och kontot är svenskt', function () {
+it('ger svenska när användaren saknar egen locale och kontot är svenskt', function () {
     withoutVite();
 
     [, $medlem] = sprakKontext('sv_SE', null);
 
     actingAs($medlem)->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('locale', 'en')
-        ->where('translations.nav.dashboard', 'Dashboard')
+        ->where('locale', 'sv')
+        ->where('translations.nav.dashboard', 'Start')
     );
 });
 
@@ -227,15 +217,13 @@ it('renderar ett gästanrop på appens standardspråk', function () {
 });
 
 /*
- * Accept-Language läses aldrig, och det finns inget att välja emellan: samma
- * svenska konto möts av engelska oavsett vad webbläsaren ber om. Rubriken står
- * kvar från issue 52 — regeln är äldre än ADR-0034, som gjorde svaret
- * entydigt i stället för beroende av vilken locale användaren hade.
+ * Accept-Language läses aldrig: samma engelska konto möts av engelska oavsett
+ * vad webbläsaren ber om.
  */
 it('läser aldrig requestens Accept-Language', function () {
     withoutVite();
 
-    [, $medlem] = sprakKontext('sv_SE', 'sv_SE');
+    [, $medlem] = sprakKontext('en_GB', 'en_GB');
 
     foreach (['sv-SE,sv;q=0.9', 'en-US,en;q=0.9'] as $huvud) {
         withHeaders(['Accept-Language' => $huvud])
@@ -248,12 +236,14 @@ it('läser aldrig requestens Accept-Language', function () {
     }
 });
 
-it('sätter html-attributet lang till en', function () {
+it('sätter html-attributet lang efter användarens språk', function () {
     withoutVite();
 
     [, $svensk] = sprakKontext('sv_SE', 'sv_SE');
+    [, $engelsk] = sprakKontext('en_GB', 'en_GB');
 
-    actingAs($svensk)->get('/dashboard')->assertSee('lang="en"', false);
+    actingAs($svensk)->get('/dashboard')->assertSee('lang="sv"', false);
+    actingAs($engelsk)->get('/dashboard')->assertSee('lang="en"', false);
 });
 
 it('delar bara nycklarna ur ui.php med frontenden', function () {
@@ -289,23 +279,21 @@ it('resolvar auth.totp_required och auth.totp_invalid', function () {
 });
 
 /*
- * Valideringsmeningarna kommer ur `validation.php`, och `en`-katalogen har
- * ingen egen fil för den: nycklarna löses ur ramverkets katalog, som FileLoader
- * läser vid sidan av appens (se lang/en/auth.php). Att både en svensk och en
- * engelsk användare får engelska prövar att reserven fungerar för en locale
- * som inte längre har en fil.
+ * De engelska valideringsmeningarna kommer ur ramverkets katalog, som
+ * FileLoader läser vid sidan av appens (se lang/en/auth.php). Att också en
+ * locale utan katalog får engelska prövar att reserven fungerar.
  */
-it('renderar valideringsfel på engelska för varje användare', function () {
+it('renderar valideringsfel på engelska för en locale utan katalog', function () {
     withoutVite();
 
     Route::middleware('web')->post('/test-validering', function (Request $request): void {
         $request->validate(['email' => ['required']]);
     });
 
-    [, $svensk] = sprakKontext('sv_SE', 'sv_SE');
+    [, $tysk] = sprakKontext('de_DE', 'de_DE');
     [, $engelsk] = sprakKontext('sv_SE', 'en_GB');
 
-    foreach ([$svensk, $engelsk] as $anvandare) {
+    foreach ([$tysk, $engelsk] as $anvandare) {
         actingAs($anvandare)->post('/test-validering', ['email' => ''])->assertSessionHasErrors('email');
 
         expect(session('errors')->get('email')[0])->toContain('required');
@@ -1759,8 +1747,8 @@ it('låter kontrollerns egen App::setLocale() vinna över middlewaren', function
     $url = app(UnsubscribeLink::class)->for($mottagare, Notification::TYPE_TASK_DUE);
 
     $rubrik = trans('notiser.unsubscribe.confirm_heading', [
-        'type' => trans('notiser.unsubscribe.types.task_due', [], 'en'),
-    ], 'en');
+        'type' => trans('notiser.unsubscribe.types.task_due', [], 'sv'),
+    ], 'sv');
 
     get($url)->assertOk()->assertSee($rubrik, false);
 });

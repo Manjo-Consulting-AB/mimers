@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\flushSession;
 use function Pest\Laravel\get;
@@ -81,8 +82,13 @@ it('ger en gäst från /sv mejlet på svenska och kontot user.locale sv_SE', fun
     post('/register/confirm/'.$mejl['token'])->assertRedirect(route('start'));
 
     $anvandare = User::query()->where('email', 'svensk@example.com')->firstOrFail();
+    // Kontot får alltid en_GB; språket följer användaren (issue #2692).
     expect($anvandare->locale)->toBe('sv_SE')
-        ->and($anvandare->accounts()->firstOrFail()->locale)->toBe('sv_SE');
+        ->and($anvandare->accounts()->firstOrFail()->locale)->toBe('en_GB');
+
+    // Appen är på svenska efter inloggningen.
+    actingAs($anvandare)->get('/dashboard')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'sv'));
 });
 
 it('ger en gäst utan val allt som i dag, med user.locale null', function () {
@@ -112,7 +118,6 @@ it('skriver ett nytt mejl på radens språk, också sedan sessionen bytt språk'
 });
 
 it('skriver mejlet till en upptagen adress på kontots språk och svarar som för en ny', function (string $besok, string $kontots, string $forvantat) {
-    config(['languages.swedish_testers' => ['finns@example.com']]);
     $befintlig = User::factory()->create(['email' => 'finns@example.com', 'locale' => $kontots]);
 
     get($besok)->assertOk();

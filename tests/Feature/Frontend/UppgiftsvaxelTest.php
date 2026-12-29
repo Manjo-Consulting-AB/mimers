@@ -217,7 +217,8 @@ it('räknar i dag i användarens tidszon när växeln är av', function () {
 
     [, $anvandare, , $item] = todovyKontext();
 
-    $anvandare->update(['timezone' => 'Europe/Stockholm', 'show_upcoming_tasks' => false]);
+    // Engelska: svenskans texter innehåller *I morgon*, som provet letar efter.
+    $anvandare->update(['locale' => 'en_GB', 'timezone' => 'Europe/Stockholm', 'show_upcoming_tasks' => false]);
 
     expect($anvandare->today()->toDateString())->toBe('2026-06-16');
 

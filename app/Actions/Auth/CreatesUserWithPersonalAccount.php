@@ -70,7 +70,7 @@ class CreatesUserWithPersonalAccount
             $account = Account::query()->create([
                 'type' => 'personal',
                 'name' => $name,
-                'locale' => 'sv_SE',
+                'locale' => 'en_GB',
                 'timezone' => 'Europe/Stockholm',
                 'unit_system' => 'metric',
                 'status' => 'active',

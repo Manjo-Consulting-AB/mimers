@@ -174,6 +174,8 @@ it('en container användaren inte når ger en tom lista', function () {
     withoutVite();
 
     [, $anvandare, , $item] = todovyKontext();
+    // Svenskans texter innehåller ordet som provet letar efter.
+    $anvandare->update(['locale' => 'en_GB']);
 
     uppgiftsfilterRader($item, todovyDatum(10), 'next', 'open', 2, 'Min uppgift');
 

@@ -84,7 +84,7 @@ final class QuietHours
 
     /**
      * Mottagarens tidszon: användarens egen om den är satt, annars kontots,
-     * annars appens. Samma fallande ordning som `User::preferredLocale()` har
+     * annars appens. Samma fallande ordning som `User::chosenLocale()` har
      * för språk (Beslut 5). `user.timezone` är nullable, `account.timezone` är
      * det inte; `$user->accounts->first()` är godtyckligt när användaren har
      * flera konton — accepterat här, en gissning är bättre än UTC.
@@ -95,8 +95,8 @@ final class QuietHours
 
         if ($timezone === null && $user->accounts->isNotEmpty()) {
             // first() är godtyckligt när användaren har flera konton — accepterat
-            // här, en gissning är bättre än UTC (samma resonemang som
-            // User::preferredLocale()).
+            // här, en gissning är bättre än UTC (User::chosenLocale() resonerar
+            // annorlunda och gissar inte).
             $timezone = $user->accounts->first()->timezone;
         }
 
