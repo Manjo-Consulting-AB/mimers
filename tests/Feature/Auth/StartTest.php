@@ -117,6 +117,17 @@ it('ritar valen som knappar med aria-pressed, där inget är valt från början'
     }
 });
 
+it('ritar det valda alternativet gult med mörkgrön text och ram', function () {
+    $vy = startVy();
+
+    expect($vy)->toContain("chosen === candidate.key ? 'border-accent bg-cta text-ink-on-cta'")
+        ->and($vy)->not->toContain('bg-accent');
+});
+
+it('låter de alternativ som inte är valda vara oförändrade', function () {
+    expect(startVy())->toContain(": 'border-border bg-surface text-ink'\"");
+});
+
 it('skickar name, account, mimers_template och kind, och utelämnar de två senare utan val', function () {
     $vy = startVy();
 

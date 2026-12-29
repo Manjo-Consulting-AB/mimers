@@ -95,7 +95,7 @@ function submit() {
                     type="button"
                     :aria-pressed="chosen === candidate.key"
                     class="inline-flex min-h-12 items-center justify-center rounded-control border px-3 py-2 font-medium"
-                    :class="chosen === candidate.key ? 'border-accent bg-accent text-ink-on-cta' : 'border-border bg-surface text-ink'"
+                    :class="chosen === candidate.key ? 'border-accent bg-cta text-ink-on-cta' : 'border-border bg-surface text-ink'"
                     @click="choose(candidate.key)"
                 >
                     {{ t(`start.things.${candidate.key}`) }}
