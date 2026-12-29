@@ -1,6 +1,6 @@
 # ADR-0133 Svenska som andra språk
 
-**Status:** Antagen 2026-12-22 · Lägger till ett språk enligt [[ADR-0034 Engelska vid lansering]], kompletterar [[ADR-0032 Produktens ord]] och [[ADR-0035 Relationen mellan objekt]] med svenska ord · Tillägg 2026-12-26: startsidan och prissidan på svenska · [[ADR-index]]
+**Status:** Antagen 2026-12-22 · Lägger till ett språk enligt [[ADR-0034 Engelska vid lansering]], kompletterar [[ADR-0032 Produktens ord]] och [[ADR-0035 Relationen mellan objekt]] med svenska ord · Tillägg 2026-12-26: startsidan och prissidan på svenska · Tillägg 2026-12-29: svenskan är släppt till alla · [[ADR-index]]
 
 ## Kontext
 
@@ -78,6 +78,8 @@ Svenskan gäller appen, mejlen, exporten, mallarna och hjälpen. **Startsidan oc
 
 ### 5. Spärren
 
+*Gällde till 2026-12-29, se § Tillägg 2026-12-29.*
+
 `SWEDISH_TESTERS` i `.env` är en kommaseparerad lista med e-postadresser. Bara de användarna kan få svenska, i webben, mejlen och exporten. Är listan tom får ingen det. Adresserna står bara på servern, aldrig i repot. Regeln bor i `LocaleResolver`, som redan äger valet av katalog.
 
 ### 6. Reserven
@@ -93,7 +95,7 @@ När svenskan är översatt kan mottagaren läsa mejlet på det andra språket:
 - **Vanliga notiser** får en länk längst ner till samma mejl på det andra språket.
 - **Mejl med en engångslänk** och mejl till en adress utan konto har i stället båda språken i samma mejl. En engångslänk ska inte få en kopia på en webbsida.
 
-Under testperioden gäller det bara mottagare på listan i § 5.
+Under testperioden gällde det bara mottagare på listan i § 5. Sedan 2026-12-29 gäller det alla mottagare.
 
 ### 8. Släppet
 
@@ -102,8 +104,6 @@ Tony testar först, sedan testarna stegvis genom listan. När Tony säger till t
 ## Konsekvenser
 
 - En ny engelsk text i en del som är översatt behöver en svensk rad i samma PR. Det gäller från att delen är översatt, inte först vid släppet.
-- En ändring av listan gäller efter `php artisan config:cache` på servern, eller efter nästa utrullning.
-- Byter en testare e-postadress måste listan ändras.
 
 ## Alternativ
 
@@ -127,3 +127,12 @@ Startsidan är klar och ligger i produktionen. Tony bad 2026-12-26 om svenska te
 8. **Priserna är i euro på båda språken.** Exemplen på startsidan är samma exempel som på engelska.
 
 **Valdes bort:** att byta språk på samma adress efter webbläsaren. Då kan ingen dela en svensk länk, och en sökmotor ser bara engelskan.
+
+## Tillägg 2026-12-29: svenskan är släppt till alla
+
+Tony sa till 2026-12-29, och svenskan släpptes till alla i v0.78.0.
+
+1. **Spärren i § 5 finns inte längre.** `SWEDISH_TESTERS` och kontrollen i `LocaleResolver` är borttagna. Alla väljer språk i sin profil. Namnet står kvar i släppets migrering, som läste listan en sista gång.
+2. **§ 7 gäller alla mottagare.**
+3. **Nya konton får engelska** när inget språk är valt. Den som registrerar sig från `/sv` får svenska.
+4. **`LANDING_SWEDISH` är på** på staging och i produktionen. Förvalet i koden är fortfarande av.

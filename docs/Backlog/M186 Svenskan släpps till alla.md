@@ -1,6 +1,6 @@
 # M186 Svenskan släpps till alla
 
-2026-12-22. Tony testar svenskan först, sedan testarna, och därefter släpps den till alla. Milstolpen är skild från [[M184 Svenska som andra språk]] så att det övriga kan levereras under testperioden. **Byggs först när Tony säger till.**
+2026-12-22. Tony testar svenskan först, sedan testarna, och därefter släpps den till alla. Milstolpen är skild från [[M184 Svenska som andra språk]] så att det övriga kan levereras under testperioden. **Släppt 2026-12-29 i v0.78.0.**
 
 GitHub-issuen är bindande. Besluten står i [[ADR-0133 Svenska som andra språk]] § 5 och § 8.
 
