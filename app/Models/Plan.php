@@ -6,6 +6,7 @@ use Database\Factories\PlanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
 /**
@@ -34,6 +35,35 @@ class Plan extends Model
      * Tabellen heter `plan`, inte Eloquents standardplural.
      */
     protected $table = 'plan';
+
+    /**
+     * Planens belopp i andra valutor än planens egen
+     * ([[Planer och kvoter]] § plan_price).
+     *
+     * @return HasMany<PlanPrice, $this>
+     */
+    public function prices(): HasMany
+    {
+        return $this->hasMany(PlanPrice::class);
+    }
+
+    /**
+     * Årsbeloppet i minsta enhet i den begärda valutan
+     * ([[ADR-0141 Priser i kronor och dollar]]). `null` betyder att beloppet
+     * saknas för en plan som kostar pengar.
+     */
+    public function priceIn(string $currency): ?int
+    {
+        if ($currency === $this->price_currency) {
+            return $this->price_amount;
+        }
+
+        if ($this->price_amount === 0) {
+            return 0;
+        }
+
+        return $this->prices->firstWhere('currency', $currency)?->amount;
+    }
 
     /**
      * Get the attributes that should be cast.

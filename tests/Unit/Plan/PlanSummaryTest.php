@@ -21,7 +21,7 @@ use App\Support\Plan\PlanSummary;
  * En planrad i den form `PlanSummary::plans()` skickar vidare.
  *
  * @param  array<string, mixed>  $limits
- * @return array{code: string, name: string, price_amount: int, price_currency: string, limits: array<string, mixed>}
+ * @return array{code: string, name: string, price_amount: int, price_currency: string, prices: array<string, int>, limits: array<string, mixed>}
  */
 function planSammanfattningRad(string $code, string $name, int $price, array $limits): array
 {
@@ -30,6 +30,7 @@ function planSammanfattningRad(string $code, string $name, int $price, array $li
         'name' => $name,
         'price_amount' => $price,
         'price_currency' => 'EUR',
+        'prices' => ['EUR' => $price, 'SEK' => $price * 10 + ($price > 0 ? 900 : 0), 'USD' => $price],
         'limits' => $limits,
     ];
 }
@@ -76,7 +77,7 @@ function planSammanfattningGranser(string $code): array
 /**
  * Listplanerna, grundarpriserna och gränserna.
  *
- * @return array<string, array{code: string, name: string, price_amount: int, price_currency: string, limits: array<string, mixed>}>
+ * @return array<string, array{code: string, name: string, price_amount: int, price_currency: string, prices: array<string, int>, limits: array<string, mixed>}>
  */
 function planSammanfattningRader(): array
 {
@@ -240,4 +241,27 @@ it('kastar när priority_support saknas eller inte är boolesk', function () {
 
     expect(fn () => (new PlanSummary)->fromRows($rader, true))
         ->toThrow(RuntimeException::class);
+});
+
+it('ger alla tre beloppen för listpris och grundarpris', function () {
+    $planer = (new PlanSummary)->fromRows(planSammanfattningRader(), true);
+
+    expect($planer[0]['prices'])->toBe(['EUR' => 0, 'SEK' => 0, 'USD' => 0])
+        ->and($planer[0]['founder_prices'])->toBeNull()
+        ->and($planer[1]['prices'])->toBe(['EUR' => 3900, 'SEK' => 39900, 'USD' => 3900])
+        ->and($planer[1]['founder_prices'])->toBe(['EUR' => 2900, 'SEK' => 29900, 'USD' => 2900])
+        ->and($planer[2]['prices'])->toBe(['EUR' => 6900, 'SEK' => 69900, 'USD' => 6900])
+        ->and($planer[2]['founder_prices'])->toBe(['EUR' => 4900, 'SEK' => 49900, 'USD' => 4900]);
+
+    expect((new PlanSummary)->fromRows(planSammanfattningRader(), false)[1]['founder_prices'])->toBeNull();
+});
+
+it('kastar när ett belopp saknas för en plan som kostar pengar', function () {
+    foreach (['pro', 'pro_founder'] as $kod) {
+        $rader = planSammanfattningRader();
+        unset($rader[$kod]['prices']['SEK']);
+
+        expect(fn () => (new PlanSummary)->fromRows($rader, true))
+            ->toThrow(RuntimeException::class);
+    }
 });

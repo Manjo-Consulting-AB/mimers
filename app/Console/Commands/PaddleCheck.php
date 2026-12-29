@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Support\Paddle\PaddleClient;
 use App\Support\Paddle\PaddleConfig;
 use App\Support\Paddle\PaddleException;
+use App\Support\Plan\PriceCurrency;
 use Illuminate\Console\Command;
 
 /**
@@ -92,14 +93,63 @@ class PaddleCheck extends Command
             $problems[] = 'perioden';
         }
 
-        if ($problems !== []) {
-            $this->error("{$code}: fel ".implode(', ', $problems).' hos Paddle.');
+        $errors = $problems === [] ? [] : ['fel '.implode(', ', $problems)];
+        $errors = [...$errors, ...$this->overrideProblems($plan, $price['unit_price_overrides'] ?? [])];
 
+        foreach ($errors as $error) {
+            $this->error("{$code}: {$error} hos Paddle.");
+        }
+
+        if ($errors !== []) {
             return false;
         }
 
         $this->info("{$code}: stämmer.");
 
         return true;
+    }
+
+    /**
+     * Landsbeloppen mot `plan_price` ([[ADR-0141 Priser i kronor och
+     * dollar]]): exakt ett undantag per land i `PriceCurrency::COUNTRIES`, och
+     * inget för andra länder.
+     *
+     * @param  array<int, array{country_codes?: list<string>, unit_price?: array{amount?: string, currency_code?: string}}>  $overrides
+     * @return list<string>
+     */
+    private function overrideProblems(Plan $plan, array $overrides): array
+    {
+        $problems = [];
+
+        foreach (PriceCurrency::COUNTRIES as $currency => $country) {
+            $matches = array_values(array_filter(
+                $overrides,
+                static fn (array $override): bool => in_array($country, $override['country_codes'] ?? [], true),
+            ));
+
+            if (count($matches) !== 1) {
+                $problems[] = $matches === [] ? "landet {$country} saknas" : "landet {$country} har flera undantag";
+
+                continue;
+            }
+
+            $unitPrice = $matches[0]['unit_price'] ?? [];
+
+            if ((string) ($unitPrice['amount'] ?? '') !== (string) $plan->priceIn($currency)) {
+                $problems[] = "fel beloppet för landet {$country}";
+            }
+
+            if (strtoupper((string) ($unitPrice['currency_code'] ?? '')) !== $currency) {
+                $problems[] = "fel valutan för landet {$country}";
+            }
+        }
+
+        $countries = array_merge([], ...array_column($overrides, 'country_codes'));
+
+        foreach (array_unique(array_diff($countries, PriceCurrency::COUNTRIES)) as $country) {
+            $problems[] = "okänt land {$country}";
+        }
+
+        return $problems;
     }
 }

@@ -117,18 +117,14 @@ it('skickar en gäst till login när flaggan är av', function () {
 it('hämtar pris och utrymme ur tabellen plan', function () {
     withoutVite();
 
-    $free = Plan::query()->where('code', 'free')->firstOrFail();
-    $free->update(['price_amount' => 1234]);
-
     $pro = Plan::query()->where('code', 'pro')->firstOrFail();
-    $pro->update(['limits' => [...$pro->limits, 'storage_bytes' => 7 * 1024 ** 3]]);
+    $pro->update(['price_amount' => 1234, 'limits' => [...$pro->limits, 'storage_bytes' => 7 * 1024 ** 3]]);
 
     get('/')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('plans.0.code', 'free')
-            ->where('plans.0.price.amount', 1234)
             ->where('plans.1.code', 'pro')
+            ->where('plans.1.price.amount', 1234)
             ->where('plans.1.limits.storage_bytes', 7 * 1024 ** 3)
         );
 });

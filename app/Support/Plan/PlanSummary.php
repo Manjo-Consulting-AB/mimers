@@ -18,6 +18,10 @@ use RuntimeException;
  * ändring i planerna — som Pro med 5 GB i M129 — syns på båda sidorna utan
  * ny kod.
  *
+ * **Beloppen per valuta** (`prices`, `founder_prices`) kommer ur
+ * `Plan::priceIn()` för valutorna i `PriceCurrency::CURRENCIES`
+ * ([[ADR-0141 Priser i kronor och dollar]]). Ett saknat belopp kastar.
+ *
  * **Grundarpriset är en egen rad.** Det står bredvid listpriset, aldrig i
  * stället för det, och bara när `config('pricing.show_founder_price')` är
  * sant ([[ADR-0119 Startsidan och prissidan]] § 8). Saknas grundarraden
@@ -100,12 +104,15 @@ final class PlanSummary
      *     name: string,
      *     price: array{amount: int, currency: string},
      *     founder_price: array{amount: int, currency: string}|null,
+     *     prices: array<string, int>,
+     *     founder_prices: array<string, int>|null,
      *     limits: array<string, int|bool|null>
      * }>
      */
     public function plans(?bool $showFounderPrice = null): array
     {
         $rows = Plan::query()
+            ->with('prices')
             ->whereIn('code', [...self::CODES, ...array_values(self::FOUNDER_CODES)])
             ->get()
             ->mapWithKeys(static fn (Plan $plan): array => [$plan->code => [
@@ -113,6 +120,10 @@ final class PlanSummary
                 'name' => $plan->name,
                 'price_amount' => (int) $plan->price_amount,
                 'price_currency' => $plan->price_currency,
+                'prices' => array_combine(
+                    PriceCurrency::CURRENCIES,
+                    array_map($plan->priceIn(...), PriceCurrency::CURRENCIES),
+                ),
                 'limits' => $plan->limits ?? [],
             ]])
             ->all();
@@ -152,6 +163,7 @@ final class PlanSummary
      *     name: string,
      *     price_amount: int,
      *     price_currency: string,
+     *     prices: array<string, int|null>,
      *     limits: array<string, mixed>
      * }>  $rows
      * @return list<array{
@@ -159,6 +171,8 @@ final class PlanSummary
      *     name: string,
      *     price: array{amount: int, currency: string},
      *     founder_price: array{amount: int, currency: string}|null,
+     *     prices: array<string, int>,
+     *     founder_prices: array<string, int>|null,
      *     limits: array<string, int|bool|null>
      * }>
      */
@@ -183,11 +197,31 @@ final class PlanSummary
                     'amount' => $founder['price_amount'],
                     'currency' => $founder['price_currency'],
                 ],
+                'prices' => $this->prices($row),
+                'founder_prices' => $founder === null ? null : $this->prices($founder),
                 'limits' => $this->limits($row),
             ];
         }
 
         return $plans;
+    }
+
+    /**
+     * Beloppet i varje valuta. Ett saknat belopp kastar, som en saknad gräns.
+     *
+     * @param  array{code: string, prices: array<string, int|null>}  $row
+     * @return array<string, int>
+     */
+    private function prices(array $row): array
+    {
+        $prices = [];
+
+        foreach (PriceCurrency::CURRENCIES as $currency) {
+            $prices[$currency] = $row['prices'][$currency]
+                ?? throw new RuntimeException("Beloppet i [{$currency}] saknas på [{$row['code']}].");
+        }
+
+        return $prices;
     }
 
     /**

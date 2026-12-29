@@ -2,6 +2,7 @@
 
 use App\Models\Account;
 use App\Models\Plan;
+use App\Models\PlanPrice;
 use App\Models\Subscription;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -138,6 +139,7 @@ it('sänker Pro till 5 GB utan att röra övriga gränser eller priser, och back
 
 it('hoppar över en planrad som saknas när utrymmet ändras', function () {
     $migration = require database_path('migrations/2026_12_06_000000_lower_pro_storage_to_5_gb.php');
+    PlanPrice::query()->delete();
     Plan::where('code', 'pro_founder')->delete();
 
     $migration->down();
@@ -245,6 +247,7 @@ it('sänker Free till 500 MB och lägger till de tre gränserna, och backar till
 
 it('hoppar över en planrad som saknas när Free och gränserna ändras', function () {
     $migration = require database_path('migrations/2026_12_17_000000_lower_free_storage_and_add_plan_gates.php');
+    PlanPrice::query()->delete();
     Plan::where('code', 'pro_founder')->delete();
 
     $migration->down();
@@ -328,6 +331,7 @@ it('ger Pro+ familjemedlemmar och övriga planer noll, och backar', function () 
 
 it('hoppar över en planrad som saknas när family_members läggs till', function () {
     $migration = require database_path('migrations/2026_12_19_000001_add_family_members_to_plans.php');
+    PlanPrice::query()->delete();
     Plan::where('code', 'pro_founder')->delete();
 
     $migration->down();
@@ -382,6 +386,7 @@ it('sätter de fyra Pro-planernas största fil till 64 MB utan att röra något 
 
 it('hoppar över en planrad som saknas när största filen ändras', function () {
     $migration = require database_path('migrations/2026_12_11_000000_set_pro_max_file_to_64_mb.php');
+    PlanPrice::query()->delete();
     Plan::where('code', 'pro_plus_founder')->delete();
 
     $migration->up();
@@ -526,6 +531,8 @@ it('down återställer pro och tar bort de tre raderna, och up ger samma resulta
     $migration = require database_path('migrations/2026_11_17_000000_add_pro_plus_and_founder_plans.php');
     $fore = DB::table('plan')->orderBy('code')->get(['code', 'price_amount', 'limits'])->toArray();
 
+    // Vid en riktig återställning har `plan_price` redan tagits bort.
+    PlanPrice::query()->delete();
     $migration->down();
 
     $pro = Plan::where('code', 'pro')->firstOrFail();
@@ -565,6 +572,7 @@ it('sätter grundarpriserna till 29 och 49 euro och återställer dem', function
     expect($priser()['pro_founder'])->toBe(1900)
         ->and($priser()['pro_plus_founder'])->toBe(3900);
 
+    PlanPrice::query()->delete();
     DB::table('plan')->whereIn('code', ['pro_founder', 'pro_plus_founder'])->delete();
     $migration->up();
     $migration->down();

@@ -65,15 +65,16 @@ it('svarar 200 för en gäst och en inloggad och ritar Pricing', function () {
 it('hämtar priset ur plan och ser en ändrad rad', function () {
     withoutVite();
 
-    $free = Plan::query()->where('code', 'free')->firstOrFail();
-    $free->update(['price_amount' => 1234]);
+    $pro = Plan::query()->where('code', 'pro')->firstOrFail();
+    $pro->update(['price_amount' => 1234]);
 
     get('/pricing')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('plans.0.code', 'free')
-            ->where('plans.0.price.amount', 1234)
-            ->where('plans.0.price.currency', 'EUR')
+            ->where('plans.1.code', 'pro')
+            ->where('plans.1.price.amount', 1234)
+            ->where('plans.1.price.currency', 'EUR')
+            ->where('plans.1.prices.EUR', 1234)
         );
 });
 
