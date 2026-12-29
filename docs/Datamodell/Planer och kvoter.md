@@ -17,7 +17,7 @@ Rättighetslagret byggs alltså nu. Betalflödet kopplas på när det finns någ
 | id | |
 | code | VARCHAR(40) UNIQUE — `free`, `pro`, `pro_plus`, `pro_founder`, `pro_plus_founder`, `broker`, `yard`, `charter` |
 | name | VARCHAR(100) |
-| price_amount | BIGINT — minsta valutaenhet |
+| price_amount | BIGINT — minsta valutaenhet, i euro |
 | price_currency | CHAR(3) |
 | billing_period | VARCHAR(10) — `year` \| `month` |
 | limits | JSON |
@@ -27,12 +27,23 @@ Rättighetslagret byggs alltså nu. Betalflödet kopplas på när det finns någ
 
 Ett nytt B2B-erbjudande ska vara en ny rad i den här tabellen, inte ny kod. Det är hela poängen med att lägga gränserna i JSON.
 
+## plan_price
+
+Planens pris i en annan valuta än euro. Se [[ADR-0141 Priser i kronor och dollar]].
+
+| Kolumn | Typ | Not |
+|---|---|---|
+| id | | |
+| plan_id | FK | |
+| currency | CHAR(3) | `SEK` \| `USD`. Unik tillsammans med `plan_id` |
+| amount | BIGINT | Minsta valutaenhet |
+
 ## Gränserna i MVP
 
 | | Free | Pro | Pro+ |
 |---|---|---|---|
-| Listpris per år | 0 | 39 € | 69 € |
-| Grundarpris per år | — | 29 € | 49 € |
+| Listpris per år | 0 | 39 €, 399 kr eller 39 $ | 69 €, 699 kr eller 69 $ |
+| Grundarpris per år | — | 29 €, 299 kr eller 29 $ | 49 €, 499 kr eller 49 $ |
 | Containers | 1 | obegränsat | obegränsat |
 | Utrymme | 500 MB | 5 GB | 50 GB |
 | Max filstorlek | 10 MB | 64 MB | 64 MB |
@@ -76,6 +87,7 @@ B2B-nivåerna finns i [[ADR-0014 Prismodell]] och byggs inte i MVP.
 | external_ref | VARCHAR(191) NULL | Abonnemangets id hos Paddle (`sub_…`) för `paid`. En rad från en kod bär texten `voucher` |
 | cancels_at | TIMESTAMP NULL | När ett uppsagt betalt abonnemang tar slut. `NULL` när det förnyas |
 | paddle_updated_at | TIMESTAMP NULL | Paddles `updated_at` på det senast skrivna svaret. Ett äldre svar skrivs inte |
+| price_currency | CHAR(3) NULL | Valutan abonnemanget betalas i, ur Paddles svar. NULL räknas som euro |
 
 Betalningen sker genom **Paddle** som merchant of record. Paddle är säljare gentemot kunden och hanterar momsen. Ett betalt abonnemang som inte är uppsagt bär sin plan i tre dygn efter `current_period_end`, eftersom en förnyelse kan dröja. Se [[ADR-0139 Betalningen genom Paddle]].
 

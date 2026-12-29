@@ -146,6 +146,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0138 Vilande containrar]] | Ett konto över planens containertak har en aktiv container och resten vilar: de går att läsa, exportera och radera men inte ändra, ger inga påminnelser och syns inte i sammanställningar eller sökning; den aktiva väljs en gång | [[Planer och kvoter]], [[Konton och åtkomst]] |
 | [[ADR-0139 Betalningen genom Paddle]] | Pro och Pro+ köps inifrån genom Paddle; servern skapar köpet, Paddles API är facit och händelserna bara signaler; staging och sandlådan först, produktionen avstängd | [[Planer och kvoter]] |
 | [[ADR-0140 Supportens kommandon]] | tre kommandon i terminalen för kundärenden: visa kontots läge utan innehåll, släppa en spärrad adress och återställa tvåfaktorn; och hur identiteten styrks innan dess | [[Konton och åtkomst]] |
+| [[ADR-0141 Priser i kronor och dollar]] | fasta priser i kronor för köpare i Sverige och i dollar för köpare i USA; landet avgör i kassan, sidorna gissar ur webbläsarens tidszon; Mimers anger aldrig valutan i ett köp | [[Planer och kvoter]] |
 
 ## Om att ändra ett beslut
 

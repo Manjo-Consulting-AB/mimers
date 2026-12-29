@@ -124,7 +124,7 @@ Startsidan är klar och ligger i produktionen. Tony bad 2026-12-26 om svenska te
 5. **Informationssidornas texter förblir på engelska**, också de juridiska. En svensk läsare ser en rad som säger det. Ändringsloggen är också på engelska.
 6. **Allt ligger bakom `LANDING_SWEDISH`**, som är av från början. Den slås på i produktionen först när Paddle har granskat domänen, så att sidan inte ändras under granskningen, och samtidigt som svenskan släpps till alla (§ 8). Annars hade den som registrerar sig på svenska mött en engelsk app.
 7. **En inloggad har redan ett språk.** `/sv` leder till dashboarden och `/sv/pricing` till `/pricing`, som följer profilen.
-8. **Priserna är i euro på båda språken.** Exemplen på startsidan är samma exempel som på engelska.
+8. **Priserna är i euro på båda språken.** Exemplen på startsidan är samma exempel som på engelska. *Ändrat 2026-12-29: priserna visas i kronor, dollar eller euro efter besökarens land, se [[ADR-0141 Priser i kronor och dollar]].*
 
 **Valdes bort:** att byta språk på samma adress efter webbläsaren. Då kan ingen dela en svensk länk, och en sökmotor ser bara engelskan.
 
