@@ -766,7 +766,9 @@ it('ritar åtkomsten som en lista med fyra rader och appens roller och nivåer',
  */
 it('säger att assistentens åtkomst är avstängd från början och gäller per container', function () {
     expect(trans('ui.landing.ai.body', [], 'en'))
-        ->toBe('Assistant access is off by default, is enabled per container and never goes beyond your own.')
+        ->toBe('Assistant access is off by default and enabled per container. An assistant can never see or do more than you can.')
+        ->and(trans('ui.landing.ai.body', [], 'sv'))
+        ->toBe('Assistentens åtkomst är avstängd från början och slås på för en container i taget. En assistent kan aldrig se eller göra mer än du själv.')
         ->and(trans('ui.landing.ai.included', [], 'en'))->toBe('Included in Pro and Pro+.')
         ->and(trans()->has('ui.landing.ai.supporting', 'en', false))->toBeFalse()
         ->and(landningsDelning())

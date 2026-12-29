@@ -350,7 +350,7 @@ return [
     ],
     'ai' => [
         'heading' => 'Låt din information göra nytta.',
-        'body' => 'Assistentens åtkomst är avstängd från början, slås på för en container i taget och når aldrig längre än din egen.',
+        'body' => 'Assistentens åtkomst är avstängd från början och slås på för en container i taget. En assistent kan aldrig se eller göra mer än du själv.',
         'included' => 'Ingår i Pro och Pro+.',
         'video' => [
             'description' => 'Claude i en mobil svarar på frågor om en Volvo med information från Mimers.',

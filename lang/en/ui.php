@@ -3742,7 +3742,7 @@ return [
         // vilket är vad [[ADR-0087 MCP-server för agenter]] redan gäller.
         'ai' => [
             'heading' => 'Make your information work for you.',
-            'body' => 'Assistant access is off by default, is enabled per container and never goes beyond your own.',
+            'body' => 'Assistant access is off by default and enabled per container. An assistant can never see or do more than you can.',
             'included' => 'Included in Pro and Pro+.',
 
             // Filmen i högra kolumnen ([[ADR-0119 Startsidan och prissidan]] § Tillägg
