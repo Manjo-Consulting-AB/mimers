@@ -3,11 +3,13 @@ id: how-do-i-get-an-account
 title: "How do I get an account?"
 type: faq
 category: getting-started
-updated: "2026-12-22"
+updated: "2026-12-29"
 order: 40
 keywords: []
 related: []
 ---
-Mimers is currently open to invited people only, so you need an invite code to create an account.
+Anyone can create an account. [Sign up](/register) with your email address and confirm it with the code we send you.
 
-If you would like to try Mimers, [get in touch](/contact) and we'll let you know when there is room.
+Every account starts on Free. You can upgrade later under Settings → Plan.
+
+If you have an invite code, choose *I have an invite code* when you sign up.

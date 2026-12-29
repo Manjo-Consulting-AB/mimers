@@ -119,7 +119,7 @@ it('har ett ord på båda språken för varje subjectType och varje ändrat fäl
 
 it('har rättat de sju hjälpartiklarna på båda språken med nytt updated', function () {
     $krav = [
-        'how-do-i-get-an-account' => ['en' => '](/contact)', 'sv' => '](/contact)'],
+        'how-do-i-get-an-account' => ['en' => '](/register)', 'sv' => '](/register)', 'updated' => '2026-12-29'],
         'whats-the-difference-between-the-two-types-of-repeating-tasks' => ['en' => '**According to calendar.**', 'sv' => '**Enligt kalendern.**'],
         'how-do-reminders-reach-me' => ['en' => 'apply to email only', 'sv' => 'bara mejlen'],
         'how-do-i-log-in-without-a-password' => ['en' => 'passkey', 'sv' => 'passkey'],
@@ -133,7 +133,7 @@ it('har rättat de sju hjälpartiklarna på båda språken med nytt updated', fu
             $text = File::get(lang_path("{$sprak}/help/articles/{$id}.md"));
 
             expect($text)->toContain($nal[$sprak])
-                ->toContain('updated: "2026-12-22"');
+                ->toContain('updated: "'.($nal['updated'] ?? '2026-12-22').'"');
         }
     }
 });
