@@ -85,14 +85,14 @@ it('visar en Pro-kund från Paddle med plan, källa, status och referens', funct
         ->toContain('Adressen bekräftad: ja, ')
         ->toContain("Konto {$account->ulid}")
         ->toContain('Roll: owner')
-        ->toContain('status: active')
+        ->toContain('  Status: active')
         ->toContain('Plan: pro')
         ->toContain('Abonnemangets källa: paid')
         ->toContain('Abonnemangets status: active')
-        ->toContain('current_period_end: 2030-01-02 03:04 UTC')
-        ->toContain('external_ref: sub_abc123')
-        ->toContain('paddle_customer_id: ctm_123')
-        ->toContain('founder_price_until: 2027-06-01 00:00 UTC')
+        ->toContain('Perioden slutar: 2030-01-02 03:04 UTC')
+        ->toContain('Paddles abonnemang: sub_abc123')
+        ->toContain('Paddles kund-id: ctm_123')
+        ->toContain('Grundarpris till: 2027-06-01 00:00 UTC')
         ->toContain('Utrymme: 0 B av ')
         ->toContain('Containrar: 0 av ')
         ->toContain('Spärrad för mejl: nej');
@@ -104,7 +104,7 @@ it('visar inte en referens som inte är ett Paddle-abonnemang', function () {
 
     [, $ut] = supportVisa('kund@example.com');
 
-    expect($ut)->toContain('external_ref: —')->not->toContain('txn_hemlig');
+    expect($ut)->toContain('Paddles abonnemang: —')->not->toContain('txn_hemlig');
 });
 
 it('visar inloggningen med de fem senaste raderna', function () {

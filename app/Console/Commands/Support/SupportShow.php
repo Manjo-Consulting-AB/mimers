@@ -98,9 +98,9 @@ class SupportShow extends Command
         $this->line("Konto {$account['ulid']}");
         $this->line("  Typ: {$account['type']}");
         $this->line("  Roll: {$account['role']}");
-        $this->line("  status: {$account['status']}");
-        $this->line('  read_only_reason: '.($account['readOnlyReason'] ?? '—'));
-        $this->line('  deceased_status: '.($account['deceasedStatus'] ?? '—'));
+        $this->line("  Status: {$account['status']}");
+        $this->line('  Skrivskyddat på grund av: '.($account['readOnlyReason'] ?? '—'));
+        $this->line('  Dödsfall: '.($account['deceasedStatus'] ?? '—'));
         $this->line("  Plan: {$account['planCode']}");
 
         $subscription = $account['subscription'];
@@ -110,14 +110,14 @@ class SupportShow extends Command
         } else {
             $this->line("  Abonnemangets källa: {$subscription['source']}");
             $this->line("  Abonnemangets status: {$subscription['status']}");
-            $this->line('  current_period_end: '.$this->time($subscription['currentPeriodEnd']));
-            $this->line('  cancels_at: '.$this->time($subscription['cancelsAt']));
-            $this->line('  grace_until: '.$this->time($subscription['graceUntil']));
-            $this->line('  external_ref: '.($subscription['paddleReference'] ?? '—'));
+            $this->line('  Perioden slutar: '.$this->time($subscription['currentPeriodEnd']));
+            $this->line('  Avslutas: '.$this->time($subscription['cancelsAt']));
+            $this->line('  Fristen går ut: '.$this->time($subscription['graceUntil']));
+            $this->line('  Paddles abonnemang: '.($subscription['paddleReference'] ?? '—'));
         }
 
-        $this->line('  paddle_customer_id: '.($account['paddleCustomerId'] ?? '—'));
-        $this->line('  founder_price_until: '.$this->time($account['founderPriceUntil']));
+        $this->line('  Paddles kund-id: '.($account['paddleCustomerId'] ?? '—'));
+        $this->line('  Grundarpris till: '.$this->time($account['founderPriceUntil']));
 
         $storage = $account['storage'];
         $this->line('  Utrymme: '.$storage['usedLabel'].' av '.($storage['limitLabel'] ?? 'obegränsat'));
