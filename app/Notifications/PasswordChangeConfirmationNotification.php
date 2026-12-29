@@ -57,7 +57,7 @@ class PasswordChangeConfirmationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
+        return app(BilingualMail::class)->compose(fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.password_change.confirm.subject'))
             ->line(trans('notiser.password_change.confirm.line'))
             ->action(trans('notiser.password_change.confirm.action'), $this->url)

@@ -46,7 +46,7 @@ class MagicLinkNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, null, fn (): MailMessage => (new MailMessage)
+        return app(BilingualMail::class)->compose(fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.magic_link.subject'))
             ->line(trans('notiser.magic_link.line'))
             ->action(trans('notiser.magic_link.action'), $this->url)

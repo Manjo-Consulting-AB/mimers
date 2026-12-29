@@ -165,7 +165,7 @@ class OfferOwnershipTransfer
         if ($toAccount instanceof Account) {
             $this->notifyAccountMembers($transfer, $toAccount, $container);
         } else {
-            $this->sendOnDemandMail((string) $transfer->to_email, $container, $actor);
+            $this->sendOnDemandMail((string) $transfer->to_email, $container);
         }
 
         return $transfer;
@@ -240,12 +240,12 @@ class OfferOwnershipTransfer
      * pekar på `/transfers`, sökvägen mottagarsidan svarar på, och ber
      * mottagaren skapa ett konto med just den adressen och verifiera den.
      */
-    private function sendOnDemandMail(string $email, Container $container, User $actor): void
+    private function sendOnDemandMail(string $email, Container $container): void
     {
         $url = rtrim((string) config('app.url'), '/').'/transfers';
 
         NotificationFacade::route('mail', $email)
-            ->notify((new OwnershipTransferNotification($url, $container, $actor))
+            ->notify((new OwnershipTransferNotification($url, $container))
                 ->locale($this->locales->forAddress($email)));
     }
 }

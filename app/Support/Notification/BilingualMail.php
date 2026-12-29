@@ -2,7 +2,6 @@
 
 namespace App\Support\Notification;
 
-use App\Models\User;
 use Closure;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\App;
@@ -20,8 +19,7 @@ use Illuminate\Support\Traits\Localizable;
  * användare och `en` för en adress utan konto (LocaleResolver::forAddress()),
  * så ordningen behöver ingen egen regel.
  *
- * **Alla mottagare** får båda språken. `$notifiable` och `$sender` styr därför
- * inte längre något; signaturen står kvar så att anroparna är orörda.
+ * **Alla mottagare** får båda språken.
  */
 final class BilingualMail
 {
@@ -32,11 +30,9 @@ final class BilingualMail
     ) {}
 
     /**
-     * @param  object  $notifiable  en `User` eller en `AnonymousNotifiable`
-     * @param  User|null  $sender  den som skickar, för en adress utan konto
      * @param  Closure(): MailMessage  $build  mejlet på det språk som gäller
      */
-    public function compose(object $notifiable, ?User $sender, Closure $build): MailMessage
+    public function compose(Closure $build): MailMessage
     {
         $first = App::getLocale();
         $second = $this->locales->other($first);

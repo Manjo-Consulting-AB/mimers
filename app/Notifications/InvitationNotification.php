@@ -4,7 +4,6 @@ namespace App\Notifications;
 
 use App\Models\Container;
 use App\Models\Invitation;
-use App\Models\User;
 use App\Support\Notification\BilingualMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -45,7 +44,6 @@ class InvitationNotification extends Notification
     public function __construct(
         public readonly string $url,
         public readonly Container $container,
-        public readonly ?User $sender = null,
     ) {}
 
     /**
@@ -58,7 +56,7 @@ class InvitationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return app(BilingualMail::class)->compose($notifiable, $this->sender, fn (): MailMessage => (new MailMessage)
+        return app(BilingualMail::class)->compose(fn (): MailMessage => (new MailMessage)
             ->subject(trans('notiser.invitation.subject', ['container' => $this->container->name]))
             ->line(trans('notiser.invitation.line', ['container' => $this->container->name]))
             ->line(trans('notiser.invitation.line_verify'))
