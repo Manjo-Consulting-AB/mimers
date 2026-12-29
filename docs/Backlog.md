@@ -208,7 +208,7 @@ Alla issues förutsätter konventionerna i [[Datamodell – översikt]] — ULID
 | [[M183 Startsidans nya uttryck]] | **822–831, 850** | startsidan får ett eget uttryck med en karta i hjälten, eget typsnitt, varma färger och åtta avsnitt med olika tyngd — [[ADR-0132 Startsidans nya uttryck]] |
 | [[M184 Svenska som andra språk]] | **832–845, 847–848, 854, 857** | Mimers får svenska i appen, mejlen, exporten, mallarna och hjälpen, först bara för testare på en lista — [[ADR-0133 Svenska som andra språk]] |
 | [[M185 Svensk ordning i listor och sökning]] | **851–853, 855–856** | å, ä och ö sorteras rätt i alla listor, och sökningen visar rätt bokstäver först — [[ADR-0134 Ordningen i listor och bokstäverna i sökningen]] |
-| [[M186 Svenskan släpps till alla]] | **846** | Alla kan välja svenska; byggs först när Tony säger till — [[ADR-0133 Svenska som andra språk]] |
+| [[M186 Svenskan släpps till alla]] | **846** | Alla kan välja svenska; släppt 2026-12-29 — [[ADR-0133 Svenska som andra språk]] |
 | [[M187 Grundarpriset 29 och 49 euro]] | **858–859** | grundarpriset blir 29 € för Pro och 49 € för Pro+, och står störst på korten med det ordinarie priset under — [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-23 |
 | [[M188 Inställningarna i ordning]] | **860–864** | inställningsmenyn i tre grupper, familjen på plansidan, ordningen på Säkerhet och Profil, och exporten bredvid raderingen — [[ADR-0135 Inställningarnas indelning]] |
 | [[M189 De öppna sidorna]] | **866–871, 895–900** | sidorna bakom startsidans sidfot får startsidans meny, sidfot och uttryck för en gäst, och textsidorna blir läsbara också på mobilen, och 404 får en egen sida — [[ADR-0136 De öppna sidornas uttryck]] |
