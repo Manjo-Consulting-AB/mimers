@@ -9710,16 +9710,16 @@
         },
         {
             "name": "web-auth/webauthn-lib",
-            "version": "5.4.0",
+            "version": "5.4.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/web-auth/webauthn-lib.git",
-                "reference": "029b3b0121b8ae8dc65ebfb1d6b49444199d2312"
+                "reference": "c85706ebd331589775c167c138cf559f36e66804"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/web-auth/webauthn-lib/zipball/029b3b0121b8ae8dc65ebfb1d6b49444199d2312",
-                "reference": "029b3b0121b8ae8dc65ebfb1d6b49444199d2312",
+                "url": "https://api.github.com/repos/web-auth/webauthn-lib/zipball/c85706ebd331589775c167c138cf559f36e66804",
+                "reference": "c85706ebd331589775c167c138cf559f36e66804",
                 "shasum": ""
             },
             "require": {
@@ -9779,7 +9779,7 @@
                 "webauthn"
             ],
             "support": {
-                "source": "https://github.com/web-auth/webauthn-lib/tree/5.4.0"
+                "source": "https://github.com/web-auth/webauthn-lib/tree/5.4.4"
             },
             "funding": [
                 {
@@ -9791,7 +9791,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-24T13:51:33+00:00"
+            "time": "2026-12-25T14:25:48+00:00"
         },
         {
             "name": "webmozart/assert",
@@ -13375,16 +13375,16 @@
         },
         {
             "name": "psalm/plugin-laravel",
-            "version": "v4.34.0",
+            "version": "v4.35.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-laravel.git",
-                "reference": "c2cfb120266003ddb8731fd1342d4b72f7d401cc"
+                "reference": "c6b90977f1589ecbc2f1cab6d328c8a450387151"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-laravel/zipball/c2cfb120266003ddb8731fd1342d4b72f7d401cc",
-                "reference": "c2cfb120266003ddb8731fd1342d4b72f7d401cc",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-laravel/zipball/c6b90977f1589ecbc2f1cab6d328c8a450387151",
+                "reference": "c6b90977f1589ecbc2f1cab6d328c8a450387151",
                 "shasum": ""
             },
             "require": {
@@ -13396,7 +13396,7 @@
                 "psalm/psalm-plugin-api": "^0.4.5 || ^0.5",
                 "sebastian/diff": "^4.0 || ^5.0 || ^6.0 || ^7.0 || ^8.0 || ^9.0",
                 "symfony/console": "^6.4 || ^7.0 || ^8.0",
-                "vimeo/psalm": "^7.52.0@stable"
+                "vimeo/psalm": "^7.53.0@stable"
             },
             "conflict": {
                 "laravel/framework": "<12.27 || 13.0.0 || >=13.1 <13.20",
@@ -13463,7 +13463,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-25T11:40:59+00:00"
+            "time": "2026-12-26T10:52:21+00:00"
         },
         {
             "name": "psalm/plugin-mockery",
@@ -13531,23 +13531,23 @@
         },
         {
             "name": "psalm/plugin-phpunit",
-            "version": "1.6.2",
+            "version": "1.6.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-phpunit.git",
-                "reference": "a461ac67d9053d192a566dd9befd841dc11b79ec"
+                "reference": "e52ea59d436ecb52a7e13a186cde961a2b8014ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-phpunit/zipball/a461ac67d9053d192a566dd9befd841dc11b79ec",
-                "reference": "a461ac67d9053d192a566dd9befd841dc11b79ec",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-phpunit/zipball/e52ea59d436ecb52a7e13a186cde961a2b8014ce",
+                "reference": "e52ea59d436ecb52a7e13a186cde961a2b8014ce",
                 "shasum": ""
             },
             "require": {
                 "ext-simplexml": "*",
                 "php": ">=8.2",
                 "psalm/psalm-plugin-api": "^0.5.9",
-                "vimeo/psalm": "^7.49 || dev-master"
+                "vimeo/psalm": "^7.57 || dev-master"
             },
             "conflict": {
                 "phpspec/prophecy": "<1.20.0",
@@ -13589,7 +13589,7 @@
                 "issues": "https://github.com/psalm/psalm-plugin-phpunit/issues",
                 "source": "https://github.com/psalm/psalm-plugin-phpunit"
             },
-            "time": "2026-12-28T11:28:41+00:00"
+            "time": "2026-12-29T16:35:22+00:00"
         },
         {
             "name": "psalm/plugin-symfony",
@@ -15117,16 +15117,16 @@
         },
         {
             "name": "vimeo/psalm",
-            "version": "7.56.1",
+            "version": "7.58.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/vimeo/psalm.git",
-                "reference": "76f1cc88c36e5e177ab69f6ffa528c9d895e35a9"
+                "reference": "efe7d3f0782eee44f492459d9762e5baec21a38b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vimeo/psalm/zipball/76f1cc88c36e5e177ab69f6ffa528c9d895e35a9",
-                "reference": "76f1cc88c36e5e177ab69f6ffa528c9d895e35a9",
+                "url": "https://api.github.com/repos/vimeo/psalm/zipball/efe7d3f0782eee44f492459d9762e5baec21a38b",
+                "reference": "efe7d3f0782eee44f492459d9762e5baec21a38b",
                 "shasum": ""
             },
             "require": {
@@ -15249,7 +15249,7 @@
                 "issues": "https://github.com/vimeo/psalm/issues",
                 "source": "https://github.com/vimeo/psalm"
             },
-            "time": "2026-12-28T03:45:36+00:00"
+            "time": "2026-12-28T23:21:37+00:00"
         },
         {
             "name": "weirdan/doctrine-psalm-plugin",
