@@ -89,6 +89,14 @@ class SecurityLog extends Model
     public const ACTION_RECOVERY_CODES = 'auth.recovery_codes';
 
     /**
+     * Supporten stängde av tvåfaktorn med `support:reset-two-factor`
+     * ([[ADR-0140 Supportens kommandon]] § 3). Skrivs av App\Actions\Support\
+     * ResetTwoFactor. `meta` bär handläggarens namn (`by`) och antalet
+     * raderade passkeys (`passkeys_removed`) — aldrig en adress.
+     */
+    public const ACTION_TWO_FACTOR_RESET = 'auth.two_factor_reset';
+
+    /**
      * Ett lösenordsbyte begärdes (issue 140).
      *
      * **Raden skrivs när begäran tas emot, inte när bytet sker.** Ett

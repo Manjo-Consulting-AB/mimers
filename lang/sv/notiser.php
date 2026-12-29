@@ -247,6 +247,13 @@ return [
         'not_you' => 'Om det inte var du har någon annan åtkomst till ditt konto. Logga in, byt lösenordet och gå igenom de senaste inloggningarna under Inställningar → Säkerhet.',
     ],
 
+    // Supportens avstängning av tvåfaktorn, se [[ADR-0140 Supportens kommandon]] § 3.
+    'two_factor_reset' => [
+        'subject' => 'Supporten har stängt av din tvåfaktorsinloggning',
+        'line' => 'På din begäran har Mimers support stängt av tvåfaktorsinloggningen för ditt konto. Du är utloggad överallt. Logga in och slå på den igen under Inställningar → Säkerhet.',
+        'not_you' => 'Om du inte har bett om detta, skriv till :address direkt och byt lösenord.',
+    ],
+
     'password_change' => [
         'confirm' => [
             'subject' => 'Bekräfta ditt nya lösenord',

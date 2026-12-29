@@ -355,6 +355,13 @@ return [
         'not_you' => 'If this was not you, someone else has access to your account. Log in, change the password, and look through your recent logins under Settings → Security.',
     ],
 
+    // Supportens avstängning av tvåfaktorn, se [[ADR-0140 Supportens kommandon]] § 3.
+    'two_factor_reset' => [
+        'subject' => 'Two-factor authentication was turned off by support',
+        'line' => 'At your request, Mimers Support turned off two-factor authentication for your account. You have been logged out everywhere. Log in and turn it on again under Settings → Security.',
+        'not_you' => 'If you did not ask for this, write to :address right away and change your password.',
+    ],
+
     /*
      * Lösenordsbytets bekräftelselänk, se [[M20 Kontot]] § 140. Mejlet går
      * till kontots EGEN adress — till skillnad från `email_change.confirm`

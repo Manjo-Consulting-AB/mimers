@@ -341,6 +341,7 @@ function mejlsprakSortering(): array
             N\RegistrationAttemptNotification::class => 'säkerhetsbesked utan länk, ingen sparad notis',
             N\TrustedContactChangedNotification::class => 'säkerhetsbesked utan länk, ingen sparad notis',
             N\TrustedContactRequestDecidedNotification::class => 'besked utan länk, ingen sparad notis',
+            N\TwoFactorResetNotification::class => 'säkerhetsbesked utan länk, ingen sparad notis',
             ContactMessageMail::class => 'går till supporten, alltid engelska',
             PerformanceSummaryMail::class => 'går till driften, alltid engelska',
         ],
