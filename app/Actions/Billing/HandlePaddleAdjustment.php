@@ -17,9 +17,12 @@ use Throwable;
  *
  * En full, godkänd återbetalning eller bestridning av den transaktion som
  * betalade den pågående perioden köar en uppsägning och synkar kontot, som
- * då går till Free med samma regler som när ett abonnemang tar slut. En
- * delvis återbetalning, en kredit, en väntande justering och en äldre
- * period ändrar inget. En `chargeback_warning` larmar men ändrar inget.
+ * då går till Free med samma regler som när ett abonnemang tar slut. Full är
+ * den när `type` är `full`, eller när transaktionens godkända återbetalningar
+ * och bestridningar tillsammans når hela beloppet — Paddles panel märker en
+ * återbetalning av allt som `partial`. En delvis återbetalning, en kredit, en
+ * väntande justering och en äldre period ändrar inget. En
+ * `chargeback_warning` larmar men ändrar inget.
  *
  * Paddle-fel kastas vidare: ProcessPaddleEvent räknar ett nytt försök.
  */
@@ -53,12 +56,17 @@ class HandlePaddleAdjustment
 
         if (! in_array($action, ['refund', 'chargeback'], true)
             || ($adjustment['status'] ?? null) !== 'approved'
-            || ($adjustment['type'] ?? null) !== 'full'
             || $transactionId === null) {
             return;
         }
 
         $transaction = $this->client->transaction($transactionId);
+
+        if (($adjustment['type'] ?? null) !== 'full'
+            && ! $this->refundsWholeTransaction($transaction, $transactionId)) {
+            return;
+        }
+
         $subscriptionId = $this->id($transaction['subscription_id'] ?? null)
             ?? $this->id($adjustment['subscription_id'] ?? null);
 
@@ -82,6 +90,51 @@ class HandlePaddleAdjustment
         });
 
         $this->sync->handle($subscriptionId, $transactionId);
+    }
+
+    /**
+     * Summan av transaktionens godkända återbetalningar och bestridningar når
+     * hela beloppet. Ett belopp som inte går att läsa gör att svaret är nej:
+     * hellre en kvarvarande plan än en avslutad på en gissning.
+     *
+     * @param  array<string, mixed>  $transaction
+     */
+    private function refundsWholeTransaction(array $transaction, string $transactionId): bool
+    {
+        $total = $this->amount(data_get($transaction, 'details.totals.total'));
+
+        if ($total === null || $total === 0) {
+            return false;
+        }
+
+        $refunded = 0;
+
+        foreach ($this->client->adjustments($transactionId) as $row) {
+            if (! in_array($row['action'] ?? null, ['refund', 'chargeback'], true)
+                || ($row['status'] ?? null) !== 'approved') {
+                continue;
+            }
+
+            $amount = $this->amount(data_get($row, 'totals.total'));
+
+            if ($amount === null) {
+                return false;
+            }
+
+            $refunded += $amount;
+        }
+
+        return $refunded >= $total;
+    }
+
+    /** Paddle skickar belopp som strängar med heltal i minsta valutaenhet. */
+    private function amount(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value >= 0 ? $value : null;
+        }
+
+        return is_string($value) && ctype_digit($value) ? (int) $value : null;
     }
 
     /**
