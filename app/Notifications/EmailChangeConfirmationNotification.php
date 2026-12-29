@@ -23,10 +23,10 @@ use Illuminate\Notifications\Notification;
  * App\Notifications\InvitationNotification.
  *
  * **Språket sätts av avsändaren av notisen** (issue #2680): den nya adressen
- * har ingen egen `locale`, så RequestEmailChange skickar med
- * LocaleResolver::forAddress() och mejlet bär båda språken (BilingualMail).
- * Texten ligger i `notiser.php` under `lang/` och inte i klassen, samma regel som för
- * MagicLinkNotification.
+ * har ingen egen `locale`, så RequestEmailChange skickar med den bytandes
+ * språk (LocaleResolver::forUser()) och mejlet bär båda språken
+ * (BilingualMail). Texten ligger i `notiser.php` under `lang/` och inte i
+ * klassen, samma regel som för MagicLinkNotification.
  *
  * **Ett transaktionellt mejl och ingen rad i `notification`.** Det svarar på
  * något användaren själv just gjorde, och det finns ingenting att läsa vidare

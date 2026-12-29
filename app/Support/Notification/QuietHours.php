@@ -95,8 +95,8 @@ final class QuietHours
 
         if ($timezone === null && $user->accounts->isNotEmpty()) {
             // first() är godtyckligt när användaren har flera konton — accepterat
-            // här, en gissning är bättre än UTC (samma resonemang som
-            // User::chosenLocale()).
+            // här, en gissning är bättre än UTC (User::chosenLocale() resonerar
+            // annorlunda och gissar inte).
             $timezone = $user->accounts->first()->timezone;
         }
 
