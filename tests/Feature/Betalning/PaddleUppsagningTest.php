@@ -478,6 +478,143 @@ it('avslutar inte vid väntande, delvis, kredit, avslagen eller äldre period', 
     'äldre period' => [[], '2026-11-24T10:00:00Z'],
 ]);
 
+/**
+ * En justering märkt `partial`, så som Paddles panel registrerar den, och
+ * listan över transaktionens justeringar. Utan `$lista` står justeringen ensam.
+ *
+ * @param  array<string, mixed>  $just
+ * @param  list<array<string, mixed>>|null  $lista
+ */
+function uppsagningBeloppJustering(array $just = [], ?array $lista = null, mixed $hela = '2900'): void
+{
+    $justering = array_replace(uppsagningRadJustering('2900'), $just);
+
+    Http::fake([
+        '*/adjustments?id=*' => Http::response(['data' => [$justering]]),
+        '*/adjustments?transaction_id=*' => Http::response(['data' => $lista ?? [$justering]]),
+        '*/transactions/txn_01' => Http::response(['data' => [
+            'id' => 'txn_01', 'subscription_id' => 'sub_01',
+            'billing_period' => ['starts_at' => '2026-12-24T10:00:00Z'],
+            'details' => ['totals' => ['total' => $hela]],
+        ]]),
+        '*/subscriptions/sub_01*' => Http::response(['data' => uppsagningSvar()]),
+    ]);
+}
+
+/**
+ * @param  array<string, mixed>  $over
+ * @return array<string, mixed>
+ */
+function uppsagningRadJustering(mixed $belopp, array $over = []): array
+{
+    return array_replace([
+        'id' => 'adj_01', 'action' => 'refund', 'status' => 'approved', 'type' => 'partial',
+        'transaction_id' => 'txn_01', 'subscription_id' => 'sub_01',
+        'items' => [['type' => 'full']],
+        'totals' => ['total' => $belopp],
+    ], $over);
+}
+
+/** Antalet hämtningar av transaktionens justeringar. */
+function uppsagningListHamtningar(): int
+{
+    return Http::recorded(fn ($r) => str_contains($r->url(), '/adjustments?transaction_id='))->count();
+}
+
+function uppsagningOrort(Account $konto): void
+{
+    expect(DB::table('paddle_cancellation')->count())->toBe(0)
+        ->and(Subscription::where('account_id', $konto->id)->value('status'))->toBe('active');
+}
+
+it('avslutar när en delvis märkt återbetalning är hela beloppet', function (string $typ) {
+    $konto = uppsagningKonto();
+    uppsagningBeloppJustering();
+
+    expect(app(ProcessPaddleEvent::class)->handle(uppsagningHandelse($typ)))->toBeTrue();
+
+    expect(uppsagningRader())->toBe(['sub_01' => 'refund'])
+        ->and(Subscription::where('account_id', $konto->id)->value('status'))->toBe('cancelled')
+        ->and($konto->refresh()->currentPlan()->code)->toBe('free');
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/adjustments?transaction_id=txn_01&per_page=50'));
+})->with(['adjustment.created', 'adjustment.updated']);
+
+it('ändrar inget när återbetalningen av hela beloppet väntar på godkännande', function () {
+    $konto = uppsagningKonto();
+    uppsagningBeloppJustering(['status' => 'pending_approval']);
+
+    app(ProcessPaddleEvent::class)->handle(uppsagningHandelse());
+
+    uppsagningOrort($konto);
+    expect(uppsagningListHamtningar())->toBe(0);
+});
+
+it('avslutar när två delvisa återbetalningar tillsammans är hela beloppet', function (string $andra) {
+    uppsagningKonto();
+    uppsagningBeloppJustering(['totals' => ['total' => '1000']], [
+        uppsagningRadJustering('1000'),
+        uppsagningRadJustering('1900', ['id' => 'adj_02', 'action' => $andra]),
+    ]);
+
+    app(ProcessPaddleEvent::class)->handle(uppsagningHandelse());
+
+    expect(uppsagningRader())->toBe(['sub_01' => 'refund']);
+})->with(['refund', 'chargeback']);
+
+it('ändrar inget vid en återbetalning av en del av beloppet', function () {
+    $konto = uppsagningKonto();
+    uppsagningBeloppJustering(['totals' => ['total' => '1000']]);
+
+    app(ProcessPaddleEvent::class)->handle(uppsagningHandelse());
+
+    uppsagningOrort($konto);
+    expect(uppsagningListHamtningar())->toBe(1);
+});
+
+it('räknar inte in väntande, avslagna eller återförda justeringar eller krediter', function (array $andra) {
+    $konto = uppsagningKonto();
+    uppsagningBeloppJustering(['totals' => ['total' => '1000']], [
+        uppsagningRadJustering('1000'),
+        uppsagningRadJustering('1900', ['id' => 'adj_02'] + $andra),
+    ]);
+
+    app(ProcessPaddleEvent::class)->handle(uppsagningHandelse());
+
+    uppsagningOrort($konto);
+})->with([
+    'väntande' => [['status' => 'pending_approval']],
+    'avslagen' => [['status' => 'rejected']],
+    'återförd' => [['status' => 'reversed']],
+    'kredit' => [['action' => 'credit']],
+]);
+
+it('avslutar inget när ett belopp saknas, inte är ett heltal eller transaktionen är på 0', function (mixed $justering, mixed $hela) {
+    $konto = uppsagningKonto();
+    uppsagningBeloppJustering(['totals' => ['total' => $justering]], hela: $hela);
+
+    app(ProcessPaddleEvent::class)->handle(uppsagningHandelse());
+
+    uppsagningOrort($konto);
+})->with([
+    'justeringens belopp saknas' => [null, '2900'],
+    'justeringens belopp har decimaler' => ['2900.5', '2900'],
+    'justeringens belopp är ett flyttal' => [2900.5, '2900'],
+    'transaktionens belopp saknas' => ['2900', null],
+    'transaktionens belopp är text' => ['2900', 'allt'],
+    'transaktionen är på 0' => ['0', '0'],
+]);
+
+it('hämtar inte listan med justeringar när type är full', function () {
+    uppsagningKonto();
+    uppsagningBeloppJustering(['type' => 'full']);
+
+    app(ProcessPaddleEvent::class)->handle(uppsagningHandelse());
+
+    expect(uppsagningRader())->toBe(['sub_01' => 'refund'])
+        ->and(uppsagningListHamtningar())->toBe(0);
+});
+
 it('larmar vid chargeback_warning men ändrar inget', function () {
     $konto = uppsagningKonto();
     uppsagningJustering(['action' => 'chargeback_warning']);

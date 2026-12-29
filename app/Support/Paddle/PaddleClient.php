@@ -78,6 +78,16 @@ class PaddleClient
     }
 
     /**
+     * En transaktions justeringar, högst 50.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function adjustments(string $transactionId): array
+    {
+        return $this->sendList('get', '/adjustments', ['transaction_id' => $transactionId, 'per_page' => 50]);
+    }
+
+    /**
      * Kunden med en e-postadress, eller null när ingen finns.
      *
      * @return array<string, mixed>|null
