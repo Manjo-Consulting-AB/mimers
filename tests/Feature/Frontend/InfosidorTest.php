@@ -269,8 +269,8 @@ it('har subprocessors.md i linje med ADR-0104 och lämnar Paddle och Inleed orö
 });
 
 it('daterar bara de sidor som ändrats den 30 november 2026', function () {
-    // privacy.md daterades om den 23 december 2026 (issue 864).
-    expect(File::get(lang_path('en/pages/privacy.md')))->toStartWith('**Last updated: 23 December 2026**');
+    // privacy.md daterades om den 30 december 2026 (issue #2959).
+    expect(File::get(lang_path('en/pages/privacy.md')))->toStartWith('**Last updated: 30 December 2026**');
 
     foreach (['dpa', 'terms', 'subprocessors'] as $sida) {
         expect(File::get(lang_path("en/pages/{$sida}.md")))->toStartWith('**Last updated: 30 November 2026**');
