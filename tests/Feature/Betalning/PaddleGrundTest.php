@@ -68,6 +68,44 @@ it('är av utan nycklar, av i production med sandlådan och på i staging', func
     expect(PaddleConfig::enabled())->toBeFalse();
 });
 
+/**
+ * Landsbeloppen ur [[ADR-0141 Priser i kronor och dollar]], som Paddle ger dem.
+ *
+ * @return list<array{country_codes: list<string>, unit_price: array{amount: string, currency_code: string}}>
+ */
+function betalningUndantag(string $kod): array
+{
+    [$sek, $usd] = [
+        'pro_founder' => ['29900', '2900'],
+        'pro' => ['39900', '3900'],
+        'pro_plus_founder' => ['49900', '4900'],
+        'pro_plus' => ['69900', '6900'],
+    ][$kod];
+
+    return [
+        ['country_codes' => ['SE'], 'unit_price' => ['amount' => $sek, 'currency_code' => 'SEK']],
+        ['country_codes' => ['US'], 'unit_price' => ['amount' => $usd, 'currency_code' => 'USD']],
+    ];
+}
+
+/** Fyra rätta priser; `$andra` får ändra undantagen på pro_plus. */
+function betalningFejkaPriser(?Closure $andra = null): void
+{
+    $koder = ['pri_pro' => 'pro', 'pri_prof' => 'pro_founder', 'pri_plus' => 'pro_plus', 'pri_plusf' => 'pro_plus_founder'];
+
+    Http::fake(['*/prices/*' => function ($r) use ($koder, $andra) {
+        $id = basename($r->url());
+        $kod = $koder[$id];
+        $undantag = betalningUndantag($kod);
+
+        return Http::response(['data' => [
+            'unit_price' => ['amount' => str_contains($id, 'pri_plus') ? '4900' : '2900', 'currency_code' => 'EUR'],
+            'unit_price_overrides' => $kod === 'pro_plus' && $andra !== null ? $andra($undantag) : $undantag,
+            'billing_cycle' => ['interval' => 'year', 'frequency' => 1],
+        ]]);
+    }]);
+}
+
 function betalningPrenumeration(array $attr): Subscription
 {
     return Subscription::factory()->create(array_merge([
@@ -135,16 +173,17 @@ it('upptäcker ett pris med fel belopp i paddle:check', function () {
         Plan::where('code', $kod)->update(['price_amount' => $belopp, 'price_currency' => 'EUR', 'billing_period' => 'year']);
     }
 
-    $pris = fn (string $belopp) => Http::response(['data' => [
+    $pris = fn (string $belopp, string $kod) => Http::response(['data' => [
         'unit_price' => ['amount' => $belopp, 'currency_code' => 'EUR'],
+        'unit_price_overrides' => betalningUndantag($kod),
         'billing_cycle' => ['interval' => 'year', 'frequency' => 1],
     ]]);
 
     Http::fake([
-        '*/prices/pri_pro' => $pris('2900'),
-        '*/prices/pri_prof' => $pris('2900'),
-        '*/prices/pri_plus' => $pris('4900'),
-        '*/prices/pri_plusf' => $pris('1'),
+        '*/prices/pri_pro' => $pris('2900', 'pro'),
+        '*/prices/pri_prof' => $pris('2900', 'pro_founder'),
+        '*/prices/pri_plus' => $pris('4900', 'pro_plus'),
+        '*/prices/pri_plusf' => $pris('1', 'pro_plus_founder'),
     ]);
 
     artisan('paddle:check')->expectsOutputToContain('pro_plus_founder: fel beloppet')->assertFailed();
@@ -156,13 +195,28 @@ it('godkänner fyra rätta priser i paddle:check', function () {
         Plan::where('code', $kod)->update(['price_amount' => $belopp, 'price_currency' => 'EUR', 'billing_period' => 'year']);
     }
 
-    Http::fake(['*/prices/*' => fn ($r) => Http::response(['data' => [
-        'unit_price' => ['amount' => str_contains($r->url(), 'pri_plus') ? '4900' : '2900', 'currency_code' => 'EUR'],
-        'billing_cycle' => ['interval' => 'year', 'frequency' => 1],
-    ]])]);
+    betalningFejkaPriser();
 
     artisan('paddle:check')->assertSuccessful();
 });
+
+it('är röd i paddle:check när ett land saknas, är fel eller okänt', function (Closure $andra, string $fel) {
+    betalningSattNycklar();
+    foreach (['pro' => 2900, 'pro_founder' => 2900, 'pro_plus' => 4900, 'pro_plus_founder' => 4900] as $kod => $belopp) {
+        Plan::where('code', $kod)->update(['price_amount' => $belopp, 'price_currency' => 'EUR', 'billing_period' => 'year']);
+    }
+
+    betalningFejkaPriser($andra);
+
+    artisan('paddle:check')->expectsOutputToContain($fel)->assertFailed();
+})->with([
+    'SE saknas' => [fn (array $u) => [$u[1]], 'pro_plus: landet SE saknas'],
+    'US saknas' => [fn (array $u) => [$u[0]], 'pro_plus: landet US saknas'],
+    'fel belopp' => [fn (array $u) => [array_replace_recursive($u[0], ['unit_price' => ['amount' => '1']]), $u[1]], 'pro_plus: fel beloppet för landet SE'],
+    'fel valuta' => [fn (array $u) => [$u[0], array_replace_recursive($u[1], ['unit_price' => ['currency_code' => 'EUR']])], 'pro_plus: fel valutan för landet US'],
+    'dubbelt land' => [fn (array $u) => [...$u, $u[0]], 'pro_plus: landet SE har flera undantag'],
+    'okänt land' => [fn (array $u) => [...$u, ['country_codes' => ['NO'], 'unit_price' => ['amount' => '1', 'currency_code' => 'NOK']]], 'pro_plus: okänt land NO'],
+]);
 
 it('lämnar inga paddle_checkout-rader när kontot raderas, men behåller uppsägningen', function () {
     $konto = Account::factory()->create();
