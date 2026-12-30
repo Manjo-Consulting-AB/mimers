@@ -8,6 +8,10 @@
  * och kassan och körs en gång. Vid köpet har servern redan skapat
  * transaktionen; webbläsaren öppnar bara kassan för den, så pris, belopp och
  * kund går inte att byta härifrån.
+ *
+ * **En främmande `_ptxn` tas bort ur adressen före `Paddle.Initialize`**
+ * ({@link urlWithoutForeignTransaction}). Paddle.js öppnar annars själv kassan
+ * för den transaktion adressen pekar ut.
  */
 const PADDLE_URL = 'https://cdn.paddle.com/paddle/v2/paddle.js';
 
@@ -45,7 +49,33 @@ function xsrfToken() {
     return cookie === undefined ? '' : decodeURIComponent(cookie.slice('XSRF-TOKEN='.length));
 }
 
-async function loadPaddle(upgrade) {
+/*
+ * Adressen utan `_ptxn`, när någon förekomst är en annan transaktion än den
+ * servern godkänt; annars null. Alla tas då bort, för PHP läser den sista och
+ * `URLSearchParams.get` den första. En godkänd står kvar, så att omladdningen
+ * med `?currency=` behåller betalningslänkens kontoval.
+ */
+export function urlWithoutForeignTransaction(href, approved) {
+    const url = new URL(href);
+
+    if (url.searchParams.getAll('_ptxn').every((value) => value === approved)) {
+        return null;
+    }
+
+    url.searchParams.delete('_ptxn');
+
+    return `${url.pathname}${url.search}${url.hash}`;
+}
+
+function removeForeignTransaction(approved) {
+    const url = urlWithoutForeignTransaction(window.location.href, approved);
+
+    if (url !== null) {
+        window.history.replaceState(window.history.state, '', url);
+    }
+}
+
+async function loadPaddle(upgrade, approved) {
     const Paddle = await loadScript();
 
     if (!initialized) {
@@ -53,6 +83,7 @@ async function loadPaddle(upgrade) {
             Paddle.Environment.set('sandbox');
         }
 
+        removeForeignTransaction(approved);
         Paddle.Initialize({
             token: upgrade.clientToken,
             eventCallback: (event) => {
@@ -67,14 +98,15 @@ async function loadPaddle(upgrade) {
     return Paddle;
 }
 
-export function usePaddleCheckout() {
+/* `approvedTransaction` svarar med transaktionen servern pekat ut, eller null. */
+export function usePaddleCheckout(approvedTransaction) {
     /*
      * Frågar Paddle vad ett pris kostar här, för valutans skull. Varken
      * adress, IP-adress eller valuta skickas med: Paddle utgår från den
      * IP-adress anropet kommer från.
      */
     async function previewPrice(upgrade) {
-        const Paddle = await loadPaddle(upgrade);
+        const Paddle = await loadPaddle(upgrade, approvedTransaction());
 
         return Paddle.PricePreview({ items: [{ priceId: upgrade.previewPriceId, quantity: 1 }] });
     }
@@ -109,7 +141,7 @@ export function usePaddleCheckout() {
      * säger att betalningen gått igenom.
      */
     async function open(upgrade, transactionId, completed) {
-        const Paddle = await loadPaddle(upgrade);
+        const Paddle = await loadPaddle(upgrade, approvedTransaction());
 
         onCompleted = completed;
 

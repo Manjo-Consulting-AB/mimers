@@ -639,3 +639,51 @@ it('döljer priset tills valutan är bestämd och laddar om först då, en gång
         ->and(substr_count($vy, 'decideCurrency('))->toBe(2)
         ->and($vy)->not->toContain('watch(currency');
 });
+
+it('tar bort en främmande _ptxn ur adressen, men låter den godkända stå', function () {
+    $modul = json_encode(resource_path('js/composables/usePaddleCheckout.js'), JSON_UNESCAPED_SLASHES);
+    $svar = rabattprisNode(<<<JS
+        const c = await import(pathToFileURL({$modul}).href);
+        const bas = 'https://x.test/settings/plan';
+        console.log(JSON.stringify([
+            c.urlWithoutForeignTransaction(bas, null),
+            c.urlWithoutForeignTransaction(bas + '?_ptxn=txn_min', 'txn_min'),
+            c.urlWithoutForeignTransaction(bas + '?_ptxn=txn_annan', null),
+            c.urlWithoutForeignTransaction(bas + '?account=abc&_ptxn=txn_annan&discount=vinter', 'txn_min'),
+            c.urlWithoutForeignTransaction(bas + '?_ptxn=txn_annan&_ptxn=txn_min', 'txn_min'),
+            c.urlWithoutForeignTransaction(bas + '?_ptxn=txn_min&_ptxn=txn_annan', 'txn_min'),
+            c.urlWithoutForeignTransaction(bas + '?%5Fptxn=txn_annan', null),
+        ]));
+        JS);
+
+    expect($svar)->toBe([
+        null,
+        null,
+        '/settings/plan',
+        '/settings/plan?account=abc&discount=vinter',
+        '/settings/plan',
+        '/settings/plan',
+        '/settings/plan',
+    ]);
+});
+
+it('rensar adressen före Paddle.Initialize, mot serverns transaktion', function () {
+    $kod = (string) file_get_contents(base_path('resources/js/composables/usePaddleCheckout.js'));
+    $vy = (string) file_get_contents(base_path('resources/js/components/Settings/UpgradeSection.vue'));
+
+    expect($kod)->toContain("window.history.replaceState(window.history.state, '', url);")
+        ->toMatch('/removeForeignTransaction\(approved\);\s*Paddle\.Initialize\(/')
+        ->and(substr_count($kod, 'loadPaddle(upgrade, approvedTransaction())'))->toBe(2)
+        ->and($vy)->toContain('usePaddleCheckout(() => props.transaction)');
+});
+
+it('har tillägget om plansidans valuta i ADR-0141, ordagrant', function () {
+    $adr = (string) file_get_contents(base_path('docs/ADR/ADR-0141 Priser i kronor och dollar.md'));
+
+    expect($adr)->toContain(implode("\n\n", [
+        '## Tillägg 2026-12-30, valutan på plansidan',
+        'Tony 2026-12-30: valutan går inte att välja på plansidan. Besökaren skulle leta efter det lägsta priset, och Paddle bestämmer ändå valutan vid köpet.',
+        'Plansidan frågar därför Paddle (`Paddle.PricePreview`) vilken valuta som gäller, och visar bara den. Paddle utgår från IP-adressen, som alltså skickas dit när någon som kan köpa öppnar plansidan. Det står i integritetspolicyn. Svarar inte Paddle används tidszonen.',
+        'Tillägget ersätter punkt 4 och 5 under *Utformat av Claude* för plansidan. Startsidan och prissidan följer dem som förut: där går valutan att byta, och ingen IP-adress skickas.',
+    ]));
+});

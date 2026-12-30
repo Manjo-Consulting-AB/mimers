@@ -59,7 +59,7 @@ const props = defineProps({
 const emit = defineEmits(['update:phase']);
 
 const { t } = useTranslations();
-const { createTransaction, open, previewPrice } = usePaddleCheckout();
+const { createTransaction, open, previewPrice } = usePaddleCheckout(() => props.transaction);
 
 const POLL_MS = 2000;
 const MAX_POLLS = 30;
