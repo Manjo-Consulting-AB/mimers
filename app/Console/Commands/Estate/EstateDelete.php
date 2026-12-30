@@ -22,6 +22,9 @@ use InvalidArgumentException;
  * containrarna och innehållet med sig; medlemmarna får `container.deleted`
  * som vid varje annan kontoradering. `deleted` skrivs i ärendet.
  *
+ * **Handläggaren bekräftar genom att skriva ärendets referens**, se
+ * [[ADR-0142 Menyn i terminalen]] § 6. Det finns ingen `--force`.
+ *
  * Logiken bor i App\Actions\Estate\DeleteEstateAccount.
  */
 class EstateDelete extends Command
@@ -55,6 +58,20 @@ class EstateDelete extends Command
         $accountUlid = $case->account_id === null
             ? null
             : (string) Account::query()->whereKey($case->account_id)->value('ulid');
+
+        $this->line("Referens: {$case->reference}");
+        $this->line("Status: {$case->status}");
+        $this->line('Konto: '.($accountUlid ?? '—'));
+        $this->warn('Kontot raderas. Det går inte att ångra.');
+
+        $answer = $this->ask('Skriv ärendets referens för att radera kontot');
+
+        // Utan terminal blir svaret null, och då raderas ingenting.
+        if (! is_string($answer) || strtoupper(trim($answer)) !== $case->reference) {
+            $this->error('Referensen stämmer inte. Inget ändrat.');
+
+            return self::FAILURE;
+        }
 
         try {
             $delete->handle(case: $case, actor: $by);
