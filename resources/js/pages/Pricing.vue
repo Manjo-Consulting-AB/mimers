@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { publicPageLayout } from '../layouts/publicLayout.js';
 import PublicPage from '../components/PublicPage.vue';
-import CurrencyPicker from '../components/landing/CurrencyPicker.vue';
 import { formatByteSize } from '../components/attachmentPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
 import { usePriceCurrency } from '../composables/usePriceCurrency.js';
@@ -32,7 +31,8 @@ defineOptions({ layout: publicPageLayout });
  * planparameter. De juridiska länkarna
  * står direkt under knapparna, och raderna om momsen och landet under planerna
  * (§ 4 och § 7). Pro märks *Most popular*. Beloppen visas i den valuta
- * besökaren har valt ([[ADR-0141 Priser i kronor och dollar]]).
+ * tidszonen pekar ut ([[ADR-0141 Priser i kronor och dollar]] § Tillägg
+ * 2026-12-30 (2)).
  */
 const props = defineProps({
     /*
@@ -59,7 +59,7 @@ const props = defineProps({
 
 const { t } = useTranslations();
 const { formatAmount, formatLocale } = useFormat();
-const { currency, currencies, setCurrency } = usePriceCurrency(props.currency_zones);
+const { currency } = usePriceCurrency(props.currency_zones);
 
 /* Den mörka Pro-kolumnen och det gula märket ritas bara för en gäst (ADR-0136 § 2). */
 const isGuest = computed(() => !usePage().props.auth?.user);
@@ -124,7 +124,7 @@ function priceLabel(price) {
     return price.amount === 0 ? t('pricing.free_price') : formatAmount(price.amount, price.currency, { wholeWithoutDecimals: true });
 }
 
-/* Planens belopp i den valda valutan. */
+/* Planens belopp i besökarens valuta. */
 function chosenPrice(amounts) {
     return { amount: amounts[currency.value], currency: currency.value };
 }
@@ -176,8 +176,6 @@ function cell(plan, row) {
 
     <PublicPage :title="t('pricing.heading')" :intro="t('pricing.intro')">
         <p v-if="discount_saved" class="mb-4 text-body text-ink">{{ t('common.discount_saved') }}</p>
-
-        <CurrencyPicker class="mb-4" :currencies="currencies" :selected="currency" @select="setCurrency" />
 
         <section
             class="grid grid-cols-1 gap-6 lg:grid-cols-3"

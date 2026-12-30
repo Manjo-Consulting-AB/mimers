@@ -2,6 +2,7 @@
 
 use App\Support\Plan\PriceCurrency;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\get;
@@ -10,6 +11,9 @@ use function Pest\Laravel\withoutVite;
 /*
  * Issue #2946 (M195), [[ADR-0141 Priser i kronor och dollar]]: startsidan och
  * prissidan visar priset i kronor, dollar eller euro.
+ *
+ * Issue #2993 (M197): valutan går inte att välja, så väljarens prov är ersatta
+ * av prov på att den inte finns.
  *
  * Repot har inget provverktyg för Vue-komponenter. Composablen körs därför i
  * node, med `TZ` som webbläsarens tidszon, och vyerna prövas i källkoden.
@@ -76,57 +80,68 @@ it('låter inte språket påverka valutan', function () {
         ->and(valdValuta('Europe/Stockholm', sprak: 'en_US.UTF-8'))->toBe('SEK');
 });
 
-it('delar valet mellan sidorna i minnet', function () {
-    $valj = "m.usePriceCurrency({ SEK: [] }).setCurrency('USD');";
+it('har ingen valutaknapp på startsidan och prissidan', function (string $adress, string $komponent, string $fil) {
+    withoutVite();
 
-    expect(valdValuta('Europe/Stockholm', $valj))->toBe('USD');
+    get($adress)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component($komponent));
+
+    expect(File::get(resource_path($fil)))->not->toMatch('/CurrencyPicker|setCurrency|currencies|pricing\.currency\'/');
+})->with([
+    ['/', 'Welcome', 'js/components/landing/PricingSummary.vue'],
+    ['/sv', 'Welcome', 'js/components/landing/PricingSummary.vue'],
+    ['/pricing', 'Pricing', 'js/pages/Pricing.vue'],
+    ['/sv/pricing', 'Pricing', 'js/pages/Pricing.vue'],
+]);
+
+it('har raderat väljaren, och inget i webben pekar på den', function () {
+    expect(File::exists(resource_path('js/components/landing/CurrencyPicker.vue')))->toBeFalse();
+
+    foreach (File::allFiles(resource_path('js')) as $fil) {
+        expect($fil->getContents())->not->toContain('CurrencyPicker');
+    }
 });
 
-it('sparar inget och skickar inget till servern', function (string $fil) {
-    $kod = (string) preg_replace('#/\*.*?\*/#s', '', File::get(resource_path($fil)));
+it('ger bara valutan, utan något sätt att välja den', function () {
+    $kod = File::get(resource_path('js/composables/usePriceCurrency.js'));
+
+    expect($kod)->toContain('return { currency: ref(currencyForTimeZone(browserTimeZone(), zones)) };')
+        ->not->toContain('setCurrency')
+        ->not->toContain('chosen');
+});
+
+it('sparar inget och skickar inget till servern', function () {
+    $kod = (string) preg_replace('#/\*.*?\*/#s', '', File::get(resource_path('js/composables/usePriceCurrency.js')));
 
     expect($kod)->not->toMatch('/localStorage|sessionStorage|document\.cookie|indexedDB|navigator\.language|fetch\(|axios|router\.|useForm/');
-})->with(['js/composables/usePriceCurrency.js', 'js/components/landing/CurrencyPicker.vue']);
-
-it('markerar den valda knappen med mer än färg och läser upp den', function () {
-    $kod = File::get(resource_path('js/components/landing/CurrencyPicker.vue'));
-
-    expect($kod)->toContain('<button')
-        ->toContain('type="button"')
-        ->toContain('role="group"')
-        ->toContain(':aria-label="t(\'pricing.currency\')"')
-        ->toContain(':aria-pressed="code === selected"')
-        ->toContain('font-semibold underline')
-        ->toContain('min-h-11');
 });
 
-it('ritar väljaren ovanför korten och raden om landet under momsraden', function (string $fil, string $kort) {
+it('visar beloppen i besökarens valuta och raden om landet under momsraden', function (string $fil) {
     $kod = File::get(resource_path($fil));
 
-    $valjare = strpos($kod, '<CurrencyPicker');
-    $forstaKort = strpos($kod, $kort);
     $moms = strpos($kod, "{{ t('pricing.vat') }}");
     $land = strpos($kod, "{{ t('pricing.currency_note') }}");
 
-    expect($valjare)->not->toBeFalse()
-        ->and($forstaKort)->toBeGreaterThan((int) $valjare)
-        ->and($moms)->not->toBeFalse()
+    expect($moms)->not->toBeFalse()
         ->and($land)->toBeGreaterThan((int) $moms)
         ->and($kod)->toContain('chosenPrice(plan.prices)')
         ->toContain('chosenPrice(plan.founder_prices)')
         ->not->toContain('priceLabel(plan.price)')
         ->not->toContain('priceLabel(plan.founder_price)');
-})->with([
-    ['js/pages/Pricing.vue', '<article'],
-    ['js/components/landing/PricingSummary.vue', '<article'],
-]);
+})->with(['js/pages/Pricing.vue', 'js/components/landing/PricingSummary.vue']);
 
-it('har de nya texterna på båda språken', function () {
-    expect(trans('ui.pricing.currency', [], 'en'))->toBe('Currency')
-        ->and(trans('ui.pricing.currency', [], 'sv'))->toBe('Valuta')
-        ->and(trans('ui.pricing.currency_note', [], 'en'))
+it('börjar korten på startsidan med mt-11', function () {
+    expect(File::get(resource_path('js/components/landing/PricingSummary.vue')))
+        ->toContain('<div class="mt-11 grid grid-cols-1 overflow-hidden rounded-[22px] bg-surface lg:grid-cols-3">');
+});
+
+it('har raden om landet på båda språken och ingen rubrik för väljaren', function () {
+    expect(trans('ui.pricing.currency_note', [], 'en'))
         ->toBe('The currency follows the country you pay from: kronor in Sweden, dollars in the United States and euros everywhere else.')
         ->and(trans('ui.pricing.currency_note', [], 'sv'))
         ->toBe('Valutan följer landet du betalar från: kronor i Sverige, dollar i USA och euro i övriga länder.')
-        ->and(trans('ui.pricing.vat', [], 'sv'))->toBe('Moms eller annan försäljningsskatt ingår i priserna.');
+        ->and(trans('ui.pricing.vat', [], 'sv'))->toBe('Moms eller annan försäljningsskatt ingår i priserna.')
+        ->and(Lang::has('ui.pricing.currency', 'en', false))->toBeFalse()
+        ->and(Lang::has('ui.pricing.currency', 'sv', false))->toBeFalse();
 });
