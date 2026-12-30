@@ -19,6 +19,7 @@ return [
         'tagline' => 'The place for everything you own, use or work with.',
         'to_dashboard' => 'Go to the dashboard',
         'discount_saved' => 'Your discount code is saved. You will see the discounted price when your account is ready.',
+        'discount_active' => 'Your discount is active: :price for your first year of :plan. Then :then per year.',
         'home' => 'Back to the start page',
         'pending' => [
             'default' => 'Working…',
@@ -3853,6 +3854,9 @@ return [
         // månaderna, så länge prenumerationen löper.
         'founder_explanation' => 'A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won\'t raise it.',
         'founder_explanation_until' => 'A thank-you to our first customers. Subscribe by :date and keep your founder price for as long as your subscription runs. We won\'t raise it.',
+        'discount_off' => ':amount off',
+        'first_year' => 'for your first year',
+        'then_per_year' => 'Then :price per year.',
         'founder_keep' => 'Yours for as long as you stay subscribed.',
         'regular_price' => 'Regular price: :price',
 

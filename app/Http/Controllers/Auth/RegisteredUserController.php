@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\StartsRegistration;
+use App\Actions\Billing\ReadPublicDiscount;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\InvitationResponseController;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\PendingRegistration;
 use App\Support\DiscountCode;
+use App\Support\Plan\PriceCurrency;
 use App\Support\PublicLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +33,7 @@ class RegisteredUserController extends Controller
     public function __construct(
         private readonly StartsRegistration $starts,
         private readonly PublicLanguage $language,
+        private readonly ReadPublicDiscount $discount,
     ) {}
 
     /**
@@ -57,6 +60,9 @@ class RegisteredUserController extends Controller
     {
         DiscountCode::remember($request);
 
+        $code = DiscountCode::forGuest($request);
+        $ip = (string) $request->ip();
+
         return Inertia::render('Auth/Register', [
             'registration' => [
                 'mode' => config('konton.registration'),
@@ -65,7 +71,13 @@ class RegisteredUserController extends Controller
             // «Change address» leder hit: namnet och adressen står kvar ur
             // sessionens rad. Lösenordet skrivs om.
             'prefill' => $this->prefill($request),
-            'discount_saved' => DiscountCode::saved($request) !== null,
+            'discount_saved' => $code !== null,
+            // Fördröjd: sidan väntar aldrig på Paddle. Zonerna behövs bara
+            // för att välja valuta på raden.
+            ...($code === null ? [] : [
+                'currency_zones' => PriceCurrency::zones(),
+                'discount' => Inertia::defer(fn (): array => $this->discount->handle($code, $ip), rescue: true),
+            ]),
         ]);
     }
 

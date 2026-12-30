@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Billing\ReadPublicDiscount;
 use App\Support\DiscountCode;
 use App\Support\Plan\PlanSummary;
 use App\Support\Plan\PriceCurrency;
@@ -30,6 +31,7 @@ class WelcomeController extends Controller
     public function __construct(
         private readonly PlanSummary $summary,
         private readonly PublicLanguage $language,
+        private readonly ReadPublicDiscount $discount,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -71,11 +73,16 @@ class WelcomeController extends Controller
 
     private function page(Request $request, string $route): Response
     {
+        $code = DiscountCode::forGuest($request);
+        $ip = (string) $request->ip();
+
         return Inertia::render('Welcome', [
             'plans' => $this->summary->plans(),
             'founder_until' => $this->summary->founderUntil(),
             'currency_zones' => PriceCurrency::zones(),
-            'discount_saved' => DiscountCode::saved($request) !== null,
+            'discount_saved' => $code !== null,
+            // Fördröjd: sidan väntar aldrig på Paddle.
+            ...($code === null ? [] : ['discount' => Inertia::defer(fn (): array => $this->discount->handle($code, $ip), rescue: true)]),
         ])->withViewData(['meta' => [
             'title' => (string) __('ui.landing.meta.title'),
             'description' => (string) __('ui.landing.meta.description'),

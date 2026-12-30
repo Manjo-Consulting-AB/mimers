@@ -3,7 +3,9 @@ import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { publicPageLayout } from '../layouts/publicLayout.js';
 import PublicPage from '../components/PublicPage.vue';
+import DiscountPrice from '../components/landing/DiscountPrice.vue';
 import { formatByteSize } from '../components/attachmentPresentation.js';
+import { useDiscountOffer } from '../composables/useDiscountOffer.js';
 import { useFormat } from '../composables/useFormat.js';
 import { usePriceCurrency } from '../composables/usePriceCurrency.js';
 import { useTranslations } from '../composables/useTranslations.js';
@@ -55,11 +57,15 @@ const props = defineProps({
 
     /* Sant när en gäst har en sparad rabattkod. Koden själv skickas aldrig. */
     discount_saved: { type: Boolean, default: false },
+
+    /* Den fördröjda proppen: vad koden ger, `{state, plans}`. */
+    discount: { type: Object, default: null },
 });
 
 const { t } = useTranslations();
 const { formatAmount, formatLocale } = useFormat();
 const { currency } = usePriceCurrency(props.currency_zones);
+const { offerFor, priceHidden, notice } = useDiscountOffer(props, currency);
 
 /* Den mörka Pro-kolumnen och det gula märket ritas bara för en gäst (ADR-0136 § 2). */
 const isGuest = computed(() => !usePage().props.auth?.user);
@@ -175,7 +181,7 @@ function cell(plan, row) {
     <Head :title="t('pricing.title')" />
 
     <PublicPage :title="t('pricing.heading')" :intro="t('pricing.intro')">
-        <p v-if="discount_saved" class="mb-4 text-body text-ink">{{ t('common.discount_saved') }}</p>
+        <p v-if="notice" role="status" class="mb-4 text-body text-ink">{{ notice }}</p>
 
         <section
             class="grid grid-cols-1 gap-6 lg:grid-cols-3"
@@ -203,18 +209,21 @@ function cell(plan, row) {
                     </p>
                 </div>
 
-                <div class="mt-3.5 flex flex-col lg:min-h-44">
-                    <template v-if="plan.founder_price">
-                        <p class="text-body font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
-                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.founder_prices)) }}</p>
-                        <p class="text-body text-ink-muted">{{ t('pricing.per_year') }}</p>
-                        <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
-                        <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(chosenPrice(plan.prices)) }) }}</p>
+                <div class="mt-3.5 flex flex-col lg:min-h-44" :class="{ invisible: priceHidden(plan.code) }">
+                    <DiscountPrice v-if="offerFor(plan.code)" :offer="offerFor(plan.code)" />
+                    <template v-else>
+                        <template v-if="plan.founder_price">
+                            <p class="text-body font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
+                            <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.founder_prices)) }}</p>
+                            <p class="text-body text-ink-muted">{{ t('pricing.per_year') }}</p>
+                            <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
+                            <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(chosenPrice(plan.prices)) }) }}</p>
+                        </template>
+                        <p v-else>
+                            <span class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.prices)) }}</span>
+                            <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
+                        </p>
                     </template>
-                    <p v-else>
-                        <span class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.prices)) }}</span>
-                        <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
-                    </p>
                 </div>
 
                 <div class="mt-6 flex flex-col lg:mt-auto">

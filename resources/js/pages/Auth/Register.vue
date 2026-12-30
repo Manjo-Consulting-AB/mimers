@@ -4,6 +4,8 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthSplitLayout from '../../components/AuthSplitLayout.vue';
 import FormField from '../../components/FormField.vue';
 import RegistrationSteps from '../../components/RegistrationSteps.vue';
+import { useDiscountOffer } from '../../composables/useDiscountOffer.js';
+import { usePriceCurrency } from '../../composables/usePriceCurrency.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 import { useErrorFocus } from './useErrorFocus.js';
 
@@ -62,10 +64,22 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    // Den fördröjda proppen `{state, plans}` och zonerna för valutan; båda
+    // skickas bara när en kod är sparad.
+    discount: {
+        type: Object,
+        default: null,
+    },
+    currency_zones: {
+        type: Object,
+        default: () => ({}),
+    },
 });
 
 const { t } = useTranslations();
 const { focusFirstError } = useErrorFocus();
+const { currency } = usePriceCurrency(props.currency_zones);
+const { notice } = useDiscountOffer(props, currency);
 
 const voucherRequired = computed(() => props.registration.mode !== 'open' && ! props.registration.invitation);
 
@@ -141,7 +155,7 @@ function submit() {
 
         <h1 class="font-serif text-4xl font-medium lg:text-[44px]">{{ t('auth.register.heading') }}</h1>
         <p class="mt-2 text-body text-ink-muted">{{ t('auth.register.intro') }}</p>
-        <p v-if="discount_saved" class="mt-2 text-body text-ink">{{ t('common.discount_saved') }}</p>
+        <p v-if="notice" role="status" class="mt-2 text-body text-ink">{{ notice }}</p>
 
         <form class="mt-6 flex flex-col gap-4" @submit.prevent="submit">
             <FormField

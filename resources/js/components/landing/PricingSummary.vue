@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import DiscountPrice from './DiscountPrice.vue';
 import { formatByteSize } from '../attachmentPresentation.js';
 import { useFormat } from '../../composables/useFormat.js';
 import { usePriceCurrency } from '../../composables/usePriceCurrency.js';
@@ -42,6 +43,10 @@ const props = defineProps({
 
     /* Tidszonerna per valuta utom euro. */
     currencyZones: { type: Object, required: true },
+
+    /* Funktionerna ur `useDiscountOffer`, som startsidan äger. */
+    offerFor: { type: Function, required: true },
+    priceHidden: { type: Function, required: true },
 });
 
 const { t } = useTranslations();
@@ -124,17 +129,20 @@ function familyLabel(plan) {
                 </div>
 
                 <!-- Prisblocket har en gemensam minsta höjd från lg:, så att listorna börjar på samma rad. -->
-                <div class="mt-3.5 flex flex-col lg:min-h-44">
-                    <template v-if="plan.founder_price">
-                        <p class="text-[15px] font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
-                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.founder_prices)) }}</p>
-                        <p class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
-                        <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
-                        <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(chosenPrice(plan.prices)) }) }}</p>
-                    </template>
+                <div class="mt-3.5 flex flex-col lg:min-h-44" :class="{ invisible: props.priceHidden(plan.code) }">
+                    <DiscountPrice v-if="props.offerFor(plan.code)" :offer="props.offerFor(plan.code)" />
                     <template v-else>
-                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.prices)) }}</p>
-                        <p v-if="plan.price.amount > 0" class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
+                        <template v-if="plan.founder_price">
+                            <p class="text-[15px] font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
+                            <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.founder_prices)) }}</p>
+                            <p class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
+                            <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
+                            <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(chosenPrice(plan.prices)) }) }}</p>
+                        </template>
+                        <template v-else>
+                            <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.prices)) }}</p>
+                            <p v-if="plan.price.amount > 0" class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
+                        </template>
                     </template>
                 </div>
 
