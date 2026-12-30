@@ -660,6 +660,25 @@ def test_vaktprov_som_laser_hela_katalogen_pekas_ut():
     assert vakter == ["tests/Feature/GTest.php"], vakter
 
 
+def test_finder_mot_en_rot_i_en_variabel_kanns_igen():
+    """#2968: NamnordningKallkodTest missades och föll först i CI."""
+    for start in ("(new Finder)", "(new Finder())", "Finder::create()"):
+        for katalog in ("app", "resources", "database", "lang", "app/Models"):
+            text = f"{start}->files()->in($roten.'/{katalog}')->name('*.php')"
+            assert l.last_katalog(text) == [katalog], (text, l.last_katalog(text))
+    assert l.last_katalog("(new Finder)->files()->in($roten.'/tests')") == []
+    assert l.last_katalog("(new Finder)->files()->in($roten.'/application')") == []
+    with _prov_rot({"tests/Feature/GTest.php":
+                    "foreach ((new Finder)->files()->in($roten.'/app')->name('*.php') as $f) {}"}) as rot:
+        assert l.vaktprov(["app/Models/X.php"], rot) == ["tests/Feature/GTest.php"]
+        assert l.vaktprov(["resources/js/X.vue"], rot) == []
+
+
+def test_namnordningsprovet_pekas_ut_nar_rutan_ror_app():
+    vakter = l.vaktprov(["app/Console/Commands/Mimers.php"], ROT)
+    assert "tests/Feature/Sortering/NamnordningKallkodTest.php" in vakter, vakter
+
+
 def test_vaktproven_skrivs_pa_en_rad_med_antalet_och_filnamnen():
     """M119: tio till tjugo rader vaktprov dränkte signalen. Filnamnen står
     utan sökväg, antalet först."""

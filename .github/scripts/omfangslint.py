@@ -711,6 +711,12 @@ KATALOGLAESNING = re.compile(
     r"(?:allFiles|glob|Finder::create\(\)->files\(\)->in|RecursiveDirectoryIterator)\(\s*"
     r"(resource_path|app_path|base_path|database_path|lang_path)\(\s*(?:['\"]([^'\"]*)['\"])?"
 )
+# Finder mot en rot i en variabel (`->in($roten.'/app')`), utan Laravels
+# hjälpare. NamnordningKallkodTest skriver så, och #2968 föll på det först i CI.
+FINDERLAESNING = re.compile(
+    r"(?:\(\s*new\s+Finder(?:\(\))?\s*\)|Finder::create\(\))\s*->\s*files\(\)\s*->\s*in\(\s*"
+    r"\$\w+\s*\.\s*['\"]/((?:app|resources|database|lang)(?:/[^'\"]*)?)['\"]"
+)
 KATALOGROT = {"resource_path": "resources", "app_path": "app", "database_path": "database",
               "lang_path": "lang", "base_path": ""}
 
@@ -718,11 +724,13 @@ KATALOGROT = {"resource_path": "resources", "app_path": "app", "database_path": 
 def last_katalog(text: str) -> list[str]:
     """Kataloger (relativt repots rot) som provtexten läser i sin helhet."""
     kataloger = []
-    for funktion, arg in KATALOGLAESNING.findall(text):
+    anrop = [(KATALOGROT[funktion], arg) for funktion, arg in KATALOGLAESNING.findall(text)]
+    anrop += [("", arg) for arg in FINDERLAESNING.findall(text)]
+    for rotkatalog, arg in anrop:
         arg = (arg or "").strip("/")
         if "*" in arg:
             arg = arg.rsplit("/", 1)[0] if "/" in arg.split("*")[0] else ""
-        katalog = "/".join(d for d in (KATALOGROT[funktion], arg) if d)
+        katalog = "/".join(d for d in (rotkatalog, arg) if d)
         if katalog:  # base_path() utan underkatalog är hela repot: ingen vakt, bara brus
             kataloger.append(katalog)
     return kataloger
