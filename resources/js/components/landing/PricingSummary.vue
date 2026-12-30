@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import CurrencyPicker from './CurrencyPicker.vue';
 import { formatByteSize } from '../attachmentPresentation.js';
 import { useFormat } from '../../composables/useFormat.js';
 import { usePriceCurrency } from '../../composables/usePriceCurrency.js';
@@ -16,7 +15,8 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * priserna formateras med `formatAmount` ([[ADR-0114 Format för tal och
  * datum]]) och bytena med `formatByteSize`, samma funktion som prissidan.
  * Jämna belopp skrivs utan decimaler, också gratisplanens nolla, i den valuta
- * besökaren har valt ([[ADR-0141 Priser i kronor och dollar]]).
+ * tidszonen pekar ut ([[ADR-0141 Priser i kronor och dollar]] § Tillägg
+ * 2026-12-30 (2)).
  *
  * **Startsidan informerar, `/pricing` säljer** (§ 2). Korten har ingen
  * köpknapp; den enda vägen vidare är *See plans and pricing* till `/pricing`.
@@ -46,7 +46,7 @@ const props = defineProps({
 
 const { t } = useTranslations();
 const { formatAmount, formatLocale } = useFormat();
-const { currency, currencies, setCurrency } = usePriceCurrency(props.currencyZones);
+const { currency } = usePriceCurrency(props.currencyZones);
 const page = usePage();
 const pricing = computed(() => page.props.publicPaths?.pricing ?? '/pricing');
 
@@ -69,7 +69,7 @@ function priceLabel(price) {
     return formatAmount(price.amount, price.currency, { wholeWithoutDecimals: true });
 }
 
-/* Planens belopp i den valda valutan. */
+/* Planens belopp i besökarens valuta. */
 function chosenPrice(amounts) {
     return { amount: amounts[currency.value], currency: currency.value };
 }
@@ -105,9 +105,7 @@ function familyLabel(plan) {
         <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.pricing.heading') }}</h2>
         <p class="mt-[18px] max-w-[62ch] text-lg text-ink-muted">{{ t('landing.pricing.body') }}</p>
 
-        <CurrencyPicker class="mt-11" :currencies="currencies" :selected="currency" @select="setCurrency" />
-
-        <div class="mt-4 grid grid-cols-1 overflow-hidden rounded-[22px] bg-surface lg:grid-cols-3">
+        <div class="mt-11 grid grid-cols-1 overflow-hidden rounded-[22px] bg-surface lg:grid-cols-3">
             <article
                 v-for="plan in props.plans"
                 :key="plan.code"

@@ -599,10 +599,9 @@ it('väntar två sekunder på Paddle', function () {
     expect(rabattprisNode('console.log(JSON.stringify(m.PREVIEW_TIMEOUT_MS));'))->toBe(2000);
 });
 
-it('låter inte ett val på prissidan påverka plansidan', function () {
+it('faller tillbaka på tidszonen på plansidan, utan något val', function () {
     $svar = rabattprisNode(<<<'JS'
         const zoner = { SEK: ['Europe/Stockholm'] };
-        m.usePriceCurrency(zoner).setCurrency('USD');
         console.log(JSON.stringify(await m.checkoutCurrency(() => Promise.reject(new Error('nej')), {
             currencies: ['EUR', 'SEK', 'USD'],
             fallback: m.currencyForTimeZone(m.browserTimeZone(), zoner),

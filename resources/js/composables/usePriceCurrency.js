@@ -1,27 +1,25 @@
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 /*
  * Valutan på startsidan, prissidan och plansidan, se [[ADR-0141 Priser i kronor och
- * dollar]] § Utformat av Claude 4–5.
+ * dollar]] § Utformat av Claude 4 och § Tillägg 2026-12-30 (2).
  *
  * **Plansidan frågar Paddle** ({@link checkoutCurrency}) och använder
- * tidszonen bara som reserv, aldrig valet nedan (§ Tillägg 2026-12-30).
+ * tidszonen bara som reserv (§ Tillägg 2026-12-30).
  *
  * **Tidszonen avgör gissningen**, aldrig språket eller `Accept-Language`.
  * Zonerna per valuta kommer ur `App\Support\Plan\PriceCurrency::zones()`, så
  * att landet bara står på ett ställe. En zon utan träff, eller en zon som inte
  * går att läsa, ger euro.
  *
- * **Valet bor i minnet.** `chosen` delas av sidorna under samma besök och
- * försvinner vid en omladdning. Inget skrivs i en kaka eller i webbläsarens
- * lagring och går inte till servern. Plansidans valuta går dit med en
- * rabattkod, som `?currency=` ({@link currencyReloadUrl}).
+ * **Valutan går inte att välja.** Startsidan och prissidan visar den som
+ * tidszonen pekar ut. Inget skrivs i en kaka eller i webbläsarens lagring och
+ * går inte till servern. Plansidans valuta går dit med en rabattkod, som
+ * `?currency=` ({@link currencyReloadUrl}).
  */
 export const DEFAULT_CURRENCY = 'EUR';
 
 export const PREVIEW_TIMEOUT_MS = 2000;
-
-const chosen = ref(null);
 
 export function browserTimeZone() {
     try {
@@ -69,15 +67,7 @@ export function checkoutCurrency(preview, { currencies, fallback, timeout = PREV
 }
 
 export function usePriceCurrency(zones) {
-    const detected = currencyForTimeZone(browserTimeZone(), zones);
-
-    return {
-        currency: computed(() => chosen.value ?? detected),
-        currencies: [DEFAULT_CURRENCY, ...Object.keys(zones)],
-        setCurrency: (currency) => {
-            chosen.value = currency;
-        },
-    };
+    return { currency: ref(currencyForTimeZone(browserTimeZone(), zones)) };
 }
 
 /*

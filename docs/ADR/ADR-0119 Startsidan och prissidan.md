@@ -353,4 +353,4 @@ Tony godkände upplägget 2026-12-23. Tekniken är utformad av Claude. Tillägge
 4. **Med `PRICING_SHOW_FOUNDER=false`** är det ordinarie priset det stora, och ingen av de nya raderna visas.
 5. **Beloppen på `/pricing` skrivs utan decimaler när de är jämna**, som på startsidan.
 6. **Etiketterna står kvar** (Tony): *Recommended* på startsidan och *Most popular* på `/pricing`.
-7. **Kampanjpriset visas inte här.** Det visas bara för den som kommer genom en kampanjlänk.
+7. **Kampanjpriset visas inte här.** Det visas bara för den som kommer genom en kampanjlänk. Sedan 2026-12-30 visas det här för den som har en kod i sin session, se [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-30 (2).

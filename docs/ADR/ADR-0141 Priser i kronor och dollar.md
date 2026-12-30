@@ -63,3 +63,11 @@ Tony 2026-12-30: valutan går inte att välja på plansidan. Besökaren skulle l
 Plansidan frågar därför Paddle (`Paddle.PricePreview`) vilken valuta som gäller, och visar bara den. Paddle utgår från IP-adressen, som alltså skickas dit när någon som kan köpa öppnar plansidan. Det står i integritetspolicyn. Svarar inte Paddle används tidszonen.
 
 Tillägget ersätter punkt 4 och 5 under *Utformat av Claude* för plansidan. Startsidan och prissidan följer dem som förut: där går valutan att byta, och ingen IP-adress skickas.
+
+## Tillägg 2026-12-30 (2), valutan på startsidan och prissidan
+
+Tony 2026-12-30: valutan går inte att välja på startsidan och prissidan heller. Skälet är detsamma som på plansidan. Knapparna ser ut som ett val, men landet avgör vad kunden betalar.
+
+De två sidorna visar valutan som tidszonen pekar ut, och raden om landet står kvar. Paddle frågas inte om valutan där, så ingen IP-adress skickas. Den som har en tidszon från ett annat land kan se fel valuta på de öppna sidorna, men rätt valuta på plansidan före köpet.
+
+Tillägget ersätter punkt 5 under *Utformat av Claude* och den sista meningen i tillägget ovan om att valutan går att byta.

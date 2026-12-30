@@ -187,3 +187,16 @@ Tonys beslut 2026-12-30: den som kommer genom en annons ska få rätt pris utan 
 - **Koden på kontot gäller tills kontot har betalat en gång.** En kod i adressen går före. En sparad kod som inte längre gäller säger ingenting.
 - **En kampanjrabatt läggs upp i procent, också när annonsen lovar ett belopp.** Köpet skapas innan Paddle vet landet, alltså i euro, och Paddle nekar då ett fast belopp i en annan valuta. En procentsats med fyra decimaler ger rätt belopp på öret: 33,4448 % av 299 kr är 100 kr och 34,4828 % av 29 är 10. Provat i sandlådan 2026-12-30. Det går före punkten om fast belopp i [[ADR-0141 Priser i kronor och dollar]] § Konsekvenser.
 - **Plansidan visar rabatten som ett belopp** när procentsatsen inte är ett heltal.
+
+## Tillägg 2026-12-30 (2): Rabatten syns i priserna
+
+Tony 2026-12-30: den som kommer genom en rabattlänk ska se på startsidan och prissidan att rabatten är aktiverad, i själva priserna.
+
+*Utformat av Claude:*
+
+- **Kortet visar det nedsatta priset** och vad planen kostar därefter. Sidan säger att rabatten är aktiverad.
+- **Beloppen kommer från Paddle.** Servern frågar, sparar svaret en kort stund och skickar bara koden och landet, aldrig något om besökaren. Mimers räknar inget.
+- **Bara den som har en kod i sin session ser det.** Utan kod ser sidorna ut som förut, och ingen fråga ställs.
+- **En kod som inte gäller nämns inte.** Svarar Paddle inte visas de vanliga priserna och raden om att koden är sparad.
+
+Tillägget ersätter punkten *De öppna sidorna frågar aldrig Paddle* i tillägget ovan.
