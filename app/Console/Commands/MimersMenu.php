@@ -4,7 +4,9 @@ namespace App\Console\Commands;
 
 use App\Console\Menu\CommandRunner;
 use App\Console\Menu\CustomerSection;
+use App\Console\Menu\EstateSection;
 use App\Console\Menu\OperationsSection;
+use App\Console\Menu\PrivacySection;
 use App\Console\Menu\VoucherSection;
 use Illuminate\Console\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -55,6 +57,8 @@ class MimersMenu extends Command
                 label: 'Vad vill du göra?',
                 options: [
                     'kund' => 'Kund',
+                    'integritet' => PrivacySection::summary(),
+                    'dodsbon' => EstateSection::summary(),
                     'koder' => 'Inbjudningskoder',
                     'drift' => 'Drift',
                     'avsluta' => 'Avsluta',
@@ -62,6 +66,8 @@ class MimersMenu extends Command
                 scroll: 10,
             )) {
                 'kund' => new CustomerSection($this, $runner, $by),
+                'integritet' => new PrivacySection($this, $runner, $by),
+                'dodsbon' => new EstateSection($this, $runner, $by),
                 'koder' => new VoucherSection($this, $runner, $by),
                 'drift' => new OperationsSection($this, $runner, $by),
                 default => null,
