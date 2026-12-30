@@ -1,4 +1,4 @@
-**Last updated: 23 December 2026**
+**Last updated: 30 December 2026**
 
 ## 1. Introduction
 
@@ -141,6 +141,8 @@ Our order process is conducted by our online reseller Paddle.com. Paddle.com is 
 That means the purchase itself is a contract between you and Paddle, on [Paddle's buyer terms](https://www.paddle.com/legal/checkout-buyer-terms).
 
 Paddle takes the payment, charges and pays any sales tax or VAT that applies where you are, and sends you the receipt. Prices are shown in your local currency, including that tax.
+
+When you open the plan page from an account that can upgrade, your browser asks Paddle which currency applies where you are. Paddle receives your IP address and uses it to estimate your country. We do this so that the price you see matches the price at checkout.
 
 Paddle processes payment and billing information in accordance with its own privacy policy and applicable terms.
 

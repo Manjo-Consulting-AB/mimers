@@ -1,10 +1,15 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
-import CurrencyPicker from '../landing/CurrencyPicker.vue';
 import UiButton from '../UiButton.vue';
 import { usePaddleCheckout } from '../../composables/usePaddleCheckout.js';
-import { currencyReloadUrl, usePriceCurrency } from '../../composables/usePriceCurrency.js';
+import {
+    DEFAULT_CURRENCY,
+    browserTimeZone,
+    checkoutCurrency,
+    currencyForTimeZone,
+    currencyReloadUrl,
+} from '../../composables/usePriceCurrency.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 /*
@@ -12,10 +17,12 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * § Köpet. Servern avgör om det ritas, vilka priser som visas och vilken
  * transaktion kassan öppnas för; den här filen räknar och formulerar inget.
  *
- * **Valutan** gissas och väljs här ([[ADR-0141 Priser i kronor och dollar]]),
- * men köpet påverkas inte: Paddle väljer beloppet efter köparens land. Ett
- * nedsatt pris visas bara i den valuta servern frågade om, så med en rabattkod
- * laddas sidan om med `?currency=` när valutan byts.
+ * **Valutan** frågas av Paddle när avsnittet monteras och går inte att välja
+ * ([[ADR-0141 Priser i kronor och dollar]] § Tillägg 2026-12-30). Svarar inte
+ * Paddle gäller tidszonen. Inget pris visas förrän valutan är bestämd. Köpet
+ * påverkas inte: Paddle väljer beloppet efter köparens land. Ett nedsatt pris
+ * visas bara i den valuta servern frågade om, så med en rabattkod laddas sidan
+ * om med `?currency=` när den bestämda valutan är en annan.
  *
  * **Efter köpet** säger sidan `processing` och frågar servern varannan sekund
  * i högst en minut. Är planen aktiv visas `done`; annars `slow`. Vid `done`
@@ -25,7 +32,7 @@ import { useTranslations } from '../../composables/useTranslations.js';
 const props = defineProps({
     /*
      * `{plans, replaces, discount, discountUnknown, discountCurrency,
-     * currency_zones, clientToken, environment, locale}`.
+     * currency_zones, previewPriceId, clientToken, environment, locale}`.
      */
     upgrade: { type: Object, required: true },
 
@@ -52,7 +59,7 @@ const props = defineProps({
 const emit = defineEmits(['update:phase']);
 
 const { t } = useTranslations();
-const { createTransaction, open } = usePaddleCheckout();
+const { createTransaction, open, previewPrice } = usePaddleCheckout(() => props.transaction);
 
 const POLL_MS = 2000;
 const MAX_POLLS = 30;
@@ -66,13 +73,20 @@ let startCode = props.currentPlanCode;
 let polls = 0;
 let refreshed = false;
 
-const { currency, currencies, setCurrency } = usePriceCurrency(props.upgrade.currency_zones);
-
-/* Valutan servern senast frågades om, så att varje byte frågar en gång. */
-let asked = props.upgrade.discountCurrency;
+/* Null tills Paddle svarat eller reserven tagit över. */
+const decided = ref(null);
 const fetching = ref(false);
+let unmounted = false;
 
-/* Korten i den valda valutan; det nedsatta priset bara om det gäller den. */
+const priceReady = computed(() => decided.value !== null && !fetching.value);
+
+/*
+ * Tills priset får visas ritas korten dolda i serverns valuta, så att höjden
+ * står kvar.
+ */
+const currency = computed(() => (priceReady.value ? decided.value : props.upgrade.discountCurrency));
+
+/* Korten i valutan; det nedsatta priset bara om det gäller den. */
 const plans = computed(() => props.upgrade.plans.map((plan) => ({
     ...plan,
     price: plan.price[currency.value],
@@ -84,7 +98,7 @@ const plans = computed(() => props.upgrade.plans.map((plan) => ({
 function fetchDiscount(selected) {
     const url = currencyReloadUrl(window.location.href, {
         discount: props.upgrade.discount,
-        asked,
+        asked: props.upgrade.discountCurrency,
         selected,
     });
 
@@ -92,7 +106,6 @@ function fetchDiscount(selected) {
         return;
     }
 
-    asked = selected;
     router.get(url, {}, {
         preserveScroll: true,
         preserveState: true,
@@ -102,7 +115,22 @@ function fetchDiscount(selected) {
     });
 }
 
-watch(currency, fetchDiscount);
+/* Körs en gång per montering, så sidan laddas om högst en gång. */
+async function decideCurrency() {
+    const zones = props.upgrade.currency_zones;
+    const selected = await checkoutCurrency(() => previewPrice(props.upgrade), {
+        currencies: [DEFAULT_CURRENCY, ...Object.keys(zones)],
+        fallback: currencyForTimeZone(browserTimeZone(), zones),
+    });
+
+    /* Har användaren lämnat sidan får den inte laddas om. */
+    if (unmounted) {
+        return;
+    }
+
+    fetchDiscount(selected);
+    decided.value = selected;
+}
 
 const replaces = computed(() => {
     const row = props.upgrade.replaces;
@@ -201,7 +229,7 @@ async function buy(plan) {
 
 /* Betalningslänken: kassan öppnas för transaktionen servern pekat ut. */
 onMounted(() => {
-    fetchDiscount(currency.value);
+    decideCurrency();
 
     if (props.transaction) {
         openCheckout(props.transaction, null).catch(() => {
@@ -210,7 +238,10 @@ onMounted(() => {
     }
 });
 
-onBeforeUnmount(stopPolling);
+onBeforeUnmount(() => {
+    unmounted = true;
+    stopPolling();
+});
 </script>
 
 <template>
@@ -234,12 +265,9 @@ onBeforeUnmount(stopPolling);
             {{ t('plan.upgrade.discount_unknown') }}
         </p>
 
-        <template v-if="props.phase === 'idle'">
-            <CurrencyPicker class="mt-4" :currencies="currencies" :selected="currency" @select="setCurrency" />
-            <p class="mt-2 text-center text-sm text-slate-600">{{ t('pricing.currency_note') }}</p>
-        </template>
+        <p v-if="props.phase === 'idle'" class="mt-4 text-center text-sm text-slate-600">{{ t('pricing.currency_note') }}</p>
 
-        <div v-if="props.phase === 'idle'" :aria-busy="fetching" class="mt-4 flex flex-col gap-4 md:flex-row">
+        <div v-if="props.phase === 'idle'" :aria-busy="!priceReady" class="mt-4 flex flex-col gap-4 md:flex-row">
             <div
                 v-for="plan in plans"
                 :key="plan.code"
@@ -247,20 +275,22 @@ onBeforeUnmount(stopPolling);
             >
                 <h4 class="text-base font-semibold">{{ t(`plan.names.${plan.code}`) }}</h4>
 
-                <p v-if="plan.discounted">
-                    <span class="text-2xl font-semibold">{{ plan.discounted.price }}</span>
-                    <span v-if="plan.discounted.size" class="ml-2 text-sm font-medium text-slate-900">{{ plan.discounted.size }}</span>
-                    <span class="mt-1 block text-sm text-slate-600">{{ plan.discounted.note }}</span>
-                </p>
-                <p v-else-if="plan.founderPrice">
-                    <span class="text-2xl font-semibold">{{ plan.founderPrice }}</span>
-                    <span class="ml-1 text-sm text-slate-600">{{ t('plan.period.year') }}</span>
-                    <span class="mt-1 block text-sm text-slate-600 line-through">{{ plan.price }}</span>
-                </p>
-                <p v-else>
-                    <span class="text-2xl font-semibold">{{ plan.price }}</span>
-                    <span class="ml-1 text-sm text-slate-600">{{ t('plan.period.year') }}</span>
-                </p>
+                <div :class="{ invisible: !priceReady }">
+                    <p v-if="plan.discounted">
+                        <span class="text-2xl font-semibold">{{ plan.discounted.price }}</span>
+                        <span v-if="plan.discounted.size" class="ml-2 text-sm font-medium text-slate-900">{{ plan.discounted.size }}</span>
+                        <span class="mt-1 block text-sm text-slate-600">{{ plan.discounted.note }}</span>
+                    </p>
+                    <p v-else-if="plan.founderPrice">
+                        <span class="text-2xl font-semibold">{{ plan.founderPrice }}</span>
+                        <span class="ml-1 text-sm text-slate-600">{{ t('plan.period.year') }}</span>
+                        <span class="mt-1 block text-sm text-slate-600 line-through">{{ plan.price }}</span>
+                    </p>
+                    <p v-else>
+                        <span class="text-2xl font-semibold">{{ plan.price }}</span>
+                        <span class="ml-1 text-sm text-slate-600">{{ t('plan.period.year') }}</span>
+                    </p>
+                </div>
 
                 <ul class="flex flex-col gap-1 text-sm text-slate-800">
                     <li v-for="row in plan.highlights" :key="row.key">

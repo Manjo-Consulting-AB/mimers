@@ -544,13 +544,146 @@ it('laddar bara om med en rabattkod och en annan valuta, och behåller adressen'
         ->toBe(['/settings/plan?discount=vinter&account=abc&currency=SEK', null, null]);
 });
 
-it('visar väljaren och raden om landet, och laddar om hela sidan', function () {
+it('visar raden om landet utan väljare, och laddar om hela sidan', function () {
     $vy = (string) file_get_contents(base_path('resources/js/components/Settings/UpgradeSection.vue'));
 
-    expect($vy)->toContain('usePriceCurrency(props.upgrade.currency_zones)')
-        ->toContain('<CurrencyPicker')
+    expect($vy)->not->toContain('CurrencyPicker')
+        ->not->toContain('setCurrency')
         ->toContain("t('pricing.currency_note')")
         ->toContain('currency.value === props.upgrade.discountCurrency ? plan.discounted : null')
         ->toMatch('/router\.get\(url, \{\}, \{\s*preserveScroll: true,\s*preserveState: true,\s*replace: true,/')
         ->not->toMatch('/function fetchDiscount\([^\n]*\) \{[^}]*only:/');
+});
+
+/*
+ * Issue #2959 (M195) · Paddle bestämmer valutan på plansidan
+ * ([[ADR-0141 Priser i kronor och dollar]] § Tillägg 2026-12-30).
+ */
+
+/**
+ * Kör `$kropp` i node med composablen som `m`, och svarar med det utskrivna
+ * JSON-värdet. `TZ` står som webbläsarens tidszon.
+ */
+function rabattprisNode(string $kropp): mixed
+{
+    $skript = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const m = await import(pathToFileURL('
+            .json_encode(resource_path('js/composables/usePriceCurrency.js'), JSON_UNESCAPED_SLASHES).').href);',
+        $kropp,
+    ]);
+
+    $rader = [];
+    exec('TZ=Europe/Stockholm node --input-type=module -e '.escapeshellarg($skript).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader));
+
+    return json_decode(implode('', $rader), true);
+}
+
+it('tar valutan ur Paddles svar, annars euro eller reserven', function (string $preview, string $valuta) {
+    $svar = rabattprisNode(<<<JS
+        const valuta = await m.checkoutCurrency({$preview}, { currencies: ['EUR', 'SEK', 'USD'], fallback: 'SEK', timeout: 50 });
+        console.log(JSON.stringify(valuta));
+        JS);
+
+    expect($svar)->toBe($valuta);
+})->with([
+    'svar' => ["async () => ({ data: { currencyCode: 'USD' } })", 'USD'],
+    'okänd valuta' => ["async () => ({ data: { currencyCode: 'NOK' } })", 'EUR'],
+    'svar utan valuta' => ['async () => ({ data: {} })', 'SEK'],
+    'avvisat löfte' => ["() => Promise.reject(new Error('nej'))", 'SEK'],
+    'kastat fel' => ["() => { throw new Error('nej'); }", 'SEK'],
+    'inget svar' => ['() => new Promise(() => {})', 'SEK'],
+    'för sent svar' => ["() => new Promise((r) => setTimeout(() => r({ data: { currencyCode: 'USD' } }), 200))", 'SEK'],
+]);
+
+it('väntar två sekunder på Paddle', function () {
+    expect(rabattprisNode('console.log(JSON.stringify(m.PREVIEW_TIMEOUT_MS));'))->toBe(2000);
+});
+
+it('låter inte ett val på prissidan påverka plansidan', function () {
+    $svar = rabattprisNode(<<<'JS'
+        const zoner = { SEK: ['Europe/Stockholm'] };
+        m.usePriceCurrency(zoner).setCurrency('USD');
+        console.log(JSON.stringify(await m.checkoutCurrency(() => Promise.reject(new Error('nej')), {
+            currencies: ['EUR', 'SEK', 'USD'],
+            fallback: m.currencyForTimeZone(m.browserTimeZone(), zoner),
+        })));
+        JS);
+
+    expect($svar)->toBe('SEK')
+        ->and((string) file_get_contents(base_path('resources/js/components/Settings/UpgradeSection.vue')))
+        ->toContain('fallback: currencyForTimeZone(browserTimeZone(), zones),')
+        ->not->toContain('usePriceCurrency(')
+        ->not->toContain('chosen');
+});
+
+it('frågar Paddle utan adress, IP-adress och valuta', function () {
+    $kod = (string) file_get_contents(base_path('resources/js/composables/usePaddleCheckout.js'));
+
+    expect($kod)->toContain('Paddle.PricePreview({ items: [{ priceId: upgrade.previewPriceId, quantity: 1 }] })')
+        ->and(substr_count($kod, 'PricePreview('))->toBe(1)
+        ->and(substr_count($kod, 'Paddle.Initialize('))->toBe(1);
+});
+
+it('döljer priset tills valutan är bestämd och laddar om först då, en gång', function () {
+    $vy = (string) file_get_contents(base_path('resources/js/components/Settings/UpgradeSection.vue'));
+
+    expect($vy)->toContain(':aria-busy="!priceReady"')
+        ->toContain('<div :class="{ invisible: !priceReady }">')
+        ->toContain('decided.value !== null && !fetching.value')
+        ->toMatch('/await checkoutCurrency\(.*?if \(unmounted\) \{\s*return;\s*\}\s*fetchDiscount\(selected\);\s*decided\.value = selected;/s')
+        // Definitionen och det enda anropet.
+        ->and(substr_count($vy, 'fetchDiscount('))->toBe(2)
+        ->and(substr_count($vy, 'decideCurrency('))->toBe(2)
+        ->and($vy)->not->toContain('watch(currency');
+});
+
+it('tar bort en främmande _ptxn ur adressen, men låter den godkända stå', function () {
+    $modul = json_encode(resource_path('js/composables/usePaddleCheckout.js'), JSON_UNESCAPED_SLASHES);
+    $svar = rabattprisNode(<<<JS
+        const c = await import(pathToFileURL({$modul}).href);
+        const bas = 'https://x.test/settings/plan';
+        console.log(JSON.stringify([
+            c.urlWithoutForeignTransaction(bas, null),
+            c.urlWithoutForeignTransaction(bas + '?_ptxn=txn_min', 'txn_min'),
+            c.urlWithoutForeignTransaction(bas + '?_ptxn=txn_annan', null),
+            c.urlWithoutForeignTransaction(bas + '?account=abc&_ptxn=txn_annan&discount=vinter', 'txn_min'),
+            c.urlWithoutForeignTransaction(bas + '?_ptxn=txn_annan&_ptxn=txn_min', 'txn_min'),
+            c.urlWithoutForeignTransaction(bas + '?_ptxn=txn_min&_ptxn=txn_annan', 'txn_min'),
+            c.urlWithoutForeignTransaction(bas + '?%5Fptxn=txn_annan', null),
+        ]));
+        JS);
+
+    expect($svar)->toBe([
+        null,
+        null,
+        '/settings/plan',
+        '/settings/plan?account=abc&discount=vinter',
+        '/settings/plan',
+        '/settings/plan',
+        '/settings/plan',
+    ]);
+});
+
+it('rensar adressen före Paddle.Initialize, mot serverns transaktion', function () {
+    $kod = (string) file_get_contents(base_path('resources/js/composables/usePaddleCheckout.js'));
+    $vy = (string) file_get_contents(base_path('resources/js/components/Settings/UpgradeSection.vue'));
+
+    expect($kod)->toContain("window.history.replaceState(window.history.state, '', url);")
+        ->toMatch('/removeForeignTransaction\(approved\);\s*Paddle\.Initialize\(/')
+        ->and(substr_count($kod, 'loadPaddle(upgrade, approvedTransaction())'))->toBe(2)
+        ->and($vy)->toContain('usePaddleCheckout(() => props.transaction)');
+});
+
+it('har tillägget om plansidans valuta i ADR-0141, ordagrant', function () {
+    $adr = (string) file_get_contents(base_path('docs/ADR/ADR-0141 Priser i kronor och dollar.md'));
+
+    expect($adr)->toContain(implode("\n\n", [
+        '## Tillägg 2026-12-30, valutan på plansidan',
+        'Tony 2026-12-30: valutan går inte att välja på plansidan. Besökaren skulle leta efter det lägsta priset, och Paddle bestämmer ändå valutan vid köpet.',
+        'Plansidan frågar därför Paddle (`Paddle.PricePreview`) vilken valuta som gäller, och visar bara den. Paddle utgår från IP-adressen, som alltså skickas dit när någon som kan köpa öppnar plansidan. Det står i integritetspolicyn. Svarar inte Paddle används tidszonen.',
+        'Tillägget ersätter punkt 4 och 5 under *Utformat av Claude* för plansidan. Startsidan och prissidan följer dem som förut: där går valutan att byta, och ingen IP-adress skickas.',
+    ]));
 });
