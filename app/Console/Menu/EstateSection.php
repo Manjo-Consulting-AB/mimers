@@ -4,6 +4,7 @@ namespace App\Console\Menu;
 
 use App\Models\Container;
 use App\Models\EstateCase;
+use App\Support\Sort\NameOrder;
 
 /**
  * Ärendena efter ett dödsfall, se [[ADR-0112 Konto efter dödsfall]].
@@ -127,11 +128,11 @@ class EstateSection extends CaseSection
         $accountId = EstateCase::query()->where('reference', $reference)->value('account_id');
 
         // Inboxen går inte att föra över, så den visas inte.
-        $containers = $accountId === null ? [] : Container::query()
-            ->where('account_id', $accountId)
-            ->whereNull('inbox_user_id')
-            ->orderBy('name')
-            ->get()
+        $containers = $accountId === null ? [] : NameOrder::orderBy(
+            Container::query()->where('account_id', $accountId)->whereNull('inbox_user_id'),
+            null,
+            'name',
+        )->get()
             ->mapWithKeys(fn (Container $container): array => [
                 $container->ulid => "{$container->name} · {$container->ulid}",
             ])
