@@ -322,7 +322,7 @@ it('sammanfattar planerna utan köpknappar och länkar till prissidan', function
     $welcome = landningsKod('pages/Welcome.vue');
     $summering = landningsKod('components/landing/PricingSummary.vue');
 
-    expect($welcome)->toContain('<PricingSummary :plans="props.plans" :founder-until="props.founder_until" :currency-zones="props.currency_zones" />');
+    expect($welcome)->toContain('<PricingSummary :plans="props.plans" :founder-until="props.founder_until" :currency-zones="props.currency_zones" :offer-for="offerFor" :price-hidden="priceHidden" />');
 
     expect($summering)->toContain(':href="pricing"')
         ->toContain("page.props.publicPaths?.pricing ?? '/pricing'");

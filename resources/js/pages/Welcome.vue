@@ -10,6 +10,8 @@ import PublicFooter from '../components/landing/PublicFooter.vue';
 import PublicHeader from '../components/landing/PublicHeader.vue';
 import UseCases from '../components/landing/UseCases.vue';
 import YearLine from '../components/landing/YearLine.vue';
+import { useDiscountOffer } from '../composables/useDiscountOffer.js';
+import { usePriceCurrency } from '../composables/usePriceCurrency.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 /*
@@ -62,9 +64,14 @@ const props = defineProps({
 
     /* Sant när en gäst har en sparad rabattkod. Koden själv skickas aldrig. */
     discount_saved: { type: Boolean, default: false },
+
+    /* Den fördröjda proppen: vad koden ger, `{state, plans}`. */
+    discount: { type: Object, default: null },
 });
 
 const { t } = useTranslations();
+const { currency } = usePriceCurrency(props.currency_zones);
+const { offerFor, priceHidden, notice } = useDiscountOffer(props, currency);
 
 /* Förtroendepunkterna i briefens ordning (§ 2, 08). */
 const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
@@ -106,7 +113,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
                             </a>
                         </div>
 
-                        <p v-if="discount_saved" class="mt-4 text-body text-ink">{{ t('common.discount_saved') }}</p>
+                        <p v-if="notice" role="status" class="mt-4 text-body text-ink">{{ notice }}</p>
                     </div>
 
                     <HeroMap class="lg:col-span-7 lg:-mr-6" />
@@ -239,7 +246,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
             -->
             <section data-section="pricing">
                 <div class="mx-auto w-full max-w-7xl px-4 pb-16 md:pb-24">
-                    <PricingSummary :plans="props.plans" :founder-until="props.founder_until" :currency-zones="props.currency_zones" />
+                    <PricingSummary :plans="props.plans" :founder-until="props.founder_until" :currency-zones="props.currency_zones" :offer-for="offerFor" :price-hidden="priceHidden" />
                 </div>
             </section>
 

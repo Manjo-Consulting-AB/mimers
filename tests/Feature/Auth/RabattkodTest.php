@@ -194,7 +194,7 @@ it('säger att koden är sparad på /register, på båda språken', function (st
     expect(json_encode($svar->viewData('page')['props']))->not->toContain('HEMLIG77');
 })->with([['/', 'en'], ['/sv', 'sv']]);
 
-it('har texterna på båda språken och visar raden bara med proppen', function () {
+it('har texterna på båda språken och visar raden ur useDiscountOffer', function () {
     expect(__('ui.common.discount_saved', locale: 'en'))->toBe('Your discount code is saved. You will see the discounted price when your account is ready.')
         ->and(__('ui.common.discount_saved', locale: 'sv'))->toBe('Rabattkoden är sparad. Priset med rabatt ser du när kontot är klart.')
         ->and(__('ui.start.discount_saved', locale: 'sv'))->toBe('Rabattkoden är sparad.')
@@ -202,7 +202,8 @@ it('har texterna på båda språken och visar raden bara med proppen', function 
 
     foreach (['Welcome', 'Pricing', 'Auth/Register'] as $vy) {
         expect((string) file_get_contents(resource_path("js/pages/{$vy}.vue")))
-            ->toContain('<p v-if="discount_saved"');
+            ->toContain('<p v-if="notice" role="status"')
+            ->toContain('useDiscountOffer(props, currency)');
     }
 });
 

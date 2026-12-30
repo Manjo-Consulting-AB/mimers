@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
  * de öppna sidorna och registreringen delar den.
  *
  * Koden bor i sessionen för en gäst. Den frågas aldrig mot Paddle här och
- * visas aldrig på en öppen sida.
+ * visas aldrig på en öppen sida; vad den ger hämtas fördröjt av
+ * App\Actions\Billing\ReadPublicDiscount.
  */
 final class DiscountCode
 {
@@ -47,6 +48,14 @@ final class DiscountCode
         $code = $request->session()->get(self::SESSION_KEY);
 
         return is_string($code) ? $code : null;
+    }
+
+    /**
+     * Den sparade koden för en gäst; en inloggad har ingen.
+     */
+    public static function forGuest(Request $request): ?string
+    {
+        return $request->user() === null ? self::saved($request) : null;
     }
 
     public static function forget(Request $request): void
