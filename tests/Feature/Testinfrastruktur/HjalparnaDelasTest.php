@@ -8,6 +8,10 @@
  * finns då inte i den processen, och anropet ger "Call to undefined function".
  * Seriellt syns felet inte, eftersom alla filer laddas innan något test körs.
  * Provet läser testfilerna med PHP:s tokenizer och fäller varje sådan funktion.
+ *
+ * Issue 2981 · Toppnivåfunktionerna är globala. Två filer under tests/ som
+ * deklarerar samma namn ger "Cannot redeclare function", eller fel om fel antal
+ * argument i phpstan. Provet fäller dubbletten och namnger båda filerna.
  */
 
 /**
@@ -69,19 +73,49 @@ function hjalparnaDefinitionerOchAnrop(string $kod): array
     return [$definierade, array_values(array_unique($anropade))];
 }
 
-/** @return list<string> */
-function hjalparnaTestfiler(): array
+/**
+ * Filerna under tests/ vars sökväg slutar på ändelsen.
+ *
+ * @return list<string>
+ */
+function hjalparnaTestfiler(string $andelse = 'Test.php'): array
 {
     $filer = [];
     $rot = dirname(__DIR__, 2);
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($rot, FilesystemIterator::SKIP_DOTS)) as $fil) {
-        if (str_ends_with($fil->getPathname(), 'Test.php')) {
+        if (str_ends_with($fil->getPathname(), $andelse)) {
             $filer[] = $fil->getPathname();
         }
     }
     sort($filer);
 
     return $filer;
+}
+
+/**
+ * Funktioner som mer än en fil deklarerar på toppnivå. PHP skiljer inte på
+ * versaler i funktionsnamn, och definitionerna kommer redan i gemener.
+ *
+ * @param  array<string, string>  $kodPerFil  filens namn => filens innehåll
+ * @return list<string>
+ */
+function hjalparnaDubbletter(array $kodPerFil): array
+{
+    $hem = [];
+    $dubbletter = [];
+    foreach ($kodPerFil as $fil => $kod) {
+        [$definierade] = hjalparnaDefinitionerOchAnrop($kod);
+        foreach ($definierade as $namn) {
+            if (isset($hem[$namn]) && $hem[$namn] !== $fil) {
+                $dubbletter[] = $namn.'() deklareras i både '.$hem[$namn].' och '.$fil;
+
+                continue;
+            }
+            $hem[$namn] = $fil;
+        }
+    }
+
+    return $dubbletter;
 }
 
 it('har ingen hjälpare i en testfil som en annan testfil anropar', function () {
@@ -117,6 +151,29 @@ it('hittar en hjälpare som delas mellan två testfiler', function () {
         ->and($anropade)->toContain('delad')
         ->and($anropade)->not->toContain('delad2')
         ->and($anropade)->not->toContain('delad3');
+});
+
+// vakt: repot har ingen dubblett, så provet är grönt även utan andra ändringar.
+it('har ingen funktion som två filer under tests/ deklarerar', function () {
+    $rot = dirname(__DIR__, 3).'/';
+    $kodPerFil = [];
+    foreach (hjalparnaTestfiler('.php') as $fil) {
+        $kodPerFil[str_replace($rot, '', $fil)] = file_get_contents($fil);
+    }
+
+    expect($kodPerFil)->toHaveKey('tests/Support/Delade/Todovy.php');
+    expect(hjalparnaDubbletter($kodPerFil))->toBe([]);
+});
+
+// vakt: prövar dubblettsökningen mot påhittad text, sökningen bor i samma fil.
+it('hittar en funktion som två filer deklarerar, oavsett versaler', function () {
+    $dubbletter = hjalparnaDubbletter([
+        'tests/Feature/EttTest.php' => "<?php\nfunction menyKod(): int\n{\n    return 1;\n}\n",
+        'tests/Support/Delade/Tva.php' => "<?php\nfunction MENYKOD(int \$a): int\n{\n    return \$a;\n}\n",
+        'tests/Feature/TreTest.php' => "<?php\nit('x', fn () => menyKod());\n",
+    ]);
+
+    expect($dubbletter)->toBe(['menykod() deklareras i både tests/Feature/EttTest.php och tests/Support/Delade/Tva.php']);
 });
 
 it('läser in varje fil i tests/Support/Delade från Pest.php', function () {
