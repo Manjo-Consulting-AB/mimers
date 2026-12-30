@@ -83,7 +83,7 @@ it('visar de 18 numrerade rubrikerna som h2 och uppdateringsdatumet', function (
         $senast = $position;
     }
 
-    expect($body)->toContain('Last updated: 23 December 2026');
+    expect($body)->toContain('Last updated: 30 December 2026');
 });
 
 it('ritar ändamålstabellen i § 4 och fristtabellen i § 12 som tabeller', function () {
@@ -218,4 +218,12 @@ it('lovar 30 dagars förvarning om nya underbiträden och beskriver en försälj
     expect($body)->toContain('at least 30 days before they start processing personal data')
         ->and($body)->toContain('We notify customers once a sale has been completed; we cannot notify them in advance.')
         ->and(substr_count($body, '<h2'))->toBe(18);
+});
+
+it('säger att Paddle får IP-adressen när plansidan öppnas av ett konto som kan köpa', function () {
+    $body = integritetspolicyKropp();
+    $stycke = 'When you open the plan page from an account that can upgrade, your browser asks Paddle which currency applies where you are. Paddle receives your IP address and uses it to estimate your country. We do this so that the price you see matches the price at checkout.';
+
+    expect($body)->toContain('<p>'.$stycke.'</p>')
+        ->and(strpos($body, $stycke))->toBeGreaterThan((int) strpos($body, 'Paddle takes the payment'));
 });

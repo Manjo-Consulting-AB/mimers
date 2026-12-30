@@ -148,7 +148,7 @@ it('har varken avsnitt, rutt eller Paddle.js när betalningen är av', function 
     expect(kopAnrop())->toBe([])
         ->and(ContentSecurityPolicy::value())->not->toContain('paddle.com');
 
-    // Skriptet står i en enda fil och bara bakom ett klick; sidan själv har ingen adress.
+    // Skriptet står i en enda fil och laddas bara av avsnittet; sidan själv har ingen adress.
     expect(file_get_contents(base_path('resources/js/pages/Settings/Plan.vue')))->not->toContain('paddle.js')
         ->and(file_get_contents(base_path('resources/js/composables/usePaddleCheckout.js')))
         ->toContain("'https://cdn.paddle.com/paddle/v2/paddle.js'")
@@ -162,6 +162,39 @@ it('ger CSP-adresser för Paddle bara när betalningen är på', function () {
     expect($csp)->toContain('https://cdn.paddle.com')
         ->and($csp)->toContain('https://sandbox-checkout.paddle.com');
 });
+
+it('ger CSP Paddles API i rätt miljö och sandlådans stilar bara i sandlådan', function () {
+    $direktiv = function (string $namn): array {
+        preg_match('/(?:^|; )'.$namn.' ([^;]*)/', ContentSecurityPolicy::value(), $traff);
+
+        return explode(' ', $traff[1] ?? '');
+    };
+
+    expect($direktiv('connect-src'))->toContain('https://sandbox-api.paddle.com')
+        ->not->toContain('https://api.paddle.com')
+        ->and($direktiv('style-src'))->toContain('https://sandbox-cdn.paddle.com');
+
+    config(['paddle.environment' => 'live']);
+
+    expect($direktiv('connect-src'))->toContain('https://api.paddle.com')
+        ->not->toContain('https://sandbox-api.paddle.com')
+        ->and($direktiv('style-src'))->not->toContain('https://sandbox-cdn.paddle.com');
+
+    config(['paddle.enabled' => false]);
+
+    expect(ContentSecurityPolicy::value())->not->toContain('paddle.com');
+});
+
+it('skickar pris-id:t för valutafrågan efter grundarpriset', function (?string $slut, string $id) {
+    config(['paddle.founder_until' => $slut]);
+    kopFejka();
+    [, $u] = kopKonto();
+
+    expect(kopProps($u)['upgrade']['previewPriceId'])->toBe($id);
+})->with([
+    'grundarpriset gäller' => [null, 'pri_prof'],
+    'grundarpriset slut' => ['2026-12-01', 'pri_pro'],
+]);
 
 it('visar köpet för owner och admin, och inte för en vanlig medlem eller en utomstående', function () {
     kopFejka();
