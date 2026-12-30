@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\InvitationResponseController;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\PendingRegistration;
+use App\Support\DiscountCode;
 use App\Support\PublicLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,8 @@ class RegisteredUserController extends Controller
      */
     public function create(Request $request): Response
     {
+        DiscountCode::remember($request);
+
         return Inertia::render('Auth/Register', [
             'registration' => [
                 'mode' => config('konton.registration'),
@@ -62,6 +65,7 @@ class RegisteredUserController extends Controller
             // «Change address» leder hit: namnet och adressen står kvar ur
             // sessionens rad. Lösenordet skrivs om.
             'prefill' => $this->prefill($request),
+            'discount_saved' => DiscountCode::saved($request) !== null,
         ]);
     }
 
@@ -88,6 +92,7 @@ class RegisteredUserController extends Controller
             $request->ip(),
             is_int($previous) ? $previous : null,
             $this->language->forGuest($request) === 'sv' ? 'sv_SE' : null,
+            DiscountCode::saved($request),
         );
 
         $request->session()->put(PendingRegistration::SESSION_KEY, $pending->id);

@@ -63,6 +63,10 @@ class ConfirmsRegistration
 
                 $user->save();
 
+                if ($row->discount_code !== null) {
+                    $user->accounts()->firstOrFail()->forceFill(['discount_code' => $row->discount_code])->save();
+                }
+
                 if ($voucher !== null) {
                     $this->redeemVoucher->handle($voucher, $user->accounts()->firstOrFail(), $user);
                 }

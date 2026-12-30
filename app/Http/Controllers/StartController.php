@@ -15,6 +15,8 @@ use Inertia\Response;
  * Den som redan når en container, egen eller delad, har inget att välja och
  * skickas till dashboarden. Formuläret postar till den befintliga
  * `POST /containers`; ingenting skapas här.
+ *
+ * Har kontot en rabattkod säger sidan det och länkar till plansidan (M197).
  */
 class StartController extends Controller
 {
@@ -33,6 +35,7 @@ class StartController extends Controller
 
         return Inertia::render('Start', [
             'account' => $accounts->first()?->ulid,
+            'discount_saved' => $accounts->first()?->discount_code !== null,
         ]);
     }
 }

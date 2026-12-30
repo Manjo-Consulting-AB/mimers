@@ -18,6 +18,7 @@ return [
         'footer' => '© :year Manjo Consulting AB · Mimers :version',
         'tagline' => 'The place for everything you own, use or work with.',
         'to_dashboard' => 'Go to the dashboard',
+        'discount_saved' => 'Your discount code is saved. You will see the discounted price when your account is ready.',
         'home' => 'Back to the start page',
         'pending' => [
             'default' => 'Working…',
@@ -877,6 +878,8 @@ return [
         'name' => 'Name',
         'submit' => 'Add it to Mimers',
         'skip' => 'Skip and look around',
+        'discount_saved' => 'Your discount code is saved.',
+        'discount_link' => 'See the discounted price',
         'things' => [
             'home' => 'Home',
             'car' => 'Car',
