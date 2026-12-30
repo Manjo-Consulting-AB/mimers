@@ -432,7 +432,7 @@ it('nollar Paddle-spåren när bonusen skriver över en avslutad betald rad', fu
     $konto = Account::factory()->create();
     $rad = paddleRad($konto, [
         'status' => 'cancelled', 'cancels_at' => now()->subDay(), 'paddle_updated_at' => now()->subDay(),
-        'current_period_end' => now()->subDay(),
+        'current_period_end' => now()->subDay(), 'price_currency' => 'SEK',
     ]);
 
     $beviljaPro = new ReflectionMethod(AcceptOwnershipTransfer::class, 'beviljaPro');
@@ -442,7 +442,8 @@ it('nollar Paddle-spåren när bonusen skriver över en avslutad betald rad', fu
     expect($rad->source)->toBe('transfer_bonus')
         ->and($rad->external_ref)->toBeNull()
         ->and($rad->cancels_at)->toBeNull()
-        ->and($rad->paddle_updated_at)->toBeNull();
+        ->and($rad->paddle_updated_at)->toBeNull()
+        ->and($rad->price_currency)->toBeNull();
 });
 
 it('nekar GrantInternalPro och RedeemVoucher ett konto med ett gällande betalt abonnemang', function () {
@@ -518,3 +519,37 @@ it('kastar PaddleException vidare till anroparen när Paddle är nere', function
 
     expect(fn () => paddleSynka())->toThrow(PaddleException::class);
 });
+
+it('sparar valutan ur Paddles svar och rör den inte när svaret saknar den', function () {
+    $a = paddleKopare();
+
+    paddleFejka(paddleSvar(['currency_code' => 'sek']));
+    paddleSynka();
+    expect($a->subscription()->value('price_currency'))->toBe('SEK');
+
+    paddleFejka(paddleSvar(['updated_at' => '2026-12-24T11:00:00Z']));
+    paddleSynka();
+    expect($a->subscription()->value('price_currency'))->toBe('SEK');
+});
+
+it('nollar valutan när en kod eller ett internt Pro tar över ett avslutat betalt abonnemang', function (string $vag) {
+    config(['konton.internal_pro_emails' => ['intern@manjo.me']]);
+    $anvandare = User::factory()->create(['email' => 'intern@manjo.me']);
+    $konto = Account::factory()->create();
+    $konto->users()->attach($anvandare, ['role' => 'owner']);
+    $rad = paddleRad($konto, ['status' => 'cancelled', 'price_currency' => 'SEK']);
+
+    if ($vag === 'kod') {
+        $voucher = new Voucher(['label' => null, 'duration_days' => 365, 'max_uses' => 1, 'grants_registration' => true, 'expires_at' => null]);
+        $voucher->code_hash = hash('sha256', Voucher::normalize('KOD-1'));
+        $voucher->plan_id = Plan::where('code', 'pro')->value('id');
+        $voucher->used_count = 0;
+        $voucher->save();
+        app(RedeemVoucher::class)->handle($voucher, $konto, $anvandare);
+    } else {
+        app(GrantInternalPro::class)->handle($anvandare);
+    }
+
+    expect($rad->fresh()->source)->not->toBe('paid')
+        ->and($rad->fresh()->price_currency)->toBeNull();
+})->with(['kod', 'intern']);

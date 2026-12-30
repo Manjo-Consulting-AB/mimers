@@ -48,7 +48,7 @@ class NotifySubscriptionPayment
     }
 
     /**
-     * @param  int  $total  beloppet i minsta valutaenhet, inklusive moms
+     * @param  int  $total  beloppet i minsta valutaenhet, inklusive skatt
      * @return int antalet notiser som skapades
      */
     public function renewing(Account $account, Subscription $subscription, int $total, string $currency): int

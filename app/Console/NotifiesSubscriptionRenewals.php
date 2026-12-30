@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Actions\Billing\NotifySubscriptionPayment;
 use App\Models\Account;
+use App\Models\Plan;
 use App\Models\Subscription;
 use App\Support\Paddle\PaddleClient;
 use App\Support\Paddle\PaddleConfig;
@@ -20,7 +21,8 @@ use Throwable;
  * `current_period_end` ligger högst 38 dagar bort. Beloppet hämtas ur
  * `next_transaction` hos Paddle, så att en rabatt syns. Svarar Paddle inte
  * försöker jobbet igen nästa natt; när 33 dagar återstår går mejlet ändå,
- * med planens pris — då återstår fortfarande mer än en månad.
+ * med planens pris i abonnemangets
+ * valuta — då återstår fortfarande mer än en månad.
  *
  * En kod, en bonus och en intern plan har aldrig `source = 'paid'` och ger
  * inget mejl. Ett fel för ett abonnemang stoppar inte de andra.
@@ -94,13 +96,26 @@ class NotifiesSubscriptionRenewals
                 return false;
             }
 
-            $price = [
-                'total' => (int) $subscription->plan->price_amount,
-                'currency' => (string) $subscription->plan->price_currency,
-            ];
+            $price = $this->planPrice($subscription->plan, $subscription);
         }
 
         return $this->notify->renewing($account, $subscription, $price['total'], $price['currency']) > 0;
+    }
+
+    /**
+     * Planens pris i abonnemangets valuta, och i euro när beloppet saknas
+     * ([[ADR-0141 Priser i kronor och dollar]]).
+     *
+     * @return array{total: int, currency: string}
+     */
+    private function planPrice(Plan $plan, Subscription $subscription): array
+    {
+        $currency = $subscription->price_currency ?? (string) $plan->price_currency;
+        $total = $plan->priceIn($currency);
+
+        return $total === null
+            ? ['total' => (int) $plan->price_amount, 'currency' => (string) $plan->price_currency]
+            : ['total' => $total, 'currency' => $currency];
     }
 
     /**

@@ -24,6 +24,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * GrantInternalPro, RedeemVoucher och AcceptOwnershipTransfer och står
  * utanför `#[Fillable]`; ingen kod läser den än.
  *
+ * `price_currency` är valutan abonnemanget betalas i, ur Paddles svar
+ * ([[ADR-0141 Priser i kronor och dollar]]). NULL räknas som euro, och varje
+ * skrivning av en annan `source` än `paid` nollar den.
+ *
  * `ulid` eftersom prenumerationen hör till ett konto och kan visas i en
  * kontovy — aldrig ett löpnummer utåt (issue 25 § Beslut 1).
  *
