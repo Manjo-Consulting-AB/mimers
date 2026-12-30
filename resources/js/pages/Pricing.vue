@@ -52,6 +52,9 @@ const props = defineProps({
 
     /* Tidszonerna per valuta utom euro, ur `PriceCurrency::zones()`. */
     currency_zones: { type: Object, required: true },
+
+    /* Sant när en gäst har en sparad rabattkod. Koden själv skickas aldrig. */
+    discount_saved: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -172,6 +175,8 @@ function cell(plan, row) {
     <Head :title="t('pricing.title')" />
 
     <PublicPage :title="t('pricing.heading')" :intro="t('pricing.intro')">
+        <p v-if="discount_saved" class="mb-4 text-body text-ink">{{ t('common.discount_saved') }}</p>
+
         <CurrencyPicker class="mb-4" :currencies="currencies" :selected="currency" @select="setCurrency" />
 
         <section

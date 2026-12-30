@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DiscountCode;
 use App\Support\Plan\PlanSummary;
 use App\Support\Plan\PriceCurrency;
 use App\Support\PublicLanguage;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,6 +21,9 @@ use Inertia\Response;
  * **Flaggorna prövas här** och inte vid registreringen, så att de följer
  * konfigurationen även när rutterna är cachade. Utan `pricing.landing_enabled`
  * skickas en gäst på `/` till `/login` (302); utan svenskan svarar `/sv` 404.
+ *
+ * **Rabattkoden** (M197): en gästs `?discount=` sparas av `DiscountCode`; en
+ * inloggad med en giltig kod går till plansidan med den.
  */
 class WelcomeController extends Controller
 {
@@ -27,36 +32,50 @@ class WelcomeController extends Controller
         private readonly PublicLanguage $language,
     ) {}
 
-    public function index(): Response|RedirectResponse
+    public function index(Request $request): Response|RedirectResponse
     {
         if (auth()->check()) {
-            return redirect()->route('dashboard');
+            return $this->signedIn($request);
         }
+
+        DiscountCode::remember($request);
 
         if (! config('pricing.landing_enabled')) {
             return redirect()->route('login');
         }
 
-        return $this->page('welcome');
+        return $this->page($request, 'welcome');
     }
 
-    public function swedish(): Response|RedirectResponse
+    public function swedish(Request $request): Response|RedirectResponse
     {
         abort_unless($this->language->swedishEnabled(), 404);
 
         if (auth()->check()) {
-            return redirect()->route('dashboard');
+            return $this->signedIn($request);
         }
 
-        return $this->page('welcome.sv');
+        DiscountCode::remember($request);
+
+        return $this->page($request, 'welcome.sv');
     }
 
-    private function page(string $route): Response
+    private function signedIn(Request $request): RedirectResponse
+    {
+        $code = DiscountCode::fromQuery($request);
+
+        return $code === null
+            ? redirect()->route('dashboard')
+            : redirect()->route('settings.plan', ['discount' => $code]);
+    }
+
+    private function page(Request $request, string $route): Response
     {
         return Inertia::render('Welcome', [
             'plans' => $this->summary->plans(),
             'founder_until' => $this->summary->founderUntil(),
             'currency_zones' => PriceCurrency::zones(),
+            'discount_saved' => DiscountCode::saved($request) !== null,
         ])->withViewData(['meta' => [
             'title' => (string) __('ui.landing.meta.title'),
             'description' => (string) __('ui.landing.meta.description'),

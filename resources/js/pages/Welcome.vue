@@ -59,6 +59,9 @@ const props = defineProps({
 
     /* Slutdatumet för grundarpriset (`YYYY-MM-DD`), eller null. */
     founder_until: { type: String, default: null },
+
+    /* Sant när en gäst har en sparad rabattkod. Koden själv skickas aldrig. */
+    discount_saved: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -102,6 +105,8 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
                                 {{ t('landing.hero.secondary_cta') }}
                             </a>
                         </div>
+
+                        <p v-if="discount_saved" class="mt-4 text-body text-ink">{{ t('common.discount_saved') }}</p>
                     </div>
 
                     <HeroMap class="lg:col-span-7 lg:-mr-6" />

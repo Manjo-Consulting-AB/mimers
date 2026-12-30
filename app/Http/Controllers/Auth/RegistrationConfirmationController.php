@@ -12,6 +12,7 @@ use App\Http\Controllers\InvitationResponseController;
 use App\Models\PendingRegistration;
 use App\Models\SecurityLog;
 use App\Models\User;
+use App\Support\DiscountCode;
 use App\Support\Security\DeviceCookie;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -194,6 +195,7 @@ class RegistrationConfirmationController extends Controller
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
         $request->session()->forget(PendingRegistration::SESSION_KEY);
+        DiscountCode::forget($request);
 
         $deviceValue = app(DeviceCookie::class)->ensure($request);
 

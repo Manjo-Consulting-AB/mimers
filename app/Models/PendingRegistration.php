@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * därför `Hidden` som i MagicLinkToken.
  */
 #[Fillable([
-    'email', 'name', 'password_hash', 'voucher_code', 'invitation_token',
+    'email', 'name', 'password_hash', 'voucher_code', 'discount_code', 'invitation_token',
     'terms_accepted_at', 'registration_ip', 'locale', 'token_hash', 'code_hash',
     'attempts', 'sent_count', 'last_sent_at', 'expires_at',
 ])]

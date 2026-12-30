@@ -57,6 +57,11 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    // M197: en rabattkod är sparad i sessionen. Koden själv skickas aldrig.
+    discount_saved: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const { t } = useTranslations();
@@ -136,6 +141,7 @@ function submit() {
 
         <h1 class="font-serif text-4xl font-medium lg:text-[44px]">{{ t('auth.register.heading') }}</h1>
         <p class="mt-2 text-body text-ink-muted">{{ t('auth.register.intro') }}</p>
+        <p v-if="discount_saved" class="mt-2 text-body text-ink">{{ t('common.discount_saved') }}</p>
 
         <form class="mt-6 flex flex-col gap-4" @submit.prevent="submit">
             <FormField

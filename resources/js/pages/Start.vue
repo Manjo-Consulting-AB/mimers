@@ -16,6 +16,8 @@ import { useErrorFocus } from './Auth/useErrorFocus.js';
  */
 const props = defineProps({
     account: { type: String, default: '' },
+    // M197: kontot bär en rabattkod ur en kampanjlänk.
+    discount_saved: { type: Boolean, default: false },
 });
 
 const { t } = useTranslations();
@@ -84,6 +86,11 @@ function submit() {
 
         <h1 class="font-serif text-4xl font-medium lg:text-[44px]">{{ t('start.heading') }}</h1>
         <p class="mt-2 text-body text-ink-muted">{{ t('start.body') }}</p>
+
+        <p v-if="discount_saved" class="mt-2 text-body text-ink">
+            {{ t('start.discount_saved') }}
+            <Link href="/settings/plan" class="inline-flex min-h-11 items-center font-medium text-accent underline">{{ t('start.discount_link') }}</Link>
+        </p>
 
         <p v-if="form.errors.quota" class="mt-4 text-body text-danger" role="alert">{{ form.errors.quota }}</p>
 

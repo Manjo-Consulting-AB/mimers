@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DiscountCode;
 use App\Support\Plan\PlanSummary;
 use App\Support\Plan\PriceCurrency;
 use App\Support\PublicLanguage;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,14 +42,16 @@ class PricingController extends Controller
         private readonly PublicLanguage $language,
     ) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         abort_unless(config('pricing.landing_enabled'), 404);
 
-        return $this->page('pricing');
+        DiscountCode::remember($request);
+
+        return $this->page($request, 'pricing');
     }
 
-    public function swedish(): Response|RedirectResponse
+    public function swedish(Request $request): Response|RedirectResponse
     {
         abort_unless($this->language->swedishEnabled(), 404);
 
@@ -55,10 +59,12 @@ class PricingController extends Controller
             return redirect()->route('pricing');
         }
 
-        return $this->page('pricing.sv');
+        DiscountCode::remember($request);
+
+        return $this->page($request, 'pricing.sv');
     }
 
-    private function page(string $route): Response
+    private function page(Request $request, string $route): Response
     {
         $plans = array_map(
             static fn (array $plan): array => [
@@ -72,6 +78,7 @@ class PricingController extends Controller
             'plans' => $plans,
             'founder_until' => $this->summary->founderUntil(),
             'currency_zones' => PriceCurrency::zones(),
+            'discount_saved' => $request->user() === null && DiscountCode::saved($request) !== null,
             'links' => [
                 'terms' => route('info.terms', absolute: false),
                 'refund' => route('info.refund-policy', absolute: false),

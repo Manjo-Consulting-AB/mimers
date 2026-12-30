@@ -34,10 +34,11 @@ class StartsRegistration
     /**
      * @param  int|null  $replaces  Id på sessionens tidigare rad; den raderas, så att dess länk slutar fungera.
      * @param  string|null  $locale  `sv_SE` för en gäst som registrerar sig på svenska, annars `null`.
+     * @param  string|null  $discountCode  Rabattkoden ur sessionen. Sparas på raden och prövas inte; den är inte `$voucherCode`.
      *
      * @throws ValidationException från AdmitRegistration.
      */
-    public function handle(string $name, string $email, string $password, ?string $voucherCode, ?string $invitationToken, ?string $ip, ?int $replaces = null, ?string $locale = null): PendingRegistration
+    public function handle(string $name, string $email, string $password, ?string $voucherCode, ?string $invitationToken, ?string $ip, ?int $replaces = null, ?string $locale = null, ?string $discountCode = null): PendingRegistration
     {
         $voucherCode = $voucherCode !== null && $voucherCode !== '' ? $voucherCode : null;
         $invitationToken = $invitationToken !== null && $invitationToken !== '' ? $invitationToken : null;
@@ -52,6 +53,7 @@ class StartsRegistration
             'name' => $name,
             'password_hash' => Hash::make($password),
             'voucher_code' => $voucherCode,
+            'discount_code' => $discountCode,
             'invitation_token' => $invitationToken,
             'terms_accepted_at' => now(),
             'registration_ip' => $ip,

@@ -10,6 +10,8 @@ return [
     'name' => 'Namn',
     'submit' => 'Lägg till i Mimers',
     'skip' => 'Hoppa över och se dig omkring',
+    'discount_saved' => 'Rabattkoden är sparad.',
+    'discount_link' => 'Se priset med rabatt',
     'things' => [
         'home' => 'Hem',
         'car' => 'Bil',
