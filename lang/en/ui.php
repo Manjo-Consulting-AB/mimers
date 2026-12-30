@@ -3842,7 +3842,9 @@ return [
         'per_year' => 'per year',
         'free_price' => 'Free',
         'most_popular' => 'Most popular',
-        'vat' => 'Prices include VAT.',
+        'vat' => 'Prices include VAT or sales tax.',
+        'currency' => 'Currency',
+        'currency_note' => 'The currency follows the country you pay from: kronor in Sweden, dollars in the United States and euros everywhere else.',
 
         // Förklaringen ur [[ADR-0086 Pro, Pro+ och grundarpris]] § 2: priset
         // gäller den som startar en prenumeration under de första tolv

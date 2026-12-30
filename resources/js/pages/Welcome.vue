@@ -54,6 +54,9 @@ const props = defineProps({
      */
     plans: { type: Array, required: true },
 
+    /* Tidszonerna per valuta utom euro, ur `PriceCurrency::zones()`. */
+    currency_zones: { type: Object, required: true },
+
     /* Slutdatumet för grundarpriset (`YYYY-MM-DD`), eller null. */
     founder_until: { type: String, default: null },
 });
@@ -231,7 +234,7 @@ const TRUST_POINTS = ['storage', 'export', 'training', 'advertising'];
             -->
             <section data-section="pricing">
                 <div class="mx-auto w-full max-w-7xl px-4 pb-16 md:pb-24">
-                    <PricingSummary :plans="props.plans" :founder-until="props.founder_until" />
+                    <PricingSummary :plans="props.plans" :founder-until="props.founder_until" :currency-zones="props.currency_zones" />
                 </div>
             </section>
 

@@ -19,8 +19,8 @@ it('har grundarpriset 29 och 49 och de tre månaderna i hjälpartiklarna', funct
         $pris = file_get_contents(lang_path("{$sprak}/help/articles/whats-the-founder-price.md"));
         $kostnad = file_get_contents(lang_path("{$sprak}/help/articles/what-does-mimers-cost.md"));
 
-        expect($pris)->toContain('updated: "2026-12-23"')->toContain($manader)->toMatch('/29/')->toMatch('/49/');
+        expect($pris)->toContain('updated: "2026-12-30"')->toContain($manader)->toMatch('/29/')->toMatch('/49/');
         expect($pris)->not->toMatch('/\b(19|39)\b/');
-        expect($kostnad)->toContain('updated: "2026-12-23"')->toMatch('/Founder[^\n]*29[^\n]*49/');
+        expect($kostnad)->toContain('updated: "2026-12-30"')->toMatch('/Founder[^\n]*29[^\n]*49/');
     }
 });

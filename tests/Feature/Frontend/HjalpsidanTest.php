@@ -299,8 +299,8 @@ Mimers offers three plans. Pro+ gives you more room and more headroom than Pro. 
 
 | | Free | Pro | Pro+ |
 |---|---:|---:|---:|
-| **Price per year** | €0 | €39 | €69 |
-| **Founder price per year** | — | €29 | €49 |
+| **Price per year** | €0 / SEK 0 / $0 | €39 / SEK 399 / $39 | €69 / SEK 699 / $69 |
+| **Founder price per year** | — | €29 / SEK 299 / $29 | €49 / SEK 499 / $49 |
 | Containers | 1 | Unlimited | Unlimited |
 | Storage | 500 MB | 5 GB | 50 GB |
 | Maximum file size | 10 MB | 64 MB | 64 MB |
@@ -310,6 +310,8 @@ Mimers offers three plans. Pro+ gives you more room and more headroom than Pro. 
 | MCP access | — | Standard limits | Double limits |
 | Priority support | — | — | Yes |
 | Family sharing | — | — | Up to 5 people |
+
+The currency follows the country you pay from: kronor in Sweden, dollars in the United States and euros everywhere else.
 
 All prices are annual. We do not offer monthly subscriptions.
 

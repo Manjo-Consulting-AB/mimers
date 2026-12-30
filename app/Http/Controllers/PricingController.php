@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Plan\PlanSummary;
+use App\Support\Plan\PriceCurrency;
 use App\Support\PublicLanguage;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -70,6 +71,7 @@ class PricingController extends Controller
         return Inertia::render('Pricing', [
             'plans' => $plans,
             'founder_until' => $this->summary->founderUntil(),
+            'currency_zones' => PriceCurrency::zones(),
             'links' => [
                 'terms' => route('info.terms', absolute: false),
                 'refund' => route('info.refund-policy', absolute: false),
