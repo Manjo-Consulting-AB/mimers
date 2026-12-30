@@ -134,7 +134,7 @@ class ReadPlanUsage
         return [
             'plan' => [
                 'code' => $plan->code,
-                'price' => $this->priceLabel($plan),
+                'price' => $this->priceLabel($account, $plan, $subscription),
                 'period' => $plan->billing_period,
             ],
 
@@ -347,17 +347,36 @@ class ReadPlanUsage
      * Planens pris som en färdig sträng. Gratisplanen säger "kostnadsfritt" i
      * stället för "0 EUR" — talet är rätt och meningen fel.
      *
-     * Priset ligger i minsta valutaenhet och delas med 100: MVP:s valuta är
-     * EUR, som har två decimaler. En valuta utan decimaler (JPY) skulle behöva
+     * Priset ligger i minsta valutaenhet och delas med 100: valutorna (EUR,
+     * SEK, USD) har två decimaler. En valuta utan decimaler (JPY) skulle behöva
      * en egen division, och då är det här raden som ska ändras.
+     *
+     * Ett betalt abonnemang visas i sin egen valuta ([[ADR-0141 Priser i
+     * kronor och dollar]]); saknas beloppet, visas euro. En familjemedlem som
+     * får planen av betalaren har ingen egen valuta för den.
      */
-    private function priceLabel(Plan $plan): string
+    private function priceLabel(Account $account, Plan $plan, ?Subscription $subscription): string
     {
         if ((int) $plan->price_amount === 0) {
             return (string) trans('ui.plan.price_free');
         }
 
-        return Number::currency($plan->price_amount / 100, $plan->price_currency, app()->getLocale());
+        $amount = (int) $plan->price_amount;
+        $currency = (string) $plan->price_currency;
+
+        $fromFamily = $account->familyMembership !== null
+            && (int) $plan->planLimit('family_members') > 0;
+
+        if (! $fromFamily && $subscription?->source === 'paid' && $subscription->price_currency !== null) {
+            $own = $plan->priceIn($subscription->price_currency);
+
+            if ($own !== null) {
+                $amount = $own;
+                $currency = $subscription->price_currency;
+            }
+        }
+
+        return (string) Number::currency($amount / 100, $currency, app()->getLocale());
     }
 
     /**

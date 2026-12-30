@@ -45,6 +45,7 @@ beforeEach(function () {
     ]);
     $GLOBALS['pob_anrop'] = [];
     $GLOBALS['pob_nr'] = 0;
+    $GLOBALS['pob_preview'] = [];
 });
 
 afterEach(function () {
@@ -69,7 +70,7 @@ function pobFejka(int $uppdatering = 200, string $planPris = 'pri_plus'): void
             return Http::response(['data' => [
                 'update_summary' => ['result' => ['action' => 'charge', 'amount' => '4500', 'currency_code' => 'EUR']],
                 'current_billing_period' => ['ends_at' => '2027-06-01T00:00:00Z'],
-            ]]);
+            ] + $GLOBALS['pob_preview']]);
         }
         if ($request->method() === 'PATCH') {
             return $uppdatering === 200
@@ -225,6 +226,32 @@ it('hämtar beloppet från Paddle i förhandsvisningen utan att ändra något', 
         ->and(pobAnrop('PATCH', '/subscriptions/sub_01')[0]->url())->toContain('/preview')
         ->and($k->fresh()->subscription->plan->code)->toBe('pro');
 });
+
+it('visar kommande pris ur Paddles svar, och reserven i abonnemangets valuta', function (array $extra, ?string $valuta, string $vantad) {
+    pobFejka();
+    $GLOBALS['pob_preview'] = $extra;
+    [$k, $u] = pobKonto('pro', ['price_currency' => $valuta]);
+
+    actingAs($u);
+    $svar = postJson('/settings/plan/change/preview', ['account' => $k->ulid])->assertOk();
+
+    expect(str_replace("\u{00A0}", ' ', $svar->json('price')))->toBe($vantad);
+
+    // Anropet till Paddle är som förut: ingen valuta skickas.
+    expect(array_keys(pobAnrop('PATCH', '/preview')[0]->data()))
+        ->toEqualCanonicalizing(['items', 'proration_billing_mode', 'on_payment_failure']);
+
+    postJson('/settings/plan/change', ['account' => $k->ulid])->assertOk();
+
+    $byte = array_values(array_filter(pobAnrop('PATCH'), fn (Request $r) => ! str_contains($r->url(), '/preview')));
+    expect(array_keys($byte[0]->data()))
+        ->toEqualCanonicalizing(['items', 'proration_billing_mode', 'on_payment_failure']);
+})->with([
+    'ur Paddles svar' => [['currency_code' => 'SEK', 'recurring_transaction_details' => ['totals' => ['total' => '65000']]], 'SEK', 'SEK 650.00'],
+    'reserv i kronor' => [[], 'SEK', 'SEK 699.00'],
+    'reserv i dollar' => [[], 'USD', '$69.00'],
+    'reserv i euro' => [[], null, '€69.00'],
+]);
 
 it('lämnar planen oförändrad och svarar change_failed när betalningen nekas', function () {
     pobFejka(422);

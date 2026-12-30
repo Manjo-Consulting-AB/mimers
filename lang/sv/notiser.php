@@ -143,7 +143,7 @@ return [
     'subscription_renewing' => [
         'subject' => 'Ditt abonnemang på :plan förnyas :date',
         'greeting' => 'Hej!',
-        'line' => 'Vi drar :amount, inklusive moms, för ett år till. Du behöver inte göra något. Vill du inte förnya säger du upp före dess under Inställningar → Plan.',
+        'line' => 'Vi drar :amount, inklusive skatt, för ett år till. Du behöver inte göra något. Vill du inte förnya säger du upp före dess under Inställningar → Plan.',
         'action' => 'Visa din plan',
     ],
     'subscription_payment_failed' => [

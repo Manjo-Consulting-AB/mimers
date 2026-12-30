@@ -179,6 +179,14 @@ class SyncPaddleSubscription
         $subscription->source = 'paid';
         $subscription->external_ref = $subscriptionId;
         $subscription->paddle_updated_at = $updatedAt;
+
+        // ADR-0141: ett svar utan valuta lämnar kolumnen orörd.
+        $currency = $remote['currency_code'] ?? null;
+
+        if (is_string($currency) && strlen($currency) === 3) {
+            $subscription->price_currency = strtoupper($currency);
+        }
+
         $subscription->save();
 
         // Issue 2815: betalningen gick inte igenom — ett besked när statusen

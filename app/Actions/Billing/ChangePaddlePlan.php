@@ -56,8 +56,36 @@ class ChangePaddlePlan
         return [
             'amount' => (string) Number::currency(((int) $minor) / 100, $currency, $locale),
             'date' => $date->copy()->locale($locale)->isoFormat('LL'),
-            'price' => (string) Number::currency($target->price_amount / 100, $target->price_currency, $locale),
+            'price' => $this->yearlyPrice($account, $target, $remote, $locale),
         ];
+    }
+
+    /**
+     * Priset för kommande år ([[ADR-0141 Priser i kronor och dollar]]): ur
+     * Paddles svar, annars planens belopp i abonnemangets valuta, annars euro.
+     *
+     * @param  array<string, mixed>  $remote
+     */
+    private function yearlyPrice(Account $account, Plan $target, array $remote, string $locale): string
+    {
+        $total = data_get($remote, 'recurring_transaction_details.totals.total');
+        $currency = data_get($remote, 'recurring_transaction_details.totals.currency_code')
+            ?? data_get($remote, 'currency_code')
+            ?? data_get($remote, 'update_summary.result.currency_code');
+
+        if (is_numeric($total) && is_string($currency) && $currency !== '') {
+            return (string) Number::currency(((int) $total) / 100, $currency, $locale);
+        }
+
+        $currency = (string) ($account->subscription->price_currency ?? $target->price_currency);
+        $amount = $target->priceIn($currency);
+
+        if ($amount === null) {
+            $amount = (int) $target->price_amount;
+            $currency = (string) $target->price_currency;
+        }
+
+        return (string) Number::currency($amount / 100, $currency, $locale);
     }
 
     public function handle(Account $account, User $user): void

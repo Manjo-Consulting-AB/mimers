@@ -203,7 +203,7 @@ return [
     'subscription_renewing' => [
         'subject' => 'Your :plan subscription renews on :date',
         'greeting' => 'Hello!',
-        'line' => 'We will charge :amount, including VAT, for another year. You do not need to do anything. If you do not want to renew, cancel before then under Settings → Plan.',
+        'line' => 'We will charge :amount, including tax, for another year. You do not need to do anything. If you do not want to renew, cancel before then under Settings → Plan.',
         'action' => 'View your plan',
     ],
     'subscription_payment_failed' => [

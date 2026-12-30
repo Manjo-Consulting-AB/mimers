@@ -90,6 +90,7 @@ class GrantInternalPro
         $subscription->grace_until = null;
         $subscription->cancels_at = null;
         $subscription->paddle_updated_at = null;
+        $subscription->price_currency = null;
 
         $subscription->save();
     }

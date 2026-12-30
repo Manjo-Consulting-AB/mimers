@@ -129,6 +129,36 @@ it('mejlar minst en månad före förnyelsen även när Paddle är nere i flera 
         ->and(beskedRader(Notification::TYPE_SUBSCRIPTION_RENEWING))->toHaveCount(2);
 });
 
+it('säger beloppet i abonnemangets valuta när Paddle inte svarar', function (?string $valuta, int $total, string $vantad) {
+    ['agare' => $agare] = beskedKonto(['price_currency' => $valuta]);
+
+    Carbon::setTestNow('2027-02-27 04:30:00');
+    beskedKor();
+
+    $payload = beskedRader(Notification::TYPE_SUBSCRIPTION_RENEWING)->first()->payload;
+    $agare->forceFill(['locale' => 'sv'])->save();
+    app()->setLocale('sv');
+    $mejl = (new NotificationMail($agare, Notification::TYPE_SUBSCRIPTION_RENEWING, $payload))->render();
+
+    expect($payload['total'])->toBe($total)
+        ->and($payload['currency'])->toBe($valuta ?? 'EUR')
+        ->and(str_replace(["\u{00A0}", '&nbsp;'], ' ', $mejl))->toContain($vantad);
+})->with([
+    'kronor' => ['SEK', 39900, '399,00 kr'],
+    'dollar' => ['USD', 3900, '39,00 US$'],
+    'utan valuta' => [null, 3900, '39,00 €'],
+]);
+
+it('säger 299 kr för grundarpriset i kronor när Paddle inte svarar', function () {
+    beskedKonto(['price_currency' => 'SEK', 'plan_id' => Plan::where('code', 'pro_founder')->value('id')]);
+
+    Carbon::setTestNow('2027-02-27 04:30:00');
+    beskedKor();
+
+    expect(beskedRader(Notification::TYPE_SUBSCRIPTION_RENEWING)->first()->payload)
+        ->toMatchArray(['total' => 29900, 'currency' => 'SEK']);
+});
+
 it('skickar ingenting före fönstret om 38 dagar', function () {
     beskedKonto();
     beskedPaddle();
@@ -267,8 +297,8 @@ it('varnar inte för ett uppsagt betalt abonnemang som slutar om mer än sju dag
 it('har texterna ordagrant på båda språken och kan inte stängas av', function () {
     expect(trans('notiser.subscription_renewing.subject', ['plan' => ':plan', 'date' => ':date'], 'en'))->toBe('Your :plan subscription renews on :date')
         ->and(trans('notiser.subscription_renewing.subject', ['plan' => ':plan', 'date' => ':date'], 'sv'))->toBe('Ditt abonnemang på :plan förnyas :date')
-        ->and(trans('notiser.subscription_renewing.line', [], 'en'))->toBe('We will charge :amount, including VAT, for another year. You do not need to do anything. If you do not want to renew, cancel before then under Settings → Plan.')
-        ->and(trans('notiser.subscription_renewing.line', [], 'sv'))->toBe('Vi drar :amount, inklusive moms, för ett år till. Du behöver inte göra något. Vill du inte förnya säger du upp före dess under Inställningar → Plan.')
+        ->and(trans('notiser.subscription_renewing.line', [], 'en'))->toBe('We will charge :amount, including tax, for another year. You do not need to do anything. If you do not want to renew, cancel before then under Settings → Plan.')
+        ->and(trans('notiser.subscription_renewing.line', [], 'sv'))->toBe('Vi drar :amount, inklusive skatt, för ett år till. Du behöver inte göra något. Vill du inte förnya säger du upp före dess under Inställningar → Plan.')
         ->and(trans('notiser.subscription_renewing.action', [], 'en'))->toBe('View your plan')
         ->and(trans('notiser.subscription_renewing.action', [], 'sv'))->toBe('Visa din plan')
         ->and(trans('notiser.subscription_payment_failed.subject', [], 'en'))->toBe('Your payment did not go through')
