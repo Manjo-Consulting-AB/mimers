@@ -191,7 +191,7 @@ it('länkar till villkoren, återbetalningspolicyn och integritetspolicyn', func
 });
 
 it('har sidans ord i ui.php och inget belopp eller någon gräns', function () {
-    expect(trans('ui.pricing.vat', [], 'en'))->toBe('Prices include VAT.');
+    expect(trans('ui.pricing.vat', [], 'en'))->toBe('Prices include VAT or sales tax.');
     expect(trans('ui.pricing.cta.free', [], 'en'))->toBe('Get started for free');
     expect(trans('ui.pricing.cta.pro', [], 'en'))->toBe('Choose Pro');
     expect(trans('ui.pricing.cta.pro_plus', [], 'en'))->toBe('Choose Pro+');

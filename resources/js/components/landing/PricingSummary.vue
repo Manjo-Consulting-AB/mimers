@@ -1,8 +1,10 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import CurrencyPicker from './CurrencyPicker.vue';
 import { formatByteSize } from '../attachmentPresentation.js';
 import { useFormat } from '../../composables/useFormat.js';
+import { usePriceCurrency } from '../../composables/usePriceCurrency.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 /*
@@ -13,8 +15,8 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * `App\Support\Plan\PlanSummary`, samma klass som `/pricing` använder, och
  * priserna formateras med `formatAmount` ([[ADR-0114 Format för tal och
  * datum]]) och bytena med `formatByteSize`, samma funktion som prissidan.
- * Jämna belopp skrivs utan decimaler, också gratisplanens nolla, i planens
- * valuta.
+ * Jämna belopp skrivs utan decimaler, också gratisplanens nolla, i den valuta
+ * besökaren har valt ([[ADR-0141 Priser i kronor och dollar]]).
  *
  * **Startsidan informerar, `/pricing` säljer** (§ 2). Korten har ingen
  * köpknapp; den enda vägen vidare är *See plans and pricing* till `/pricing`.
@@ -29,18 +31,22 @@ import { useTranslations } from '../../composables/useTranslations.js';
  */
 const props = defineProps({
     /*
-     * `{code, name, price, founder_price, limits}` i visningsordning, där
-     * `price` och `founder_price` är `{amount, currency}` i minsta enhet och
-     * `limits` bär gränserna; `null` är obegränsat.
+     * `{code, name, price, founder_price, prices, founder_prices, limits}` i
+     * visningsordning. `prices` och `founder_prices` är beloppet i minsta
+     * enhet per valuta och `limits` bär gränserna; `null` är obegränsat.
      */
     plans: { type: Array, required: true },
 
     /* Slutdatumet för grundarpriset som `YYYY-MM-DD`, eller null när inget är satt. */
     founderUntil: { type: String, default: null },
+
+    /* Tidszonerna per valuta utom euro. */
+    currencyZones: { type: Object, required: true },
 });
 
 const { t } = useTranslations();
 const { formatAmount, formatLocale } = useFormat();
+const { currency, currencies, setCurrency } = usePriceCurrency(props.currencyZones);
 const page = usePage();
 const pricing = computed(() => page.props.publicPaths?.pricing ?? '/pricing');
 
@@ -61,6 +67,11 @@ const founderExplanation = computed(() => {
 /* Gratisplanen visar noll; ordet Free står redan som planens namn. */
 function priceLabel(price) {
     return formatAmount(price.amount, price.currency, { wholeWithoutDecimals: true });
+}
+
+/* Planens belopp i den valda valutan. */
+function chosenPrice(amounts) {
+    return { amount: amounts[currency.value], currency: currency.value };
 }
 
 /* Utrymmet, och de övriga talen, med `null` som obegränsat. */
@@ -94,7 +105,9 @@ function familyLabel(plan) {
         <h2 class="font-serif text-4xl leading-tight tracking-tight text-ink md:text-5xl font-medium text-balance">{{ t('landing.pricing.heading') }}</h2>
         <p class="mt-[18px] max-w-[62ch] text-lg text-ink-muted">{{ t('landing.pricing.body') }}</p>
 
-        <div class="mt-11 grid grid-cols-1 overflow-hidden rounded-[22px] bg-surface lg:grid-cols-3">
+        <CurrencyPicker class="mt-11" :currencies="currencies" :selected="currency" @select="setCurrency" />
+
+        <div class="mt-4 grid grid-cols-1 overflow-hidden rounded-[22px] bg-surface lg:grid-cols-3">
             <article
                 v-for="plan in props.plans"
                 :key="plan.code"
@@ -116,13 +129,13 @@ function familyLabel(plan) {
                 <div class="mt-3.5 flex flex-col lg:min-h-44">
                     <template v-if="plan.founder_price">
                         <p class="text-[15px] font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
-                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.founder_price) }}</p>
+                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.founder_prices)) }}</p>
                         <p class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
                         <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
-                        <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(plan.price) }) }}</p>
+                        <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(chosenPrice(plan.prices)) }) }}</p>
                     </template>
                     <template v-else>
-                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.price) }}</p>
+                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.prices)) }}</p>
                         <p v-if="plan.price.amount > 0" class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
                     </template>
                 </div>
@@ -154,6 +167,7 @@ function familyLabel(plan) {
 
         <p v-if="hasFounderPrice" class="mt-[18px] max-w-[62ch] text-[15px] text-ink-muted">{{ founderExplanation }}</p>
         <p class="mt-2 text-[15px] text-ink-muted">{{ t('pricing.vat') }}</p>
+        <p class="mt-2 max-w-[62ch] text-[15px] text-ink-muted">{{ t('pricing.currency_note') }}</p>
 
         <p class="mt-6">
             <Link

@@ -3,8 +3,10 @@ import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { publicPageLayout } from '../layouts/publicLayout.js';
 import PublicPage from '../components/PublicPage.vue';
+import CurrencyPicker from '../components/landing/CurrencyPicker.vue';
 import { formatByteSize } from '../components/attachmentPresentation.js';
 import { useFormat } from '../composables/useFormat.js';
+import { usePriceCurrency } from '../composables/usePriceCurrency.js';
 import { useTranslations } from '../composables/useTranslations.js';
 
 defineOptions({ layout: publicPageLayout });
@@ -28,16 +30,17 @@ defineOptions({ layout: publicPageLayout });
  *
  * **En knapp per plan** (§ 6). Alla tre går till `/register`, utan
  * planparameter. De juridiska länkarna
- * står direkt under knapparna, och *Prices include VAT* under planerna (§ 4
- * och § 7). Pro märks *Most popular*.
+ * står direkt under knapparna, och raderna om momsen och landet under planerna
+ * (§ 4 och § 7). Pro märks *Most popular*. Beloppen visas i den valuta
+ * besökaren har valt ([[ADR-0141 Priser i kronor och dollar]]).
  */
 const props = defineProps({
     /*
-     * Planerna i visningsordning: `{code, name, price, founder_price, limits,
-     * register_url}`. `price` och `founder_price` är `{amount, currency}`, där
-     * `amount` är i minsta valutaenhet. `founder_price` är null för Free och
-     * när grundarraden saknas eller är avstängd. `limits` bär gränserna och
-     * funktionerna; `null` är obegränsat.
+     * Planerna i visningsordning: `{code, name, price, founder_price, prices,
+     * founder_prices, limits, register_url}`. `prices` och `founder_prices` är
+     * beloppet i minsta valutaenhet per valuta. `founder_price` och
+     * `founder_prices` är null för Free och när grundarraden saknas eller är
+     * avstängd. `limits` bär gränserna och funktionerna; `null` är obegränsat.
      */
     plans: { type: Array, required: true },
 
@@ -46,10 +49,14 @@ const props = defineProps({
 
     /* Slutdatumet för grundarpriset som `YYYY-MM-DD`, eller null när inget är satt. */
     founder_until: { type: String, default: null },
+
+    /* Tidszonerna per valuta utom euro, ur `PriceCurrency::zones()`. */
+    currency_zones: { type: Object, required: true },
 });
 
 const { t } = useTranslations();
 const { formatAmount, formatLocale } = useFormat();
+const { currency, currencies, setCurrency } = usePriceCurrency(props.currency_zones);
 
 /* Den mörka Pro-kolumnen och det gula märket ritas bara för en gäst (ADR-0136 § 2). */
 const isGuest = computed(() => !usePage().props.auth?.user);
@@ -114,14 +121,19 @@ function priceLabel(price) {
     return price.amount === 0 ? t('pricing.free_price') : formatAmount(price.amount, price.currency, { wholeWithoutDecimals: true });
 }
 
+/* Planens belopp i den valda valutan. */
+function chosenPrice(amounts) {
+    return { amount: amounts[currency.value], currency: currency.value };
+}
+
 /* En cell i jämförelsen. `null` är obegränsat och skrivs som ett ord. */
 function cell(plan, row) {
     if (row === 'price_per_year') {
-        return priceLabel(plan.price);
+        return priceLabel(chosenPrice(plan.prices));
     }
 
     if (row === 'founder_price') {
-        return plan.founder_price === null ? '—' : priceLabel(plan.founder_price);
+        return plan.founder_price === null ? '—' : priceLabel(chosenPrice(plan.founder_prices));
     }
 
     const value = plan.limits[row];
@@ -160,6 +172,8 @@ function cell(plan, row) {
     <Head :title="t('pricing.title')" />
 
     <PublicPage :title="t('pricing.heading')" :intro="t('pricing.intro')">
+        <CurrencyPicker class="mb-4" :currencies="currencies" :selected="currency" @select="setCurrency" />
+
         <section
             class="grid grid-cols-1 gap-6 lg:grid-cols-3"
             :class="isGuest ? 'lg:gap-0 lg:overflow-hidden lg:rounded-[22px]' : ''"
@@ -189,13 +203,13 @@ function cell(plan, row) {
                 <div class="mt-3.5 flex flex-col lg:min-h-44">
                     <template v-if="plan.founder_price">
                         <p class="text-body font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
-                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.founder_price) }}</p>
+                        <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.founder_prices)) }}</p>
                         <p class="text-body text-ink-muted">{{ t('pricing.per_year') }}</p>
                         <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
-                        <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(plan.price) }) }}</p>
+                        <p class="text-meta text-ink-muted">{{ t('pricing.regular_price', { price: priceLabel(chosenPrice(plan.prices)) }) }}</p>
                     </template>
                     <p v-else>
-                        <span class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(plan.price) }}</span>
+                        <span class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.prices)) }}</span>
                         <span v-if="plan.price.amount > 0" class="ml-1 text-body text-ink-muted">{{ t('pricing.per_year') }}</span>
                     </p>
                 </div>
@@ -234,6 +248,7 @@ function cell(plan, row) {
         </p>
 
         <p class="mt-2 text-center text-sm text-ink-muted">{{ t('pricing.vat') }}</p>
+        <p class="mx-auto mt-2 max-w-2xl text-center text-sm text-ink-muted">{{ t('pricing.currency_note') }}</p>
 
         <section class="mt-12">
             <h2 class="font-serif text-2xl font-medium text-ink">{{ t('pricing.compare_heading') }}</h2>

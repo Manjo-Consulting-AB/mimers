@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Plan\PlanSummary;
+use App\Support\Plan\PriceCurrency;
 use App\Support\PublicLanguage;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -55,6 +56,7 @@ class WelcomeController extends Controller
         return Inertia::render('Welcome', [
             'plans' => $this->summary->plans(),
             'founder_until' => $this->summary->founderUntil(),
+            'currency_zones' => PriceCurrency::zones(),
         ])->withViewData(['meta' => [
             'title' => (string) __('ui.landing.meta.title'),
             'description' => (string) __('ui.landing.meta.description'),

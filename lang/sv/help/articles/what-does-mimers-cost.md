@@ -3,7 +3,7 @@ id: what-does-mimers-cost
 title: "Vad kostar Mimers?"
 type: faq
 category: plans
-updated: "2026-12-23"
+updated: "2026-12-30"
 order: 10
 featured: true
 context: [account.plan]
@@ -14,8 +14,8 @@ Mimers har tre planer. Pro+ ger dig mer utrymme och mer marginal än Pro. Allt a
 
 | | Free | Pro | Pro+ |
 |---|---:|---:|---:|
-| **Pris per år** | 0 € | 39 € | 69 € |
-| **Founder-pris per år** | — | 29 € | 49 € |
+| **Pris per år** | 0 € / 0 kr / 0 USD | 39 € / 399 kr / 39 USD | 69 € / 699 kr / 69 USD |
+| **Founder-pris per år** | — | 29 € / 299 kr / 29 USD | 49 € / 499 kr / 49 USD |
 | Containrar | 1 | Obegränsat | Obegränsat |
 | Lagring | 500 MB | 5 GB | 50 GB |
 | Största filstorlek | 10 MB | 64 MB | 64 MB |
@@ -25,6 +25,8 @@ Mimers har tre planer. Pro+ ger dig mer utrymme och mer marginal än Pro. Allt a
 | MCP-åtkomst | — | Standardgränser | Dubbla gränser |
 | Prioriterad support | — | — | Ja |
 | Familjedelning | — | — | Upp till 5 personer |
+
+Valutan följer landet du betalar från: kronor i Sverige, dollar i USA och euro i övriga länder.
 
 Alla priser gäller per år. Vi erbjuder inga månadsabonnemang.
 
