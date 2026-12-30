@@ -38,7 +38,7 @@ const PEOPLE = [
             <p class="mt-0.5 text-title font-normal text-ink-muted">{{ t(`landing.use_cases.items.business.proof.people.${person.key}.role`) }}</p>
             <p class="flex items-start gap-2 pt-2 leading-snug text-ink">
                 <span class="mt-0.5 shrink-0 text-success"><UiIcon :name="person.expires ? 'calendar' : 'share'" :size="16" /></span>
-                {{ t(`landing.use_cases.items.business.proof.people.${person.key}.access`) }}
+                <span class="min-w-0 hyphens-auto">{{ t(`landing.use_cases.items.business.proof.people.${person.key}.access`) }}</span>
             </p>
         </li>
     </ul>
