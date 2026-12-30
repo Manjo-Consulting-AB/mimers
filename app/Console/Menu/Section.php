@@ -89,13 +89,18 @@ abstract class Section
     }
 
     /**
-     * Ett tomt frivilligt fält skickas inte alls.
+     * Ett tomt frivilligt fält skickas inte alls. Argument skickas alltid:
+     * de är obligatoriska, och `privacy:assign` tar en tom sträng.
      *
      * @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function filled(array $arguments): array
     {
-        return array_filter($arguments, fn (mixed $value): bool => ! in_array($value, [null, '', false, []], true));
+        return array_filter(
+            $arguments,
+            fn (mixed $value, string $key): bool => ! str_starts_with($key, '--') || ! in_array($value, [null, '', false, []], true),
+            ARRAY_FILTER_USE_BOTH,
+        );
     }
 }
