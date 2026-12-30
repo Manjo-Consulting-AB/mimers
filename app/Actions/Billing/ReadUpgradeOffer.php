@@ -128,6 +128,8 @@ class ReadUpgradeOffer
             'discountUnknown' => $discountUnknown,
             'discountCurrency' => $currency,
             'currency_zones' => PriceCurrency::zones(),
+            // Priset webbläsaren frågar Paddle om för att få valutan.
+            'previewPriceId' => PaddleConfig::priceIdFor($founder ? 'pro_founder' : 'pro'),
             'clientToken' => (string) config('paddle.client_token'),
             'environment' => PaddleConfig::environment(),
             'locale' => $locale,

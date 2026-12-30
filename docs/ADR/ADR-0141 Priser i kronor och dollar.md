@@ -55,3 +55,11 @@ Tony 2026-12-29.
 **Slå upp landet ur IP-adressen.** Valdes bort: det kräver en databas att underhålla eller att varje besökares adress skickas till Paddle.
 
 **Webbläsarens språk.** Valdes bort: många utanför USA har amerikansk engelska i sin webbläsare.
+
+## Tillägg 2026-12-30, valutan på plansidan
+
+Tony 2026-12-30: valutan går inte att välja på plansidan. Besökaren skulle leta efter det lägsta priset, och Paddle bestämmer ändå valutan vid köpet.
+
+Plansidan frågar därför Paddle (`Paddle.PricePreview`) vilken valuta som gäller, och visar bara den. Paddle utgår från IP-adressen, som alltså skickas dit när någon som kan köpa öppnar plansidan. Det står i integritetspolicyn. Svarar inte Paddle används tidszonen.
+
+Tillägget ersätter punkt 4 och 5 under *Utformat av Claude* för plansidan. Startsidan och prissidan följer dem som förut: där går valutan att byta, och ingen IP-adress skickas.
