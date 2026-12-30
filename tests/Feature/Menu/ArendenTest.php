@@ -173,7 +173,7 @@ function arendenDodsbon(): array
         'estate:lift-objection' => [[], []],
         'estate:note' => [[['Anteckning', 'Ringde']], ['text' => 'Ringde']],
         'estate:revert' => [[['Häva det bekräftade dödsfallet?', true]], []],
-        'estate:close' => [[['Stänga ärendet?', true]], []],
+        'estate:close' => [[], []],
         'estate:delete' => [[], []],
     ];
 }
@@ -268,7 +268,6 @@ it('kör inte dödsbokommandot när svaret är nej', function (string $kommando,
 })->with([
     ['estate:confirm-death', [['Handlingens typ, utfärdare och datum', 'Intyg'], ['Bekräfta dödsfallet? Kontot låses.', false]]],
     ['estate:revert', [['Häva det bekräftade dödsfallet?', false]]],
-    ['estate:close', [['Stänga ärendet?', false]]],
 ]);
 
 it('öppnar nya ärenden och visar listorna', function () {

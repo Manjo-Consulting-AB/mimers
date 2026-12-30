@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Account\DeleteAccount;
+use App\Actions\Estate\CloseEstateCase;
 use App\Actions\Notification\NotifyDeceasedDeletionAhead;
 use App\Actions\OwnershipTransfer\AcceptOwnershipTransfer;
 use App\Console\DeletesDeceasedAccounts;
@@ -44,6 +45,8 @@ use function Pest\Laravel\artisan;
  * Hjälparna har prefixet `dodsval` — Pests funktioner är globala och hela
  * sviten körs i en process.
  */
+
+const DODSVAL_REFERENSFRAGA = 'Skriv ärendets referens för att radera kontot';
 
 beforeEach(function () {
     NotificationFacade::fake();
@@ -112,12 +115,22 @@ function dodsvalKor(string $kommando, EstateCase $arende, array $overstyr = []):
 }
 
 /**
+ * Kör estate:close och svarar på frågan den ställer (issue 2972).
+ */
+function dodsvalStang(EstateCase $arende, string $fraga, string|bool $svar): int
+{
+    return artisan('estate:close', ['reference' => $arende->reference, '--by' => 'Anna Handläggare'])
+        ->expectsQuestion($fraga, $svar)
+        ->run();
+}
+
+/**
  * Kör estate:delete och svarar på bekräftelsen.
  */
 function dodsvalRadera(EstateCase $arende, string $svar): int
 {
     return artisan('estate:delete', ['reference' => $arende->reference, '--by' => 'Anna Handläggare'])
-        ->expectsQuestion('Skriv ärendets referens för att radera kontot', $svar)
+        ->expectsQuestion(DODSVAL_REFERENSFRAGA, $svar)
         ->run();
 }
 
@@ -978,7 +991,7 @@ it('estate:close stänger ett anmält ärende och släpper pausen', function () 
         'death_verified_at' => null,
     ]);
 
-    [$utgang] = dodsvalKor('estate:close', $arende);
+    $utgang = dodsvalStang($arende, 'Stänga ärendet?', true);
 
     expect($utgang)->toBe(Command::SUCCESS);
 
@@ -1011,7 +1024,7 @@ it('estate:close lämnar pausen när kontot har ett annat öppet ärende', funct
         'death_verified_at' => null,
     ]);
 
-    [$utgang] = dodsvalKor('estate:close', $arende);
+    $utgang = dodsvalStang($arende, 'Stänga ärendet?', true);
 
     expect($utgang)->toBe(Command::SUCCESS);
 
@@ -1028,7 +1041,7 @@ it('estate:close raderar det som är kvar av ett bekräftat konto', function () 
     [$konto, $person] = dodsvalAvliden();
     $arende = dodsvalArende($konto, $person);
 
-    [$utgang] = dodsvalKor('estate:close', $arende);
+    $utgang = dodsvalStang($arende, DODSVAL_REFERENSFRAGA, $arende->reference);
 
     expect($utgang)->toBe(Command::SUCCESS)
         ->and(Account::query()->whereKey($konto->id)->exists())->toBeFalse();
@@ -1051,7 +1064,7 @@ it('estate:close stänger en dubblett utan att röra kontot eller det dödsverif
 
     // Dubbletten saknar prövningen; det andra öppna ärendet bär den.
     // Stängningen får då inte radera kontot.
-    [$utgang] = dodsvalKor('estate:close', $dubblett);
+    $utgang = dodsvalStang($dubblett, 'Stänga ärendet?', true);
 
     expect($utgang)->toBe(Command::SUCCESS)
         ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue();
@@ -1066,11 +1079,53 @@ it('estate:close stänger en dubblett utan att röra kontot eller det dödsverif
         ->and($verifierat->closed_at)->toBeNull();
 
     // Stängning av det dödsverifierade ärendet raderar fortfarande kontot.
-    [$slutUtgang] = dodsvalKor('estate:close', $verifierat);
+    $slutUtgang = dodsvalStang($verifierat, DODSVAL_REFERENSFRAGA, $verifierat->reference);
 
     expect($slutUtgang)->toBe(Command::SUCCESS)
         ->and(Account::query()->whereKey($konto->id)->exists())->toBeFalse()
         ->and($verifierat->refresh()->events()->where('type', 'deleted')->exists())->toBeTrue();
+});
+
+it('estate:close ändrar inget när referensen är fel', function (string $svar) {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalArende($konto, $person);
+
+    expect(dodsvalStang($arende, DODSVAL_REFERENSFRAGA, $svar))->toBe(Command::FAILURE)
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue()
+        ->and($arende->refresh()->closed_at)->toBeNull()
+        ->and($arende->events()->count())->toBe(0);
+})->with(['', 'ja', 'EC-FEL']);
+
+it('estate:close ändrar inget när svaret är nej', function () {
+    $arende = EstateCase::factory()->create();
+
+    expect(dodsvalStang($arende, 'Stänga ärendet?', false))->toBe(Command::FAILURE)
+        ->and($arende->refresh()->closed_at)->toBeNull()
+        ->and($arende->events()->count())->toBe(0);
+});
+
+it('estate:close ändrar inget utan terminal', function (bool $bekraftat) {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = $bekraftat ? dodsvalArende($konto, $person) : EstateCase::factory()->create();
+
+    [$utgang, $text] = dodsvalKor('estate:close', $arende, ['--no-interaction' => true]);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and($text)->toContain($bekraftat ? 'Kontot raderas. Det går inte att ångra.' : 'Kontot raderas inte.')
+        ->and($text)->toContain('Inget ändrat.')
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue()
+        ->and($arende->refresh()->closed_at)->toBeNull();
+})->with([true, false]);
+
+it('CloseEstateCase raderar inte kontot utan bekräftelse', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalArende($konto, $person);
+
+    expect(fn () => app(CloseEstateCase::class)->handle($arende, 'Anna Handläggare'))
+        ->toThrow(InvalidArgumentException::class, 'inte bekräftat')
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue()
+        ->and($arende->refresh()->closed_at)->toBeNull()
+        ->and($arende->events()->count())->toBe(0);
 });
 
 it('estate:close nekas medan en invändning är öppen', function () {

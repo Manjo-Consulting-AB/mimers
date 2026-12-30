@@ -51,6 +51,9 @@ class CloseEstateCase
 
     /**
      * @param  string  $actor  Handläggarens namn ur `--by`.
+     * @param  bool  $deletionConfirmed  Har handläggaren bekräftat att kontot
+     *                                   raderas? Utan det kastar en stängning
+     *                                   som skulle radera kontot.
      *
      * @throws InvalidArgumentException när ärendet redan är stängt, en
      *                                  invändning är öppen, kontot inte har
@@ -61,41 +64,24 @@ class CloseEstateCase
      *                                ärendets konto inte finns; ingenting har då
      *                                skrivits.
      */
-    public function handle(EstateCase $case, string $actor): EstateCase
+    public function handle(EstateCase $case, string $actor, bool $deletionConfirmed = false): EstateCase
     {
-        return DB::transaction(function () use ($case, $actor): EstateCase {
+        return DB::transaction(function () use ($case, $actor, $deletionConfirmed): EstateCase {
             $lockedCase = EstateCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
-
-            if ($lockedCase->closed_at !== null) {
-                throw new InvalidArgumentException('Ärendet är redan stängt.');
-            }
 
             $account = $lockedCase->account_id === null
                 ? null
                 : Account::query()->whereKey($lockedCase->account_id)->lockForUpdate()->first();
 
-            // Invändningen gäller boet, inte bara det ärende kommandot pekar
-            // på. Ett konto utan koppling har ingen syskonskara att fråga.
-            if ($account !== null) {
-                EstateRequirements::requireNoObjectionForAccount($account);
-            } else {
-                EstateRequirements::requireNoObjection($lockedCase);
+            $deletesAccount = $this->willDeleteAccount($lockedCase);
+
+            // Läget kan ha ändrats medan frågan väntade på svar.
+            if ($deletesAccount && ! $deletionConfirmed) {
+                throw new InvalidArgumentException('Stängningen raderar kontot, och det är inte bekräftat. Kör kommandot igen.');
             }
 
             if ($account !== null && $account->isDeceasedConfirmed()) {
-                // Ett ärende utan dödsfallprövningen får inte bli det som
-                // verkställer raderingen när ett annat öppet ärende bär
-                // prövningen. Då stängs bara det här ärendet; kontot och
-                // det dödsverifierade ärendet lämnas orörda (arkitektens
-                // fynd 4, ADR-0112 § 8–9).
-                $verificationElsewhere = $lockedCase->death_verified_at === null && EstateCase::query()
-                    ->where('account_id', $account->getKey())
-                    ->whereKeyNot($lockedCase->getKey())
-                    ->whereNull('closed_at')
-                    ->whereNotNull('death_verified_at')
-                    ->exists();
-
-                if ($verificationElsewhere) {
+                if (! $deletesAccount) {
                     $lockedCase->status = EstateCase::STATUS_CLOSED;
                     $lockedCase->closed_at = now();
                     $lockedCase->save();
@@ -144,5 +130,47 @@ class CloseEstateCase
 
             return $lockedCase->refresh();
         });
+    }
+
+    /**
+     * Raderar stängningen kontot? Det enda stället som avgör det: kommandot
+     * frågar här innan det varnar, och `handle()` frågar igen under lås.
+     *
+     * @throws InvalidArgumentException när ärendet redan är stängt eller en
+     *                                  invändning är öppen.
+     */
+    public function willDeleteAccount(EstateCase $case): bool
+    {
+        if ($case->closed_at !== null) {
+            throw new InvalidArgumentException('Ärendet är redan stängt.');
+        }
+
+        $account = $case->account_id === null
+            ? null
+            : Account::query()->whereKey($case->account_id)->first();
+
+        // Ett konto utan koppling har ingen syskonskara att fråga.
+        if ($account === null) {
+            EstateRequirements::requireNoObjection($case);
+
+            return false;
+        }
+
+        // Invändningen gäller boet, inte bara det ärende kommandot pekar på.
+        EstateRequirements::requireNoObjectionForAccount($account);
+
+        if (! $account->isDeceasedConfirmed()) {
+            return false;
+        }
+
+        // Ett ärende utan dödsfallprövningen får inte bli det som verkställer
+        // raderingen när ett annat öppet ärende bär prövningen. Då stängs bara
+        // det här ärendet (arkitektens fynd 4, ADR-0112 § 8–9).
+        return $case->death_verified_at !== null || ! EstateCase::query()
+            ->where('account_id', $account->getKey())
+            ->whereKeyNot($case->getKey())
+            ->whereNull('closed_at')
+            ->whereNotNull('death_verified_at')
+            ->exists();
     }
 }

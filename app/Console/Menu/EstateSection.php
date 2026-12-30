@@ -22,7 +22,7 @@ class EstateSection extends CaseSection
         'estate:lift-objection' => 'Häv en invändning',
         'estate:note' => 'Skriv en anteckning',
         'estate:revert' => 'Häv det bekräftade dödsfallet',
-        'estate:close' => 'Stäng ärendet',
+        'estate:close' => 'Stäng ärendet (raderar kontot om dödsfallet är bekräftat)',
         'estate:delete' => 'Radera kontot',
     ];
 
@@ -103,8 +103,7 @@ class EstateSection extends CaseSection
             'estate:object' => ['--note' => $this->optional('Varför invänder företrädaren?')],
             'estate:note' => ['text' => $this->required('Anteckning')],
             'estate:revert' => $this->confirmed([], 'Häva det bekräftade dödsfallet?'),
-            'estate:close' => $this->confirmed([], 'Stänga ärendet?'),
-            // `estate:delete` ställer sin egen fråga.
+            // `estate:close` och `estate:delete` ställer sina egna frågor.
             default => [],
         };
     }

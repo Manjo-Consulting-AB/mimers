@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Estate;
 
 use App\Actions\Estate\CloseEstateCase;
+use App\Models\Account;
 use App\Models\EstateCase;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -17,6 +18,10 @@ use InvalidArgumentException;
  * sexmånaderstaket slår till; är det bara anmält släpps pausen. En öppen
  * invändning eller en rättslig spärr stoppar stängningen, eftersom den
  * skulle verkställa raderingen.
+ *
+ * **Handläggaren bekräftar.** Raderar stängningen kontot krävs ärendets
+ * referens, som i `estate:delete`; annars räcker ett ja. Det finns ingen
+ * `--force`. Se [[ADR-0142 Menyn i terminalen]] § 6.
  *
  * Logiken bor i App\Actions\Estate\CloseEstateCase.
  */
@@ -49,7 +54,13 @@ class EstateClose extends Command
         }
 
         try {
-            $case = $close->handle(case: $case, actor: $by);
+            $deletesAccount = $close->willDeleteAccount($case);
+
+            if (! $this->confirmed($case, $deletesAccount)) {
+                return self::FAILURE;
+            }
+
+            $case = $close->handle(case: $case, actor: $by, deletionConfirmed: $deletesAccount);
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 
@@ -76,5 +87,41 @@ class EstateClose extends Command
         $varde = $this->option($name);
 
         return is_string($varde) && $varde !== '' ? $varde : null;
+    }
+
+    /** Utan terminal blir svaret nej, och då ändras ingenting. */
+    private function confirmed(EstateCase $case, bool $deletesAccount): bool
+    {
+        $accountUlid = $case->account_id === null
+            ? null
+            : Account::query()->whereKey($case->account_id)->value('ulid');
+
+        $this->line("Referens: {$case->reference}");
+        $this->line("Status: {$case->status}");
+        $this->line('Konto: '.($accountUlid ?? '—'));
+
+        if (! $deletesAccount) {
+            $this->line('Kontot raderas inte.');
+
+            if ($this->confirm('Stänga ärendet?', false)) {
+                return true;
+            }
+
+            $this->error('Inget ändrat.');
+
+            return false;
+        }
+
+        $this->warn('Kontot raderas. Det går inte att ångra.');
+
+        $answer = $this->ask('Skriv ärendets referens för att radera kontot');
+
+        if (is_string($answer) && strtoupper(trim($answer)) === $case->reference) {
+            return true;
+        }
+
+        $this->error('Referensen stämmer inte. Inget ändrat.');
+
+        return false;
     }
 }
