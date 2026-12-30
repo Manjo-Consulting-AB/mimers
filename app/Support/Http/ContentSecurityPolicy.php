@@ -30,14 +30,16 @@ final class ContentSecurityPolicy
         // Kassan ([[ADR-0139 Betalningen genom Paddle]] § Köpet): Paddles
         // adresser läggs till bara när betalningen är på.
         $paddle = PaddleConfig::enabled();
+        $sandbox = $paddle && PaddleConfig::environment() === 'sandbox';
 
         $directives = [
             'default-src' => ["'self'"],
             'script-src' => ["'self'", $paddle ? 'https://cdn.paddle.com' : null],
-            'style-src' => ["'self'", "'unsafe-inline'", $paddle ? 'https://cdn.paddle.com' : null],
+            'style-src' => ["'self'", "'unsafe-inline'", $paddle ? 'https://cdn.paddle.com' : null, $sandbox ? 'https://sandbox-cdn.paddle.com' : null],
             'img-src' => ["'self'", 'data:', 'blob:', $file],
             'font-src' => ["'self'", 'data:'],
-            'connect-src' => ["'self'", $sentry, ...($paddle ? self::paddleHosts() : [])],
+            // API:et: plansidan frågar Paddle om valutan (`PricePreview`).
+            'connect-src' => ["'self'", $sentry, ...($paddle ? [...self::paddleHosts(), PaddleConfig::baseUrl()] : [])],
             'frame-src' => ["'self'", 'https://www.youtube-nocookie.com', $file, ...($paddle ? self::paddleHosts() : [])],
             'object-src' => ["'none'"],
             'base-uri' => ["'self'"],
