@@ -147,6 +147,7 @@ Tillbaka till [[00 Index]].
 | [[ADR-0139 Betalningen genom Paddle]] | Pro och Pro+ köps inifrån genom Paddle; servern skapar köpet, Paddles API är facit och händelserna bara signaler; staging och sandlådan först, produktionen avstängd | [[Planer och kvoter]] |
 | [[ADR-0140 Supportens kommandon]] | tre kommandon i terminalen för kundärenden: visa kontots läge utan innehåll, släppa en spärrad adress och återställa tvåfaktorn; och hur identiteten styrks innan dess | [[Konton och åtkomst]] |
 | [[ADR-0141 Priser i kronor och dollar]] | fasta priser i kronor för köpare i Sverige och i dollar för köpare i USA; landet avgör i kassan, sidorna gissar ur webbläsarens tidszon; Mimers anger aldrig valutan i ett köp | [[Planer och kvoter]] |
+| [[ADR-0142 Menyn i terminalen]] | `php artisan mimers` samlar personalens kommandon i en meny över ssh; menyn är ett skal som bara kör kommandona; `estate:delete` kräver bekräftelse; Laravel Prompts får använda `proc_open` | Drift |
 
 ## Om att ändra ett beslut
 
