@@ -1612,3 +1612,13 @@ test('share.png är 1200 × 630', function () {
 
     expect([$size[0], $size[1]])->toBe([1200, 630]);
 });
+
+test('bevisens text i flexraderna står i en span som får krympa och avstavas', function (string $namn, string $nyckel) {
+    $kod = landningsKod("components/landing/proofs/{$namn}Proof.vue");
+
+    expect($kod)->toContain('<span class="min-w-0 hyphens-auto">{{ t(`landing.use_cases.items.'.$nyckel.'`) }}</span>');
+})->with([
+    'Boat' => ['Boat', 'boat.proof.tasks.${task.key}'],
+    'Home' => ['Home', 'home.proof.item.details.${detail.key}'],
+    'Business' => ['Business', 'business.proof.people.${person.key}.access'],
+]);

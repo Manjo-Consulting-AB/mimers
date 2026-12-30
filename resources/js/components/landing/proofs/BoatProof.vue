@@ -41,7 +41,7 @@ const SEASONS = [
                 <li v-for="task in season.tasks" :key="task.key" class="flex items-start gap-2 pt-2 leading-snug text-ink">
                     <span v-if="task.done" class="mt-0.5 shrink-0 text-success"><UiIcon name="check" :size="16" /></span>
                     <span v-else class="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-success"></span>
-                    {{ t(`landing.use_cases.items.boat.proof.tasks.${task.key}`) }}
+                    <span class="min-w-0 hyphens-auto">{{ t(`landing.use_cases.items.boat.proof.tasks.${task.key}`) }}</span>
                 </li>
             </ul>
         </li>

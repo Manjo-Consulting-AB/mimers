@@ -54,7 +54,7 @@ const DETAILS = [
             <ul>
                 <li v-for="detail in DETAILS" :key="detail.key" class="flex items-start gap-2 pt-2 leading-snug text-ink">
                     <span class="mt-0.5 shrink-0 text-success"><UiIcon :name="detail.icon" :size="16" /></span>
-                    {{ t(`landing.use_cases.items.home.proof.item.details.${detail.key}`) }}
+                    <span class="min-w-0 hyphens-auto">{{ t(`landing.use_cases.items.home.proof.item.details.${detail.key}`) }}</span>
                 </li>
             </ul>
         </section>
