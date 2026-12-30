@@ -175,3 +175,15 @@ Tonys beslut 2026-12-25, efter provet på staging.
 - **Priset kommer från Paddle, Mimers räknar inget.** Servern slår upp koden och frågar Paddle vad kontot skulle betala med den (`pricing-preview`), med grundarpriserna för den som har dem.
 - **Visningen ändrar inget i köpet.** Servern avgör fortfarande priset när transaktionen skapas. Svarar Paddle inte visas de vanliga priserna.
 
+## Tillägg 2026-12-30: Rabattkoden följer med in
+
+Tonys beslut 2026-12-30: den som kommer genom en annons ska få rätt pris utan att skriva något, och koden ska följa med genom registreringen.
+
+*Utformat av Claude:*
+
+- **Annonsen länkar till startsidan** med koden i adressen: `/sv?discount=KOD` eller `/?discount=KOD`. Koden sparas i sessionen, sedan på den väntande registreringen och till sist på kontot. Därför klarar den att mejlet öppnas i en annan webbläsare, och att kunden köper först efter några dagar.
+- **Vägen in ändras inte** ([[ADR-0137 Vägen in]]). Alla börjar med Free, och sidorna säger bara att koden är sparad. Priset med rabatt visas på plansidan, som förut.
+- **De öppna sidorna frågar aldrig Paddle** om koden och visar den inte. De lovar inget belopp.
+- **Koden på kontot gäller tills kontot har betalat en gång.** En kod i adressen går före. En sparad kod som inte längre gäller säger ingenting.
+- **En kampanjrabatt läggs upp i procent, också när annonsen lovar ett belopp.** Köpet skapas innan Paddle vet landet, alltså i euro, och Paddle nekar då ett fast belopp i en annan valuta. En procentsats med fyra decimaler ger rätt belopp på öret: 33,4448 % av 299 kr är 100 kr och 34,4828 % av 29 är 10. Provat i sandlådan 2026-12-30. Det går före punkten om fast belopp i [[ADR-0141 Priser i kronor och dollar]] § Konsekvenser.
+- **Plansidan visar rabatten som ett belopp** när procentsatsen inte är ett heltal.

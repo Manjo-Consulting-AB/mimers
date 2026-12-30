@@ -43,7 +43,7 @@ Tony 2026-12-29.
 
 - Beloppen läggs in i Paddle när koden är ute i samma miljö, först i sandlådan och sedan i det riktiga kontot. Tills dess är `paddle:check` röd. Därefter provas ett köp från Sverige och ett från USA på staging, innan produktionen.
 - En ny valuta kräver rader i `plan_price`, ett land i `PriceCurrency` och ett belopp i Paddle.
-- En rabatt på ett fast belopp i euro räknas om av Paddle till köparens valuta. En rabatt i procent ger jämnare belopp.
+- En rabatt på ett fast belopp nekas av Paddle när köpet är i en annan valuta. En kampanjrabatt läggs därför upp i procent, se [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-30.
 - Beloppen i en löpande prenumeration ändras inte ([[ADR-0086 Pro, Pro+ och grundarpris]] § 5).
 
 ## Alternativ

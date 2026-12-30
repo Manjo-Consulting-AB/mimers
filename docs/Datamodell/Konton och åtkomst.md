@@ -31,6 +31,7 @@ Beslut bakom detta: [[ADR-0002 Konto äger container]], [[ADR-0003 Åtkomstmodel
 | active_container_id | FK → container NULL | Den container ägaren valt som aktiv när kontot har fler än planen tillåter. `ON DELETE SET NULL`, ett medvetet undantag från RESTRICT. Se [[ADR-0138 Vilande containrar]] § 2 |
 | paddle_customer_id | VARCHAR(40) NULL | UNIQUE. Kundens id hos Paddle, `ctm_…`. Se [[ADR-0139 Betalningen genom Paddle]] § Köpet |
 | founder_price_until | TIMESTAMP NULL | Så länge kan kontot köpa till grundarpriset efter ett avslutat grundarabonnemang. Se [[ADR-0086 Pro, Pro+ och grundarpris]] § 2 |
+| discount_code | VARCHAR(32) NULL | Rabattkoden kontot kom med, `NULL` efter första betalningen. Se [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-30 |
 | created_at, updated_at | | |
 
 **Vid registrering** skapas kontot av den som registrerar sig: `type` blir `personal`, `status` blir `active`, och `name` sätts till **användarens namn**, som formuläret frågar efter tillsammans med e-post och lösenord. Ett personkonto är den personen, och kontonamnet syns för andra i deltagarlistan — där vore en e-postadress en läcka snarare än en identitet. Kontot döps om på profilsidan ([[ADR-0085 Profilen bär personkontot]]). Övriga fält får defaultvärden: `locale` `sv_SE`, `timezone` `Europe/Stockholm`, `unit_system` `metric`. Kontot får samtidigt en `account_user`-rad med `role` `owner` — utan den äger den nya användaren ingenting, se [[ADR-0002 Konto äger container]].
@@ -126,6 +127,7 @@ En webbregistrering som väntar på att adressen bekräftas. Se [[ADR-0137 Väge
 | terms_accepted_at | TIMESTAMP | När rutan kryssades i |
 | registration_ip | VARCHAR(45) NULL | Flyttas till `account` när kontot skapas |
 | locale | VARCHAR(10) NULL | Språket sidan visades på när det var ett annat än engelska. Blir användarens `locale` när kontot skapas ([[ADR-0133 Svenska som andra språk]] § Tillägg 2026-12-26) |
+| discount_code | VARCHAR(32) NULL | Rabattkoden ur kampanjlänken, flyttas till `account` när kontot skapas. Se [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2026-12-30 |
 | token_hash | CHAR(64) UNIQUE | SHA-256 av slumpen i knappens länk |
 | code_hash | VARCHAR(255) | `Hash::make()` av den sexsiffriga koden |
 | attempts | TINYINT UNSIGNED, förval 0 | Felaktiga koder. Vid fem gäller koden inte längre |
