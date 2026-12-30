@@ -14,7 +14,7 @@ return [
     // Köpet genom Paddle (issue 2812, ADR-0139 § Köpet).
     'upgrade' => [
         'heading' => 'Uppgradera',
-        'intro' => 'Abonnemang per år. Momsen ingår, och du kan säga upp när som helst.',
+        'intro' => 'Abonnemang per år. Moms eller annan försäljningsskatt ingår, och du kan säga upp när som helst.',
         'buy' => 'Uppgradera till :plan',
         'replaces' => 'Du har :plan till :date. Om du tecknar ett abonnemang nu börjar det gälla i dag.',
         'processing' => 'Betalningen är mottagen. Vi aktiverar din plan.',

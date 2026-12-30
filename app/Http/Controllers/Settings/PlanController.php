@@ -19,6 +19,7 @@ use App\Http\Requests\Settings\CreateCheckoutRequest;
 use App\Models\Account;
 use App\Models\PaddleCheckout;
 use App\Support\Frontend\ApiErrorTranslator;
+use App\Support\Plan\PriceCurrency;
 use App\Support\Sort\NameOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -106,6 +107,7 @@ class PlanController extends Controller
             $account,
             $this->discountCode($request),
             priceDiscount: ! $request->headers->has('X-Inertia-Partial-Data'),
+            currency: $this->currency($request),
         );
 
         // Familjen gäller bara personens eget familjekonto (issue 862 ·
@@ -230,6 +232,16 @@ class PlanController extends Controller
         }
 
         return trim($code);
+    }
+
+    /**
+     * Valutan rabatten frågas i, ur `?currency=`. Allt utom de kända är euro.
+     */
+    private function currency(Request $request): string
+    {
+        $currency = $request->query('currency');
+
+        return in_array($currency, PriceCurrency::CURRENCIES, true) ? $currency : PriceCurrency::DEFAULT;
     }
 
     /**

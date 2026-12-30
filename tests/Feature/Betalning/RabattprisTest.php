@@ -3,6 +3,7 @@
 use App\Models\Account;
 use App\Models\FamilyMember;
 use App\Models\User;
+use App\Support\Plan\PriceCurrency;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -83,8 +84,15 @@ function rabattprisFejka(array $rader = [], ?array $rabatt = [], int $status = 2
             return rabattprisEjGiltig();
         }
 
-        return Http::response(['data' => ['details' => ['line_items' => $rows]]], $status);
+        return Http::response(['data' => ['currency_code' => rabattprisValuta($request), 'details' => ['line_items' => $rows]]], $status);
     });
+}
+
+/** Valutan Paddle svarar i: den begärda, eller adressens. */
+function rabattprisValuta(Request $request): string
+{
+    return $request->data()['currency_code']
+        ?? array_search($request->data()['address']['country_code'], PriceCurrency::COUNTRIES, true);
 }
 
 /** Paddles svar när rabatten inte gäller något av priserna i frågan. */
@@ -212,7 +220,7 @@ it('visar vanliga priser på båda korten när en av två frågor faller', funct
 
         return $id === $faller
             ? Http::response($svar, $status)
-            : Http::response(['data' => ['details' => ['line_items' => [
+            : Http::response(['data' => ['currency_code' => 'EUR', 'details' => ['line_items' => [
                 ['price' => ['id' => $id], 'totals' => ['discount' => '500', 'total' => '2400']],
             ]]]]);
     });
@@ -416,4 +424,133 @@ it('ritar det nedsatta priset utan överstruket pris, och meddelandet direkt', f
     expect($kort[1] ?? '')->toContain('plan.discounted.price', 'plan.discounted.size', 'plan.discounted.note')
         ->not->toContain('line-through');
     expect($vy)->toContain('v-else-if="plan.founderPrice"', 'discountUnknown || props.upgrade.discountUnknown');
+});
+
+/*
+ * Issue #2947 (M195) · Priser i kronor och dollar på plansidan
+ * ([[ADR-0141 Priser i kronor och dollar]]).
+ */
+
+function rabattprisBelopp(int $minsta, string $valuta): string
+{
+    return (string) Number::currency($minsta / 100, $valuta, app()->getLocale());
+}
+
+it('skickar priset och grundarpriset i alla tre valutorna', function (string $sprak) {
+    [, $u] = rabattprisKonto();
+    rabattprisSprak($u, $sprak);
+
+    $upgrade = rabattprisUpgrade($u, '');
+    App::setLocale($sprak);
+
+    $alla = fn (int $eur, int $sek, int $usd): array => [
+        'EUR' => rabattprisBelopp($eur, 'EUR'),
+        'SEK' => rabattprisBelopp($sek, 'SEK'),
+        'USD' => rabattprisBelopp($usd, 'USD'),
+    ];
+
+    expect($upgrade['plans'][0]['price'])->toBe($alla(3900, 39900, 3900))
+        ->and($upgrade['plans'][0]['founderPrice'])->toBe($alla(2900, 29900, 2900))
+        ->and($upgrade['plans'][1]['price'])->toBe($alla(6900, 69900, 6900))
+        ->and($upgrade['plans'][1]['founderPrice'])->toBe($alla(4900, 49900, 4900))
+        ->and($upgrade['currency_zones'])->toBe(PriceCurrency::zones());
+})->with(['en', 'sv']);
+
+it('frågar med landet och utan currency_code i kronor och dollar', function (string $valuta, string $land, int $summa, int $listpris) {
+    rabattprisFejka(['pri_prof' => [2392, $summa]], ['type' => 'percentage', 'amount' => '10']);
+    [, $u] = rabattprisKonto();
+
+    $upgrade = rabattprisUpgrade($u, "?discount=vinter&currency={$valuta}");
+
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/pricing-preview')
+        && $r->data() === [
+            'items' => [['price_id' => 'pri_prof', 'quantity' => 1], ['price_id' => 'pri_plusf', 'quantity' => 1]],
+            'address' => ['country_code' => $land],
+            'discount_id' => 'dsc_01',
+        ]);
+    expect($upgrade['discountCurrency'])->toBe($valuta)
+        ->and($upgrade['plans'][0]['discounted']['price'])->toBe(rabattprisBelopp($summa, $valuta))
+        ->and($upgrade['plans'][0]['discounted']['note'])->toContain(rabattprisBelopp($listpris, $valuta));
+})->with([
+    'Sverige' => ['SEK', 'SE', 26910, 29900],
+    'USA' => ['USD', 'US', 2610, 2900],
+]);
+
+it('räknar ett fast belopp som planens pris minus totalsumman', function (string $valuta, int $summa, int $avdrag) {
+    // `totals.discount` är utan moms med en adress och ska inte användas.
+    rabattprisFejka(['pri_prof' => [1234, $summa]], ['type' => 'flat', 'amount' => '500']);
+    [, $u] = rabattprisKonto();
+
+    $upgrade = rabattprisUpgrade($u, "?discount=vinter&currency={$valuta}");
+
+    expect($upgrade['plans'][0]['discounted']['size'])
+        ->toBe(str_replace(':discount', rabattprisBelopp($avdrag, $valuta), (string) trans('ui.plan.upgrade.discount_size', locale: 'en')));
+})->with([
+    ['SEK', 24900, 5000],
+    ['USD', 2400, 500],
+]);
+
+it('räknar en okänd currency som EUR', function (string $query) {
+    rabattprisFejka(['pri_prof' => [290, 2610]]);
+    [, $u] = rabattprisKonto();
+
+    $upgrade = rabattprisUpgrade($u, '?discount=vinter'.$query);
+
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/pricing-preview')
+        && $r->data()['currency_code'] === 'EUR' && ! isset($r->data()['address']));
+    expect($upgrade['discountCurrency'])->toBe('EUR');
+})->with(['', '&currency=NOK', '&currency=sek', '&currency[]=SEK']);
+
+it('visar vanliga priser när Paddle svarar i en annan valuta', function (string $type) {
+    Http::fake(fn (Request $request) => str_contains($request->url(), '/discounts')
+        ? Http::response(['data' => [['id' => 'dsc_01', 'code' => 'VINTER', 'status' => 'active', 'type' => $type, 'amount' => '10']]])
+        : Http::response(['data' => ['currency_code' => 'EUR', 'details' => ['line_items' => [
+            ['price' => ['id' => 'pri_prof'], 'totals' => ['discount' => '290', 'total' => '2610']],
+        ]]]]));
+    [, $u] = rabattprisKonto();
+
+    $upgrade = rabattprisUpgrade($u, '?discount=vinter&currency=SEK');
+
+    expect(array_column($upgrade['plans'], 'discounted'))->toBe([null, null])
+        ->and($upgrade['discountUnknown'])->toBeFalse();
+})->with(['percentage', 'flat']);
+
+it('frågar inte Paddle utan kod, oavsett valuta', function () {
+    [, $u] = rabattprisKonto();
+
+    rabattprisUpgrade($u, '?currency=SEK');
+
+    Http::assertNothingSent();
+});
+
+it('laddar bara om med en rabattkod och en annan valuta, och behåller adressen', function () {
+    $skript = implode("\n", [
+        "const { pathToFileURL } = await import('node:url');",
+        'const m = await import(pathToFileURL('
+            .json_encode(resource_path('js/composables/usePriceCurrency.js'), JSON_UNESCAPED_SLASHES).').href);',
+        "const href = 'https://x.test/settings/plan?discount=vinter&account=abc';",
+        'console.log(JSON.stringify([',
+        "    m.currencyReloadUrl(href, { discount: 'vinter', asked: 'EUR', selected: 'SEK' }),",
+        "    m.currencyReloadUrl(href, { discount: 'vinter', asked: 'SEK', selected: 'SEK' }),",
+        "    m.currencyReloadUrl(href, { discount: null, asked: 'EUR', selected: 'SEK' }),",
+        ']));',
+    ]);
+
+    $rader = [];
+    exec('node --input-type=module -e '.escapeshellarg($skript).' 2>&1', $rader, $status);
+
+    expect($status)->toBe(0, implode("\n", $rader))
+        ->and(json_decode(implode('', $rader), true))
+        ->toBe(['/settings/plan?discount=vinter&account=abc&currency=SEK', null, null]);
+});
+
+it('visar väljaren och raden om landet, och laddar om hela sidan', function () {
+    $vy = (string) file_get_contents(base_path('resources/js/components/Settings/UpgradeSection.vue'));
+
+    expect($vy)->toContain('usePriceCurrency(props.upgrade.currency_zones)')
+        ->toContain('<CurrencyPicker')
+        ->toContain("t('pricing.currency_note')")
+        ->toContain('currency.value === props.upgrade.discountCurrency ? plan.discounted : null')
+        ->toMatch('/router\.get\(url, \{\}, \{\s*preserveScroll: true,\s*preserveState: true,\s*replace: true,/')
+        ->not->toMatch('/function fetchDiscount\([^\n]*\) \{[^}]*only:/');
 });

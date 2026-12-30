@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 
 /*
- * Valutan på startsidan och prissidan, se [[ADR-0141 Priser i kronor och
+ * Valutan på startsidan, prissidan och plansidan, se [[ADR-0141 Priser i kronor och
  * dollar]] § Utformat av Claude 4–5.
  *
  * **Tidszonen avgör gissningen**, aldrig språket eller `Accept-Language`.
@@ -11,7 +11,8 @@ import { computed, ref } from 'vue';
  *
  * **Valet bor i minnet.** `chosen` delas av sidorna under samma besök och
  * försvinner vid en omladdning. Inget skrivs i en kaka eller i webbläsarens
- * lagring, och inget skickas till servern.
+ * lagring. Till servern går valet bara på plansidan med en rabattkod, som
+ * `?currency=` ({@link currencyReloadUrl}).
  */
 export const DEFAULT_CURRENCY = 'EUR';
 
@@ -41,4 +42,20 @@ export function usePriceCurrency(zones) {
             chosen.value = currency;
         },
     };
+}
+
+/*
+ * Adressen plansidan laddas om med när rabatten ska hämtas i en annan valuta,
+ * eller null när ingen omladdning behövs: utan rabattkod, eller när `asked`
+ * redan är den valda valutan. Övriga parametrar i adressen står kvar.
+ */
+export function currencyReloadUrl(href, { discount, asked, selected }) {
+    if (!discount || selected === asked) {
+        return null;
+    }
+
+    const url = new URL(href);
+    url.searchParams.set('currency', selected);
+
+    return `${url.pathname}${url.search}`;
 }
