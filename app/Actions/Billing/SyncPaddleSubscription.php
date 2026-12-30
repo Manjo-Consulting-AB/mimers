@@ -197,6 +197,11 @@ class SyncPaddleSubscription
         }
 
         if ($status === 'active') {
+            // Rabattkoden gäller tills kontot har betalat en gång
+            // (ADR-0086 § Tillägg 2026-12-30).
+            $locked->discount_code = null;
+            $locked->save();
+
             $this->wake($locked, $subscription, $plan);
         }
 

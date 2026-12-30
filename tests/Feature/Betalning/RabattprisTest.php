@@ -353,7 +353,7 @@ function rabattprisSprak(User $u, string $sprak): void
     $u->forceFill(['locale' => $sprak === 'sv' ? 'sv_SE' : 'en_GB'])->save();
 }
 
-it('visar procentsatsen på varje kort med nedsatt pris', function (string $sprak, string $amount, string $text) {
+it('visar en hel procentsats på varje kort med nedsatt pris', function (string $sprak, string $amount, string $text) {
     rabattprisFejka(['pri_prof' => [290, 2610], 'pri_plusf' => [490, 4410]], ['type' => 'percentage', 'amount' => $amount]);
     [, $u] = rabattprisKonto();
     rabattprisSprak($u, $sprak);
@@ -369,11 +369,8 @@ it('visar procentsatsen på varje kort med nedsatt pris', function (string $spra
     expect($storlekar)->toBe([$text, $text]);
 })->with([
     ['en', '10', '10% off'],
-    ['en', '12.5', '12.5% off'],
     ['en', '10.00', '10% off'],
-    ['en', '33.333', '33.33% off'],
     ['sv', '10', '10 % rabatt'],
-    ['sv', '12.5', '12,5 % rabatt'],
 ]);
 
 it('visar radens belopp för en rabatt på ett fast belopp', function (string $sprak, string $type, string $text) {
@@ -675,4 +672,119 @@ it('rensar adressen före Paddle.Initialize, mot serverns transaktion', function
         ->toMatch('/removeForeignTransaction\(approved\);\s*Paddle\.Initialize\(/')
         ->and(substr_count($kod, 'loadPaddle(upgrade, approvedTransaction())'))->toBe(2)
         ->and($vy)->toContain('usePaddleCheckout(() => props.transaction)');
+});
+
+/*
+ * Issue #2988 (M197) · Rabattkoden följer med in ([[ADR-0086 Pro, Pro+ och
+ * grundarpris]] § Tillägg 2026-12-30).
+ */
+
+/** Kontot har en sparad kod. */
+function rabattprisSpara(Account $k, string $kod = 'VINTER'): void
+{
+    $k->forceFill(['discount_code' => $kod])->save();
+}
+
+it('visar det nedsatta priset för den sparade koden utan parameter', function (string $query, string $valuta, int $summa) {
+    rabattprisFejka(['pri_prof' => [290, $summa]], ['type' => 'percentage', 'amount' => '10']);
+    [$k, $u] = rabattprisKonto();
+    rabattprisSpara($k);
+
+    $upgrade = rabattprisUpgrade($u, $query);
+
+    expect($upgrade['plans'][0]['discounted']['price'])->toBe(rabattprisBelopp($summa, $valuta))
+        ->and($upgrade['discount'])->toBe('VINTER')
+        ->and($upgrade['discountCurrency'])->toBe($valuta)
+        ->and($upgrade['discountUnknown'])->toBeFalse();
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), '/discounts') && str_contains($r->url(), 'VINTER'));
+})->with([
+    'euro' => ['', 'EUR', 2610],
+    'kronor' => ['?currency=SEK', 'SEK', 26910],
+]);
+
+it('låter koden i adressen gå före den sparade', function () {
+    rabattprisFejka(['pri_prof' => [290, 2610]]);
+    [$k, $u] = rabattprisKonto();
+    rabattprisSpara($k, 'SPARAD');
+
+    $upgrade = rabattprisUpgrade($u);
+
+    expect($upgrade['discount'])->toBe('vinter');
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), '/discounts') && str_contains($r->url(), 'vinter'));
+    Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'SPARAD'));
+});
+
+it('säger ingenting om en sparad kod som inte gäller, och köper utan rabatt', function (?array $rabatt) {
+    Http::fake(function (Request $request) use ($rabatt) {
+        return match (true) {
+            str_contains($request->url(), '/discounts') => Http::response(['data' => $rabatt === null ? [] : [$rabatt + ['id' => 'dsc_01', 'code' => 'VINTER', 'status' => 'active']]]),
+            str_contains($request->url(), '/pricing-preview') => rabattprisEjGiltig(),
+            str_contains($request->url(), '/transactions') => Http::response(['data' => ['id' => 'txn_01abc']]),
+            // Kundsökningen är en lista, skapandet svarar med kunden.
+            $request->method() === 'GET' => Http::response(['data' => []]),
+            default => Http::response(['data' => ['id' => 'ctm_01']]),
+        };
+    });
+    [$k, $u] = rabattprisKonto();
+    rabattprisSpara($k);
+
+    $upgrade = rabattprisUpgrade($u, '');
+
+    expect(array_column($upgrade['plans'], 'discounted'))->toBe([null, null])
+        ->and($upgrade['discount'])->toBeNull()
+        ->and($upgrade['discountUnknown'])->toBeFalse();
+
+    actingAs($u)->postJson('/settings/plan/checkout', [
+        'account' => $k->ulid, 'plan' => 'pro', 'discount' => $upgrade['discount'],
+    ])->assertOk()->assertJson(['discountUnknown' => false]);
+
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST'
+        && str_ends_with($r->url(), '/transactions')
+        && ! isset($r->data()['discount_id']));
+})->with([
+    'okänd' => [null],
+    'inaktiv' => [['status' => 'archived']],
+    'utgången' => [[]],
+]);
+
+it('visar vanliga priser men skickar med den sparade koden när Paddle inte svarar', function () {
+    Http::fake(fn () => throw new ConnectionException('nere'));
+    [$k, $u] = rabattprisKonto();
+    rabattprisSpara($k);
+
+    $upgrade = rabattprisUpgrade($u, '');
+
+    expect(array_column($upgrade['plans'], 'discounted'))->toBe([null, null])
+        ->and($upgrade['discount'])->toBe('VINTER')
+        ->and($upgrade['discountUnknown'])->toBeFalse();
+});
+
+it('visar det avdragna beloppet när procentsatsen inte är ett heltal', function (string $procent, string $valuta, int $summa, int $avdrag) {
+    rabattprisFejka(['pri_prof' => [$avdrag, $summa]], ['type' => 'percentage', 'amount' => $procent]);
+    [$k, $u] = rabattprisKonto();
+    rabattprisSpara($k);
+    rabattprisSprak($u, 'sv');
+
+    $upgrade = rabattprisUpgrade($u, "?currency={$valuta}");
+    App::setLocale('sv');
+
+    expect($upgrade['plans'][0]['discounted']['size'])
+        ->toBe(str_replace(':discount', rabattprisBelopp($avdrag, $valuta), (string) trans('ui.plan.upgrade.discount_size')));
+})->with([
+    '100 kr' => ['33.4448', 'SEK', 19900, 10000],
+    '10 €' => ['34.4828', 'EUR', 1900, 1000],
+]);
+
+it('läser koden bara från det valda kontot och bara när köpet syns', function () {
+    rabattprisFejka();
+    [$eget, $u] = rabattprisKonto();
+    [$annat] = rabattprisKonto();
+    $annat->users()->attach($u, ['role' => 'member']);
+    rabattprisSpara($annat);
+
+    $valt = rabattprisUpgrade($u, '?account='.$eget->ulid);
+
+    expect($valt['discount'])->toBeNull()
+        ->and(rabattprisUpgrade($u, '?account='.$annat->ulid))->toBeNull();
+    Http::assertNothingSent();
 });

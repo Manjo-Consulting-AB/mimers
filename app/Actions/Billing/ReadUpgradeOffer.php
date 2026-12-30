@@ -22,6 +22,10 @@ use Illuminate\Support\Number;
  * skickas i alla valutorna och vyn väljer ([[ADR-0141 Priser i kronor och
  * dollar]]). Rabatten frågas bara för `$currency`, och `discountCurrency` säger
  * vilken valuta svaret gäller.
+ *
+ * Rabattkoden är länkens, annars den sparade på kontot ([[ADR-0086 Pro, Pro+
+ * och grundarpris]] § Tillägg 2026-12-30). En sparad kod som inte gäller tas
+ * bort ur svaret utan meddelande.
  */
 class ReadUpgradeOffer
 {
@@ -58,7 +62,8 @@ class ReadUpgradeOffer
 
     /**
      * `$priceDiscount` är falskt när svaret inte ska visa några kort, och då
-     * frågas Paddle inte om rabatten.
+     * frågas Paddle inte om rabatten. `$discount` är koden i länken; utan den
+     * gäller kontots sparade kod, som läses först när köpet syns.
      *
      * @return array<string, mixed>|null
      */
@@ -96,13 +101,18 @@ class ReadUpgradeOffer
             ];
         }
 
+        $saved = $discount === null;
+        $discount ??= $account->discount_code;
         $discountUnknown = false;
 
         if ($discount !== null && $priceDiscount) {
             $prices = $this->discountedPrices->handle($discount, $founder, $regular, $currency);
 
             if ($prices !== null) {
-                $discountUnknown = $prices['amounts'] === [];
+                if ($prices['amounts'] === []) {
+                    $discountUnknown = ! $saved;
+                    $discount = $saved ? null : $discount;
+                }
 
                 foreach ($plans as $i => $plan) {
                     $line = $prices['amounts'][$plan['code']] ?? null;
@@ -158,19 +168,24 @@ class ReadUpgradeOffer
     }
 
     /**
-     * Hur stor rabatten är: Paddles procentsats, eller radens avdragna belopp
-     * för en rabatt på ett fast belopp. `null` när typen är okänd eller
+     * Hur stor rabatten är: Paddles procentsats när den är ett heltal, annars
+     * radens avdragna belopp, liksom för en rabatt på ett fast belopp. `null` när typen är okänd eller
      * procentsatsen inte går att läsa; någon procent räknas aldrig ur priserna.
      *
      * @param  array{type: string|null, amount: string|null}  $discount
      */
     private function discountSize(array $discount, int $deducted, string $currency, string $locale): ?string
     {
+        $amount = $this->money(['amount' => $deducted, 'currency' => $currency], $locale);
+        $percent = is_numeric($discount['amount']) ? (float) $discount['amount'] : null;
+
         $size = match ($discount['type']) {
-            'percentage' => is_numeric($discount['amount'])
-                ? (string) Number::percentage((float) $discount['amount'], maxPrecision: 2, locale: $locale)
-                : null,
-            'flat', 'flat_per_seat' => $this->money(['amount' => $deducted, 'currency' => $currency], $locale),
+            'percentage' => match (true) {
+                $percent === null => null,
+                floor($percent) === $percent => (string) Number::percentage($percent, locale: $locale),
+                default => $amount,
+            },
+            'flat', 'flat_per_seat' => $amount,
             default => null,
         };
 

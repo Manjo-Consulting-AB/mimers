@@ -553,3 +553,18 @@ it('nollar valutan när en kod eller ett internt Pro tar över ett avslutat beta
     expect($rad->fresh()->source)->not->toBe('paid')
         ->and($rad->fresh()->price_currency)->toBeNull();
 })->with(['kod', 'intern']);
+
+// Issue #2988 · Rabattkoden gäller tills kontot har betalat en gång.
+it('nollar den sparade rabattkoden vid active men inte vid cancelled', function (string $status, ?string $kvar) {
+    paddleFejka(paddleSvar(['status' => $status]));
+    $a = paddleKopare();
+    $a->forceFill(['discount_code' => 'VINTER'])->save();
+
+    paddleSynka();
+
+    expect(Subscription::query()->where('account_id', $a->id)->value('status'))->not->toBeNull()
+        ->and($a->refresh()->discount_code)->toBe($kvar);
+})->with([
+    'active' => ['active', null],
+    'canceled' => ['canceled', 'VINTER'],
+]);
