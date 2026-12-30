@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Storage;
 
+use function Pest\Laravel\artisan;
+
 /*
  * M119 · Dödsboets val och taket (issue 587). Se
  * App\Actions\Estate\{VerifyAuthority,RequestEstateExport,
@@ -96,12 +98,27 @@ function dodsvalArende(Account $konto, User $person, array $attribut = []): Esta
  */
 function dodsvalKor(string $kommando, EstateCase $arende, array $overstyr = []): array
 {
+    // Raderingen frågar efter referensen (issue 2962), så den körs med svar.
+    if ($kommando === 'estate:delete') {
+        return [dodsvalRadera($arende, $arende->reference), ''];
+    }
+
     $utgang = Artisan::call($kommando, array_merge([
         'reference' => $arende->reference,
         '--by' => 'Anna Handläggare',
     ], $overstyr));
 
     return [$utgang, Artisan::output()];
+}
+
+/**
+ * Kör estate:delete och svarar på bekräftelsen.
+ */
+function dodsvalRadera(EstateCase $arende, string $svar): int
+{
+    return artisan('estate:delete', ['reference' => $arende->reference, '--by' => 'Anna Handläggare'])
+        ->expectsQuestion('Skriv ärendets referens för att radera kontot', $svar)
+        ->run();
 }
 
 /**
@@ -764,6 +781,40 @@ it('estate:delete väljer det dödsverifierade syskonärendet', function () {
         ->and($verifierat->refresh()->closed_at)->not->toBeNull()
         ->and($verifierat->events()->where('type', 'deleted')->exists())->toBeTrue()
         ->and($oprovat->refresh()->closed_at)->toBeNull();
+});
+
+it('estate:delete raderar inget när referensen är fel', function (string $svar) {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalArende($konto, $person);
+
+    expect(dodsvalRadera($arende, $svar))->toBe(Command::FAILURE)
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue()
+        ->and($arende->events()->where('type', 'deleted')->exists())->toBeFalse()
+        ->and($arende->refresh()->closed_at)->toBeNull();
+})->with(['', 'ja', 'EC-FEL']);
+
+it('estate:delete godtar referensen med gemener och mellanslag', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalArende($konto, $person);
+
+    expect(dodsvalRadera($arende, ' '.strtolower($arende->reference).' '))->toBe(Command::SUCCESS)
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeFalse();
+});
+
+it('estate:delete raderar inget utan terminal', function () {
+    [$konto, $person] = dodsvalAvliden();
+    $arende = dodsvalArende($konto, $person);
+
+    $utgang = Artisan::call('estate:delete', [
+        'reference' => $arende->reference,
+        '--by' => 'Anna Handläggare',
+        '--no-interaction' => true,
+    ]);
+
+    expect($utgang)->toBe(Command::FAILURE)
+        ->and(Artisan::output())->toContain('Referensen stämmer inte. Inget ändrat.')
+        ->and(Account::query()->whereKey($konto->id)->exists())->toBeTrue()
+        ->and($arende->events()->where('type', 'deleted')->exists())->toBeFalse();
 });
 
 it('raderingen skickar container.deleted till medlemmarna', function () {
