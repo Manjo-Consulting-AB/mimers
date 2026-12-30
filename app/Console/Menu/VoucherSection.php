@@ -13,6 +13,7 @@ use function Laravel\Prompts\select;
  */
 class VoucherSection extends Section
 {
+    /** @psalm-cli-only */
     public function open(): void
     {
         while (true) {
@@ -38,6 +39,7 @@ class VoucherSection extends Section
         }
     }
 
+    /** @psalm-cli-only */
     private function create(): void
     {
         $plans = Plan::query()->orderBy('id')->pluck('name', 'code')->all();
@@ -62,6 +64,7 @@ class VoucherSection extends Section
         ]);
     }
 
+    /** @psalm-cli-only */
     private function revoke(): void
     {
         $vouchers = Voucher::query()

@@ -8,6 +8,7 @@ namespace App\Console\Menu;
  */
 class OperationsSection extends Section
 {
+    /** @psalm-cli-only */
     public function open(): void
     {
         while (true) {

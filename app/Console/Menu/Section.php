@@ -26,13 +26,19 @@ abstract class Section
         protected readonly string $by,
     ) {}
 
-    /** Visa avdelningen tills handläggaren går tillbaka. */
+    /**
+     * Visa avdelningen tills handläggaren går tillbaka.
+     *
+     * @psalm-cli-only
+     */
     abstract public function open(): void;
 
     /**
      * Kör kommandot och kom alltid tillbaka hit, också när det misslyckas.
      *
      * @param  array<string, mixed>  $arguments
+     *
+     * @psalm-cli-only
      */
     protected function run(string $command, array $arguments = []): void
     {

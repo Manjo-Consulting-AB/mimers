@@ -32,7 +32,7 @@ function menyInspelare(): CommandRecorder
     return $inspelare;
 }
 
-function menyKod(): Voucher
+function menyInbjudningskod(): Voucher
 {
     return app(GenerateVoucher::class)->handle('pro', 30, 1, true, 'Mässan', null)['voucher'];
 }
@@ -131,7 +131,7 @@ it('listar och skapar inbjudningskoder', function () {
 });
 
 it('återkallar bara en kod som valts och bekräftats', function (bool $svar) {
-    $kod = menyKod();
+    $kod = menyInbjudningskod();
     $inspelare = menyInspelare();
 
     menyKor([
@@ -146,7 +146,7 @@ it('återkallar bara en kod som valts och bekräftats', function (bool $svar) {
 })->with([true, false]);
 
 it('erbjuder inte en kod som redan är återkallad', function () {
-    menyKod()->forceFill(['revoked_at' => now()])->save();
+    menyInbjudningskod()->forceFill(['revoked_at' => now()])->save();
     menyInspelare();
 
     menyKor([

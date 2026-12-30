@@ -8,6 +8,7 @@ namespace App\Console\Menu;
  */
 class CustomerSection extends Section
 {
+    /** @psalm-cli-only */
     public function open(): void
     {
         $email = $this->required('Kundens e-postadress');

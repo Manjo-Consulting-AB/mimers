@@ -14,6 +14,8 @@ class CommandRunner
 {
     /**
      * @param  array<string, mixed>  $arguments
+     *
+     * @psalm-cli-only
      */
     public function run(Command $menu, string $command, array $arguments): int
     {
