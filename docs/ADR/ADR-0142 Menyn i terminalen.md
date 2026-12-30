@@ -15,7 +15,7 @@ Tony beslutade 2026-12-30 att kommandona samlas i en meny i terminalen. Utformni
 3. **Handläggarens namn anges en gång** och skickas som `--by`. Det är en uppgift, inte en inloggning.
 4. **Miljön syns** före varje huvudmeny, och produktionen i rött.
 5. **Det som når alla användare står utanför:** `security:revoke-all`, `owners:notify` och `changelog:announce`. Det gör också `testkonto:skapa`. De skrivs för hand.
-6. **`estate:delete` får en egen bekräftelse:** handläggaren skriver ärendets referens. Den gäller också utanför menyn.
+6. **`estate:delete` får en egen bekräftelse:** handläggaren skriver ärendets referens. Den gäller också utanför menyn. `estate:close` kräver samma bekräftelse när stängningen raderar kontot.
 7. **Laravel Prompts får använda `proc_open`** för att styra terminalen med `stty`. Det är beslutet som [[ADR-0070 Subprocesser hos inleed]] § 2 kräver, och det gäller bara menyn. De delar av Prompts som läser terminalens färger används inte, eftersom de kräver `shell_exec`.
 
 ## Konsekvenser
