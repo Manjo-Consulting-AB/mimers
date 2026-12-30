@@ -573,10 +573,26 @@ it('öppnar ingen kassa för en transaktion som hör till ett annat konto', func
         ->and(kopProps($u, '?_ptxn=nonsens')['checkoutTransaction'])->toBeNull();
 });
 
+// Paddle väljer det fasta beloppet efter köparens land. Med en valuta räknar
+// Paddle om eurobeloppet efter kursen ([[ADR-0141 Priser i kronor och
+// dollar]]), och då syns inget fel förrän beloppet dras.
+it('skickar varken valuta eller adress i köpet', function () {
+    kopFejka();
+    [$k, $u] = kopKonto();
+
+    actingAs($u);
+    kopKop($k, ['currency' => 'SEK'])->assertOk();
+
+    expect(kopAnrop('POST', '/transactions')[0]->data())
+        ->not->toHaveKey('currency_code')
+        ->not->toHaveKey('address')
+        ->not->toHaveKey('address_id');
+});
+
 it('har texterna ordagrant på båda språken', function () {
     $en = [
         'heading' => 'Upgrade',
-        'intro' => 'Yearly subscription. VAT is included, and you can cancel at any time.',
+        'intro' => 'Yearly subscription. VAT or sales tax is included, and you can cancel at any time.',
         'buy' => 'Upgrade to :plan',
         'replaces' => 'You have :plan until :date. If you subscribe now, the new subscription starts today.',
         'processing' => 'Payment received. We are activating your plan.',
@@ -588,7 +604,7 @@ it('har texterna ordagrant på båda språken', function () {
     ];
     $sv = [
         'heading' => 'Uppgradera',
-        'intro' => 'Abonnemang per år. Momsen ingår, och du kan säga upp när som helst.',
+        'intro' => 'Abonnemang per år. Moms eller annan försäljningsskatt ingår, och du kan säga upp när som helst.',
         'buy' => 'Uppgradera till :plan',
         'replaces' => 'Du har :plan till :date. Om du tecknar ett abonnemang nu börjar det gälla i dag.',
         'processing' => 'Betalningen är mottagen. Vi aktiverar din plan.',

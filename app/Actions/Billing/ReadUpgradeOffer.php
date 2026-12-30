@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Paddle\PaddleConfig;
 use App\Support\Plan\FounderPrice;
 use App\Support\Plan\PlanSummary;
+use App\Support\Plan\PriceCurrency;
 use Illuminate\Support\Number;
 
 /**
@@ -17,7 +18,10 @@ use Illuminate\Support\Number;
  * användaren får inte betala, kontot är medlem i någon annans familj eller
  * har redan ett gällande betalt abonnemang.
  *
- * Alla belopp och gränser formuleras här; vyn räknar ingenting.
+ * Alla belopp och gränser formuleras här; vyn räknar ingenting. Priserna
+ * skickas i alla valutorna och vyn väljer ([[ADR-0141 Priser i kronor och
+ * dollar]]). Rabatten frågas bara för `$currency`, och `discountCurrency` säger
+ * vilken valuta svaret gäller.
  */
 class ReadUpgradeOffer
 {
@@ -58,8 +62,13 @@ class ReadUpgradeOffer
      *
      * @return array<string, mixed>|null
      */
-    public function handle(User $user, Account $account, ?string $discount, bool $priceDiscount = true): ?array
-    {
+    public function handle(
+        User $user,
+        Account $account,
+        ?string $discount,
+        bool $priceDiscount = true,
+        string $currency = PriceCurrency::DEFAULT,
+    ): ?array {
         if (! $this->canPurchase($user, $account)) {
             return null;
         }
@@ -74,14 +83,14 @@ class ReadUpgradeOffer
                 continue;
             }
 
-            $founderPrice = $founder ? $plan['founder_price'] : null;
+            $founderPrices = $founder ? $plan['founder_prices'] : null;
 
-            $regular[$plan['code']] = $this->money($founderPrice ?? $plan['price'], $locale);
+            $regular[$plan['code']] = ($founderPrices ?? $plan['prices'])[$currency];
 
             $plans[] = [
                 'code' => $plan['code'],
-                'price' => $this->money($plan['price'], $locale),
-                'founderPrice' => $founderPrice === null ? null : $this->money($founderPrice, $locale),
+                'price' => $this->allCurrencies($plan['prices'], $locale),
+                'founderPrice' => $founderPrices === null ? null : $this->allCurrencies($founderPrices, $locale),
                 'highlights' => $this->highlights($plan['limits']),
                 'discounted' => null,
             ];
@@ -90,7 +99,7 @@ class ReadUpgradeOffer
         $discountUnknown = false;
 
         if ($discount !== null && $priceDiscount) {
-            $prices = $this->discountedPrices->handle($discount, $founder, array_column($plans, 'code'));
+            $prices = $this->discountedPrices->handle($discount, $founder, $regular, $currency);
 
             if ($prices !== null) {
                 $discountUnknown = $prices['amounts'] === [];
@@ -100,9 +109,12 @@ class ReadUpgradeOffer
 
                     if ($line !== null) {
                         $plans[$i]['discounted'] = [
-                            'price' => $this->money(['amount' => $line['total'], 'currency' => ReadDiscountedPrices::CURRENCY], $locale),
-                            'size' => $this->discountSize($prices['discount'], $line['discount'], $locale),
-                            'note' => $this->discountNote($prices['discount'], $regular[$plan['code']]),
+                            'price' => $this->money(['amount' => $line['total'], 'currency' => $currency], $locale),
+                            'size' => $this->discountSize($prices['discount'], $line['discount'], $currency, $locale),
+                            'note' => $this->discountNote(
+                                $prices['discount'],
+                                $this->money(['amount' => $regular[$plan['code']], 'currency' => $currency], $locale),
+                            ),
                         ];
                     }
                 }
@@ -114,6 +126,8 @@ class ReadUpgradeOffer
             'replaces' => $this->replaces($account->subscription),
             'discount' => $discount,
             'discountUnknown' => $discountUnknown,
+            'discountCurrency' => $currency,
+            'currency_zones' => PriceCurrency::zones(),
             'clientToken' => (string) config('paddle.client_token'),
             'environment' => PaddleConfig::environment(),
             'locale' => $locale,
@@ -148,13 +162,13 @@ class ReadUpgradeOffer
      *
      * @param  array{type: string|null, amount: string|null}  $discount
      */
-    private function discountSize(array $discount, int $deducted, string $locale): ?string
+    private function discountSize(array $discount, int $deducted, string $currency, string $locale): ?string
     {
         $size = match ($discount['type']) {
             'percentage' => is_numeric($discount['amount'])
                 ? (string) Number::percentage((float) $discount['amount'], maxPrecision: 2, locale: $locale)
                 : null,
-            'flat', 'flat_per_seat' => $this->money(['amount' => $deducted, 'currency' => ReadDiscountedPrices::CURRENCY], $locale),
+            'flat', 'flat_per_seat' => $this->money(['amount' => $deducted, 'currency' => $currency], $locale),
             default => null,
         };
 
@@ -183,6 +197,21 @@ class ReadUpgradeOffer
             'until' => $subscription->current_period_end->toDateString(),
             'untilLabel' => $subscription->current_period_end->copy()->locale(app()->getLocale())->isoFormat('LL'),
         ];
+    }
+
+    /**
+     * @param  array<string, int>  $amounts  beloppet i minsta enhet per valuta
+     * @return array<string, string>
+     */
+    private function allCurrencies(array $amounts, string $locale): array
+    {
+        $prices = [];
+
+        foreach ($amounts as $currency => $amount) {
+            $prices[$currency] = $this->money(['amount' => $amount, 'currency' => $currency], $locale);
+        }
+
+        return $prices;
     }
 
     /**

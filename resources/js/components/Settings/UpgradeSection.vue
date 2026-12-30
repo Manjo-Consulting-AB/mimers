@@ -1,8 +1,10 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
+import CurrencyPicker from '../landing/CurrencyPicker.vue';
 import UiButton from '../UiButton.vue';
 import { usePaddleCheckout } from '../../composables/usePaddleCheckout.js';
+import { currencyReloadUrl, usePriceCurrency } from '../../composables/usePriceCurrency.js';
 import { useTranslations } from '../../composables/useTranslations.js';
 
 /*
@@ -10,13 +12,21 @@ import { useTranslations } from '../../composables/useTranslations.js';
  * § Köpet. Servern avgör om det ritas, vilka priser som visas och vilken
  * transaktion kassan öppnas för; den här filen räknar och formulerar inget.
  *
+ * **Valutan** gissas och väljs här ([[ADR-0141 Priser i kronor och dollar]]),
+ * men köpet påverkas inte: Paddle väljer beloppet efter köparens land. Ett
+ * nedsatt pris visas bara i den valuta servern frågade om, så med en rabattkod
+ * laddas sidan om med `?currency=` när valutan byts.
+ *
  * **Efter köpet** säger sidan `processing` och frågar servern varannan sekund
  * i högst en minut. Är planen aktiv visas `done`; annars `slow`. Vid `done`
  * hämtas hela sidan en gång, så att förbrukning, gränser och portal hör till
  * den nya planen.
  */
 const props = defineProps({
-    /* `{plans, replaces, discount, discountUnknown, clientToken, environment, locale}`. */
+    /*
+     * `{plans, replaces, discount, discountUnknown, discountCurrency,
+     * currency_zones, clientToken, environment, locale}`.
+     */
     upgrade: { type: Object, required: true },
 
     /* Det valda kontots ULID. */
@@ -55,6 +65,44 @@ let timer = null;
 let startCode = props.currentPlanCode;
 let polls = 0;
 let refreshed = false;
+
+const { currency, currencies, setCurrency } = usePriceCurrency(props.upgrade.currency_zones);
+
+/* Valutan servern senast frågades om, så att varje byte frågar en gång. */
+let asked = props.upgrade.discountCurrency;
+const fetching = ref(false);
+
+/* Korten i den valda valutan; det nedsatta priset bara om det gäller den. */
+const plans = computed(() => props.upgrade.plans.map((plan) => ({
+    ...plan,
+    price: plan.price[currency.value],
+    founderPrice: plan.founderPrice?.[currency.value] ?? null,
+    discounted: currency.value === props.upgrade.discountCurrency ? plan.discounted : null,
+})));
+
+/* Hela sidan, inte `only`: vid en partiell omladdning frågas inte Paddle. */
+function fetchDiscount(selected) {
+    const url = currencyReloadUrl(window.location.href, {
+        discount: props.upgrade.discount,
+        asked,
+        selected,
+    });
+
+    if (url === null) {
+        return;
+    }
+
+    asked = selected;
+    router.get(url, {}, {
+        preserveScroll: true,
+        preserveState: true,
+        replace: true,
+        onStart: () => { fetching.value = true; },
+        onFinish: () => { fetching.value = false; },
+    });
+}
+
+watch(currency, fetchDiscount);
 
 const replaces = computed(() => {
     const row = props.upgrade.replaces;
@@ -153,6 +201,8 @@ async function buy(plan) {
 
 /* Betalningslänken: kassan öppnas för transaktionen servern pekat ut. */
 onMounted(() => {
+    fetchDiscount(currency.value);
+
     if (props.transaction) {
         openCheckout(props.transaction, null).catch(() => {
             error.value = 'unavailable';
@@ -184,9 +234,14 @@ onBeforeUnmount(stopPolling);
             {{ t('plan.upgrade.discount_unknown') }}
         </p>
 
-        <div v-if="props.phase === 'idle'" class="mt-4 flex flex-col gap-4 md:flex-row">
+        <template v-if="props.phase === 'idle'">
+            <CurrencyPicker class="mt-4" :currencies="currencies" :selected="currency" @select="setCurrency" />
+            <p class="mt-2 text-center text-sm text-slate-600">{{ t('pricing.currency_note') }}</p>
+        </template>
+
+        <div v-if="props.phase === 'idle'" :aria-busy="fetching" class="mt-4 flex flex-col gap-4 md:flex-row">
             <div
-                v-for="plan in props.upgrade.plans"
+                v-for="plan in plans"
                 :key="plan.code"
                 class="flex flex-1 flex-col gap-3 rounded border border-slate-200 p-4"
             >

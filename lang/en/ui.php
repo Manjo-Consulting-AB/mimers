@@ -3149,7 +3149,7 @@ return [
         // The purchase through Paddle (issue 2812, ADR-0139 § Köpet).
         'upgrade' => [
             'heading' => 'Upgrade',
-            'intro' => 'Yearly subscription. VAT is included, and you can cancel at any time.',
+            'intro' => 'Yearly subscription. VAT or sales tax is included, and you can cancel at any time.',
             'buy' => 'Upgrade to :plan',
             'replaces' => 'You have :plan until :date. If you subscribe now, the new subscription starts today.',
             'processing' => 'Payment received. We are activating your plan.',
