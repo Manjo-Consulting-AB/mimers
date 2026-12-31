@@ -289,3 +289,10 @@ it('har texterna på båda språken och använder dem på sidorna', function () 
         expect($las($fil))->toContain('<DiscountPrice v-if=')->toContain('invisible: ');
     }
 });
+
+it('lyfter etiketten med avdraget utan att flytta priset', function () {
+    // Marginalerna tar ut varandra, så Pro står kvar i höjd med Pro+.
+    expect((string) file_get_contents(resource_path('js/components/landing/DiscountPrice.vue')))
+        ->toContain('<p class="-mt-1.5 mb-1.5 self-start rounded-pill bg-landing-sun px-3 py-0.5 text-meta font-semibold text-landing-deep">')
+        ->toContain('<p class="font-serif text-[50px] font-medium leading-tight">{{ money(offer.total) }}</p>');
+});
