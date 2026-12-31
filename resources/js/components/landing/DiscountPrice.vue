@@ -21,7 +21,7 @@ function money(amount) {
 </script>
 
 <template>
-    <p class="self-start rounded-pill bg-landing-sun px-3 py-0.5 text-meta font-semibold text-landing-deep">
+    <p class="-mt-1.5 mb-1.5 self-start rounded-pill bg-landing-sun px-3 py-0.5 text-meta font-semibold text-landing-deep">
         {{ t('pricing.discount_off', { amount: money(offer.discount) }) }}
     </p>
     <p class="font-serif text-[50px] font-medium leading-tight">{{ money(offer.total) }}</p>
