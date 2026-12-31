@@ -349,6 +349,39 @@ def test_regel_3_agent_deleted_och_versioning_skipped_ger_rader():
             assert _notisrader(f.read()) != [], nummer
 
 
+def _kolumnrot():
+    """En rot med en notistyp i namnrymden `account` och en datamodell."""
+    import tempfile
+    rot = tempfile.mkdtemp()
+    for sokvag, text in {
+        "app/Models/Notification.php": "const TYPE_X = 'account.closed';\n",
+        "docs/Datamodell/Konton.md": (
+            "## account\n\n| Kolumn | Typ |\n|---|---|\n| discount_code | VARCHAR |\n"
+            "| created_at, updated_at | |\n\n| Kod | Not |\n|---|---|\n| nagot_annat | |\n"
+            "\n## user\n\n| Kolumn | Typ |\n|---|---|\n| nagot_nytt | |\n"
+        ),
+    }.items():
+        os.makedirs(os.path.dirname(os.path.join(rot, sokvag)), exist_ok=True)
+        with open(os.path.join(rot, sokvag), "w", encoding="utf-8") as f:
+            f.write(text)
+    return rot
+
+
+def test_kolumn_i_datamodellen_ar_ingen_notistyp():
+    """Issue #3000: `account.discount_code` på en rad utan ordet kolumn."""
+    rot = _kolumnrot()
+    kropp = NOTISTYP_KROPP.replace("agent.example", "account.discount_code")
+    assert l.nya_notistyper(kropp, rot) == []
+
+
+def test_okant_namn_i_en_tabells_namnrymd_ar_fortfarande_en_notistyp():
+    """Varken en annan tabells kolumn eller en rad i en annan sorts tabell räknas."""
+    rot = _kolumnrot()
+    for namn in ("account.nagot_nytt", "account.nagot_annat"):
+        kropp = NOTISTYP_KROPP.replace("agent.example", namn)
+        assert l.nya_notistyper(kropp, rot) == [namn]
+
+
 # =====================================================================
 # Den bedömande halvan
 # =====================================================================
@@ -535,6 +568,16 @@ def test_las_saknad_rubrik_pekas_ut():
     # Issue 92 (PR #417) pekade på en rubrik som aldrig fanns.
     fynd = l.lasfynd(_las("[[Scheman och uppgifter]] § Förekomster"), ROT)
     assert fynd and "förekomster" in fynd[0], fynd
+
+
+def test_las_rubrik_med_kolon_efter_hanvisningen_godtas():
+    """Issue #3000: `## Tillägg 2026-12-25: En kampanjlänk …`."""
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8") as f:
+        f.write("## Tillägg 2026-12-25: En kampanjlänk visar det nedsatta priset\n")
+        f.flush()
+        assert l._har_rubrik(f.name, "tillägg 2026-12-25")
+        assert not l._har_rubrik(f.name, "tillägg 2026-12-2")
 
 
 def test_las_delad_issue_och_lasanvisning_godtas():

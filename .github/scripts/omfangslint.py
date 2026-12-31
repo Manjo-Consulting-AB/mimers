@@ -179,6 +179,8 @@ SAKERHETSLOGG_RAD = re.compile(
     r"säkerhetslogg|security_log|audit_log|händelselogg", re.IGNORECASE
 )
 SOKVAGSFILANDELSER = "php|vue|md|js|json|yml|yaml"
+DATAMODELLKATALOG = os.path.join("docs", "Datamodell")
+RUBRIKRAD = re.compile(r"^#{1,6}\s+(.+?)\s*$")
 KALLKATALOGER = ("app", "routes", "database", "lang", "resources", "config")
 KALLANDELSER = (".php", ".js", ".ts", ".tsx", ".jsx", ".vue", ".json", ".css",
                 ".xml", ".yml", ".yaml", ".neon")
@@ -371,11 +373,43 @@ def _forklarad_av_sammanhang(namn: str, kropp: str, ruttnamn: set[str]) -> bool:
     )
 
 
+def datamodellens_kolumner(rot: str = REPO_ROOT) -> set[str]:
+    """`tabell.kolumn` för varje kolumn under docs/Datamodell/ (issue #3000).
+
+    Ett avsnitt hör till tabellen rubriken namnger och slutar vid nästa rubrik.
+    Bara tabellerna med `Kolumn` först i huvudet räknas, så att felkoder och
+    värdelistor i samma avsnitt inte blir kolumner. En rad får bära flera:
+    `| created_at, updated_at |`. Saknas katalogen blir svaret tomt, och då
+    står larmet kvar - samma håll att fela åt som i `notistyper_i_modellen`.
+    """
+    kolumner: set[str] = set()
+    for mapp, _, namn in os.walk(os.path.join(rot, DATAMODELLKATALOG)):
+        for n in namn:
+            if not n.endswith(".md"):
+                continue
+            with open(os.path.join(mapp, n), encoding="utf-8") as f:
+                rader = f.read().splitlines()
+            tabell, i_kolumntabell = None, False
+            for rad in rader:
+                rubrik = RUBRIKRAD.match(rad)
+                if rubrik:
+                    tabell, i_kolumntabell = rubrik.group(1).strip("`"), False
+                elif not rad.startswith("|"):
+                    i_kolumntabell = False
+                else:
+                    cell = rad.split("|")[1].strip()
+                    if cell == "Kolumn":
+                        i_kolumntabell = True
+                    elif i_kolumntabell:
+                        kolumner.update(f"{tabell}.{k.strip(' `')}" for k in cell.split(","))
+    return kolumner
+
+
 def nya_notistyper(kropp: str, rot: str = REPO_ROOT) -> list[str]:
     """Notistyperna issuen nämner som modellen inte har som `TYPE_`-konstant.
 
-    Fyra filter, i ordning: formen (`x.y`, inte en filändelse), modellens
-    konstanter, att issuen talar om notiser (eller att namnrymden redan är en
+    Fem filter, i ordning: formen (`x.y`, inte en filändelse), modellens
+    konstanter, datamodellens kolumner (`account.discount_code`), att issuen talar om notiser (eller att namnrymden redan är en
     notistypnamnrymd — `agent.example` behöver inget `notis` i kroppen), och
     källkoden. De två sista är det som gör villkoret användbart: utan dem hade
     varje issue som nämner `containers.show`, `agent.forbidden` eller
@@ -390,6 +424,9 @@ def nya_notistyper(kropp: str, rot: str = REPO_ROOT) -> list[str]:
     ]
     kanda = notistyper_i_modellen(rot)
     kandidater = [namn for namn in kandidater if namn not in kanda]
+    if kandidater:
+        kolumner = datamodellens_kolumner(rot)
+        kandidater = [namn for namn in kandidater if namn not in kolumner]
     if not kandidater:
         return []
 
@@ -645,7 +682,7 @@ def _har_rubrik(fil: str, hanvisning: str) -> bool:
         for r in rubriker:
             if not r:
                 continue
-            if r == sokt or any(r.startswith(sokt + tecken) for tecken in " .,"):
+            if r == sokt or any(r.startswith(sokt + tecken) for tecken in " .,:"):
                 return True
             if sokt.startswith(r) and (len(sokt) == len(r) or not sokt[len(r)].isalnum()):
                 return True
