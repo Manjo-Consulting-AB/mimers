@@ -349,7 +349,7 @@ Tony godkände upplägget 2026-12-23. Tekniken är utformad av Claude. Tillägge
 
 1. **Grundarpriset är det stora priset** på korten för Pro och Pro+, på startsidan och på `/pricing`. Det är det priset besökaren betalar. Det märks *Founder price*, och under det står *Yours for as long as you stay subscribed.*
 2. **Det ordinarie priset står på en egen rad under**, *Regular price: €39*. Det stryks inte över. Ingen har betalat det än, så en överstrykning hade sett ut som en rea som inte finns.
-3. **Texten under korten säger tack:** *A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won't raise it.* När betalningen öppnar byts *during our first 12 months* mot ett slutdatum, i Paddle-milstolpen.
+3. **Texten under korten säger tack:** *A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won't raise it.* När betalningen öppnar byts *during our first 12 months* mot ett slutdatum, i Paddle-milstolpen. *Texten är ersatt 2027-01-01, se [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2027-01-01.*
 4. **Med `PRICING_SHOW_FOUNDER=false`** är det ordinarie priset det stora, och ingen av de nya raderna visas.
 5. **Beloppen på `/pricing` skrivs utan decimaler när de är jämna**, som på startsidan.
 6. **Etiketterna står kvar** (Tony): *Recommended* på startsidan och *Most popular* på `/pricing`.
