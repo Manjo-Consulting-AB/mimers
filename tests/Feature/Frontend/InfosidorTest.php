@@ -272,9 +272,12 @@ it('daterar bara de sidor som ändrats den 30 november 2026', function () {
     // privacy.md daterades om den 30 december 2026 (issue #2959).
     expect(File::get(lang_path('en/pages/privacy.md')))->toStartWith('**Last updated: 30 December 2026**');
 
-    foreach (['dpa', 'terms', 'subprocessors'] as $sida) {
+    foreach (['dpa', 'terms'] as $sida) {
         expect(File::get(lang_path("en/pages/{$sida}.md")))->toStartWith('**Last updated: 30 November 2026**');
     }
+
+    // subprocessors.md daterades om den 1 januari 2027 (issue 924).
+    expect(File::get(lang_path('en/pages/subprocessors.md')))->toStartWith('**Last updated: 1 January 2027**');
 
     expect(File::get(lang_path('en/pages/refund-policy.md')))->not->toStartWith('**Last updated: 30 November 2026**');
 });
