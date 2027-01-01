@@ -19,8 +19,18 @@ it('har grundarpriset 29 och 49 och de tre månaderna i hjälpartiklarna', funct
         $pris = file_get_contents(lang_path("{$sprak}/help/articles/whats-the-founder-price.md"));
         $kostnad = file_get_contents(lang_path("{$sprak}/help/articles/what-does-mimers-cost.md"));
 
-        expect($pris)->toContain('updated: "2026-12-30"')->toContain($manader)->toMatch('/29/')->toMatch('/49/');
+        expect($pris)->toContain('updated: "2027-01-01"')->toContain($manader)->toMatch('/29/')->toMatch('/49/');
         expect($pris)->not->toMatch('/\b(19|39)\b/');
         expect($kostnad)->toContain('updated: "2026-12-30"')->toMatch('/Founder[^\n]*29[^\n]*49/');
     }
 });
+
+it('säger i hjälpartikeln att grundarpriset gäller under open beta', function (string $sprak, string $mening) {
+    $pris = file_get_contents(lang_path("{$sprak}/help/articles/whats-the-founder-price.md"));
+
+    expect($pris)->toContain("---\n{$mening}\n\n- **Pro:**")
+        ->not->toMatch('/tolv|twelve|\b12\b/i');
+})->with([
+    'en' => ['en', 'Anyone who subscribes while Mimers is in open beta gets our special Founder price:'],
+    'sv' => ['sv', 'Alla som tecknar ett abonnemang medan Mimers är i open beta får vårt särskilda Founder-pris:'],
+]);

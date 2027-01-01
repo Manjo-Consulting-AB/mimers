@@ -11,7 +11,7 @@ return [
     'most_popular' => 'Populärast',
     'vat' => 'Moms eller annan försäljningsskatt ingår i priserna.',
     'currency_note' => 'Valutan följer landet du betalar från: kronor i Sverige, dollar i USA och euro i övriga länder.',
-    'founder_explanation' => 'Ett tack till våra första kunder. Teckna abonnemang under våra första 12 månader och behåll grundarpriset så länge abonnemanget löper. Vi höjer det inte.',
+    'founder_explanation' => 'Grundarpris under open beta. Vi bygger fortfarande på Mimers, så du betalar mindre. Teckna dig under betan och behåll priset så länge abonnemanget löper.',
     'founder_explanation_until' => 'Ett tack till våra första kunder. Teckna abonnemang senast :date och behåll grundarpriset så länge abonnemanget löper. Vi höjer det inte.',
     'discount_off' => ':amount rabatt',
     'first_year' => 'första året',
