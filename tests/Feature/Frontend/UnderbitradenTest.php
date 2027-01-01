@@ -85,11 +85,11 @@ it('namnger rutten info.subprocessors', function () {
     expect(route('info.subprocessors', [], false))->toBe('/subprocessors');
 });
 
-it('visar uppdateringsdatumet och ritar tabellen med Inleed, Mailgun och Sentry', function () {
+it('visar uppdateringsdatumet och ritar tabellen med Inleed, Mailgun, Sentry och AWS', function () {
     $body = underbitradenKropp();
 
     expect(substr_count($body, '<table>'))->toBe(1)
-        ->and($body)->toContain('Last updated: 30 November 2026')
+        ->and($body)->toContain('Last updated: 1 January 2027')
         ->and($body)->toContain('<th>Provider</th>')
         ->and($body)->toContain('<th>Purpose</th>')
         ->and($body)->toContain('<th>Data and processing scope</th>')
@@ -100,6 +100,7 @@ it('visar uppdateringsdatumet och ritar tabellen med Inleed, Mailgun och Sentry'
         'Inleed' => ['Hosting and infrastructure', 'Sweden and France (EU)'],
         'Mailgun' => ['Email delivery', 'EU region'],
         'Sentry' => ['Technical error monitoring', 'EU region'],
+        'Amazon Web Services (AWS)' => ['External backup storage', 'Stockholm, Sweden (EU)'],
     ];
 
     foreach ($rader as $leverantör => [$syfte, $plats]) {
@@ -107,6 +108,8 @@ it('visar uppdateringsdatumet och ritar tabellen med Inleed, Mailgun och Sentry'
             ->and($body)->toContain('<td>'.$syfte.'</td>')
             ->and($body)->toContain('<td>'.$plats.'</td>');
     }
+
+    expect($body)->toContain('<td>Encrypted backups of the application database and stored files</td>');
 });
 
 it('har ingen Paddle-rad i tabellen och nämner aldrig Resend eller Amazon SES', function () {

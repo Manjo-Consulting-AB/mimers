@@ -80,3 +80,15 @@ Sidan nämner **Manage billing**, som `privacy.md` § 7 redan gör. Knappen finn
 **Klart när:** `GET /refund-policy` ger `Info` med `page = refund-policy`, fem `<h2>`, raden *Last updated: 25 November 2026* och ingen `<h1>`, med `200` för gäst och inloggad; `body` länkar till `/contact`, `/terms`, `/privacy` och paddle.net men har ingen `mailto:`, ingen e-postadress, inget `manjo.me` och varken *Lifetime*, *sticky*, *Regular* eller *Mail Shield*; `/terms` och `/privacy` länkar till `/refund-policy` och inte längre till `manjo.me`; länken finns i sidfoten och på inloggningssidan; bygget och sviten är gröna.
 **Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
 **Beror på:** —
+
+### 924. AWS som underbiträde för extern backup
+
+Amazon Web Services läggs till på `/subprocessors` och i [[Registerförteckning]], som underbiträde för extern lagring av krypterade backuper i Stockholm (Tony 2027-01-01).
+
+**Läs:** [[ADR-0104 Säkerhetslöften]] § 6
+
+**Axlar:** `ambiguity` low · `blast_radius` contained · `risk_class` none
+
+**Användartext:** —
+
+**Beror på:** —

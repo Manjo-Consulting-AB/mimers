@@ -55,3 +55,4 @@ Vem som behandlar personuppgifter för vår räkning. Förteckningen ovan säger
 | inleed | Hela appens databas, filer och loggar: driften ligger på deras delade webbhotell, [[Pipeline]]. Dessutom brevlådan `support@mimers.app`, [[ADR-0096 Kontaktformuläret]] | `prime5.inleed.net` |
 | Mailgun | Mottagaradress och innehåll i de mejl appen skickar, [[ADR-0010 Notisarkitektur]] | EU-regionen (`api.eu.mailgun.net`) |
 | Sentry | Felrapporterna i raden ovan, [[ADR-0079 Övervakning]]. DPA:n är godkänd | EU-regionen (`de.sentry.io`) |
+| AWS | Krypterade backuper av databasen och de uppladdade filerna | Stockholm (`eu-north-1`) |
