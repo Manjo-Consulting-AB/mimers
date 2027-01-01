@@ -200,3 +200,22 @@ Tony 2026-12-30: den som kommer genom en rabattlänk ska se på startsidan och p
 - **En kod som inte gäller nämns inte.** Svarar Paddle inte visas de vanliga priserna och raden om att koden är sparad.
 
 Tillägget ersätter punkten *De öppna sidorna frågar aldrig Paddle* i tillägget ovan.
+
+## Tillägg 2027-01-01: Grundarpriset gäller under open beta
+
+Tonys beslut 2027-01-01. Grundarpriset ges till den som startar en prenumeration under open beta, inte under de första tolv månaderna. Det ersätter första meningen i § 2, beslutet om slutdatumet 2027-12-31 och tolvmånadersregeln i § Tillägg 2026-12-23. Beloppen ändras inte.
+
+**Skälet:** Mimers byggs fortfarande, så kunden betalar mindre. Det är lättare att förstå och att marknadsföra än ett datum.
+
+**Kunden behåller priset efter betan**, så länge abonnemanget löper. Löftet i § 5 och fristen på tre månader i § 2 gäller oförändrade.
+
+**Inget varsel utlovas** (Tony). Sidorna lovar inte att säga till innan betan tar slut. De som redan har ett konto får en notis i Mimers, eller ett mejl om vi väljer att skicka ett, om att betan är över.
+
+**Texten på startsidan och prissidan** (Tony): *Grundarpris under open beta. Vi bygger fortfarande på Mimers, så du betalar mindre. Teckna dig under betan och behåll priset så länge abonnemanget löper.*
+
+*Utformat av Claude:*
+
+- **Open beta slutar med Mimers 1.0**, samma gräns som för MCP-betan.
+- **`PADDLE_FOUNDER_UNTIL` är tomt under betan.** Då ges grundarpriset tills vidare. När betan slutar sätts datumet där, och ingen kod behöver ändras.
+- **Texten med datum finns kvar** för den dag ett slutdatum är satt.
+- **Värdet töms på servern först när de nya texterna är utrullade.** Annars säger sidorna *our first 12 months*.
