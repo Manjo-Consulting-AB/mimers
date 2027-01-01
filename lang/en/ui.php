@@ -3849,10 +3849,10 @@ return [
         'vat' => 'Prices include VAT or sales tax.',
         'currency_note' => 'The currency follows the country you pay from: kronor in Sweden, dollars in the United States and euros everywhere else.',
 
-        // Förklaringen ur [[ADR-0086 Pro, Pro+ och grundarpris]] § 2: priset
-        // gäller den som startar en prenumeration under de första tolv
-        // månaderna, så länge prenumerationen löper.
-        'founder_explanation' => 'A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won\'t raise it.',
+        // Förklaringen ur [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg
+        // 2027-01-01: grundarpriset gäller den som startar en prenumeration
+        // under open beta, så länge prenumerationen löper.
+        'founder_explanation' => 'Founder price during open beta. We\'re still building Mimers, so you pay less. Subscribe during the beta and keep the price for as long as your subscription runs.',
         'founder_explanation_until' => 'A thank-you to our first customers. Subscribe by :date and keep your founder price for as long as your subscription runs. We won\'t raise it.',
         'discount_off' => ':amount off',
         'first_year' => 'for your first year',

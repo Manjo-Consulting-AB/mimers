@@ -198,7 +198,7 @@ it('har sidans ord i ui.php och inget belopp eller någon gräns', function () {
     expect(trans('ui.pricing.rows.founder_price', [], 'en'))->toBe('Founder price');
     expect(trans('ui.pricing.most_popular', [], 'en'))->toBe('Most popular');
     expect(trans('ui.pricing.founder_explanation', [], 'en'))
-        ->toBe('A thank-you to our first customers. Subscribe during our first 12 months and keep your founder price for as long as your subscription runs. We won\'t raise it.');
+        ->toBe("Founder price during open beta. We're still building Mimers, so you pay less. Subscribe during the beta and keep the price for as long as your subscription runs.");
 
     $katalog = File::get(lang_path('en/ui.php'));
     $start = strpos($katalog, "'pricing' => [");

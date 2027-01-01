@@ -6,6 +6,9 @@
  */
 
 it('skriver beloppen i alla tre valutorna i de fyra artiklarna', function (string $sprak, string $artikel, array $belopp, string $rad) {
+    // Grundarprisartikeln fick ny första mening 2027-01-01 (#3006).
+    $datum = $artikel === 'whats-the-founder-price' ? '2027-01-01' : '2026-12-30';
+
     $text = (string) file_get_contents(lang_path("{$sprak}/help/articles/{$artikel}.md"));
 
     foreach ($belopp as $ett) {
@@ -13,7 +16,7 @@ it('skriver beloppen i alla tre valutorna i de fyra artiklarna', function (strin
     }
 
     expect($text)->toContain($rad)
-        ->and($text)->toContain('updated: "2026-12-30"');
+        ->and($text)->toContain("updated: \"{$datum}\"");
 })->with(function () {
     $en = 'The currency follows the country you pay from: kronor in Sweden, dollars in the United States and euros everywhere else.';
     $sv = 'Valutan följer landet du betalar från: kronor i Sverige, dollar i USA och euro i övriga länder.';

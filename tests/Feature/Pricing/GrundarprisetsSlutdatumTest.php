@@ -45,13 +45,15 @@ it('skickar slutdatumet till prissidan och startsidan när det är satt', functi
         ->where('plans.1.founder_price.amount', 2900));
 });
 
-it('skickar inget datum utan slutdatum, och texten är dagens', function () {
+it('skickar inget datum utan slutdatum, och texten gäller open beta', function () {
     get('/pricing')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('founder_until', null)
         ->where('plans.1.founder_price.amount', 2900));
 
     expect(trans('ui.pricing.founder_explanation', [], 'en'))
-        ->toContain('Subscribe during our first 12 months');
+        ->toBe("Founder price during open beta. We're still building Mimers, so you pay less. Subscribe during the beta and keep the price for as long as your subscription runs.")
+        ->and(trans('ui.pricing.founder_explanation', [], 'sv'))
+        ->toBe('Grundarpris under open beta. Vi bygger fortfarande på Mimers, så du betalar mindre. Teckna dig under betan och behåll priset så länge abonnemanget löper.');
 });
 
 it('har texten med datum och resten oförändrad', function () {

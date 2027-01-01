@@ -3,12 +3,12 @@ id: whats-the-founder-price
 title: "Vad är Founder-priset?"
 type: faq
 category: plans
-updated: "2026-12-30"
+updated: "2027-01-01"
 order: 40
 keywords: [founder, founderpris, grundarpris, rabatt, erbjudande, lanseringspris, pris, Pro]
 related: []
 ---
-Alla som tecknar ett abonnemang under de första tolv månaderna efter att betalningarna har öppnat får vårt särskilda Founder-pris:
+Alla som tecknar ett abonnemang medan Mimers är i open beta får vårt särskilda Founder-pris:
 
 - **Pro:** 29 € / 299 kr / 29 USD per år.
 - **Pro+:** 49 € / 499 kr / 49 USD per år.

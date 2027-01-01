@@ -12,8 +12,8 @@ return [
     | visar bara listpriserna. Se [[ADR-0119 Startsidan och prissidan]] § 8 och
     | [[ADR-0086 Pro, Pro+ och grundarpris]] § 2.
     |
-    | Sätts i shared/.env. Förvalet är true: grundarpriset gäller till och med
-    | de första tolv månaderna efter att betalningen öppnat.
+    | Sätts i shared/.env. Förvalet är true: grundarpriset gäller under open
+    | beta enligt [[ADR-0086 Pro, Pro+ och grundarpris]] § Tillägg 2027-01-01.
     |
     */
 
