@@ -103,6 +103,9 @@ const faqKeys = ['upgrade', ...FAQ_KEYS];
 /* Grundarpriset ritas bara när det finns något att visa. */
 const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
 
+/* Asterisken knyter förklaringen till etiketten på korten, så den står bara när något kort visar etiketten. */
+const hasFounderLabel = computed(() => props.plans.some((plan) => plan.founder_price !== null && !offerFor(plan.code)));
+
 /* Slutdatumet i användarens format (UTC, så att dagen aldrig glider); utan datum står den vanliga texten. */
 const founderExplanation = computed(() => {
     if (!props.founder_until) {
@@ -213,7 +216,7 @@ function cell(plan, row) {
                     <DiscountPrice v-if="offerFor(plan.code)" :offer="offerFor(plan.code)" />
                     <template v-else>
                         <template v-if="plan.founder_price">
-                            <p class="text-body font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
+                            <p class="text-body font-medium text-ink-muted">* {{ t('pricing.rows.founder_price') }}</p>
                             <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.founder_prices)) }}</p>
                             <p class="text-body text-ink-muted">{{ t('pricing.per_year') }}</p>
                             <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
@@ -256,7 +259,7 @@ function cell(plan, row) {
         </p>
 
         <p v-if="hasFounderPrice" class="mx-auto mt-4 max-w-2xl text-center text-sm text-ink-muted">
-            {{ founderExplanation }}
+            {{ hasFounderLabel ? '* ' : '' }}{{ founderExplanation }}
         </p>
 
         <p class="mt-2 text-center text-sm text-ink-muted">{{ t('pricing.vat') }}</p>

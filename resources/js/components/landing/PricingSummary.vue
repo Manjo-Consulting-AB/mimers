@@ -57,6 +57,9 @@ const pricing = computed(() => page.props.publicPaths?.pricing ?? '/pricing');
 
 const hasFounderPrice = computed(() => props.plans.some((plan) => plan.founder_price !== null));
 
+/* Asterisken knyter förklaringen till etiketten på korten, så den står bara när något kort visar etiketten. */
+const hasFounderLabel = computed(() => props.plans.some((plan) => plan.founder_price !== null && !props.offerFor(plan.code)));
+
 /* Slutdatumet i användarens format (UTC, så att dagen aldrig glider); utan datum står den vanliga texten. */
 const founderExplanation = computed(() => {
     if (!props.founderUntil) {
@@ -133,7 +136,7 @@ function familyLabel(plan) {
                     <DiscountPrice v-if="props.offerFor(plan.code)" :offer="props.offerFor(plan.code)" />
                     <template v-else>
                         <template v-if="plan.founder_price">
-                            <p class="text-[15px] font-medium text-ink-muted">{{ t('pricing.rows.founder_price') }}</p>
+                            <p class="text-[15px] font-medium text-ink-muted">* {{ t('pricing.rows.founder_price') }}</p>
                             <p class="font-serif text-[50px] font-medium leading-tight">{{ priceLabel(chosenPrice(plan.founder_prices)) }}</p>
                             <p class="text-[15px] text-ink-muted">{{ t('pricing.per_year') }}</p>
                             <p class="mt-1 text-meta text-ink-muted">{{ t('pricing.founder_keep') }}</p>
@@ -171,7 +174,7 @@ function familyLabel(plan) {
             </article>
         </div>
 
-        <p v-if="hasFounderPrice" class="mt-[18px] max-w-[62ch] text-[15px] text-ink-muted">{{ founderExplanation }}</p>
+        <p v-if="hasFounderPrice" class="mt-[18px] max-w-[62ch] text-[15px] text-ink-muted">{{ hasFounderLabel ? '* ' : '' }}{{ founderExplanation }}</p>
         <p class="mt-2 text-[15px] text-ink-muted">{{ t('pricing.vat') }}</p>
         <p class="mt-2 max-w-[62ch] text-[15px] text-ink-muted">{{ t('pricing.currency_note') }}</p>
 

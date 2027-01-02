@@ -147,3 +147,16 @@ it('låter en uttrycklig begäran om grundarpriset vinna över slutdatumet', fun
     expect($summary->plans(true)[1]['founder_price']['amount'])->toBe(2900)
         ->and($summary->plans()[1]['founder_price'])->toBeNull();
 });
+
+it('sätter en asterisk på etiketten och förklaringen, men bara när etiketten syns', function () {
+    foreach ([
+        'resources/js/pages/Pricing.vue' => 'offerFor',
+        'resources/js/components/landing/PricingSummary.vue' => 'props.offerFor',
+    ] as $fil => $erbjudande) {
+        $kod = File::get(base_path($fil));
+
+        expect($kod)->toContain("* {{ t('pricing.rows.founder_price') }}</p>")
+            ->toContain("{{ hasFounderLabel ? '* ' : '' }}{{ founderExplanation }}")
+            ->toContain("props.plans.some((plan) => plan.founder_price !== null && !{$erbjudande}(plan.code))");
+    }
+});
